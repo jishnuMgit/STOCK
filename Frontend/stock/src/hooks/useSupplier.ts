@@ -23,7 +23,7 @@ export interface Supplier {
 
 // Full supplier record: GET /suppliers/:csAccountId (response)
 // and POST / PUT body. Keys match the backend SP_PARAM_MAP.
-export type SupplierDetail = CustomerDetail;
+export type SupplierDetail = CustomerDetail & { misc?: boolean };;
 
 // Shape returned by backend: GET /suppliers
 interface SupplierApiRow {

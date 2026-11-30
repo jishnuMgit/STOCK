@@ -107,6 +107,9 @@ interface SupplierMiddleProps {
     branchOptions: { value: string; label: string }[];
     lkpBranch: string;
     setLkpBranch: React.Dispatch<React.SetStateAction<string>>;
+
+    chkMisc: boolean;
+    setChkMisc: (value: boolean) => void;
 }
 
 const inputClass = ` w-full md:w-[80%] input-style`;
@@ -204,6 +207,8 @@ const SupplierMiddle: React.FC<SupplierMiddleProps> = ({
     branchOptions,
     lkpBranch,
     setLkpBranch,
+    chkMisc,
+    setChkMisc,
 }) => {
     const commonProps = {
         controlHeight: 30,
@@ -933,21 +938,37 @@ const SupplierMiddle: React.FC<SupplierMiddleProps> = ({
                         style={{ width: "100%" }}
                     />
 
-                    {/* ---------- PHONE ---------- */}
+                    {/* ---------- PHONE + MISC ---------- */}
 
                     <label htmlFor="txtPhone" className="text-[11px] text-slate-600">
                         Phone
                     </label>
-                    <input
-                        maxLength={60}
-                        id="txtPhone"
-                        name="txtPhone"
-                        type="text"
-                        value={txtPhone}
-                        onChange={(e) => setTxtPhone(e.target.value)}
-                        className={`${inputClass} lg:col-span-7`}
-                        style={{ width: "100%" }}
-                    />
+                    <div className="flex min-w-0 items-center gap-3 lg:col-span-7">
+                        <input
+                            maxLength={60}
+                            id="txtPhone"
+                            name="txtPhone"
+                            type="text"
+                            value={txtPhone}
+                            onChange={(e) => setTxtPhone(e.target.value)}
+                            className={`${inputClass} min-w-0 flex-1`}
+                            style={{ width: "100%" }}
+                        />
+
+                        <div className="flex shrink-0 items-center gap-2">
+                            <label htmlFor="chkMisc" className="text-[11px] text-slate-600">
+                                Misc.
+                            </label>
+                            <input
+                                id="chkMisc"
+                                name="chkMisc"
+                                type="checkbox"
+                                checked={chkMisc}
+                                onChange={(e) => setChkMisc(e.target.checked)}
+                                className="h-4 w-4 cursor-pointer accent-green-600"
+                            />
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
