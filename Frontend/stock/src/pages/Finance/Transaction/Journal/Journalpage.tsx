@@ -35,7 +35,6 @@ import {
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 
-
 /* =========================================================
    HELPERS
 ========================================================= */
@@ -87,12 +86,8 @@ const round2 = (value: number): number =>
 const tableFieldOrder: TableField[] = [
   "accountId",
   "accountName",
-  "division",
-  "ccId",
   "debitAmount",
   "creditAmount",
-  "match",
-  "view",
 ];
 
 /* =========================================================
@@ -127,7 +122,11 @@ const JournalPage: React.FC = () => {
     number | null
   >(null);
 
-  const [description, setDescription] = useState("");
+  /* description box always shows the focused row's own description */
+  const description =
+    activeDescriptionRow !== null
+      ? (rows[activeDescriptionRow]?.description ?? "")
+      : "";
 
   const [saving, setSaving] = useState(false);
 
@@ -376,6 +375,7 @@ const JournalPage: React.FC = () => {
     setNote(result.header.note);
     setIsExisting(true);
     setIsPosted(result.posted);
+    setActiveDescriptionRow(0);
 
     focusTableField(0, "accountId");
   }, [branch, journalNo, fetchJournal, accountOptions, focusTableField]);
@@ -422,14 +422,9 @@ const JournalPage: React.FC = () => {
 
   const handleTableEnter = useCallback(
     (rowIndex: number, field: TableField) => {
-      /* VIEW -> DESCRIPTION */
-
-      if (field === "view") {
+      /* CREDIT AMOUNT / VIEW -> DESCRIPTION (of this row) */
+      if (field === "creditAmount" || field === "view") {
         setActiveDescriptionRow(rowIndex);
-
-        const row = rows[rowIndex];
-
-        setDescription(row?.description?.trim() ? row.description : "");
 
         requestAnimationFrame(() => {
           const input = descriptionRef.current;
@@ -461,36 +456,26 @@ const JournalPage: React.FC = () => {
         focusTableField(rowIndex + 1, "accountId");
       }
     },
-    [focusTableField, rows],
+    [focusTableField, rows.length],
   );
 
   /* =======================================================
-     DESCRIPTION CHANGE
+     DESCRIPTION CHANGE (writes only to the active row)
   ======================================================= */
 
   const handleDescriptionChange = useCallback(
     (value: string) => {
-      setDescription(value);
-
       if (activeDescriptionRow === null) {
         return;
       }
 
-      const activeRow = rows[activeDescriptionRow];
-
-      if (!activeRow) {
-        return;
-      }
-
-      const activeRowId = activeRow.id;
-
       setRows((currentRows) =>
-        currentRows.map((row) =>
-          row.id === activeRowId ? { ...row, description: value } : row,
+        currentRows.map((row, index) =>
+          index === activeDescriptionRow ? { ...row, description: value } : row,
         ),
       );
     },
-    [activeDescriptionRow, rows],
+    [activeDescriptionRow],
   );
 
   /* =======================================================
@@ -530,13 +515,9 @@ const JournalPage: React.FC = () => {
     [activeDescriptionRow, focusTableField, focusNote, rows.length],
   );
 
-  const handleRowFocus = useCallback(
-    (rowIndex: number) => {
-      setActiveDescriptionRow(rowIndex);
-      setDescription(rows[rowIndex]?.description ?? "");
-    },
-    [rows],
-  );
+  const handleRowFocus = useCallback((rowIndex: number) => {
+    setActiveDescriptionRow(rowIndex);
+  }, []);
 
   /* =======================================================
      NOTE ENTER -> SAVE
@@ -625,7 +606,6 @@ const JournalPage: React.FC = () => {
     setJournalNo("");
     setJournalDate(todayDDMMYYYY());
     setNote("");
-    setDescription("");
     setActiveDescriptionRow(null);
     setRows(createRows());
     setIsExisting(false);
@@ -736,8 +716,8 @@ const JournalPage: React.FC = () => {
   }, [saving, branch, journalNo, journalDate, postJournal, clearForm]);
 
   /* =======================================================
-   DELETE JOURNAL (VB cmdDelete_Click)
-======================================================= */
+     DELETE JOURNAL (VB cmdDelete_Click)
+  ======================================================= */
 
   const handleDelete = useCallback(async () => {
     if (saving) {
