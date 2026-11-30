@@ -468,6 +468,23 @@ const JournalRow = memo(
       [index, onFieldEnter, onTableEscape]
     );
 
+    const handleAccountSelectKeyDownCapture = useCallback(
+      (
+        event: React.KeyboardEvent<HTMLTableCellElement>,
+        field: "accountId" | "accountName",
+        menuOpenRef: React.MutableRefObject<boolean>
+      ) => {
+        if (event.key !== "Enter" || menuOpenRef.current) {
+          return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        onFieldEnter(index, field);
+      },
+      [index, onFieldEnter]
+    );
+
     /* KEY DOWN (inputs / buttons) */
 
     const handleControlKeyDown = useCallback(
@@ -578,7 +595,16 @@ const JournalRow = memo(
 
         {/* ACCOUNT ID */}
 
-        <td className="receipt-cell">
+        <td
+          className="receipt-cell"
+          onKeyDownCapture={(event) =>
+            handleAccountSelectKeyDownCapture(
+              event,
+              "accountId",
+              accountIdMenuOpenRef
+            )
+          }
+        >
           <Select<AccountOption, false>
             ref={(instance) => setRowRef(index, "accountId", instance)}
             value={selectedAccount}
@@ -623,7 +649,16 @@ const JournalRow = memo(
 
         {/* ACCOUNT NAME */}
 
-        <td className="receipt-cell">
+        <td
+          className="receipt-cell"
+          onKeyDownCapture={(event) =>
+            handleAccountSelectKeyDownCapture(
+              event,
+              "accountName",
+              accountNameMenuOpenRef
+            )
+          }
+        >
           <Select<AccountOption, false>
             ref={(instance) => setRowRef(index, "accountName", instance)}
             value={selectedAccountName}
