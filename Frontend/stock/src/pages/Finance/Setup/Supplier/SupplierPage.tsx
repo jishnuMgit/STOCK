@@ -114,6 +114,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     const [lkpBranch, setLkpBranch] = useState("");
     const [txtEMail, setTxtEMail] = useState("");
     const [txtPhone, setTxtPhone] = useState("");
+    const [chkMisc, setChkMisc] = useState(false);
 
     // ============================================================
     // FOOTER
@@ -228,6 +229,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         setChkInterCompany(!!d.interCompany);
         setChkInactiveSupplier(!!d.status);
         setChkExcludeFromAgeing(!!d.exclFromAgeing);
+        setChkMisc(!!d.misc);
 
         // keep the columns this screen doesn't edit
         const keep: Record<string, unknown> = {};
@@ -439,6 +441,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
             interCompany: chkInterCompany,
             status: chkInactiveSupplier, // ASSUMPTION: fstatus true = inactive
             exclFromAgeing: chkExcludeFromAgeing,
+            misc: chkMisc,
         };
 
         try {
@@ -548,6 +551,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         setChkInterCompany(false);
         setChkInactiveSupplier(false);
         setChkExcludeFromAgeing(false);
+        setChkMisc(false);
     };
 
     // ============================================================
@@ -610,7 +614,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     if (loadingRecord) {
         return (
             <div className="w-full bg-white p-6 text-center text-[12px] text-slate-500">
-              {messageDialog}
+                {messageDialog}
                 Loading supplier...
             </div>
         );
@@ -618,7 +622,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
 
     return (
         <>
-          {messageDialog}
+            {messageDialog}
             <div
                 ref={formRef}
                 onKeyDown={handleEnterAsTab}
@@ -709,6 +713,8 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
                         setTxtEMail={setTxtEMail}
                         txtPhone={txtPhone}
                         setTxtPhone={setTxtPhone}
+                        chkMisc={chkMisc}
+                        setChkMisc={setChkMisc}
                     />
                 </fieldset>
 
