@@ -1,9 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import pool from "../DB/db.js";
 import { isUserActive, idleUserMessage } from "../validators/common.js";
+import { SUPER_USER_ID } from "../utils/superAdmin.js";
 
 export interface AuthenticatedRequest extends Request {
-  user?: { userId: string; userType: string; CoID: string,Year?: string }; // Add the year property as optional
+  user?: { userId: string; userType: string; CoID: string, Year?: string }; // Add the year property as optional
 }
 
 export const authenticate = async (
@@ -44,6 +45,13 @@ export const authenticate = async (
     }
 
     const { fuserid: userId, fcoid: CoID } = sessionResult.rows[0];
+
+    // super admin has no row in tbluserlogin
+    if (userId === SUPER_USER_ID) {
+      req.user = { userId, userType: "AU", CoID };
+      next();
+      return;
+    }
 
     /* =====================================================
        GET USER TYPE

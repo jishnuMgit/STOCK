@@ -599,31 +599,6 @@ const DepreciationGroup: React.FC<
 
       {/* row 2 */}
       <Field
-        label="Depr. Start Date :"
-        labelClassName={LL}
-        className="lg:col-span-6"
-      >
-        <div className="w-35">
-          <AppDatePicker
-            id="dtpDeprStartDate"
-            label="Depreciation tart date"
-            value={form.deprStartDate}
-            onChange={(v) => set("deprStartDate", v)}
-          />
-        </div>
-      </Field>
-      <Field
-        label="Last Depreciation Date :"
-        labelClassName={LR}
-        className="lg:col-span-6"
-      >
-        <div className="w-35">
-          <ReadOnlyBox id="txtDeprCalcUptoDate" value={form.deprCalcUptoDate} />
-        </div>
-      </Field>
-
-      {/* row 3 */}
-      <Field
         label="Depr. Beg. Balance :"
         labelClassName={LL}
         className="lg:col-span-6"
@@ -648,6 +623,31 @@ const DepreciationGroup: React.FC<
             value={form.accumulatedDepreciation}
             onChange={(v) => set("accumulatedDepreciation", v)}
           />
+        </div>
+      </Field>
+
+      {/* row 3 */}
+      <Field
+        label="Depr. Start Date :"
+        labelClassName={LL}
+        className="lg:col-span-6"
+      >
+        <div className="w-35">
+          <AppDatePicker
+            id="dtpDeprStartDate"
+            label="Depreciation start date"
+            value={form.deprStartDate}
+            onChange={(v) => set("deprStartDate", v)}
+          />
+        </div>
+      </Field>
+      <Field
+        label="Last Depreciation Date :"
+        labelClassName={LR}
+        className="lg:col-span-6"
+      >
+        <div className="w-35">
+          <ReadOnlyBox id="txtDeprCalcUptoDate" value={form.deprCalcUptoDate} />
         </div>
       </Field>
 
@@ -753,7 +753,6 @@ const AssetActions: React.FC<{
     >
       <u>C</u>lear
     </button>
-  
   </div>
 );
 
@@ -822,13 +821,11 @@ const AssetPurchasePage: React.FC<AssetPurchasePageProps> = ({
     reset();
   };
 
- 
-
   return (
     <div className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4">
       <div className="min-h-fit w-275 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-gray-400 bg-white">
-          <Header Name={title}/>
+          <Header Name={title} />
 
           <section className="flex flex-col gap-3 px-3.5 pb-3 pt-3">
             <AssetDetails form={form} set={set} />
