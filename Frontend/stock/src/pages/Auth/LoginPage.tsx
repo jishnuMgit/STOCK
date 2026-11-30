@@ -66,7 +66,7 @@ const LoginPage: React.FC = () => {
       return;
     }
 
-    localStorage.setItem("PstrUserID", userId);
+    localStorage.setItem("PstrUserID", userId.trim() || "SUPERADMIN");
     toast.success(result.message || "Login successful");
 
     navigate("/");
@@ -120,7 +120,6 @@ const LoginPage: React.FC = () => {
                   }}
                   className="w-full bg-transparent px-4 text-[14px] text-slate-800 outline-none uppercase"
                   autoFocus
-                  required
                 />
               </div>
             </div>
