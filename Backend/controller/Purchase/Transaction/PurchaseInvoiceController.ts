@@ -228,9 +228,10 @@ export const getPurchaseInvoice = async (
           c.fvatno AS fvatno,
           t.fcuserid, t.fcuserdate, t.fmuserid, t.fmuserdate
      FROM dbo.tblstocktrans t
-     LEFT JOIN dbo.tblcashsupplier c
-            ON c.fcoid = t.fcoid
-           AND c.fcashsupplierid = t.fmisccsaccountid
+   LEFT JOIN dbo.tblaccountcs c
+       ON c.fcoid = t.fcoid
+      AND c.fcsaccountid = t.fmisccsaccountid
+      AND c.fcs = 'S'
     WHERE t.fcoid=$1 AND t.fyear=$2 AND t.fbrid=$3
       AND t.fdoctype=$4 AND t.fdocno=$5`,
       params,
@@ -707,12 +708,14 @@ export const getCashSuppliers = async (
         .json({ success: false, message: "Authentication required" });
 
     const result = await pool.query(
-      `SELECT fcashsupplierid AS fcashsupplierid,
-       fcashsuppliername AS fcashsuppliername,
-       fvatno AS fvatno
-FROM dbo.tblcashsupplier
-WHERE fcoid = $1
-ORDER BY fcashsupplierid;`,
+      `SELECT fcsaccountid     AS fcashsupplierid,
+          fcsaccountname   AS fcashsuppliername,
+          fvatno           AS fvatno
+     FROM dbo.tblaccountcs
+    WHERE fcoid = $1
+      AND fcs = 'S'
+      AND fmisc = true
+    ORDER BY fcsaccountid`,
       [coId],
     );
 
