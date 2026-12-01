@@ -86,6 +86,7 @@ export interface CustomerDetail {
   shortName?: string | null;
   staffId?: string | null;
   csAccountCategoryId?: string | null;
+  misc?: boolean | null;
 }
 
 // Shape returned by backend: GET /customer
