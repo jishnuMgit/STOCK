@@ -817,7 +817,7 @@ const SupplierMiddle: React.FC<SupplierMiddleProps> = ({
             <div className="p-3">
                 <div
                     className="mr-[6.2rem] grid grid-cols-[92px_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5
-  lg:grid-cols-[92px_96px_70px_48px_64px_150px_50px_minmax(120px,1fr)]"
+  lg:grid-cols-[92px_96px_70px_48px_64px_150px_90px_minmax(120px,1fr)]"
                 >
                     {/* ---------- ROW 1 ---------- */}
 
@@ -922,6 +922,39 @@ const SupplierMiddle: React.FC<SupplierMiddleProps> = ({
                         />
                     </div>
 
+                    {/* ---------- PHONE + MISC SUPPLIER ---------- */}
+
+                    <label htmlFor="txtPhone" className="text-[11px] text-slate-600">
+                        Phone
+                    </label>
+                    <input
+                        maxLength={60}
+                        id="txtPhone"
+                        name="txtPhone"
+                        type="text"
+                        value={txtPhone}
+                        onChange={(e) => setTxtPhone(e.target.value)}
+                        className={`${inputClass} lg:col-span-5`}
+                        style={{ width: "100%" }}
+                    />
+
+                    <label
+                        htmlFor="chkMisc"
+                        className="whitespace-nowrap text-[11px] text-slate-600"
+                    >
+                        Misc. Supplier
+                    </label>
+                    <div className="flex items-center">
+                        <input
+                            id="chkMisc"
+                            name="chkMisc"
+                            type="checkbox"
+                            checked={chkMisc}
+                            onChange={(e) => setChkMisc(e.target.checked)}
+                            className="h-4 w-4 cursor-pointer accent-green-600"
+                        />
+                    </div>
+
                     {/* ---------- E-MAIL ---------- */}
 
                     <label htmlFor="txtEMail" className="text-[11px] text-slate-600">
@@ -937,38 +970,6 @@ const SupplierMiddle: React.FC<SupplierMiddleProps> = ({
                         className={`${inputClass} lg:col-span-7`}
                         style={{ width: "100%" }}
                     />
-
-                    {/* ---------- PHONE + MISC ---------- */}
-
-                    <label htmlFor="txtPhone" className="text-[11px] text-slate-600">
-                        Phone
-                    </label>
-                    <div className="flex min-w-0 items-center gap-3 lg:col-span-7">
-                        <input
-                            maxLength={60}
-                            id="txtPhone"
-                            name="txtPhone"
-                            type="text"
-                            value={txtPhone}
-                            onChange={(e) => setTxtPhone(e.target.value)}
-                            className={`${inputClass} min-w-0 flex-1`}
-                            style={{ width: "100%" }}
-                        />
-
-                        <div className="flex shrink-0 items-center gap-2">
-                            <label htmlFor="chkMisc" className="text-[11px] text-slate-600">
-                                Misc.
-                            </label>
-                            <input
-                                id="chkMisc"
-                                name="chkMisc"
-                                type="checkbox"
-                                checked={chkMisc}
-                                onChange={(e) => setChkMisc(e.target.checked)}
-                                className="h-4 w-4 cursor-pointer accent-green-600"
-                            />
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>

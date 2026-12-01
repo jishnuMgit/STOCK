@@ -15,8 +15,8 @@ interface Props {
   onSaved?: (data: MiscSupplierData) => void;
 }
 
-const inputClassmiscName = "w-[300px] input-style";
-const inputClassvat = "w-[220px] input-style";
+const inputClassmiscName = "w-[456px] input-style";
+const inputClassvat = "w-[260px] input-style";
 const buttonClass = "btn-style";
 
 const PurchaseInoviceMiscsup: React.FC<Props> = ({
@@ -125,15 +125,15 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="miscSupTitle"
-        className="w-[500px] overflow-hidden border border-slate-400 bg-white text-[12px] text-slate-800 shadow-xl"
+        className="w-[720px] overflow-hidden border border-slate-400 bg-white text-[12px] text-slate-800 shadow-xl"
       >
         {/* TITLE */}
         <div className="relative flex h-[30px] w-full shrink-0 items-center border-b border-slate-300 bg-[#78d4a4]">
           <h1
             id="miscSupTitle"
-            className="ml-[20px] text-[17px] font-semibold text-slate-700"
+            className="ml-[10px] text-[17px] font-semibold text-slate-700"
           >
-            Misc. Supplier
+            Misc. Customer/Supplier
           </h1>
 
           <button
@@ -154,9 +154,9 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
           <div className="mb-[12px] flex items-center">
             <label
               htmlFor="txtMiscSupID"
-              className="w-[125px] shrink-0 text-right text-[13px] text-slate-700"
+              className="w-[170px] shrink-0 whitespace-nowrap text-right text-[13px] text-slate-700"
             >
-              Supplier ID :
+              Customer/Supplier ID :
             </label>
 
             <input
@@ -173,9 +173,9 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
           <div className="mb-[12px] flex items-center">
             <label
               htmlFor="txtMiscSupName"
-              className="w-[125px] shrink-0 text-right text-[13px] text-slate-700"
+              className="w-[170px] shrink-0 whitespace-nowrap text-right text-[13px] text-slate-700"
             >
-              Supplier Name :
+              Customer/Supplier Name :
             </label>
 
             <input
@@ -200,7 +200,7 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
           <div className="flex items-center">
             <label
               htmlFor="txtVatNo"
-              className="w-[125px] shrink-0 text-right text-[13px] text-slate-700"
+              className="w-[170px] shrink-0 whitespace-nowrap text-right text-[13px] text-slate-700"
             >
               VAT No. :
             </label>
@@ -224,7 +224,7 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
           </div>
 
           {error && (
-            <p className="mt-[10px] pl-[135px] text-[12px] text-red-600">
+            <p className="mt-[10px] pl-[180px] text-[12px] text-red-600">
               {error}
             </p>
           )}
