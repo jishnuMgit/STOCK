@@ -859,7 +859,7 @@ const CustomerMiddle: React.FC<CustomerMiddleProps> = ({
       <div className="p-3">
         <div
           className="mr-[6.2rem] grid grid-cols-[92px_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5
-          lg:grid-cols-[92px_96px_70px_48px_64px_minmax(0,1fr)_50px_240px]"
+  lg:grid-cols-[92px_96px_70px_48px_64px_150px_50px_minmax(120px,1fr)]"
         >
           {/* ---------- ROW 1 ---------- */}
 
