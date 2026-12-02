@@ -77,7 +77,7 @@ const BackupPage: React.FC<BackupPageProps> = ({
 
           <section className="px-3 pb-3 pt-3">
             <p className="m-0 text-center text-[13px] font-medium text-[#c0392b]">
-              Backup Database &lsquo;{databaseName}&rsquo;
+              Backup Database
             </p>
 
             <label
