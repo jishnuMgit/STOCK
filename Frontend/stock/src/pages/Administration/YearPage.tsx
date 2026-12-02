@@ -17,7 +17,7 @@ import { tryGetServerDate } from "../../utils/serverDate";
 import Header from "../../components/common/Header";
 
 // ============================================================
-// YEAR (Administration > Year, the old frmYear)
+// YEAR (Administration > Year, the old pageyear)
 // ============================================================
 
 const api = import.meta.env.VITE_API_URL;
