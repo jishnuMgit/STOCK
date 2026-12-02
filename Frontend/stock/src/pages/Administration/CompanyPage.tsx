@@ -7,9 +7,9 @@ import Header from "../../components/common/Header";
 import selectComponents from "../../components/common/selectComponents";
 import { useCtrlShortcuts } from "../../hooks/useCtrlShortcuts";
 import { useConfirmModal } from "../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../hooks/useDeleteToast";
 import { useMessageModal } from "../../hooks/useMessageModal";
 import TransactionActions from "../../components/common/TransactionActions";
+import SearchPopup from "../../components/common/SearchPopup";
 
 type Option = {
   value: string;
@@ -39,7 +39,6 @@ const FIELD_ORDER = [
   "txtCoName_QR",
   "txtCoVATNo",
   "txtCoVATNo_AR",
-  "lkpBG2ARAP",
   "lkpYearClosingMethod",
   "btnSave",
 ];
@@ -294,6 +293,11 @@ const CompanyPage: React.FC = () => {
       document.getElementById("txtCoName")?.focus();
       return;
     }
+    if (!txtCoName_Short.trim()) {
+      notify.warning("Short Company Name is required");
+      document.getElementById("txtCoName_Short")?.focus();
+      return;
+    }
 
     setSaving(true);
     try {
@@ -318,9 +322,11 @@ const CompanyPage: React.FC = () => {
         notify.error(data.message || "Not saved, try again");
         return;
       }
-      notify.success(data.message);
-      handleClear();
-      document.getElementById("txtCoID")?.focus();
+      // the form is cleared only when the user clicks OK on the message, not before
+      notify.success("Saved Successfully", () => {
+        handleClear();
+        document.getElementById("txtCoID")?.focus();
+      });
     } catch {
       notify.error("Not saved, try again");
     } finally {
@@ -377,16 +383,42 @@ const CompanyPage: React.FC = () => {
   const { confirm, dialog } = useConfirmModal();
   const { notify, dialog: messageDialog } = useMessageModal("Company");
 
-  // Search button
+  // Search button: the window "Company - Search" with the companies (ID and name); the text typed in it filters the list,
+  // the company picked is loaded into the form (as when its ID is typed in the Company ID box)
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchRows, setSearchRows] = useState<{ id: string; name: string }[]>([]);
+
   const handleSearch = async () => {
-    const id = txtCoID.trim();
-    if (!id) {
-      notify.warning("Enter a Company ID to search");
-      document.getElementById("txtCoID")?.focus();
-      return;
+    setSearchOpen(true);
+    setSearchLoading(true);
+    try {
+      const res = await fetch(API);
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setSearchOpen(false);
+        notify.error(data.message || "Search failed");
+        return;
+      }
+      setSearchRows(
+        (data.companies as { fCoID: string; fCoName: string }[]).map((c) => ({
+          id: String(c.fCoID ?? "").trim(),
+          name: String(c.fCoName ?? "").trim(),
+        })),
+      );
+    } catch {
+      setSearchOpen(false);
+      notify.error("Search failed");
+    } finally {
+      setSearchLoading(false);
     }
-    const found = await loadCompany(id, true);
+  };
+
+  const handleSearchPick = async (row: { id: string; name: string }) => {
+    setSearchOpen(false);
+    const found = await loadCompany(row.id, true);
     if (!found) notify.info("Company not found");
+    else document.getElementById("txtCoName")?.focus();
   };
 
   // Runs when the cursor leaves the Company ID box
@@ -435,7 +467,7 @@ const CompanyPage: React.FC = () => {
         return;
       }
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen)
-      notify.success(deleteSuccessMessage("Company"));
+      notify.success("Deleted Successfully");
       handleClear();
       document.getElementById("txtCoID")?.focus();
     } catch {
@@ -482,19 +514,46 @@ const CompanyPage: React.FC = () => {
   // ============================================================
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-white">
+    <div className="flex min-h-full w-full items-center justify-center bg-white">
+      {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       {dialog}
       {messageDialog}
+      {searchOpen && (
+        <SearchPopup
+          title="Company - Search Page"
+          label="Company"
+          // wide enough for most names (about 70 characters; a longer one is cut at the end of the column)
+          width="540px"
+          menuWidth="595px"
+          popupWidth="720px"
+          columns={[
+            { key: "name", label: "Company Name" },
+            { key: "id", label: "ID", width: "55px" },
+          ]}
+          rows={searchRows}
+          getKey={(row) => row.id}
+          loading={searchLoading}
+          onSelect={handleSearchPick}
+          onClose={() => {
+            setSearchOpen(false);
+            document.getElementById("txtCoID")?.focus();
+          }}
+        />
+      )}
       <div className="w-[870px] overflow-hidden border border-slate-400 bg-white shadow-sm">
         <Header Name="Company" />
 
         <div className="m-3">
-          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+          <div className="mb-[8px] grid grid-cols-[168px_1fr] items-center">
             <label
               htmlFor="txtCoID"
-              className="pr-3 text-right text-[14px] text-gray-600 "
+              className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
             >
-              Company ID :
+              Company ID<span className="inline-block w-[10px] text-center text-red-500">*</span>:
             </label>
 
             <input
@@ -511,12 +570,12 @@ const CompanyPage: React.FC = () => {
             />
           </div>
 
-          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+          <div className="mb-[8px] grid grid-cols-[168px_1fr] items-center">
             <label
               htmlFor="txtCoName"
-              className="pr-3 text-right text-[14px] text-gray-600"
+              className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
             >
-              Company Name :
+              Company Name<span className="inline-block w-[10px] text-center text-red-500">*</span>:
             </label>
 
             <input
@@ -531,12 +590,12 @@ const CompanyPage: React.FC = () => {
             />
           </div>
 
-          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+          <div className="mb-[8px] grid grid-cols-[168px_1fr] items-center">
             <label
               htmlFor="txtCoName_AR"
-              className="pr-3 text-right text-[14px] text-gray-600"
+              className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
             >
-              Company Name (AR) :
+              Company Name (AR)<span className="inline-block w-[10px] text-center text-red-500"></span>:
             </label>
 
             <input
@@ -552,12 +611,12 @@ const CompanyPage: React.FC = () => {
             />
           </div>
 
-          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+          <div className="mb-[8px] grid grid-cols-[168px_1fr] items-center">
             <label
               htmlFor="txtCoName_Short"
-              className="pr-3 text-right text-[14px] text-gray-600"
+              className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
             >
-              Short Company Name :
+              Short Company Name<span className="inline-block w-[10px] text-center text-red-500">*</span>:
             </label>
 
             <input
@@ -572,12 +631,12 @@ const CompanyPage: React.FC = () => {
             />
           </div>
 
-          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+          <div className="mb-[8px] grid grid-cols-[168px_1fr] items-center">
             <label
               htmlFor="txtCoName_QR"
-              className="pr-3 text-right text-[14px] text-gray-600"
+              className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
             >
-              Company Name (QR) :
+              Company Name (QR)<span className="inline-block w-[10px] text-center text-red-500"></span>:
             </label>
 
             <input
@@ -592,12 +651,12 @@ const CompanyPage: React.FC = () => {
             />
           </div>
 
-          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+          <div className="mb-[8px] grid grid-cols-[168px_1fr] items-center">
             <label
               htmlFor="txtCoVATNo"
-              className="pr-3 text-right text-[14px] text-gray-600"
+              className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
             >
-              VAT No. :
+              VAT No.<span className="inline-block w-[10px] text-center text-red-500"></span>:
             </label>
 
             <input
@@ -612,12 +671,12 @@ const CompanyPage: React.FC = () => {
             />
           </div>
 
-          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+          <div className="mb-[8px] grid grid-cols-[168px_1fr] items-center">
             <label
               htmlFor="txtCoVATNo_AR"
-              className="pr-3 text-right text-[14px] text-gray-600"
+              className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
             >
-              VAT No. (AR) :
+              VAT No. (AR)<span className="inline-block w-[10px] text-center text-red-500"></span>:
             </label>
 
             <input
@@ -632,38 +691,12 @@ const CompanyPage: React.FC = () => {
             />
           </div>
 
-          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
-            <label
-              htmlFor="lkpBG2ARAP"
-              className="pr-3 text-right text-[14px] text-gray-600"
-            >
-              BG2 AR/AP :
-            </label>
-
-            <Select<Option, false>
-              inputId="lkpBG2ARAP"
-              instanceId="lkpBG2ARAP"
-              options={bg2ARAPOptions}
-              value={lkpBG2ARAP}
-              onChange={(option: SingleValue<Option>) => setBG2ARAP(option)}
-              onKeyDown={handleSelectEnter("lkpBG2ARAP")}
-              onMenuOpen={() => (menuOpenRef.current = true)}
-              onMenuClose={() => (menuOpenRef.current = false)}
-              styles={selectStyles1}
-              components={selectComponents}
-              isClearable={false}
-              isSearchable={false}
-              placeholder=""
-              menuPosition="fixed"
-            />
-          </div>
-
-          <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+          <div className="mb-[8px] grid grid-cols-[168px_1fr] items-center">
             <label
               htmlFor="lkpYearClosingMethod"
-              className="pr-3 text-right text-[14px] text-gray-600"
+              className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
             >
-              Year Closing Method :
+              Year Closing Method<span className="inline-block w-[10px] text-center text-red-500"></span>:
             </label>
 
             <Select<Option, false>

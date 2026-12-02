@@ -6,7 +6,6 @@ import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { GRID_CELL_FOCUS_CLASS } from "../../../hooks/useGridCellFocus";
@@ -284,6 +283,9 @@ const UserPermissionBranchPage: React.FC = () => {
   //      a blank "select a user" box.
   // ==========================================================
 
+  // the branches checked when the rights were loaded (or saved): Save says "There are no changes to save." when they are the same
+  const loadedRightsRef = useRef("[]");
+
   const loadPermissions = async (id: string) => {
     const PstrCoID = localStorage.getItem("PstrCoID");
 
@@ -311,6 +313,7 @@ const UserPermissionBranchPage: React.FC = () => {
       const tree = result.data || [];
 
       setPermissionData(tree);
+      loadedRightsRef.current = JSON.stringify(flattenChecked(tree));
 
       // Expand every company by default.
       setExpandedCompanies(
@@ -434,6 +437,12 @@ const UserPermissionBranchPage: React.FC = () => {
       return;
     }
 
+    // nothing is different from what is saved: nothing to save
+    if (JSON.stringify(flattenChecked(permissionData)) === loadedRightsRef.current) {
+      notify.info("There are no changes to save.");
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -455,7 +464,8 @@ const UserPermissionBranchPage: React.FC = () => {
         throw new Error(result.message || "Failed to save permissions.");
       }
 
-      notify.success(result.message || "Permission saved successfully.");
+      loadedRightsRef.current = JSON.stringify(permissions);
+      notify.success("Saved Successfully");
     } catch (err) {
       console.error("Save user-permission-branch failed:", err);
 
@@ -523,9 +533,10 @@ const UserPermissionBranchPage: React.FC = () => {
       }
 
       setPermissionData((previous) => clearTree(previous));
+      loadedRightsRef.current = "[]";
 
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen)
-      notify.success(deleteSuccessMessage("User Permission - Branch"));
+      notify.success("Deleted Successfully");
     } catch (err) {
       console.error("Delete user-permission-branch failed:", err);
 
@@ -573,8 +584,13 @@ const UserPermissionBranchPage: React.FC = () => {
 
   return (
     <>
+    {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
+    <style>{`
+      .app-shell-main { scrollbar-width: none; }
+      .app-shell-main::-webkit-scrollbar { display: none; }
+    `}</style>
     <div
-      className="flex min-h-screen w-full items-center justify-center bg-white"
+      className="flex min-h-full w-full items-center justify-center bg-white"
       onKeyDown={handlePageKeyDown}
     >
       <div className="flex w-[calc(100%-32px)] max-w-[30%] min-w-100 flex-col border border-slate-400 bg-white text-[12px] text-gray-700 shadow-sm">

@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
 import { useCtrlShortcuts } from "../../hooks/useCtrlShortcuts";
 import { useConfirmModal } from "../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../hooks/useDeleteToast";
 import { useMessageModal } from "../../hooks/useMessageModal";
 import TransactionActions from "../../components/common/TransactionActions";
 import { useGridCellFocus } from "../../hooks/useGridCellFocus";
@@ -90,8 +88,8 @@ const BranchPage: React.FC = () => {
   const [chkFindOpen, setChkFindOpen] = useState(false);
   const [txtFind, setTxtFind] = useState("");
   const [saving, setSaving] = useState(false);
-  // the common themed question window and the standard delete messages
-  const { confirm, dialog } = useConfirmModal();
+  // the common themed question window
+  const { dialog } = useConfirmModal();
   // the messages (warnings, errors, saved ...) are the common message window, as on the Payment screen - not a toast
   const { notify, dialog: messageDialog } = useMessageModal("Branch");
   // the cell the cursor is in is outlined (a typed-in box has its text selected)
@@ -322,7 +320,7 @@ const BranchPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message);
+      notify.success("Saved Successfully");
 
       setReloadKey((previous) => previous + 1);
     } catch (error: unknown) {
@@ -334,66 +332,6 @@ const BranchPage: React.FC = () => {
   };
 
   // ----------------------------------------------------------
-  // DELETE (the X of a row). A row only typed on the page just goes. A saved row
-  // asks "Do you want to delete?" and, on Delete, is deleted in the database at
-  // once; the other rows keep what has been typed in them.
-  // ----------------------------------------------------------
-
-  const handleDeleteRow = async (row: BranchRow) => {
-    if (saving) return;
-
-    if (!row.chkSaved) {
-      setRows((previous) =>
-        padRows(previous.filter((item) => item.key !== row.key)),
-      );
-      return;
-    }
-
-    const shouldDelete = await confirm({
-      title: "Branch",
-      message: "Do you want to Delete?",
-      confirmLabel: "Delete",
-      cancelLabel: "Cancel",
-    });
-
-    if (!shouldDelete) return;
-
-    setSaving(true);
-
-    try {
-      // the same endpoint as Save, with nothing but this branch to delete
-      const response = await fetch(`${api}/AdministrationBranch/saveBranch`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          PstrCoID: localStorage.getItem("PstrCoID"),
-          PstrYear: localStorage.getItem("PstrYear"),
-          rows: [],
-          deletedRows: [{ txtBrID: row.txtBrID }],
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        notify.error(result.message || "Not deleted, try again");
-        return;
-      }
-
-      // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the row leaves the grid
-      notify.success(deleteSuccessMessage("Branch"));
-
-      setRows((previous) =>
-        padRows(previous.filter((item) => item.key !== row.key)),
-      );
-    } catch (error: unknown) {
-      console.error("deleteBranch error:", error);
-      notify.error("Not deleted, try again");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   // ----------------------------------------------------------
   // FIND / CLEAR
@@ -430,7 +368,12 @@ const BranchPage: React.FC = () => {
     );
 
   return (
-    <div className="flex min-h-screen w-full items-start justify-center bg-white px-4 py-4">
+    <div className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4">
+      {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div className="min-h-fit w-150 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-[#d5dce2] bg-white">
           <Header Name="Branch" />
@@ -471,7 +414,12 @@ const BranchPage: React.FC = () => {
             )}
 
             {/* Grid */}
-            <div className="mt-3 h-[355px] overflow-auto border border-[#BFE8D0] bg-white">
+            <div
+              className={`mt-3 h-[355px] overflow-x-hidden border border-[#BFE8D0] bg-white ${
+                // the scroll bar shows only when more than 9 branches are in the grid (the empty rows below stay, without a bar)
+                rows.filter((row) => !isEmptyRow(row)).length > 9 ? "overflow-y-auto" : "overflow-y-hidden"
+              }`}
+            >
               <table className="w-full table-fixed border-collapse text-[12px] text-[#24364d]">
                 <colgroup>
                   <col className="w-[22px]" />
@@ -488,7 +436,7 @@ const BranchPage: React.FC = () => {
                     <th className="h-[34px] border border-[#BFE8D0] pl-[2px] pr-2 text-left font-normal">
                       Branch
                     </th>
-                    <th className="h-[34px] border border-[#BFE8D0] px-2 text-right font-normal">
+                    <th className="h-[34px] border border-[#BFE8D0] px-2 text-center font-normal">
                       Position No.
                     </th>
                   </tr>
@@ -497,8 +445,6 @@ const BranchPage: React.FC = () => {
                   {visibleRows.map(({ row, index }) => {
                     const selected = row.key === selectedKey;
                     const changed = isChanged(row) && row.chkSaved;
-                    const showDelete =
-                      selected && (row.chkSaved || !isEmptyRow(row));
 
                     return (
                       <tr
@@ -584,26 +530,8 @@ const BranchPage: React.FC = () => {
                               onKeyDown={(event) =>
                                 handleCellKeyDown(event, index, "txtPositionNo")
                               }
-                              className="h-[34px] min-w-0 flex-1 bg-transparent px-2 text-right text-[13px] text-[#24364d] outline-none focus:bg-white"
+                              className="h-[34px] min-w-0 flex-1 bg-transparent px-2 text-center text-[13px] text-[#24364d] outline-none focus:bg-white"
                             />
-                            {/* the slot is always there so the numbers do not move when the x shows */}
-                            <span className="flex w-6 shrink-0 items-center justify-center">
-                              {showDelete && (
-                                <button
-                                  id={`btnDeleteRow-${index}`}
-                                  name="btnDeleteRow"
-                                  type="button"
-                                  tabIndex={-1}
-                                  title="Delete row"
-                                  onClick={() => handleDeleteRow(row)}
-                                  disabled={saving}
-                                  aria-label={`Delete branch ${row.txtBrID || "row"}`}
-                                  className="inline-flex items-center justify-center text-slate-400 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-30"
-                                >
-                                  <X size={12} />
-                                </button>
-                              )}
-                            </span>
                           </div>
                         </td>
                       </tr>
@@ -618,7 +546,6 @@ const BranchPage: React.FC = () => {
               className="mt-5 flex justify-center gap-3"
               actions={[
                 { id: "btnSave", label: "Save", underlineIndex: 0, onClick: handleSave, disabled: saving },
-                { id: "btnFind", label: "Search", underlineIndex: 0, onClick: handleFind },
                 { id: "btnClear", label: "Clear", onClick: handleClear, disabled: saving },
               ]}
             />

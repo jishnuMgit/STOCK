@@ -311,7 +311,12 @@ const SetDefaultBranchPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Default branch saved successfully");
+      // the server found nothing different from what is saved: that is not a "Saved Successfully"
+      if (result.message === "No changes to save") {
+        notify.info("There are no changes to save.");
+      } else {
+        notify.success("Saved Successfully");
+      }
 
       // load the page again - the rows now carry what was saved
       setReloadKey((key) => key + 1);
@@ -358,8 +363,13 @@ const SetDefaultBranchPage: React.FC = () => {
   return (
     <div
       onKeyDown={handlePageKeyDown}
-      className="flex min-h-screen w-full items-center justify-center bg-white"
+      className="flex min-h-full w-full items-center justify-center bg-white"
     >
+      {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       {messageDialog}
       <div className="w-full max-w-[640px] border border-slate-400 bg-white shadow-sm">
         <Header Name="Set Default Branch" />

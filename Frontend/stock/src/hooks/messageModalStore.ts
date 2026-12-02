@@ -6,6 +6,8 @@ export interface QueuedMessage {
   type: MessageType;
   title?: string;
   message: ReactNode;
+  // runs when the user closes the message (OK)
+  onClose?: () => void;
 }
 
 let queue: QueuedMessage[] = [];
@@ -23,13 +25,16 @@ export const enqueueMessage = (
   type: MessageType,
   message: ReactNode,
   title?: string,
+  onClose?: () => void,
 ) => {
   nextId += 1;
-  queue = [...queue, { id: nextId, type, title, message }];
+  queue = [...queue, { id: nextId, type, title, message, onClose }];
   listeners.forEach((listener) => listener());
 };
 
 export const closeCurrentMessage = () => {
+  const closed = queue[0];
   queue = queue.slice(1);
   listeners.forEach((listener) => listener());
+  closed?.onClose?.();
 };
