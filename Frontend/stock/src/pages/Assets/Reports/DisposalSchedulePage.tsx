@@ -375,7 +375,7 @@ const DisposalSchedulePage: React.FC = () => {
                 />
               </RadioPanel>
 
-              <div className="pt-1">
+              <div className="-mt-6">
                 {branchMode === "One Branch" && (
                   <div className="w-62.5 max-w-full">
                     <CommonTableSelect
@@ -412,7 +412,7 @@ const DisposalSchedulePage: React.FC = () => {
                 />
               </RadioPanel>
 
-              <div className="min-w-0 pt-1">
+              <div className="min-w-0 -mt-6">
                 {costCenterMode === "One Cost Center" && (
                   <CustomLinkedPairSelect
                     firstInputId="lkpCostCenterId"
@@ -469,7 +469,7 @@ const DisposalSchedulePage: React.FC = () => {
                 />
               </RadioPanel>
 
-              <div className="min-w-0 pt-1">
+              <div className="min-w-0 -mt-6">
                 {assetMode === "One Asset" && (
                   <CustomLinkedPairSelect
                     firstInputId="lkpAssetId"
