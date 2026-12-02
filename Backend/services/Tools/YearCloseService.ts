@@ -113,7 +113,7 @@ export const checkDocAccuracy = async (
   try {
     await client.query('BEGIN');
     await client.query(
-      `CALL dbo.sp_frmyearclosedocaccuracy($1::varchar, $2::smallint, $3::varchar, 'yearclosedocaccuracy')`,
+      `CALL dbo.sp_pageyearclosedocaccuracy($1::varchar, $2::smallint, $3::varchar, 'yearclosedocaccuracy')`,
       [coId, year, brId]
     );
     const { rows } = await client.query(`FETCH ALL IN "yearclosedocaccuracy"`);
@@ -141,7 +141,7 @@ export const applyYearClose = async (p: ApplyYearCloseParams): Promise<boolean> 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query(`CALL dbo.sp_frmyearclose($1, $2, $3, $4, $5, $6)`, [
+    await client.query(`CALL dbo.sp_pageyearclose($1, $2, $3, $4, $5, $6)`, [
       p.coId, p.year, p.brId, p.statusText, p.statusId, p.userId,
     ]);
     await client.query('COMMIT');
