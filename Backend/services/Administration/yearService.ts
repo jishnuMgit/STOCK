@@ -4,7 +4,7 @@ import { resolveServerDate } from "../common/DateTimeService.js";
 
 /* =========================================================
    ADMINISTRATION > YEAR - calls dbo.sp_pageyear (the port of the old
-   SP_frmYear). The grid is the list of the OPEN years of each branch of the
+   SP_pageyear). The grid is the list of the OPEN years of each branch of the
    logged-in company. The page sends the whole grid; the open years that are not
    in it are taken away and the new ones are opened, in ONE transaction. A closed
    year is never touched.
@@ -129,7 +129,7 @@ export async function saveAdministrationYearService(data: {
           p_strmode    => $1::varchar,
           p_pstrcoid   => $2::varchar,
           p_strbrid    => $3::varchar,
-          p_intyear    => $4::smallint,
+          p_stryear    => $4::varchar,
           p_pstruserid => $5::varchar,
           p_dtpserverdate => $6::timestamp
         )
@@ -203,7 +203,7 @@ export async function deleteAdministrationYearService(data: {
         p_strmode    => 'D'::varchar,
         p_pstrcoid   => $1::varchar,
         p_strbrid    => $2::varchar,
-        p_intyear    => $3::smallint,
+        p_stryear    => $3::varchar,
         p_pstruserid => $4::varchar
       )
       `,
