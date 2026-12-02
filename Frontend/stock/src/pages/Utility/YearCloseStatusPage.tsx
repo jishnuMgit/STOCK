@@ -104,12 +104,11 @@ const selectClassNames = {
   }) => `
     !cursor-pointer !px-[6px] !py-[5px]
     !text-[13px] !text-[#24364d]
-    ${
-      isSelected
-        ? "!bg-[#e7f7ed]"
-        : isFocused
-          ? "!bg-[#f2faf5]"
-          : "!bg-white"
+    ${isSelected
+      ? "!bg-[#e7f7ed]"
+      : isFocused
+        ? "!bg-[#f2faf5]"
+        : "!bg-white"
     }
   `,
 };
@@ -159,12 +158,11 @@ const TableselectClassNames = {
   }) => `
     !cursor-pointer !px-[6px] !py-[5px]
     !text-[13px] !text-[#24364d]
-    ${
-      isSelected
-        ? "!bg-[#e7f7ed]"
-        : isFocused
-          ? "!bg-[#f2faf5]"
-          : "!bg-white"
+    ${isSelected
+      ? "!bg-[#e7f7ed]"
+      : isFocused
+        ? "!bg-[#f2faf5]"
+        : "!bg-white"
     }
   `,
 };
@@ -221,7 +219,7 @@ const YearCloseStatusPage: React.FC<YearCloseStatusPageProps> = ({
 }) => {
   const [year, setYear] = useState<Option | null>(
     yearOptions.find((o) => o.value === String(currentYear)) ??
-      yearOptions[0]
+    yearOptions[0]
   );
 
   const [savedRows, setSavedRows] =
@@ -400,18 +398,16 @@ const YearCloseStatusPage: React.FC<YearCloseStatusPageProps> = ({
 
                         {/* Branch */}
                         <td
-                          className={`${cell} ${
-                            active ? "bg-white" : ""
-                          }`}
+                          className={`${cell} ${active ? "bg-white" : ""
+                            }`}
                         >
                           {row.branch}
                         </td>
 
                         {/* Status - React Select */}
                         <td
-                          className={`border border-[#B7ECD0] p-0 ${
-                            changed ? "bg-[#f2faf5]" : ""
-                          }`}
+                          className={`border border-[#B7ECD0] p-0 ${changed ? "bg-[#f2faf5]" : ""
+                            }`}
                           onClick={(event) =>
                             event.stopPropagation()
                           }
@@ -440,7 +436,7 @@ const YearCloseStatusPage: React.FC<YearCloseStatusPageProps> = ({
                               }
                             }}
                             {...TableselectProps}
-                            
+
                           />
                         </td>
 
@@ -498,19 +494,11 @@ const YearCloseStatusPage: React.FC<YearCloseStatusPageProps> = ({
                 <u>C</u>ancel
               </button>
 
-              <button
-                id="btnClose"
-                type="button"
-                onClick={handleClose}
-                className="btn-style"
-              >
-                <u>C</u>lose
-              </button>
             </div>
           </section>
         </main>
       </div>
-    </div>
+    </div >
   );
 };
 

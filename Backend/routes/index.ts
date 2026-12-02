@@ -74,6 +74,7 @@ import ZATCADocumentStatusRouter from "./ZATCA/Transaction/ZATCADocumentStatusRo
 import ZATCAPDFA3PendingRouter from "./ZATCA/Transaction/ZATCAPDFA3PendingRouter.js";
 import ZATCADocumentPathRouter from "./ZATCA/Setup/ZATCADocumentPathRouter.js";
 import DateTimeRouter from "./common/DateTimeRouter.js";
+import YearClosRouter from "./Tools/YearCloseRouter.js";
 
 const router = express.Router();
 
@@ -151,5 +152,6 @@ router.use("/zatca-document-status", ZATCADocumentStatusRouter);
 router.use("/zatca-pdfa3-pending", ZATCAPDFA3PendingRouter);
 router.use("/zatca-file-path", ZATCADocumentPathRouter);
 router.use("/datetime", DateTimeRouter);
+router.use("/year-close", YearClosRouter)
 
 export default router;

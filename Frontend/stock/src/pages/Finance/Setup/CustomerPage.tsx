@@ -113,6 +113,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   const [lkpBranch, setLkpBranch] = useState("");
   const [txtEMail, setTxtEMail] = useState("");
   const [txtPhone, setTxtPhone] = useState("");
+  const [chkMisc, setChkMisc] = useState(false);
 
   // ============================================================
   // FOOTER
@@ -219,6 +220,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     setLkpBranch(d.brId ?? "");
     setTxtEMail(d.email ?? "");
     setTxtPhone(d.phone ?? "");
+    setChkMisc(!!d.misc);
 
     // fcsdet: 100 = customer, 110 = customer + supplier, 010 = supplier
     // char 1 = customer, char 2 = supplier, char 3 = untouched here
@@ -443,6 +445,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
       interCompany: chkInterCompany,
       status: chkInactiveCustomer, // ASSUMPTION: fstatus true = inactive
       exclFromAgeing: chkExcludeFromAgeing,
+      misc: chkMisc,
     };
 
     try {
@@ -546,6 +549,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     setLkpBranch("");
     setTxtEMail("");
     setTxtPhone("");
+    setChkMisc(false);
 
     setChkCustomer(true);
     setChkSupplier(false);
@@ -624,114 +628,116 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     <>
       {messageDialog}
       <div ref={formRef} onKeyDown={handleEnterAsTab} className="w-full bg-white">
-      <CustomerHeader
-        txtCustomerID={txtCustomerID}
-        setTxtCustomerID={setTxtCustomerID}
-        optNewCustomerID={optNewCustomerID}
-        onIdModeChange={handleIdModeChange}
-        idLocked={isDelete}
-        lkpGAccountID={lkpGAccountID}
-        setlkpGAccountID={setLkpGAccountID}
-        lkpGAccountName={lkpGAccountName}
-        setlkpGAccountName={setLkpGAccountName}
-        lkpHaveDivision={lkpHaveDivision}
-        setLkpHaveDivision={setLkpHaveDivision}
-        lkpBusinessType={lkpBusinessType}
-        setLkpBusinessType={setLkpBusinessType}
-        onClose={onClose}
-        parentAccounts={parentAccounts}
-      />
-      {/* Header + middle are locked in delete mode */}
-      <fieldset disabled={isDelete} className="m-0 min-w-0 border-0 p-0">
-        {/* MIDDLE */}
-        <CustomerMiddle
-          isB2B={lkpBusinessType === "B2B"}
-          countries={countries}
-          staffs={staffs}
-          branchOptions={branchOptions}
-          txtCustomerName={txtCustomerName}
-          setTxtCustomerName={setTxtCustomerName}
-          txtLegalName={txtLegalName}
-          setTxtLegalName={setTxtLegalName}
-          txtBuildingNo={txtBuildingNo}
-          setTxtBuildingNo={setTxtBuildingNo}
-          txtStreetName={txtStreetName}
-          setTxtStreetName={setTxtStreetName}
-          txtDistrict={txtDistrict}
-          setTxtDistrict={setTxtDistrict}
-          txtCity={txtCity}
-          setTxtCity={setTxtCity}
-          lkpCountry={lkpCountry}
-          setLkpCountry={setLkpCountry}
-          txtPostalCode={txtPostalCode}
-          setTxtPostalCode={setTxtPostalCode}
-          txtAdditionalNo={txtAdditionalNo}
-          setTxtAdditionalNo={setTxtAdditionalNo}
-          txtCRNo={txtCRNo}
-          setTxtCRNo={setTxtCRNo}
-          txtVATNo={txtVATNo}
-          setTxtVATNo={setTxtVATNo}
-          txtCustomerName_AR={txtCustomerName_AR}
-          setTxtCustomerName_AR={setTxtCustomerName_AR}
-          txtLegalName_AR={txtLegalName_AR}
-          setTxtLegalName_AR={setTxtLegalName_AR}
-          txtBuildingNo_AR={txtBuildingNo_AR}
-          setTxtBuildingNo_AR={setTxtBuildingNo_AR}
-          txtStreetName_AR={txtStreetName_AR}
-          setTxtStreetName_AR={setTxtStreetName_AR}
-          txtDistrict_AR={txtDistrict_AR}
-          setTxtDistrict_AR={setTxtDistrict_AR}
-          txtCity_AR={txtCity_AR}
-          setTxtCity_AR={setTxtCity_AR}
-          lkpCountry_AR={lkpCountry_AR}
-          setLkpCountry_AR={setLkpCountry_AR}
-          txtPostalCode_AR={txtPostalCode_AR}
-          setTxtPostalCode_AR={setTxtPostalCode_AR}
-          txtAdditionalNo_AR={txtAdditionalNo_AR}
-          setTxtAdditionalNo_AR={setTxtAdditionalNo_AR}
-          txtCRNo_AR={txtCRNo_AR}
-          setTxtCRNo_AR={setTxtCRNo_AR}
-          txtVATNo_AR={txtVATNo_AR}
-          setTxtVATNo_AR={setTxtVATNo_AR}
-          txtCreditLimit={txtCreditLimit}
-          setTxtCreditLimit={setTxtCreditLimit}
-          txtCreditDays={txtCreditDays}
-          setTxtCreditDays={setTxtCreditDays}
-          txtShortName={txtShortName}
-          setTxtShortName={setTxtShortName}
-          lkpStaff={lkpStaff}
-          setLkpStaff={setLkpStaff}
-          txtContact={txtContact}
-          setTxtContact={setTxtContact}
-          lkpBranch={lkpBranch}
-          setLkpBranch={setLkpBranch}
-          txtEMail={txtEMail}
-          setTxtEMail={setTxtEMail}
-          txtPhone={txtPhone}
-          setTxtPhone={setTxtPhone}
+        <CustomerHeader
+          txtCustomerID={txtCustomerID}
+          setTxtCustomerID={setTxtCustomerID}
+          optNewCustomerID={optNewCustomerID}
+          onIdModeChange={handleIdModeChange}
+          idLocked={isDelete}
+          lkpGAccountID={lkpGAccountID}
+          setlkpGAccountID={setLkpGAccountID}
+          lkpGAccountName={lkpGAccountName}
+          setlkpGAccountName={setLkpGAccountName}
+          lkpHaveDivision={lkpHaveDivision}
+          setLkpHaveDivision={setLkpHaveDivision}
+          lkpBusinessType={lkpBusinessType}
+          setLkpBusinessType={setLkpBusinessType}
+          onClose={onClose}
+          parentAccounts={parentAccounts}
         />
-      </fieldset>
+        {/* Header + middle are locked in delete mode */}
+        <fieldset disabled={isDelete} className="m-0 min-w-0 border-0 p-0">
+          {/* MIDDLE */}
+          <CustomerMiddle
+            isB2B={lkpBusinessType === "B2B"}
+            countries={countries}
+            staffs={staffs}
+            branchOptions={branchOptions}
+            txtCustomerName={txtCustomerName}
+            setTxtCustomerName={setTxtCustomerName}
+            txtLegalName={txtLegalName}
+            setTxtLegalName={setTxtLegalName}
+            txtBuildingNo={txtBuildingNo}
+            setTxtBuildingNo={setTxtBuildingNo}
+            txtStreetName={txtStreetName}
+            setTxtStreetName={setTxtStreetName}
+            txtDistrict={txtDistrict}
+            setTxtDistrict={setTxtDistrict}
+            txtCity={txtCity}
+            setTxtCity={setTxtCity}
+            lkpCountry={lkpCountry}
+            setLkpCountry={setLkpCountry}
+            txtPostalCode={txtPostalCode}
+            setTxtPostalCode={setTxtPostalCode}
+            txtAdditionalNo={txtAdditionalNo}
+            setTxtAdditionalNo={setTxtAdditionalNo}
+            txtCRNo={txtCRNo}
+            setTxtCRNo={setTxtCRNo}
+            txtVATNo={txtVATNo}
+            setTxtVATNo={setTxtVATNo}
+            txtCustomerName_AR={txtCustomerName_AR}
+            setTxtCustomerName_AR={setTxtCustomerName_AR}
+            txtLegalName_AR={txtLegalName_AR}
+            setTxtLegalName_AR={setTxtLegalName_AR}
+            txtBuildingNo_AR={txtBuildingNo_AR}
+            setTxtBuildingNo_AR={setTxtBuildingNo_AR}
+            txtStreetName_AR={txtStreetName_AR}
+            setTxtStreetName_AR={setTxtStreetName_AR}
+            txtDistrict_AR={txtDistrict_AR}
+            setTxtDistrict_AR={setTxtDistrict_AR}
+            txtCity_AR={txtCity_AR}
+            setTxtCity_AR={setTxtCity_AR}
+            lkpCountry_AR={lkpCountry_AR}
+            setLkpCountry_AR={setLkpCountry_AR}
+            txtPostalCode_AR={txtPostalCode_AR}
+            setTxtPostalCode_AR={setTxtPostalCode_AR}
+            txtAdditionalNo_AR={txtAdditionalNo_AR}
+            setTxtAdditionalNo_AR={setTxtAdditionalNo_AR}
+            txtCRNo_AR={txtCRNo_AR}
+            setTxtCRNo_AR={setTxtCRNo_AR}
+            txtVATNo_AR={txtVATNo_AR}
+            setTxtVATNo_AR={setTxtVATNo_AR}
+            txtCreditLimit={txtCreditLimit}
+            setTxtCreditLimit={setTxtCreditLimit}
+            txtCreditDays={txtCreditDays}
+            setTxtCreditDays={setTxtCreditDays}
+            txtShortName={txtShortName}
+            setTxtShortName={setTxtShortName}
+            lkpStaff={lkpStaff}
+            setLkpStaff={setLkpStaff}
+            txtContact={txtContact}
+            setTxtContact={setTxtContact}
+            lkpBranch={lkpBranch}
+            setLkpBranch={setLkpBranch}
+            txtEMail={txtEMail}
+            setTxtEMail={setTxtEMail}
+            txtPhone={txtPhone}
+            setTxtPhone={setTxtPhone}
+            chkMisc={chkMisc}
+            setChkMisc={setChkMisc}
+          />
+        </fieldset>
 
-      {/* FOOTER */}
-      <CustomerFooter
-        chkCustomer={chkCustomer}
-        setChkCustomer={setChkCustomer}
-        chkSupplier={chkSupplier}
-        setChkSupplier={setChkSupplier}
-        chkInterCompany={chkInterCompany}
-        setChkInterCompany={setChkInterCompany}
-        chkInactiveCustomer={chkInactiveCustomer}
-        setChkInactiveCustomer={setChkInactiveCustomer}
-        chkExcludeFromAgeing={chkExcludeFromAgeing}
-        setChkExcludeFromAgeing={setChkExcludeFromAgeing}
-        saveLabel={isEdit ? "Modify" : "Save"}
-        saveDisabled={isDelete}
-        deleteDisabled={!isDelete}
-        clearDisabled={isDelete}
-        onSave={handleSave}
-        onDelete={handleDelete}
-        onClear={handleClear}
-      />
+        {/* FOOTER */}
+        <CustomerFooter
+          chkCustomer={chkCustomer}
+          setChkCustomer={setChkCustomer}
+          chkSupplier={chkSupplier}
+          setChkSupplier={setChkSupplier}
+          chkInterCompany={chkInterCompany}
+          setChkInterCompany={setChkInterCompany}
+          chkInactiveCustomer={chkInactiveCustomer}
+          setChkInactiveCustomer={setChkInactiveCustomer}
+          chkExcludeFromAgeing={chkExcludeFromAgeing}
+          setChkExcludeFromAgeing={setChkExcludeFromAgeing}
+          saveLabel={isEdit ? "Modify" : "Save"}
+          saveDisabled={isDelete}
+          deleteDisabled={!isDelete}
+          clearDisabled={isDelete}
+          onSave={handleSave}
+          onDelete={handleDelete}
+          onClear={handleClear}
+        />
       </div>
       {dialog}
     </>
