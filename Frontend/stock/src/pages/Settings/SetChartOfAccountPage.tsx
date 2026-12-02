@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Header from "../../components/common/Header";
 import { X } from "lucide-react";
 import { useConfirmModal } from "../../hooks/useConfirmModal";
@@ -8,7 +8,6 @@ import { useButtonPermissions } from "../../hooks/useButtonPermissions";
 import { useGridCellFocus } from "../../hooks/useGridCellFocus";
 import { tryGetServerDate } from "../../utils/serverDate";
 import { useMessageModal } from "../../hooks/useMessageModal";
-import { deleteSuccessMessage } from "../../hooks/useDeleteToast";
 import TransactionActions from "../../components/common/TransactionActions";
 import { useAdvanceAfterSelect } from "../../hooks/useAdvanceAfterSelect";
 import Select, {
@@ -118,7 +117,7 @@ const createMenuList = (
 
 const ParameterMenuList = createMenuList(
   "Parameter Name",
-  "Type",
+  "ID",
   "266px minmax(120px, 1fr)"
 );
 
@@ -291,6 +290,10 @@ const MENU_ID = "9110";
 const SetChartOfAccount: React.FC = () => {
   const [rows, setRows] = useState<AccountSetting[]>([]);
 
+  // what each saved row looked like when the rows were loaded ("<slno>|<parameter>" -> "<parameter>|<account>"): Save says
+  // "There are no changes to save." when no row is new or different and no line number moved
+  const loadedRowsRef = useRef<Record<string, string>>({});
+
   // bumped by Clear (and after a save) so the saved rows are loaded again
   const [reloadKey, setReloadKey] = useState<number>(0);
 
@@ -339,23 +342,29 @@ const SetChartOfAccount: React.FC = () => {
           return;
         }
 
-        setRows(
-          (result.data || []).map(
-            (row: {
-              txtSlNo: number;
-              lkpParameterType: string;
-              lkpAccountID: string | null;
-              txtGPH: string | null;
-            }) => ({
-              txtSlNo: row.txtSlNo,
-              lkpParameterType: row.lkpParameterType,
-              lkpAccountID: row.lkpAccountID ?? "",
-              txtGPH: row.txtGPH ?? "",
-              txtOriginalSlNo: row.txtSlNo,
-              lkpOriginalParameterType: row.lkpParameterType,
-            })
-          )
+        const loaded = (result.data || []).map(
+          (row: {
+            txtSlNo: number;
+            lkpParameterType: string;
+            lkpAccountID: string | null;
+            txtGPH: string | null;
+          }) => ({
+            txtSlNo: row.txtSlNo,
+            lkpParameterType: row.lkpParameterType,
+            lkpAccountID: row.lkpAccountID ?? "",
+            txtGPH: row.txtGPH ?? "",
+            txtOriginalSlNo: row.txtSlNo,
+            lkpOriginalParameterType: row.lkpParameterType,
+          })
         );
+
+        loadedRowsRef.current = Object.fromEntries(
+          loaded.map((row: AccountSetting) => [
+            `${row.txtOriginalSlNo}|${row.lkpOriginalParameterType}`,
+            `${row.lkpParameterType}|${row.lkpAccountID}`,
+          ])
+        );
+        setRows(loaded);
       } catch (error) {
         console.error("getChartOfAccount error:", error);
         notify.error("Failed to load chart of account setting");
@@ -523,8 +532,15 @@ const SetChartOfAccount: React.FC = () => {
     const idRect = idBox.getBoundingClientRect();
     const nameRect = nameBox.getBoundingClientRect();
 
-    setIdMenuWidth(Math.round(nameRect.right - idRect.left));
-    setNameMenuWidth(Math.round(nameRect.width));
+    // The Account ID list runs from the Account ID box to the end of the G/P/H column - the right edge of the row - and never past the
+    // right edge of the window. The Account Name list is as wide as its own box plus the Account ID column (120px), so the Account
+    // ID column starts exactly where the Account Name box ends.
+    const room = (left: number) => Math.max(window.innerWidth - left - 16, 320);
+    const rowRight = idBox.closest("div.grid")?.getBoundingClientRect().right ?? nameRect.right;
+
+    setIdMenuWidth(Math.round(Math.min(rowRight - idRect.left, room(idRect.left))));
+    // +15px: the scroll bar of the list takes about 15px of its width, which would push the Account ID column that much to the left
+    setNameMenuWidth(Math.round(Math.min(nameRect.width + 120 + 15, room(nameRect.left))));
   };
 
   const accountIdStyles = useMemo(
@@ -656,7 +672,7 @@ const SetChartOfAccount: React.FC = () => {
       }
 
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the row leaves the grid
-      notify.success(deleteSuccessMessage("Set Chart Of Account"));
+      notify.success("Deleted Successfully");
       setRows((previous) => previous.filter((item) => item !== row));
     } catch (error) {
       console.error("deleteChartOfAccountRow error:", error);
@@ -729,6 +745,20 @@ const SetChartOfAccount: React.FC = () => {
       seen.add(pair);
     }
 
+    // nothing is new or different from what is saved, and no line moved: nothing to save
+    const somethingToSave = filledRows.some(({ row }, index) =>
+      row.txtOriginalSlNo === null ||
+      row.lkpOriginalParameterType === null ||
+      row.txtOriginalSlNo !== index + 1 ||
+      loadedRowsRef.current[`${row.txtOriginalSlNo}|${row.lkpOriginalParameterType}`] !==
+        `${row.lkpParameterType}|${row.lkpAccountID}`
+    );
+
+    if (!somethingToSave) {
+      notify.info("There are no changes to save.");
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -776,9 +806,7 @@ const SetChartOfAccount: React.FC = () => {
         return;
       }
 
-      notify.success(
-        result.message || "Set Chart Of Account saved successfully"
-      );
+      notify.success("Saved Successfully");
 
       // load the saved rows again - they now carry their new slno / keys
       setReloadKey((key) => key + 1);
@@ -840,8 +868,8 @@ const SetChartOfAccount: React.FC = () => {
       className="flex min-h-screen w-full items-center justify-center bg-white text-slate-700"
     >
       {/* no overflow-hidden on the card: dropdowns must remain visible */}
-      {/* 1061px: the Account Name column is the one that takes the rest of the width - it was 826px, now about 537px (35% less) */}
-      <div className="w-[1061px] max-w-full border border-slate-400 bg-white shadow-sm">
+      {/* 944px: the Account Name column is the one that takes the rest of the width - it was 826px, then 537px, now about 420px */}
+      <div className="w-[944px] max-w-full border border-slate-400 bg-white shadow-sm">
         <Header Name="Set Chart Of Account" />
 
         {/* FORM */}
@@ -961,11 +989,11 @@ const SetChartOfAccount: React.FC = () => {
                                 "266px minmax(120px, 1fr)",
                             }}
                           >
-                            <span className="flex h-full min-w-0 items-center border-r border-slate-200 px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden whitespace-nowrap border-r border-slate-200 px-[7px]">
                               {option.label}
                             </span>
 
-                            <span className="flex h-full min-w-0 items-center px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden text-ellipsis whitespace-nowrap px-[7px]">
                               {option.secondary}
                             </span>
                           </div>
@@ -1023,15 +1051,16 @@ const SetChartOfAccount: React.FC = () => {
                           <div
                             className="grid h-[30px] w-full items-center"
                             style={{
+                              gridColumn: "1 / -1",
                               gridTemplateColumns:
                                 "120px minmax(200px, 1fr)",
                             }}
                           >
-                            <span className="flex h-full min-w-0 items-center border-r border-slate-200 px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden whitespace-nowrap border-r border-slate-200 px-[7px]">
                               {option.label}
                             </span>
 
-                            <span className="flex h-full min-w-0 items-center px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden text-ellipsis whitespace-nowrap px-[7px]">
                               {option.secondary}
                             </span>
                           </div>
@@ -1046,7 +1075,9 @@ const SetChartOfAccount: React.FC = () => {
                       }
                       menuPosition="fixed"
                       menuPlacement="auto"
-                      minMenuHeight={320}
+                      // the header (30px) and 13 rows (30px each) show when the list opens
+                      maxMenuHeight={420}
+                      minMenuHeight={420}
                       isClearable={false}
                       isSearchable
                       placeholder=""
@@ -1081,15 +1112,16 @@ const SetChartOfAccount: React.FC = () => {
                           <div
                             className="grid h-[30px] w-full items-center"
                             style={{
+                              gridColumn: "1 / -1",
                               gridTemplateColumns:
                                 "minmax(0, 1fr) 120px",
                             }}
                           >
-                            <span className="flex h-full min-w-0 items-center border-r border-slate-200 px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden whitespace-nowrap border-r border-slate-200 px-[7px]">
                               {option.label}
                             </span>
 
-                            <span className="flex h-full min-w-0 items-center px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden text-ellipsis whitespace-nowrap px-[7px]">
                               {option.secondary}
                             </span>
                           </div>
@@ -1104,7 +1136,9 @@ const SetChartOfAccount: React.FC = () => {
                       }
                       menuPosition="fixed"
                       menuPlacement="auto"
-                      minMenuHeight={320}
+                      // the header (30px) and 13 rows (30px each) show when the list opens
+                      maxMenuHeight={420}
+                      minMenuHeight={420}
                       isClearable={false}
                       isSearchable
                       placeholder=""
