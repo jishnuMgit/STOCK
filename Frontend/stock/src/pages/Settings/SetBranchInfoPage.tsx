@@ -694,7 +694,7 @@ const SetBranchInfo: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Set Branch Info saved successfully");
+      notify.success("Saved Successfully");
     } catch (error) {
       console.error("saveBranchInfo error:", error);
       notify.error("Cannot connect to Branch Info API.");

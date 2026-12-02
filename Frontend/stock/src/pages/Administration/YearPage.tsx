@@ -479,9 +479,9 @@ const YearPage: React.FC = () => {
 
           <section className="px-3 pb-3 pt-3">
             {/* Grid */}
-            {/* h-[355px] = the header and 9 rows. The rows below stay (MIN_ROWS), but the scroll bar shows only when more than 9 years are in the grid */}
+            {/* h-[352px] = the header and 9 rows. The rows below stay (MIN_ROWS), but the scroll bar shows only when more than 9 years are in the grid */}
             <div
-              className={`h-[355px] overflow-x-hidden border border-[#BFE8D0] bg-white ${
+              className={`h-[352px] overflow-x-hidden border border-[#BFE8D0] bg-white ${
                 rows.filter((row) => !isEmptyRow(row)).length > 9 ? "overflow-y-auto" : "overflow-y-hidden"
               }`}
             >

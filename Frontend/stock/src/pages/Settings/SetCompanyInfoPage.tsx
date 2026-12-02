@@ -399,7 +399,7 @@ const SetCompanyInfo = () => {
         return;
       }
 
-      notify.success(result.message || "Set Company Info saved successfully");
+      notify.success("Saved Successfully");
     } catch (error) {
       console.error("saveCompanyDetails error:", error);
       notify.error("Cannot connect to Company Info API.");
