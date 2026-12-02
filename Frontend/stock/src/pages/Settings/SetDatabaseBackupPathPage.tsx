@@ -24,7 +24,7 @@ const SetDatabaseBackupPathPage: React.FC<SetDatabaseBackupPathPageProps> = ({
   onModify,
 }) => {
   const [serverBackupPath, setServerBackupPath] = useState(
-    "D:\\BOSS\\BACKUP\\JFLMERGED_BACKUP",
+    "D:\\BOSS\\BACKUP",
   );
   const [clientBackupPath, setClientBackupPath] = useState("");
   const [documentExportPath, setDocumentExportPath] = useState("");

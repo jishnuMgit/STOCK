@@ -17,7 +17,7 @@ type BackupPageProps = {
 };
 
 const BackupPage: React.FC<BackupPageProps> = ({
-  databaseName = "GREENSPECTRA",
+  databaseName = "",
   onBackup,
   onBrowse,
   onClose,
