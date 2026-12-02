@@ -1,15 +1,16 @@
+-- PROCEDURE: dbo.sp_pageyearclose(character varying, character varying, character varying, character varying, character varying, character varying)
 
-CREATE OR REPLACE PROCEDURE dbo.sp_frmYearClose
-(
-    IN gstrCoID VARCHAR(3),
-    IN intYear SMALLINT,
-    IN strBrID VARCHAR(3),
-    IN strYearCloseStatus VARCHAR(20),
-    IN strYearCloseStatusID VARCHAR(2),
-    IN gstrUserID VARCHAR(20)
-)
-LANGUAGE plpgsql
-AS $$
+-- DROP PROCEDURE IF EXISTS dbo.sp_pageyearclose(character varying, character varying, character varying, character varying, character varying, character varying);
+
+CREATE OR REPLACE PROCEDURE dbo.sp_pageyearclose(
+	IN pstrcoid character varying,
+	IN stryear character varying,
+	IN strbrid character varying,
+	IN stryearclosestatus character varying,
+	IN stryearclosestatusid character varying,
+	IN gstruserid character varying)
+LANGUAGE 'plpgsql'
+AS $BODY$
 DECLARE
     intNextYear SMALLINT;
     strRPLAccountID VARCHAR(12);
@@ -21,10 +22,10 @@ DECLARE
 BEGIN
 
     -- Get Year Closing Method
-    strYCMT := dbo.GetYCMethod(gstrCoID);
+    strYCMT := dbo.getycMethod(pstrcoid);
 
     -- Get Retained Profit/Loss Account
-    strRPLAccountID := dbo.GetRPLAccountID(gstrCoID);
+    strRPLAccountID := dbo.getrplaccountid(pstrcoid);
 
     -- Calculate Profit/Loss
     SELECT COALESCE(
@@ -32,15 +33,15 @@ BEGIN
         0
     )
     INTO numProfit
-    FROM tblFinTrans
-    WHERE fCoID = gstrCoID
-      AND fYear = intYear
+    FROM dbo.tblFinTrans
+    WHERE fCoID = pstrcoid
+      AND fYear = stryear::SMALLINT
       AND (
-          dbo.IsIncome(gstrCoID, fAccountID) = 1
-          OR dbo.IsExpense(gstrCoID, fAccountID) = 1
+          dbo.IsIncome(pstrcoid, fAccountID) = 1
+          OR dbo.IsExpense(pstrcoid, fAccountID) = 1
       );
 
-    intNextYear := intYear + 1;
+    intNextYear := stryear::SMALLINT + 1;
 
     -- Temporary Table
     CREATE TEMP TABLE IF NOT EXISTS tblYearCloseBal
@@ -70,18 +71,18 @@ BEGIN
         fDrCr
     )
     SELECT
-        gstrCoID,
+        pstrcoid,
         intNextYear,
-        strBrID,
+        strbrid,
         MAKE_DATE(intNextYear, 1, 1),
         fAccountID,
         SUM(COALESCE(fDebit, 0) - COALESCE(fCredit, 0))
-    FROM tblFinTrans
-    WHERE fCoID = gstrCoID
-      AND fYear = intYear
+    FROM dbo.tblFinTrans
+    WHERE fCoID = pstrcoid
+      AND fYear = stryear::SMALLINT
       AND (
-          dbo.IsAsset(gstrCoID, fAccountID) = 1
-          OR dbo.IsLiability(gstrCoID, fAccountID) = 1
+          dbo.IsAsset(pstrcoid, fAccountID) = 1
+          OR dbo.IsLiability(pstrcoid, fAccountID) = 1
       )
     GROUP BY fCoID, fAccountID
     HAVING SUM(COALESCE(fDebit, 0) - COALESCE(fCredit, 0)) <> 0;
@@ -90,7 +91,7 @@ BEGIN
     SELECT COALESCE(fDrCr, 0)
     INTO numPreviousProfit
     FROM tblYearCloseBal
-    WHERE fCoID = gstrCoID
+    WHERE fCoID = pstrcoid
       AND fYear = intNextYear
       AND fAccountID = strRPLAccountID;
 
@@ -98,7 +99,7 @@ BEGIN
 
     -- Remove Existing Retained Profit Account
     DELETE FROM tblYearCloseBal
-    WHERE fCoID = gstrCoID
+    WHERE fCoID = pstrcoid
       AND fYear = intNextYear
       AND fAccountID = strRPLAccountID;
 
@@ -118,9 +119,9 @@ BEGIN
         )
         VALUES
         (
-            gstrCoID,
+            pstrcoid,
             intNextYear,
-            strBrID,
+            strbrid,
             MAKE_DATE(intNextYear, 1, 1),
             strRPLAccountID,
             numProfit
@@ -156,17 +157,17 @@ BEGIN
 
     -- User Information
     strUserInfo := TO_CHAR(CURRENT_TIMESTAMP, 'DD-MM-YYYY HH24:MI:SS')
-                   || '-' || gstrUserID;
+                   || '-' || gstruserid;
 
     -- Remove Previous Opening Balances
-    DELETE FROM tblFinTrans
-    WHERE fCoID = gstrCoID
+    DELETE FROM dbo.tblFinTrans
+    WHERE fCoID = pstrcoid
       AND fYear = intNextYear
-      AND fBrID = strBrID
+      AND fBrID = strbrid
       AND fDocType = 'OP';
 
     -- Insert Opening Balances
-    INSERT INTO tblFinTrans
+    INSERT INTO dbo.tblFinTrans
     (
         fCoID,
         fYear,
@@ -204,40 +205,43 @@ BEGIN
         1,
         0,
         'GS',
-        gstrUserID,
+        gstruserid,
         CURRENT_TIMESTAMP
     FROM tblYearCloseBal;
 
     -- Update Year Closing Status
     IF strYCMT = 'C' THEN
 
-        UPDATE tblYear
+        UPDATE dbo.tblYear
         SET
-            fYearCloseStatus = strYearCloseStatus,
-            fYearCloseStatusID = strYearCloseStatusID
-        WHERE fCoID = gstrCoID
-          AND fYear = intYear;
+            fYearCloseStatus = stryearclosestatus,
+            fYearCloseStatusID = stryearclosestatusid
+        WHERE fCoID = pstrcoid
+          AND fYear = stryear::SMALLINT;
 
     ELSIF strYCMT = 'B' THEN
 
-        UPDATE tblYear
+        UPDATE dbo.tblYear
         SET
-            fYearCloseStatus = strYearCloseStatus,
-            fYearCloseStatusID = strYearCloseStatusID
-        WHERE fCoID = gstrCoID
-          AND fYear = intYear
-          AND fBrID = strBrID;
+            fYearCloseStatus = stryearclosestatus,
+            fYearCloseStatusID = stryearclosestatusid
+        WHERE fCoID = pstrcoid
+          AND fYear = stryear::SMALLINT
+          AND fBrID = strbrid;
 
     END IF;
 
     -- Mark Transactions as Year Closed
-    UPDATE tblFinTrans
+    UPDATE dbo.tblFinTrans
     SET fYearClose = 1
-    WHERE fCoID = gstrCoID
-      AND fYear = intYear
+    WHERE fCoID = pstrcoid
+      AND fYear = stryear::SMALLINT
       AND fPost = 1;
 
     RAISE NOTICE 'Year Closed';
 
 END;
-$$;
+$BODY$;
+ALTER PROCEDURE dbo.sp_pageyearclose(character varying, character varying, character varying, character varying, character varying, character varying)
+    OWNER TO postgres;
+
