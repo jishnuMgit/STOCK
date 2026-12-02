@@ -9,7 +9,6 @@ import {
 import { useCtrlShortcuts } from "../../hooks/useCtrlShortcuts";
 import { useAdvanceAfterSelect } from "../../hooks/useAdvanceAfterSelect";
 import { useConfirmModal } from "../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../hooks/useDeleteToast";
 import { useMessageModal } from "../../hooks/useMessageModal";
 import TransactionActions from "../../components/common/TransactionActions";
 import { useGridCellFocus } from "../../hooks/useGridCellFocus";
@@ -22,7 +21,7 @@ import Header from "../../components/common/Header";
 
 const api = import.meta.env.VITE_API_URL;
 
-const MIN_ROWS = 16;
+const MIN_ROWS = 13;
 
 type Option = { value: string; label: string };
 
@@ -374,7 +373,7 @@ const YearPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message);
+      notify.success("Saved Successfully");
 
       setReloadKey((previous) => previous + 1);
     } catch (error: unknown) {
@@ -438,7 +437,7 @@ const YearPage: React.FC = () => {
       }
 
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen)
-      notify.success(deleteSuccessMessage("Year"));
+      notify.success("Deleted Successfully");
 
       // the server no longer has this year
       setSavedKeys((previous) =>
@@ -469,13 +468,23 @@ const YearPage: React.FC = () => {
 
   return (
     <div className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4">
+      {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div className="min-h-fit w-150 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-[#d5dce2] bg-white">
           <Header Name="Year" />
 
           <section className="px-3 pb-3 pt-3">
             {/* Grid */}
-            <div className="h-[470px] overflow-auto border border-[#BFE8D0] bg-white">
+            {/* h-[355px] = the header and 9 rows. The rows below stay (MIN_ROWS), but the scroll bar shows only when more than 9 years are in the grid */}
+            <div
+              className={`h-[355px] overflow-x-hidden border border-[#BFE8D0] bg-white ${
+                rows.filter((row) => !isEmptyRow(row)).length > 9 ? "overflow-y-auto" : "overflow-y-hidden"
+              }`}
+            >
               <table className="w-full table-fixed border-collapse text-[12px] text-[#24364d]">
                 <colgroup>
                   <col className="w-[22px]" />
@@ -488,7 +497,7 @@ const YearPage: React.FC = () => {
                     <th className="h-[34px] border border-[#BFE8D0] pl-[2px] pr-2 text-left font-normal">
                       Branch
                     </th>
-                    <th className="h-[34px] border border-[#BFE8D0] px-2 text-right font-normal">
+                    <th className="h-[34px] border border-[#BFE8D0] px-2 text-center font-normal">
                       Year
                     </th>
                   </tr>
@@ -544,6 +553,8 @@ const YearPage: React.FC = () => {
                           className={`border border-[#BFE8D0] p-0 ${cellFocusClass} ${changed ? "bg-[#fff6d6]" : ""}`}
                         >
                           <div className="flex h-[34px] items-center">
+                            {/* the same space as the x at the right, so the year is in the middle of the cell */}
+                            <span className="w-6 shrink-0" />
                             <input
                               id={`txtYear-${index}`}
                               name="txtYear"
@@ -563,7 +574,7 @@ const YearPage: React.FC = () => {
                                 )
                               }
                               onKeyDown={(event) => handleYearKeyDown(event, index)}
-                              className="h-[34px] min-w-0 flex-1 bg-transparent px-2 text-right text-[13px] text-[#24364d] outline-none focus:bg-white"
+                              className="h-[34px] min-w-0 flex-1 bg-transparent px-2 text-center text-[13px] text-[#24364d] outline-none focus:bg-white"
                             />
                             {/* the slot is always there so the years do not move when the x shows */}
                             <span className="flex w-6 shrink-0 items-center justify-center">

@@ -15,7 +15,8 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://187.127.190.192:5173"],
+    // 5174: the second dev server Vite starts when 5173 is already in use
+    origin: ["http://localhost:5173", "http://localhost:5174", "http://187.127.190.192:5173"],
     credentials: true,
   }),
 );

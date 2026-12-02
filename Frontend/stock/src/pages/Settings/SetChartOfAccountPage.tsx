@@ -840,7 +840,8 @@ const SetChartOfAccount: React.FC = () => {
       className="flex min-h-screen w-full items-center justify-center bg-white text-slate-700"
     >
       {/* no overflow-hidden on the card: dropdowns must remain visible */}
-      <div className="w-[1350px] max-w-full border border-slate-400 bg-white shadow-sm">
+      {/* 1061px: the Account Name column is the one that takes the rest of the width - it was 826px, now about 537px (35% less) */}
+      <div className="w-[1061px] max-w-full border border-slate-400 bg-white shadow-sm">
         <Header Name="Set Chart Of Account" />
 
         {/* FORM */}

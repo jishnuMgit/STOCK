@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Header from "../../components/common/Header";
 import { useEnterAsTab } from "../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../hooks/useCtrlShortcuts";
@@ -44,6 +44,10 @@ const SetActivePeriodPage: React.FC = () => {
 
   const [rows, setRows] = useState<ActivePeriodRow[]>([]);
   const [selectedRow, setSelectedRow] = useState<number>(0);
+
+  // what each branch looked like when loaded (From Date | To Date): Save sends only the rows that are different, and says so when none is
+  const loadedRowsRef = useRef<Record<string, string>>({});
+  const rowSignature = (row: ActivePeriodRow) => `${row.dtpFromDate}|${row.dtpToDate}`;
   const [saving, setSaving] = useState(false);
 
   // bumped by Clear / a save so the page loads again from the database
@@ -76,21 +80,22 @@ const SetActivePeriodPage: React.FC = () => {
           return;
         }
 
-        setRows(
-          (result.data || []).map(
-            (row: {
-              txtBranchID: string;
-              txtBranchName: string | null;
-              dtpFromDate: string | null;
-              dtpToDate: string | null;
-            }) => ({
-              txtBranchID: row.txtBranchID,
-              txtBranchName: row.txtBranchName ?? row.txtBranchID,
-              dtpFromDate: row.dtpFromDate ?? "",
-              dtpToDate: row.dtpToDate ?? "",
-            }),
-          ),
+        const loaded: ActivePeriodRow[] = (result.data || []).map(
+          (row: {
+            txtBranchID: string;
+            txtBranchName: string | null;
+            dtpFromDate: string | null;
+            dtpToDate: string | null;
+          }) => ({
+            txtBranchID: row.txtBranchID,
+            txtBranchName: row.txtBranchName ?? row.txtBranchID,
+            dtpFromDate: row.dtpFromDate ?? "",
+            dtpToDate: row.dtpToDate ?? "",
+          }),
         );
+
+        loadedRowsRef.current = Object.fromEntries(loaded.map((row) => [row.txtBranchID, rowSignature(row)]));
+        setRows(loaded);
 
         // the cursor goes to the first From Date
         window.setTimeout(() => {
@@ -173,6 +178,16 @@ const SetActivePeriodPage: React.FC = () => {
       }
     }
 
+    // only the rows that were changed are saved; nothing changed = nothing to save
+    const changedRows = rows
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => loadedRowsRef.current[row.txtBranchID] !== rowSignature(row));
+
+    if (changedRows.length === 0) {
+      notify.info("There are no changes to save.");
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -189,7 +204,7 @@ const SetActivePeriodPage: React.FC = () => {
             PstrCoID,
             PstrYear,
             dtpServerDate,
-            rows: rows.map((row, index) => ({
+            rows: changedRows.map(({ row, index }) => ({
               txtGridRow: index, // where the row sits in the grid (for the focus)
               txtBranchID: row.txtBranchID,
               dtpFromDate: row.dtpFromDate,
@@ -212,7 +227,12 @@ const SetActivePeriodPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Set Active Period saved successfully");
+      // the server found nothing different from what is saved: it says so, and that is not a "Saved Successfully"
+      if (result.message === "No changes to save") {
+        notify.info("There are no changes to save.");
+      } else {
+        notify.success("Saved Successfully");
+      }
 
       // load the page again - the rows now carry what was saved
       setReloadKey((key) => key + 1);
@@ -259,8 +279,13 @@ const SetActivePeriodPage: React.FC = () => {
   return (
     <div
       onKeyDown={handlePageKeyDown}
-      className="flex min-h-screen w-full items-center justify-center bg-white"
+      className="flex min-h-full w-full items-center justify-center bg-white"
     >
+      {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       {messageDialog}
       <div className="w-full max-w-160 border border-slate-400 bg-white shadow-sm">
         <Header Name="Set Active Period" />
@@ -272,8 +297,9 @@ const SetActivePeriodPage: React.FC = () => {
         <div className="p-3 ">
           {/* TABLE AREA */}
 
-          <div className="h-76.25 overflow-hidden border border-[#bfe8d0]">
-            <div className="h-full overflow-y-auto overflow-x-hidden">
+          {/* the header and 10 rows (34 px each) show without a scroll bar; with more rows the bar appears */}
+          <div className="overflow-hidden border border-[#bfe8d0]">
+            <div className="max-h-[374px] overflow-y-auto overflow-x-hidden">
               <table className="w-full table-fixed border-collapse text-[12px]">
                 <colgroup>
                   <col className="w-9.5" />

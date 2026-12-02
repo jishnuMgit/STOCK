@@ -8,7 +8,6 @@ import {
 } from "../../components/BranchSelect/branchSelectParts";
 import { useCtrlShortcuts } from "../../hooks/useCtrlShortcuts";
 import { useConfirmModal } from "../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../hooks/useDeleteToast";
 import { useMessageModal } from "../../hooks/useMessageModal";
 import TransactionActions from "../../components/common/TransactionActions";
 import { useGridCellFocus } from "../../hooks/useGridCellFocus";
@@ -87,7 +86,7 @@ const selectClassNames = {
 const moduleComponents = makeNameIdMenuComponents("Module", true);
 
 const FieldLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="flex h-7.5 w-27.5 items-center justify-end border border-[#BFE8D0] bg-[#fafbfc] pr-3 text-[14px] text-[#405066]">
+  <div className="flex h-7.5 w-[103px] items-center justify-start border border-[#BFE8D0] bg-[#fafbfc] pl-3 text-[14px] text-[#405066]">
     {children}
   </div>
 );
@@ -441,7 +440,7 @@ const DocumentPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message);
+      notify.success("Saved Successfully");
 
       setReloadKey((previous) => previous + 1);
     } catch (error: unknown) {
@@ -505,7 +504,7 @@ const DocumentPage: React.FC = () => {
       }
 
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen)
-      notify.success(deleteSuccessMessage("Document"));
+      notify.success("Deleted Successfully");
 
       setRows((previous) =>
         padRows(previous.filter((item) => item.key !== row.key)),
@@ -606,15 +605,19 @@ const DocumentPage: React.FC = () => {
             )}
 
             {/* Grid */}
-            {/* h-[409px] = the 28px header + 14 rows of 27px + 1px (collapsed borders) + the 2px border:
-                14 rows show without a scroll bar (MIN_ROWS is 14 too); with more rows the bar appears */}
-            <div className="mt-3 h-[409px] overflow-auto border border-[#BFE8D0] bg-white">
+            {/* h-[355px] = the header and 9 rows. The rows below stay (MIN_ROWS), but the scroll bar shows only when more than
+                9 documents are in the grid */}
+            <div
+              className={`mt-3 h-[355px] overflow-x-hidden border border-[#BFE8D0] bg-white ${
+                rows.filter((row) => !isEmptyRow(row)).length > 9 ? "overflow-y-auto" : "overflow-y-hidden"
+              }`}
+            >
               <table className="w-full table-fixed border-collapse text-[12px] text-[#24364d]">
                 <colgroup>
                   <col className="w-5.5" />
                   <col className="w-20" />
                   <col />
-                  <col className="w-20.5" />
+                  <col className="w-24" />
                   <col className="w-27" />
                 </colgroup>
                 <thead className="sticky top-0 z-10">
@@ -626,10 +629,10 @@ const DocumentPage: React.FC = () => {
                     <th className="h-[34px] border border-[#BFE8D0] pl-[2px] pr-2 text-left font-normal">
                       Document
                     </th>
-                    <th className="h-[34px] border border-[#BFE8D0] px-2 text-center font-normal">
+                    <th className="h-[34px] whitespace-nowrap border border-[#BFE8D0] px-2 text-center font-normal">
                       To Be Post
                     </th>
-                    <th className="h-[34px] border border-[#BFE8D0] px-2 text-right font-normal">
+                    <th className="h-[34px] whitespace-nowrap border border-[#BFE8D0] px-2 text-center font-normal">
                       Position No.
                     </th>
                   </tr>
@@ -723,6 +726,8 @@ const DocumentPage: React.FC = () => {
                           className={`border border-[#BFE8D0] p-0 ${cellFocusClass} ${changed ? "bg-[#fff6d6]" : ""}`}
                         >
                           <div className="flex h-[34px] items-center">
+                            {/* the same space as the x at the right, so the number is in the middle of the cell */}
+                            <span className="w-6 shrink-0" />
                             <input
                               id={`txtPositionNo-${index}`}
                               name="txtPositionNo"
@@ -743,7 +748,7 @@ const DocumentPage: React.FC = () => {
                               onKeyDown={(event) =>
                                 handleCellKeyDown(event, index, "txtPositionNo")
                               }
-                              className="h-[34px] min-w-0 flex-1 bg-transparent px-2 text-right text-[13px] text-[#24364d] outline-none focus:bg-white"
+                              className="h-[34px] min-w-0 flex-1 bg-transparent px-2 text-center text-[13px] text-[#24364d] outline-none focus:bg-white"
                             />
                             {/* the slot is always there so the numbers do not move when the x shows */}
                             <span className="flex w-6 shrink-0 items-center justify-center">
@@ -777,7 +782,6 @@ const DocumentPage: React.FC = () => {
               className="mt-5 flex justify-center gap-3"
               actions={[
                 { id: "btnSave", label: "Save", underlineIndex: 0, onClick: handleSave, disabled: saving },
-                { id: "btnFind", label: "Search", underlineIndex: 0, onClick: handleFind },
                 { id: "btnClear", label: "Clear", onClick: handleClear, disabled: saving },
               ]}
             />

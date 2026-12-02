@@ -5,7 +5,6 @@ import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { GRID_CELL_FOCUS_CLASS } from "../../../hooks/useGridCellFocus";
@@ -613,6 +612,9 @@ const UserPermission: React.FC = () => {
   //   (the full menu tree, everything unchecked)
   // ==========================================================
 
+  // the menus checked when the rights were loaded (or saved): Save says "There are no changes to save." when they are the same
+  const loadedRightsRef = useRef("[]");
+
   const loadPermissions = useCallback(async (id: string) => {
     const PstrCoID = localStorage.getItem("PstrCoID");
 
@@ -644,6 +646,7 @@ const UserPermission: React.FC = () => {
       );
 
       setMenuTree(tree);
+      loadedRightsRef.current = JSON.stringify(flattenSelected(tree));
 
       // Expand top-level menus by default.
       setExpanded(
@@ -819,6 +822,12 @@ const UserPermission: React.FC = () => {
       return;
     }
 
+    // nothing is different from what is saved: nothing to save
+    if (JSON.stringify(flattenSelected(menuTree)) === loadedRightsRef.current) {
+      notify.info("There are no changes to save.");
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -844,9 +853,8 @@ const UserPermission: React.FC = () => {
         );
       }
 
-      notify.success(
-        result.message || "Permissions saved successfully."
-      );
+      loadedRightsRef.current = JSON.stringify(permissions);
+      notify.success("Saved Successfully");
     } catch (err) {
       console.error("Save permissions failed:", err);
 
@@ -918,9 +926,10 @@ const UserPermission: React.FC = () => {
       }
 
       setMenuTree((previous) => clearTree(previous));
+      loadedRightsRef.current = "[]";
 
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen)
-      notify.success(deleteSuccessMessage("User Permission - Menu"));
+      notify.success("Deleted Successfully");
     } catch (err) {
       console.error("Delete permissions failed:", err);
 
@@ -968,8 +977,13 @@ const UserPermission: React.FC = () => {
 
   return (
     <>
+    {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
+    <style>{`
+      .app-shell-main { scrollbar-width: none; }
+      .app-shell-main::-webkit-scrollbar { display: none; }
+    `}</style>
     <div
-      className="flex min-h-screen w-full items-center justify-center bg-white"
+      className="flex min-h-full w-full items-center justify-center bg-white"
       onKeyDown={handlePageKeyDown}
     >
       <main className="flex w-[calc(100%-32px)] max-w-[1000px] flex-col border border-slate-400 bg-white text-[12px] text-gray-700 shadow-sm">

@@ -1,14 +1,16 @@
-// UserAuditPrintReport.ts
-// The printed page (the old rptUserAuditRpt): A4 landscape, company name, "User Audit
+// RptUserAuditRpt.ts
+// The printed User Audit report (the old rptUserAuditRpt): A4 landscape, company name, "User Audit
 // For The Period dd-MMM-yyyy To dd-MMM-yyyy", then by user: "User ID : X" and that
-// user's rows - Sl.# / Year / Br. ID / Doc. Type / Doc. No. / Screen / Action / Audit
-// Note / Audit Date (Sl.# restarts for each user). "Page x of y" top right and the
-// report info bottom right of every page.
+// user's rows - Line / Year / Br. ID / Doc. Type / Doc. No. / Screen / Action / Audit
+// Note / Audit Date (the Line number restarts for each user).
+// The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents (Stock Transfer ...) - "Page x of y"
+// on a line of its own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The
+// company and the heading repeat at the top of every page (this report has no branch line).
 // Printed through components/common/printHtml (a hidden iframe).
 import dayjs from "dayjs";
 
-import { cssStr, esc, printHtmlDocument } from "../../common/printHtml";
-import { documentPrintCss } from "../../common/reportStyle";
+import { esc, printHtmlDocument } from "../../common/printHtml";
+import { reportPrintCss } from "../../common/reportStyle";
 
 // one report row, as the server sends it (names = the server's response keys)
 export type AuditLine = {
@@ -59,8 +61,8 @@ export const groupByUser = (rows: AuditLine[]): AuditGroup[] => {
   return groups;
 };
 
-const lineHtml = (row: AuditLine, slNo: number) => `<tr>
-      <td>${slNo}</td>
+const lineHtml = (row: AuditLine, slNo: number) => `<tr${slNo === 1 ? ' class="first"' : ""}>
+      <td class="c">${slNo}</td>
       <td>${esc(row.txtYear)}</td>
       <td>${esc(row.txtBranchID)}</td>
       <td>${esc(row.txtDocType)}</td>
@@ -74,7 +76,7 @@ const lineHtml = (row: AuditLine, slNo: number) => `<tr>
 export const buildHtml = (r: PrintReport) => {
   const body = groupByUser(r.rows)
     .map(
-      (group) => `<tr><td colspan="9" class="user" style="border:0">User ID : <b>${esc(group.txtUserID)}</b></td></tr>
+      (group) => `<tr><td colspan="9" class="user">User ID&nbsp; : &nbsp;<b>${esc(group.txtUserID)}</b></td></tr>
     ${group.items.map((row, index) => lineHtml(row, index + 1)).join("\n    ")}`
     )
     .join("\n    ");
@@ -84,16 +86,12 @@ export const buildHtml = (r: PrintReport) => {
 <head>
 <meta charset="utf-8" />
 <title>${esc(REPORT_HEADING)}</title>
-<style>${documentPrintCss({
-  orientation: "landscape",
-  margin: "12mm 10mm 14mm 15mm",
-  reportInfo: cssStr(r.txtReportInfo),
+<style>${reportPrintCss({ reportInfo: r.txtReportInfo, look: "inter", stockLook: true, orientation: "landscape", marginLeft: "15mm", groupSelector: "td.user",
   extra: `
-  .user { height: 24px; padding-top: 6px; }
+  td.user { font-size: 11px; height: 24px; padding-top: 6px; } /* the user line is 11 px too, as the rows */
   td { vertical-align: top; }
   td.note { white-space: pre-wrap; }
-  `,
-})}
+  .head { height: 32px; vertical-align: top; }` })}
 </style>
 </head>
 <body>
@@ -106,8 +104,9 @@ export const buildHtml = (r: PrintReport) => {
   <thead>
     <tr><td colspan="9" class="co"   style="border:0">${esc(r.txtCompanyName)}</td></tr>
     <tr><td colspan="9" class="head" style="border:0">${esc(periodHeading(r))}</td></tr>
+    <tr><td colspan="9" class="pagerow" style="border:0"></td></tr>
     <tr>
-      <th>Sl.#</th><th>Year</th><th>Br. ID</th><th>Doc. Type</th><th>Doc. No.</th>
+      <th class="c">Line</th><th>Year</th><th>Br. ID</th><th>Doc. Type</th><th>Doc. No.</th>
       <th>Screen</th><th>Action</th><th>Audit Note</th><th>Audit Date</th>
     </tr>
   </thead>

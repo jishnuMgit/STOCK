@@ -140,6 +140,10 @@ export const saveCompany = async (p: SavePayload): Promise<"S" | "M"> => {
     throw new ApiError(400, "Company ID and Company Name are required");
   }
 
+  if (!String(p.coNameShort ?? "").trim()) {
+    throw new ApiError(400, "Short Company Name is required");
+  }
+
   const mode = original ? "M" : "S";
 
   const client = await pool.connect();

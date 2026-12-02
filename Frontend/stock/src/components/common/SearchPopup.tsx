@@ -1,0 +1,146 @@
+import React, { useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
+import type { SelectInstance } from "react-select";
+import CloseButton from "./CloseButton";
+import CommonTableSelect, { type TableSelectOption } from "./CommonTableSelect";
+
+// ============================================================
+// THE SEARCH POPUP - one window for every "Search" button
+//   <SearchPopup title="Company - Search" label="Company" columns={[{ key: "id", label: "Company ID" }, ...]}
+//                rows={...} getKey={(r) => r.id} onSelect={(r) => ...} onClose={() => ...} />
+// The window holds ONE dropdown (the common table dropdown: one column per field with the headings on top - the ID first, then the
+// name). It opens with the list already down and the cursor in its box: the text typed there filters the list (any column, any
+// part of the text, capitals or not). The record picked - with the mouse, or Up / Down and Enter - is given to onSelect (the page
+// loads its details). Esc (with the list closed) or the X of the title bar closes the window (there is no Close button).
+// ============================================================
+
+export type SearchColumn<T> = {
+  key: keyof T & string;
+  label: string;
+  // a CSS width ("120px", "30%"); the column without one takes the rest
+  width?: string;
+};
+
+type Props<T> = {
+  title: string;
+  // the word before the dropdown ("Company" -> "Company :"), in the label style of the forms
+  label: string;
+  // the text of the empty dropdown (none by default)
+  placeholder?: string;
+  // the width of the dropdown box and of its open list (the list is wider by the width of the last column, so that column starts
+  // where the box ends)
+  width?: string;
+  menuWidth?: string;
+  // the width of the whole window (default 480px)
+  popupWidth?: string;
+  columns: SearchColumn<T>[];
+  rows: T[];
+  getKey: (row: T) => string;
+  onSelect: (row: T) => void;
+  onClose: () => void;
+  loading?: boolean;
+};
+
+function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
+  const selectRef = useRef<SelectInstance<TableSelectOption, false>>(null);
+  const menuOpenRef = useRef(false);
+
+  // one option per row; the label holds every column, so the text typed matches any of them
+  const options = useMemo<TableSelectOption[]>(
+    () =>
+      rows.map((row) => ({
+        ...(row as Record<string, unknown>),
+        value: getKey(row),
+        label: columns.map((column) => String(row[column.key] ?? "")).join(" "),
+      })),
+    [rows, columns, getKey]
+  );
+
+  // the cursor is in the dropdown, with the list down
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      selectRef.current?.focus();
+      selectRef.current?.openMenu("first");
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [rows.length]);
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    // Esc closes the list first; with the list closed it closes the window
+    if (event.key === "Escape" && !menuOpenRef.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    }
+  };
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[10000] flex items-start justify-center bg-black/40 p-3 pt-[18vh]"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      onKeyDown={onKeyDown}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        style={{ maxWidth: popupWidth }}
+        className="w-full overflow-visible border border-slate-400 bg-white text-[12px] text-slate-800 shadow-lg"
+      >
+        <header className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] pr-2">
+          <h1 className="ml-[10px] text-[17px] font-semibold">{title}</h1>
+          <div className="ml-auto">
+            <CloseButton onClose={onClose} />
+          </div>
+        </header>
+
+        {/* the window is tall enough for the open list (the header and 6 rows; with more rows the list gets a scroll bar) to stay inside it */}
+        <div className="flex h-[285px] flex-col p-3">
+          <div className="grid grid-cols-[110px_1fr] items-center">
+            <label htmlFor="lkpSearchPopup" className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600">
+              {label} :
+            </label>
+
+            <CommonTableSelect
+              inputId="lkpSearchPopup"
+              selectRef={selectRef}
+              options={options}
+              value={null}
+              onChange={(option) => {
+                const row = rows.find((r) => getKey(r) === option?.value);
+                if (row) onSelect(row);
+              }}
+              columns={columns.map((column) => ({ key: column.key, label: column.label, width: column.width }))}
+              width={width}
+              menuWidth={menuWidth}
+              menuMaxHeight="229px"
+              menuGap="2px"
+              // the same look as the Branch dropdown of the Receipt screen: 14 px text in the box, 12 px headings, the light border that turns mint
+              controlFontSize="14px"
+              headerFontSize="12px"
+              borderColor="#d7dee7"
+              hoverBorderColor="#9fdfbc"
+              placeholder={placeholder}
+              isLoading={loading}
+              noOptionsMessage={() => (loading ? "Loading..." : "No record found")}
+              menuPortalTarget={document.body}
+              onMenuOpen={() => {
+                menuOpenRef.current = true;
+              }}
+              onMenuClose={() => {
+                menuOpenRef.current = false;
+              }}
+            />
+          </div>
+
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+export default SearchPopup;
