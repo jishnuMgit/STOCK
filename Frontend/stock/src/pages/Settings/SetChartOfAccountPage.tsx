@@ -517,6 +517,12 @@ const SetChartOfAccount: React.FC = () => {
   // Widths of the two account lists, measured when one opens: the Account ID list
   // covers the Account ID box AND the Account Name box next to it (to the Name
   // box's right edge); the Account Name list is as wide as its own box.
+  // where an account list opens and how tall it is (the rule of the Receipt screen): downward when the header and 13 rows (420px) fit
+  // below the row; else on the side with more room (upward or downward), as tall as that room - the list is always fully inside the window
+  const [accountMenuLayout, setAccountMenuLayout] = useState<{ placement: "top" | "bottom"; maxHeight: number }>({
+    placement: "bottom",
+    maxHeight: 420,
+  });
   const [idMenuWidth, setIdMenuWidth] = useState<number>(850);
   const [nameMenuWidth, setNameMenuWidth] = useState<number>(850);
 
@@ -539,6 +545,18 @@ const SetChartOfAccount: React.FC = () => {
     const rowRight = idBox.closest("div.grid")?.getBoundingClientRect().right ?? nameRect.right;
 
     setIdMenuWidth(Math.round(Math.min(rowRight - idRect.left, room(idRect.left))));
+
+    const below = window.innerHeight - idRect.bottom - 12;
+    const above = idRect.top - 12;
+
+    setAccountMenuLayout(
+      below >= 420
+        ? { placement: "bottom", maxHeight: 420 }
+        : {
+            placement: above > below ? "top" : "bottom",
+            maxHeight: Math.max(Math.min(420, Math.max(above, below)), 120),
+          }
+    );
     // +15px: the scroll bar of the list takes about 15px of its width, which would push the Account ID column that much to the left
     setNameMenuWidth(Math.round(Math.min(nameRect.width + 120 + 15, room(nameRect.left))));
   };
@@ -863,9 +881,17 @@ const SetChartOfAccount: React.FC = () => {
 
   return (
     <>
+    {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
+    <style>{`
+      .app-shell-main { scrollbar-width: none; }
+      .app-shell-main::-webkit-scrollbar { display: none; }
+      /* the lists are drawn in the page body, which makes the window scroll when one runs past its bottom edge: no bar for that either */
+      html, body { scrollbar-width: none; }
+      html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+    `}</style>
     <div
       onKeyDown={handleEnterAsTab}
-      className="flex min-h-screen w-full items-center justify-center bg-white text-slate-700"
+      className="flex min-h-full w-full items-center justify-center bg-white text-slate-700"
     >
       {/* no overflow-hidden on the card: dropdowns must remain visible */}
       {/* 944px: the Account Name column is the one that takes the rest of the width - it was 826px, then 537px, now about 420px */}
@@ -1074,10 +1100,11 @@ const SetChartOfAccount: React.FC = () => {
                           : undefined
                       }
                       menuPosition="fixed"
-                      menuPlacement="auto"
-                      // the header (30px) and 13 rows (30px each) show when the list opens
-                      maxMenuHeight={420}
-                      minMenuHeight={420}
+                      menuPlacement={accountMenuLayout.placement}
+                      menuShouldScrollIntoView={false}
+                      // the header (30px) and 13 rows (30px each) when there is room; else as tall as the room
+                      maxMenuHeight={accountMenuLayout.maxHeight}
+                      minMenuHeight={120}
                       isClearable={false}
                       isSearchable
                       placeholder=""
@@ -1135,10 +1162,11 @@ const SetChartOfAccount: React.FC = () => {
                           : undefined
                       }
                       menuPosition="fixed"
-                      menuPlacement="auto"
-                      // the header (30px) and 13 rows (30px each) show when the list opens
-                      maxMenuHeight={420}
-                      minMenuHeight={420}
+                      menuPlacement={accountMenuLayout.placement}
+                      menuShouldScrollIntoView={false}
+                      // the header (30px) and 13 rows (30px each) when there is room; else as tall as the room
+                      maxMenuHeight={accountMenuLayout.maxHeight}
+                      minMenuHeight={120}
                       isClearable={false}
                       isSearchable
                       placeholder=""

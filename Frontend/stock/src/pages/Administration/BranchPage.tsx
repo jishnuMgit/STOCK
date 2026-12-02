@@ -415,7 +415,7 @@ const BranchPage: React.FC = () => {
 
             {/* Grid */}
             <div
-              className={`mt-3 h-[355px] overflow-x-hidden border border-[#BFE8D0] bg-white ${
+              className={`mt-3 h-[352px] overflow-x-hidden border border-[#BFE8D0] bg-white ${
                 // the scroll bar shows only when more than 9 branches are in the grid (the empty rows below stay, without a bar)
                 rows.filter((row) => !isEmptyRow(row)).length > 9 ? "overflow-y-auto" : "overflow-y-hidden"
               }`}
