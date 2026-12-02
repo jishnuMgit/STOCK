@@ -7,7 +7,6 @@ import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import selectComponents from "../../../components/sharecomponents/selectComponents";
@@ -152,6 +151,12 @@ const selectStyles = {
   // MENU
   // ==========================================================
 
+  // the list is drawn in the page body (menuPortalTarget): the grid has overflow-hidden, which would cut it off
+  menuPortal: (base: any) => ({
+    ...base,
+    zIndex: 999999,
+  }),
+
   menu: (base: any) => ({
     ...base,
     zIndex: 9999,
@@ -222,7 +227,7 @@ const UserLogin: React.FC = () => {
   // TOTAL VISIBLE ROWS
   // ============================================================
 
-  const totalRows = 18;
+  const totalRows = 11;
 
   // ============================================================
   // GET DISPLAY ROWS (always at least totalRows, grows with users)
@@ -381,6 +386,27 @@ const UserLogin: React.FC = () => {
   };
 
   // ============================================================
+  // NEW ROW: Enter in the User Status of the last row (with a User ID typed in it) forms a new row, and the cursor goes to its User ID.
+  // menuOpenRef: Enter while a dropdown list is open picks the option - it must not form a row.
+  // ============================================================
+
+  const statusMenuOpenRef = useRef(false);
+
+  const addNewRowAfter = (rowIndex: number) => {
+    setUsers((previous) => {
+      const next = [...previous];
+
+      while (next.length < rowIndex + 2) {
+        next.push(createEmptyUser());
+      }
+
+      return next;
+    });
+
+    window.setTimeout(() => document.getElementById(`txtUserID-${rowIndex + 1}`)?.focus(), 0);
+  };
+
+  // ============================================================
   // USER TYPE CHANGE
   // ============================================================
 
@@ -482,7 +508,7 @@ const UserLogin: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "User logins saved successfully.");
+      notify.success("Saved Successfully");
 
       await loadUsers();
     } catch (error) {
@@ -563,7 +589,7 @@ const UserLogin: React.FC = () => {
       }
 
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen)
-      notify.success(deleteSuccessMessage("User Login"));
+      notify.success("Deleted Successfully");
 
       await loadUsers();
     } catch (error) {
@@ -610,6 +636,11 @@ const UserLogin: React.FC = () => {
 
   return (
     <>
+    {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
+    <style>{`
+      .app-shell-main { scrollbar-width: none; }
+      .app-shell-main::-webkit-scrollbar { display: none; }
+    `}</style>
     <div
       onKeyDown={handleEnterAsTab}
       className="flex min-h-screen w-full items-center justify-center bg-white"
@@ -653,13 +684,13 @@ const UserLogin: React.FC = () => {
             <thead>
               <tr
                 className="
-                  h-[30px]
+                  h-[34px]
                   bg-[#f0faf5]
                 "
               >
                 <th
                   className="
-                    w-[17%]
+                    w-[15%]
                     border-b
                     border-r
                     border-[#b7e8cf]
@@ -677,7 +708,7 @@ const UserLogin: React.FC = () => {
 
                 <th
                   className="
-                    w-[21%]
+                    w-[28%]
                     border-b
                     border-r
                     border-[#b7e8cf]
@@ -712,7 +743,7 @@ const UserLogin: React.FC = () => {
 
                 <th
                   className="
-                    w-[18%]
+                    w-[15%]
                     border-b
                     border-r
                     border-[#b7e8cf]
@@ -730,7 +761,7 @@ const UserLogin: React.FC = () => {
 
                 <th
                   className="
-                    w-[15%]
+                    w-[14%]
                     border-b
                     border-r
                     border-[#b7e8cf]
@@ -748,7 +779,7 @@ const UserLogin: React.FC = () => {
 
                 <th
                   className="
-                    w-[15%]
+                    w-[14%]
                     border-b
                     border-[#b7e8cf]
                     pl-[2px]
@@ -773,7 +804,7 @@ const UserLogin: React.FC = () => {
               {displayUsers.map((user, index) => (
                 <tr
                   key={index}
-                  className="h-[25px]"
+                  className="h-[34px]"
                 >
                   {/* USER ID */}
 
@@ -887,7 +918,7 @@ const UserLogin: React.FC = () => {
                   {/* USER TYPE */}
 
                   <td
-                    className={`border-b border-r border-[#b7e8cf] py-2 pl-[2px] pr-2 ${cellFocusClass}`}
+                    className={`border-b border-r border-[#b7e8cf] py-0 pl-[2px] pr-2 ${cellFocusClass}`}
                   >
                     <Select
                       components={selectComponents}
@@ -905,6 +936,9 @@ const UserLogin: React.FC = () => {
                       isClearable={false}
                       isSearchable={false}
                       placeholder=""
+                      menuPortalTarget={document.body}
+                      menuPosition="fixed"
+                      menuPlacement="auto"
                       styles={selectStyles}
                     />
                   </td>
@@ -912,7 +946,7 @@ const UserLogin: React.FC = () => {
                   {/* USER STATUS */}
 
                   <td
-                    className={`border-b border-[#b7e8cf] py-2 pl-[2px] pr-2 ${cellFocusClass}`}
+                    className={`border-b border-[#b7e8cf] py-0 pl-[2px] pr-2 ${cellFocusClass}`}
                   >
                     <div className="flex items-center gap-1">
                       <div className="min-w-0 flex-1">
@@ -932,6 +966,27 @@ const UserLogin: React.FC = () => {
                           isClearable={false}
                           isSearchable={false}
                           placeholder=""
+                          menuPortalTarget={document.body}
+                          menuPosition="fixed"
+                          menuPlacement="auto"
+                          onMenuOpen={() => {
+                            statusMenuOpenRef.current = true;
+                          }}
+                          onMenuClose={() => {
+                            statusMenuOpenRef.current = false;
+                          }}
+                          onKeyDown={(event) => {
+                            // the last row, a User ID typed, the list closed: Enter forms a new row
+                            if (
+                              event.key === "Enter" &&
+                              !statusMenuOpenRef.current &&
+                              index === displayUsers.length - 1 &&
+                              user.txtUserID.trim() !== ""
+                            ) {
+                              event.preventDefault();
+                              addNewRowAfter(index);
+                            }
+                          }}
                           styles={selectStyles}
                         />
                       </div>

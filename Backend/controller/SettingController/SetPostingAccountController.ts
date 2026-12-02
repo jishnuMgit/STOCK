@@ -117,6 +117,54 @@ export const getDefaultBranch = async (
 };
 
 /* =========================================================
+   GET CUSTOMER / SUPPLIER ACCOUNT LIST (the ID / Name dropdowns of the
+   Cash Supplier Account and Cash Customer Account rows: dbo.tblaccountcs,
+   the customers and suppliers of the company)
+========================================================= */
+
+export const getCsAccountList = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  try {
+    const { PstrCoID } = req.query;
+
+    if (!PstrCoID) {
+      return res.status(400).json({
+        success: false,
+        message: "Company ID is required",
+      });
+    }
+
+    // the same two fields as the other account list (faccountid / faccountname), so the page reads both alike
+    const result = await pool.query(
+      `
+      SELECT
+        c.fcsaccountid   AS faccountid,
+        c.fcsaccountname AS faccountname
+      FROM dbo.tblaccountcs c
+      WHERE c.fcoid = $1
+      ORDER BY c.fcsaccountid
+      `,
+      [PstrCoID]
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: mapRows(result.rows, accountListKeys),
+    });
+  } catch (error: unknown) {
+    console.error("getCsAccountList error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load customer / supplier account list",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
+
+/* =========================================================
    GET ACCOUNT LIST (the ID / Name dropdowns of every row;
    company only - tblaccount has no branch column)
 ========================================================= */

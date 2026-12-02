@@ -8,7 +8,6 @@ import { filterLabelOrValue } from "../../components/BranchSelect/branchSelectPa
 import { X } from "lucide-react";
 import { useEnterAsTab } from "../../hooks/useEnterAsTab";
 import { useConfirmModal } from "../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../hooks/useDeleteToast";
 import { useGridCellFocus } from "../../hooks/useGridCellFocus";
 import { useAdvanceAfterSelect } from "../../hooks/useAdvanceAfterSelect";
 import { useCtrlShortcuts } from "../../hooks/useCtrlShortcuts";
@@ -98,6 +97,11 @@ const SetDocumentNo: React.FC = () => {
   // the user's default branch has been asked for (found or not) - the cursor can start
   const [branchDefaultLoaded, setBranchDefaultLoaded] = useState(false);
   const [moduleOptions, setModuleOptions] = useState<SelectOption[]>([]);
+
+  // The page is shown only when the first load is complete (the default branch, the module and the grid with its saved numbering):
+  // before, the form appeared empty first and its boxes and rows filled in one after the other - a blink on every opening.
+  const [moduleListLoaded, setModuleListLoaded] = useState(false);
+  const [initialLoaded, setInitialLoaded] = useState(false);
 
   /* =======================================================
      LOAD YEAR LIST (lkpYear dropdown)
@@ -286,6 +290,8 @@ const SetDocumentNo: React.FC = () => {
         }
       } catch (error) {
         console.error("getModuleList error:", error);
+      } finally {
+        setModuleListLoaded(true);
       }
     };
 
@@ -297,6 +303,11 @@ const SetDocumentNo: React.FC = () => {
   // ==========================================================
 
   const [rows, setRows] = useState<DocumentRow[]>([]);
+
+  // what each document looked like when the grid was loaded: Save says "There are no changes to save." when none is different
+  const loadedRowsRef = useRef<Record<string, string>>({});
+  const rowSignature = (row: DocumentRow) =>
+    [row.lkpMode, row.txtDocPrefix, row.txtStartSeqNo, row.chkStrictSerial, row.lkpResetNo, row.chkPrintAfterSave].join("|");
 
   // Does this Year + Branch + Module already have saved numbering?
   // false -> the button says Save, true -> Modify. Set by the grid load.
@@ -345,10 +356,14 @@ const SetDocumentNo: React.FC = () => {
   ======================================================= */
 
   useEffect(() => {
+    // the first load waits for the default branch and the module list, so the grid is loaded once with its saved numbering
+    if (!branchDefaultLoaded || !moduleListLoaded) return;
+
     if (!lkpModule) {
       setDocumentOptions([]);
       setRows([]);
       setHasSavedRows(false);
+      setInitialLoaded(true);
       return;
     }
 
@@ -412,8 +427,7 @@ const SetDocumentNo: React.FC = () => {
 
         setHasSavedRows(Object.keys(existingRows).length > 0);
 
-        setRows(
-          documentRows.map((doc, index) => {
+        const gridRows: DocumentRow[] = documentRows.map((doc, index) => {
             const existing = existingRows[doc.lkpDocument];
 
             return {
@@ -428,15 +442,19 @@ const SetDocumentNo: React.FC = () => {
                 existing?.chkPrintAfterSave === 1 ||
                 existing?.chkPrintAfterSave === true,
             };
-          }),
-        );
+          });
+
+        loadedRowsRef.current = Object.fromEntries(gridRows.map((row) => [row.lkpDocument, rowSignature(row)]));
+        setRows(gridRows);
       } catch (error) {
         console.error("loadDocumentGrid error:", error);
+      } finally {
+        setInitialLoaded(true);
       }
     };
 
     loadDocumentGrid();
-  }, [lkpYear, lkpBranch, lkpModule, reloadKey]);
+  }, [lkpYear, lkpBranch, lkpModule, reloadKey, branchDefaultLoaded, moduleListLoaded]);
 
   // ==========================================================
   // BUTTON STATE
@@ -510,6 +528,12 @@ const SetDocumentNo: React.FC = () => {
       return;
     }
 
+    // nothing is different from what is saved: nothing to save
+    if (validRows.every((row) => loadedRowsRef.current[row.lkpDocument] === rowSignature(row))) {
+      notify.info("There are no changes to save.");
+      return;
+    }
+
     const PstrCoID = localStorage.getItem("PstrCoID");
     const PstrUserID = localStorage.getItem("PstrUserID");
 
@@ -565,9 +589,7 @@ const SetDocumentNo: React.FC = () => {
         return;
       }
 
-      notify.success(
-        result.message || "Set Document No. saved successfully.",
-      );
+      notify.success("Saved Successfully");
 
       // load the grid again: it now has saved numbering, so the button
       // flips from Save to Modify
@@ -670,7 +692,7 @@ const SetDocumentNo: React.FC = () => {
       }
 
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen)
-      notify.success(deleteSuccessMessage("Set Document No."));
+      notify.success("Deleted Successfully");
 
       setRows((previousRows) =>
         previousRows.map((r) =>
@@ -708,11 +730,21 @@ const SetDocumentNo: React.FC = () => {
   // RENDER
   // ==========================================================
 
+  // nothing is drawn until the first load is complete (see initialLoaded)
+  if (!initialLoaded) {
+    return <div className="min-h-screen w-full bg-white" />;
+  }
+
   return (
     <>
+      {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div
         onKeyDown={handleEnterAsTab}
-        className="flex min-h-screen w-full items-center justify-center bg-white text-[13px] text-slate-700"
+        className="flex min-h-full w-full items-center justify-center bg-white text-[13px] text-slate-700"
       >
         {/* =====================================================
           MAIN CONTAINER
@@ -789,6 +821,7 @@ const SetDocumentNo: React.FC = () => {
                     columns={BRANCH_COLUMNS}
                     width="100%"
                     menuWidth="calc(100% + 70px)"
+                    menuMaxHeight="357px" /* the header and 10 branches show without a scroll bar; with more the list scrolls */
                     filterOption={filterLabelOrValue}
                     noOptionsMessage={() => "No Branch Found"}
                     isSearchable
@@ -847,43 +880,43 @@ const SetDocumentNo: React.FC = () => {
                       >
                         {/* DOCUMENT */}
 
-                        <th className="w-[28%] border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap">
+                        <th className="w-[24%] border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap font-normal">
                           Document
                         </th>
 
                         {/* PREFIX */}
 
-                        <th className="w-[12%] border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap">
+                        <th className="w-[12.6667%] border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap font-normal">
                           Prefix
                         </th>
 
                         {/* START SEQ NO */}
 
-                        <th className="w-[12%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap">
+                        <th className="w-[12.6667%] border-r border-slate-200 px-1 text-center whitespace-nowrap font-normal">
                           Start Seq. No.
                         </th>
 
                         {/* STRICT SERIAL */}
 
-                        <th className="w-[12%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap">
+                        <th className="w-[12.6667%] border-r border-slate-200 px-1 text-center whitespace-nowrap font-normal">
                           Strict Serial
                         </th>
 
                         {/* MODE */}
 
-                        <th className="w-[12%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap">
+                        <th className="w-[12.6667%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
                           + Mode
                         </th>
 
                         {/* RESET */}
 
-                        <th className="w-[12%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap">
-                          Reset No.
+                        <th className="w-[12.6667%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
+                          Reset Mode
                         </th>
 
                         {/* PRINT AFTER SAVE */}
 
-                        <th className="w-[12%] pl-[2px] pr-1 text-left whitespace-nowrap">
+                        <th className="w-[12.6667%] pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
                           Print After Save
                         </th>
                       </tr>
@@ -913,7 +946,7 @@ const SetDocumentNo: React.FC = () => {
                               >
 
                                 <CustomTableSelect
-                                  valuePadding="0 2px"
+                                  valuePadding="0 5px" /* the text of the box starts where the text of the open list starts (5px) */
                                   inputId={`lkpDocument_${row.id}`}
                                   options={documentOptions}
                                   value={getOption(
@@ -930,7 +963,8 @@ const SetDocumentNo: React.FC = () => {
                                   }}
                                   columns={[{ key: "label", label: "Document", width: "1fr" }]}
                                   width="100%"
-                                  menuWidth="220px"
+                                  menuWidth="100%" /* the list is as wide as the box: it ends where the dropdown ends */
+                                  menuMaxHeight="262px" /* the header and 7 documents show without a scroll bar; with more documents the list scrolls */
                                   noOptionsMessage={() => "No Document Found"}
                                   isSearchable
                                   menuPortalTarget={document.body}
@@ -1060,7 +1094,7 @@ const SetDocumentNo: React.FC = () => {
                                 );
                                 if (option) advanceAfterPick(`lkpResetNo_${row.id}`);
                               }}
-                              columns={[{ key: "label", label: "Reset No", width: "1fr" }]}
+                              columns={[{ key: "label", label: "Reset Mode", width: "1fr" }]}
                               width="100%"
                               menuWidth="180px"
                               isSearchable={false}

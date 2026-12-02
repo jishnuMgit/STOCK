@@ -65,6 +65,8 @@ interface CommonTableSelectProps {
   clearIconSize?: number;
   // the colours of the open list: "receipt" = the Receipt screen's list (grey header, thin grey lines, mint hover row)
   listLook?: "receipt";
+  // the space between the box and the open list (default "4px")
+  menuGap?: string;
 }
 
 const CommonTableSelect = ({
@@ -102,6 +104,7 @@ const CommonTableSelect = ({
   showHeader = true,
   listLook,
   clearIconSize,
+  menuGap = "4px",
 }: CommonTableSelectProps) => {
   const receipt = listLook === "receipt";
 
@@ -242,7 +245,7 @@ const CommonTableSelect = ({
       width: menuWidth === "100%" ? "100%" : `max(100%, ${menuWidth})`,
       minWidth: "100%",
       maxWidth: "calc(100vw - 16px)",
-      marginTop: "4px",
+      marginTop: menuGap,
       borderRadius: receipt ? 0 : "4px",
       border: receipt ? "1px solid #aaaaaa" : "1px solid #E5E7EB",
       boxShadow: receipt ? "2px 2px 5px rgba(0, 0, 0, 0.18)" : "0 4px 10px rgba(0,0,0,0.12)",
@@ -359,6 +362,7 @@ const CommonTableSelect = ({
       // portal) stays below the box and the page scrolls to it
       menuPosition={menuPortalTarget && menuPlacement !== "bottom" ? "fixed" : undefined}
       minMenuHeight={parseFloat(menuMaxHeight)} // with "auto": opens upward unless the whole list fits below
+      maxMenuHeight={parseFloat(menuMaxHeight)} // react-select's own cap is 300 px: a list taller than that needs this
       menuShouldScrollIntoView={false}
       getOptionLabel={(option) =>
         String(valueKey ? (option[valueKey] ?? option.label) : option.label)
@@ -387,6 +391,7 @@ export const CustomTableSelect = ({
   controlHeight = 31,
   menuZIndex = 100000,
   valuePadding = "0 5px",
+  menuMaxHeight = "220px",
 }: CommonTableSelectProps) => {
   // Same column structure for header and option rows
   const gridTemplate = columns.map((col) => col.width || "1fr").join(" ");
@@ -535,7 +540,7 @@ export const CustomTableSelect = ({
     menuList: (base) => ({
       ...base,
       padding: 0,
-      maxHeight: Math.min(Number(base.maxHeight) || 220, 220),
+      maxHeight: Math.min(Number(base.maxHeight) || parseFloat(menuMaxHeight), parseFloat(menuMaxHeight)),
       overflowX: "hidden",
     }),
 
@@ -599,7 +604,8 @@ export const CustomTableSelect = ({
       menuPosition={undefined} // "absolute": stays below the box (a "fixed" menu is flipped upward when the window has no room below)
       // always opens downward, like the pair select
       menuPlacement="bottom"
-      minMenuHeight={220}
+      minMenuHeight={Math.min(220, parseFloat(menuMaxHeight))}
+      maxMenuHeight={parseFloat(menuMaxHeight)}
       menuShouldScrollIntoView={false}
       getOptionLabel={(option) => option.label}
       getOptionValue={(option) => option.value}

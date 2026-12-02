@@ -136,6 +136,9 @@ const postingAccountFields: string[] = [
   "lkpOutputVATAccountID",
 ];
 
+// the rows whose lookups are the customers and suppliers (dbo.tblaccountcs): the field name ("lkpCashSupplierAccountID") or the row key ("CashSupplier")
+const isCashRow = (name: string) => name.includes("CashSupplier") || name.includes("CashCustomer");
+
 // dbo.tblmenu fmenuid for the Set Stock Posting Account page.
 const MENU_ID = "9111";
 
@@ -196,14 +199,17 @@ const selectStyles: StylesConfig<SelectOption, false> = {
     height: "23px",
   }),
 
+  // the arrow first, then the x (the delete) at the end of the box: the x is moved behind the arrow with `order`
   dropdownIndicator: (base) => ({
     ...base,
+    order: 1,
     padding: "3px",
     color: "#596575",
   }),
 
   clearIndicator: (base) => ({
     ...base,
+    order: 2,
     padding: "0 4px",
     color: "#94a3b8",
     cursor: "pointer",
@@ -386,6 +392,41 @@ const SetPostingAccountPage: React.FC = () => {
 
   const [accountList, setAccountList] = useState<AccountOption[]>([]);
 
+  // the Cash Supplier Account and Cash Customer Account rows look up dbo.tblaccountcs (the customers and suppliers), not the chart of accounts
+  const [csAccountList, setCsAccountList] = useState<AccountOption[]>([]);
+  const [csAccountListLoaded, setCsAccountListLoaded] = useState(false);
+
+  useEffect(() => {
+    const loadCsAccountList = async () => {
+      try {
+        const PstrCoID = localStorage.getItem("PstrCoID");
+
+        if (!PstrCoID) return;
+
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/PostingAccount/getCsAccountList?PstrCoID=${PstrCoID}`,
+        );
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          notify.error(`getCsAccountList failed: ${result.message}`);
+          return;
+        }
+
+        setCsAccountList(result.data || []);
+      } catch (error) {
+        console.error("getCsAccountList error:", error);
+        notify.error(
+          `getCsAccountList error: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      } finally {
+        setCsAccountListLoaded(true);
+      }
+    };
+
+    loadCsAccountList();
+  }, []);
+
   useEffect(() => {
     const loadAccountList = async () => {
       try {
@@ -437,7 +478,11 @@ const SetPostingAccountPage: React.FC = () => {
 
       for (const field of postingAccountFields) {
         const accountId = row?.[field] ?? "";
-        const account = accountList.find((item) => item.lkpAccountID === accountId);
+        // the cash rows: the customer / supplier list; an account saved earlier from the chart of accounts is still shown
+        const account = isCashRow(field)
+          ? csAccountList.find((item) => item.lkpAccountID === accountId) ??
+            accountList.find((item) => item.lkpAccountID === accountId)
+          : accountList.find((item) => item.lkpAccountID === accountId);
 
         accountValues[field] = account ? account.lkpAccountID : "";
         accountValues[field.replace(/ID$/, "Name")] = account?.txtAccountName ?? "";
@@ -452,7 +497,7 @@ const SetPostingAccountPage: React.FC = () => {
       return;
     }
 
-    if (accountList.length === 0) {
+    if (accountList.length === 0 || !csAccountListLoaded) {
       return;
     }
 
@@ -502,7 +547,7 @@ const SetPostingAccountPage: React.FC = () => {
     };
 
     loadPostingAccount();
-  }, [values.lkpBranch, accountList, reloadKey]);
+  }, [values.lkpBranch, accountList, csAccountList, csAccountListLoaded, reloadKey]);
 
   // ----------------------------------------------------------
   // WHERE THE CURSOR STARTS (once, on page load)
@@ -558,14 +603,24 @@ const SetPostingAccountPage: React.FC = () => {
   // ACCOUNT OPTIONS FOR EACH ROW
   // ----------------------------------------------------------
 
-  const getAccountOptions = (): AccountOption[] => {
-    return accountList;
+  const getAccountOptions = (rowKey?: string): AccountOption[] => {
+    if (!rowKey || !isCashRow(rowKey)) return accountList;
+
+    // the cash rows: the customers and suppliers; an account saved earlier from the chart of accounts stays in the list while it is the
+    // account of the row (so opening the page and saving does not blank it)
+    const current = (values as unknown as Record<string, string>)[`lkp${rowKey}AccountID`];
+    const kept =
+      current && !csAccountList.some((item) => item.lkpAccountID === current)
+        ? accountList.filter((item) => item.lkpAccountID === current)
+        : [];
+
+    return [...kept, ...csAccountList];
   };
 
   // Both boxes use the account ID as the option's value (account names can
   // repeat, the ID cannot); the box only differs in what it shows.
-  const getIdOptions = (): SelectOption[] => {
-    return getAccountOptions().map((account) => ({
+  const getIdOptions = (rowKey?: string): SelectOption[] => {
+    return getAccountOptions(rowKey).map((account) => ({
       value: account.lkpAccountID,
       label: account.lkpAccountID,
       id: account.lkpAccountID,
@@ -573,8 +628,8 @@ const SetPostingAccountPage: React.FC = () => {
     }));
   };
 
-  const getNameOptions = (): SelectOption[] => {
-    return getAccountOptions().map((account) => ({
+  const getNameOptions = (rowKey?: string): SelectOption[] => {
+    return getAccountOptions(rowKey).map((account) => ({
       value: account.lkpAccountID,
       label: account.txtAccountName,
       id: account.lkpAccountID,
@@ -609,7 +664,7 @@ const SetPostingAccountPage: React.FC = () => {
       }
     }
 
-    const account = getAccountOptions().find(
+    const account = getAccountOptions(rowKey).find(
       (item) => item.lkpAccountID === (selected?.value ?? ""),
     );
 
@@ -618,6 +673,11 @@ const SetPostingAccountPage: React.FC = () => {
       [`lkp${rowKey}AccountID`]: account?.lkpAccountID ?? "",
       [`lkp${rowKey}AccountName`]: account?.txtAccountName ?? "",
     }));
+
+    // an account taken away (and confirmed above): the common message of a delete
+    if (!selected && currentAccountId) {
+      notify.success("Deleted Successfully");
+    }
   };
 
   // ----------------------------------------------------------
@@ -707,9 +767,7 @@ const SetPostingAccountPage: React.FC = () => {
         return;
       }
 
-      notify.success(
-        result.message || "Set Posting Account saved successfully",
-      );
+      notify.success("Saved Successfully");
 
       // load the branch again: it now has a saved row, so the button
       // flips from Save to Modify
@@ -732,9 +790,14 @@ const SetPostingAccountPage: React.FC = () => {
 
   return (
     <>
+    {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
+    <style>{`
+      .app-shell-main { scrollbar-width: none; }
+      .app-shell-main::-webkit-scrollbar { display: none; }
+    `}</style>
     <div
       onKeyDown={handleEnterAsTab}
-      className="flex min-h-screen w-full items-center justify-center bg-white"
+      className="flex min-h-full w-full items-center justify-center bg-white"
     >
       <div className="w-[870px] overflow-hidden border border-slate-400 bg-white shadow-sm">
 
@@ -744,7 +807,7 @@ const SetPostingAccountPage: React.FC = () => {
           <div className="p-3 ">
 
             {/* BRANCH */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpBranch"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -766,14 +829,13 @@ const SetPostingAccountPage: React.FC = () => {
                   filterOption={filterLabelOrValue}
                   noOptionsMessage={() => "No Branch Found"}
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
             </div>
 
             {/* CASH SUPPLIER ACCOUNT */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpCashSupplierAccountID"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -786,9 +848,9 @@ const SetPostingAccountPage: React.FC = () => {
                 <Select<SelectOption, false>
                   inputId="lkpCashSupplierAccountID"
                   name="lkpCashSupplierAccountID"
-                  options={getIdOptions()}
+                  options={getIdOptions("CashSupplier")}
                   value={getSelectedOption(
-                    getIdOptions(),
+                    getIdOptions("CashSupplier"),
                     values.lkpCashSupplierAccountID,
                   )}
                   onChange={(selected) =>
@@ -807,8 +869,8 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
@@ -818,9 +880,9 @@ const SetPostingAccountPage: React.FC = () => {
                 <Select<SelectOption, false>
                   inputId="lkpCashSupplierAccountName"
                   name="lkpCashSupplierAccountName"
-                  options={getNameOptions()}
+                  options={getNameOptions("CashSupplier")}
                   value={getSelectedOption(
-                    getNameOptions(),
+                    getNameOptions("CashSupplier"),
                     values.lkpCashSupplierAccountID,
                   )}
                   onChange={(selected) =>
@@ -833,6 +895,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -841,7 +904,7 @@ const SetPostingAccountPage: React.FC = () => {
             </div>
 
             {/* CASH CUSTOMER ACCOUNT */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpCashCustomerAccountID"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -853,9 +916,9 @@ const SetPostingAccountPage: React.FC = () => {
                 <Select<SelectOption, false>
                   inputId="lkpCashCustomerAccountID"
                   name="lkpCashCustomerAccountID"
-                  options={getIdOptions()}
+                  options={getIdOptions("CashCustomer")}
                   value={getSelectedOption(
-                    getIdOptions(),
+                    getIdOptions("CashCustomer"),
                     values.lkpCashCustomerAccountID,
                   )}
                   onChange={(selected) =>
@@ -874,8 +937,8 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
@@ -884,9 +947,9 @@ const SetPostingAccountPage: React.FC = () => {
                 <Select<SelectOption, false>
                   inputId="lkpCashCustomerAccountName"
                   name="lkpCashCustomerAccountName"
-                  options={getNameOptions()}
+                  options={getNameOptions("CashCustomer")}
                   value={getSelectedOption(
-                    getNameOptions(),
+                    getNameOptions("CashCustomer"),
                     values.lkpCashCustomerAccountID,
                   )}
                   onChange={(selected) =>
@@ -899,6 +962,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -907,7 +971,7 @@ const SetPostingAccountPage: React.FC = () => {
             </div>
 
             {/* STOCK ACCOUNT */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpStockAccountID"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -940,8 +1004,8 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
@@ -965,6 +1029,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -973,7 +1038,7 @@ const SetPostingAccountPage: React.FC = () => {
             </div>
 
             {/* SALES ACCOUNT */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpSalesAccountID"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -1006,8 +1071,8 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
@@ -1031,6 +1096,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1039,7 +1105,7 @@ const SetPostingAccountPage: React.FC = () => {
             </div>
 
             {/* SALES RETURN ACCOUNT */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpSalesReturnAccountID"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -1072,8 +1138,8 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
@@ -1097,6 +1163,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1105,7 +1172,7 @@ const SetPostingAccountPage: React.FC = () => {
             </div>
 
             {/* COST OF SALES ACCOUNT */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpCostOfSalesAccountID"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -1138,8 +1205,8 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
@@ -1163,6 +1230,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1171,7 +1239,7 @@ const SetPostingAccountPage: React.FC = () => {
             </div>
 
             {/* COST OF SALES RETURN ACCOUNT */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpCostOfSalesReturnAccountID"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -1204,8 +1272,8 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
@@ -1229,6 +1297,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1237,7 +1306,7 @@ const SetPostingAccountPage: React.FC = () => {
             </div>
 
             {/* STOCK ADJUSTMENT ACCOUNT */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpStockAdjustmentAccountID"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -1270,8 +1339,8 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
@@ -1295,6 +1364,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1304,7 +1374,7 @@ const SetPostingAccountPage: React.FC = () => {
 
 
             {/* ROUND OFF ACCOUNT */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpRoundOffAccountID"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -1337,8 +1407,8 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
@@ -1362,6 +1432,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1371,7 +1442,7 @@ const SetPostingAccountPage: React.FC = () => {
 
 
             {/* INPUT VAT ACCOUNT */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpInputVATAccountID"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -1404,8 +1475,8 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
@@ -1429,6 +1500,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1437,7 +1509,7 @@ const SetPostingAccountPage: React.FC = () => {
             </div>
 
             {/* OUTPUT VAT ACCOUNT */}
-            <div className="mb-[8px] flex items-center gap-2">
+            <div className="mb-[4px] flex items-center gap-2">
               <label
                 htmlFor="lkpOutputVATAccountID"
                 className="w-[230px] shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -1470,8 +1542,8 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
-                  isClearable
                   isSearchable
                 />
               </div>
@@ -1495,6 +1567,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
+                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
                   placeholder=""
                   isClearable
                   isSearchable

@@ -110,6 +110,13 @@ const statusSelectProps = {
 // (same look as the grid lookups on the other pages: gray header, light-green hover row)
 const lookupSelectProps = {
   ...commonSelectProps,
+  // typing in either box filters the list: any part of the account ID or of the name, capitals or not (typing 11 shows 1101001, 1102001 ...)
+  isSearchable: true,
+  filterOption: (option: { data: { id: string; name: string } }, input: string) => {
+    const text = input.trim().toLowerCase();
+
+    return !text || option.data.id.toLowerCase().includes(text) || option.data.name.toLowerCase().includes(text);
+  },
   classNames: {
     ...baseClassNames,
     menu: () =>
@@ -148,11 +155,18 @@ const ID_COL_WIDTH = 120;
 // Status column on the right of both lists (keep equal to the 90px below)
 const STATUS_COL_WIDTH = 90;
 
-// the Account Name column in both lists is this much wider than the name box
-const NAME_COL_SCALE = 1.2;
+// the Account Name column in both lists is this much wider than the name box (1 = exactly as wide: the Status column of the Account ID
+// list and the Account ID column of the Account Name list start exactly where the name box ends)
+const NAME_COL_SCALE = 1;
 
-const ID_COLUMNS = "grid-cols-[120px_1fr_90px]";
-const NAME_COLUMNS = "grid-cols-[1fr_120px_90px]";
+// a list has a scroll bar that takes about 15px of its width: the lists are that much wider
+const SCROLL_BAR = 15;
+
+// Account ID list: the name column starts where the Account Name box starts (ID box 120px + gap 8px = 128px)
+const ID_COLUMNS = "grid-cols-[128px_minmax(0,1fr)_90px]";
+// Account Name list: the name column is as wide as the Account Name box (--name-col is set on the menu), then the Account ID column,
+// then the Status column, which takes what is left (it is the one that gets narrower in a narrow window)
+const NAME_COLUMNS = "grid-cols-[var(--name-col,1fr)_120px_minmax(0,1fr)]";
 
 // the first cell carries the vertical divider; the option rows have no padding
 // of their own, so the line runs the full height of header and rows
@@ -207,7 +221,7 @@ type InactivateAccountPageProps = {
 const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
   onClose,
 }) => {
-  const { notify, dialog: messageDialog } = useMessageModal();
+  const { notify, dialog: messageDialog } = useMessageModal("Inactivate Account");
   const handleEnterAsTab = useEnterAsTab();
   const perms = useButtonPermissions(MENU_ID);
 
@@ -225,7 +239,24 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
   // list opens; both lists are sized from it
   const accountRowRef = useRef<HTMLDivElement>(null);
   const [rowWidth, setRowWidth] = useState(430);
-  const measureRow = () => setRowWidth(accountRowRef.current?.offsetWidth ?? 430);
+
+  // the room from the left edge of each box to the right edge of the window: a list is never wider than that (it used to run past
+  // the window and cut the Status column off)
+  const [idRoom, setIdRoom] = useState(10000);
+  const [nameRoom, setNameRoom] = useState(10000);
+
+  const measureRow = () => {
+    setRowWidth(accountRowRef.current?.offsetWidth ?? 430);
+
+    const boxLeft = (inputId: string) =>
+      document.getElementById(inputId)?.closest('div[class$="-control"]')?.getBoundingClientRect().left;
+
+    const idLeft = boxLeft("lkpAccountID");
+    const nameLeft = boxLeft("lkpAccountName");
+
+    if (idLeft !== undefined) setIdRoom(Math.max(window.innerWidth - idLeft - 16, 320));
+    if (nameLeft !== undefined) setNameRoom(Math.max(window.innerWidth - nameLeft - 16, 320));
+  };
 
   // extra width given to the Account Name column (+20% of the name box)
   const nameBoxWidth = rowWidth - ID_BOX_WIDTH - ROW_GAP;
@@ -349,7 +380,7 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
         return;
       }
 
-      notify.success("Modified");
+      notify.success("Modified Successfully");
       handleClear();
     } catch {
       notify.error("Not modified, try again");
@@ -412,9 +443,10 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
       className="flex min-h-full w-full items-center justify-center bg-white px-4 py-4"
     >
       {messageDialog}
-      <div className="mx-auto min-h-full w-160 max-w-full bg-white p-0">
+      {/* 713px (it was 640px): the Account Name box takes the rest of the row, so it is 20% wider - about 366px, now about 439px */}
+      <div className="mx-auto min-h-full w-[713px] max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-[#d5dce2] bg-white">
-          <Header Name="Inactive Account" />
+          <Header Name="Inactivate Account" />
 
           <section className="px-3.5 pb-6 pt-5">
             <div className="grid grid-cols-[100px_1fr] items-center gap-x-4 gap-y-4">
@@ -435,7 +467,7 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
                     // starts at the left edge of the ID box, as wide as the whole Account row
                     menu: (base) => ({
                       ...base,
-                      width: rowWidth + STATUS_COL_WIDTH + nameColExtra,
+                      width: Math.min(rowWidth + STATUS_COL_WIDTH + nameColExtra + SCROLL_BAR, idRoom),
                     }),
                   }}
                   getOptionLabel={(o) => o.id}
@@ -467,11 +499,11 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
                     // column is as wide as the box, the ID column sticks out to its right
                     menu: (base) => ({
                       ...base,
-                      width:
-                        nameBoxWidth +
-                        nameColExtra +
-                        ID_COL_WIDTH +
-                        STATUS_COL_WIDTH,
+                      width: Math.min(
+                        nameBoxWidth + nameColExtra + ID_COL_WIDTH + STATUS_COL_WIDTH + SCROLL_BAR,
+                        nameRoom
+                      ),
+                      ["--name-col" as string]: `${nameBoxWidth + nameColExtra}px`,
                     }),
                   }}
                   getOptionLabel={(o) => o.name}

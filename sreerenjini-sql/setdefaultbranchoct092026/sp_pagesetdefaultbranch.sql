@@ -2,7 +2,7 @@
 --   (Postgres port of the SQL Server SP_frmDefaultBr)
 --
 -- Modes
---   G   the default branches. An Admin User (type AU, ADMIN included) gets
+--   G   the default branches (only of users that still exist in tbluserlogin). An Admin User (type AU, ADMIN included) gets
 --       EVERY user's row, anyone else gets only their own row - the logged-in
 --       user is p_pstruserid.
 --   S   insert a default branch for p_struserid
@@ -49,11 +49,14 @@ BEGIN
             SELECT
                 fuserid,
                 fdefbrid
-            FROM dbo.tbldefaultbranch
-            WHERE fcoid = p_pstrcoid
+            FROM dbo.tbldefaultbranch d
+            WHERE d.fcoid = p_pstrcoid
+              -- only users that still exist: a row left behind by a deleted user is not listed
+              AND EXISTS (SELECT 1 FROM dbo.tbluserlogin u
+                          WHERE u.fcoid = d.fcoid AND u.fuserid = d.fuserid)
               AND (dbo.getusertype(p_pstrcoid, p_pstruserid) = 'AU'
-                   OR fuserid = p_pstruserid)
-            ORDER BY fuserid;
+                   OR d.fuserid = p_pstruserid)
+            ORDER BY d.fuserid;
 
     ELSIF p_strmode = 'S' THEN
 

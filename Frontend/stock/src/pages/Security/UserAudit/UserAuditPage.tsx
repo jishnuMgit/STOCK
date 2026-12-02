@@ -17,12 +17,12 @@ import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
 import { useAdvanceAfterSelect } from "../../../hooks/useAdvanceAfterSelect";
 import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import ReportPreview from "../../../components/common/ReportPreview";
-import { buildUserAuditPdf } from "../../../components/Security/UserAudit/UserAuditPdf";
+import { buildUserAuditPdf } from "../../../components/Security/UserAudit/RptUserAuditPdf";
 import {
   buildHtml,
   printUserAuditReport,
   type PrintReport,
-} from "../../../components/Security/UserAudit/UserAuditPrintReport";
+} from "../../../components/Security/UserAudit/RptUserAuditRpt";
 import selectComponents, {
   SELECT_FONT_FAMILY,
 } from "../../../components/sharecomponents/selectComponents";
@@ -488,7 +488,7 @@ const UserAudit: React.FC = () => {
     <>
     <div
       onKeyDown={handlePageKeyDown}
-      className="flex min-h-screen w-full items-center justify-center bg-white"
+      className="flex min-h-full w-full items-center justify-center bg-white"
     >
       <div className="w-[420px] border border-slate-400 bg-white shadow-sm">
         <Header Name="User Audit" />
