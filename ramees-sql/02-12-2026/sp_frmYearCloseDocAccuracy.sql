@@ -1,15 +1,10 @@
-
-DROP PROCEDURE IF EXISTS dbo.sp_frmYearCloseDocAccuracy(VARCHAR, SMALLINT, VARCHAR);
-
-CREATE OR REPLACE PROCEDURE dbo.sp_frmYearCloseDocAccuracy
-(
-    IN gstrCoID VARCHAR(3),
-    IN intYear SMALLINT,
-    IN strBrID VARCHAR(3),
-    INOUT ref refcursor DEFAULT 'yearclosedocaccuracy'
-)
-LANGUAGE plpgsql
-AS $$
+CREATE OR REPLACE PROCEDURE dbo.sp_frmyearclosedocaccuracy(
+	IN gstrcoid character varying,
+	IN intyear smallint,
+	IN strbrid character varying,
+	INOUT ref refcursor DEFAULT 'yearclosedocaccuracy'::refcursor)
+LANGUAGE 'plpgsql'
+AS $BODY$
 BEGIN
 
     OPEN ref FOR
@@ -20,7 +15,7 @@ BEGIN
             SUM(COALESCE(fDebit, 0)) AS fDebit,
             SUM(COALESCE(fCredit, 0)) AS fCredit,
             SUM(COALESCE(fDebit, 0) - COALESCE(fCredit, 0)) AS fDrCr
-        FROM tblFinTrans
+        FROM dbo.tblFinTrans
         WHERE fCoID = gstrCoID
           AND fYear = intYear
           AND fBrID = strBrID
@@ -37,4 +32,4 @@ BEGIN
             MAX(fDate);
 
 END;
-$$;
+$BODY$;

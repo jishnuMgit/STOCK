@@ -109,11 +109,22 @@ export const checkDocAccuracy = async (
   year: number,
   brId: string
 ): Promise<boolean> => {
-  const { rows } = await pool.query(
-    `SELECT * FROM dbo.sp_frmyearclosedocaccuracy($1, $2, $3)`,
-    [coId, year, brId]
-  );
-  return rows.length === 0;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `CALL dbo.sp_frmyearclosedocaccuracy($1::varchar, $2::smallint, $3::varchar, 'yearclosedocaccuracy')`,
+      [coId, year, brId]
+    );
+    const { rows } = await client.query(`FETCH ALL IN "yearclosedocaccuracy"`);
+    await client.query('COMMIT');
+    return rows.length === 0;
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
 };
 
 // ---------- Apply (single transaction) ----------

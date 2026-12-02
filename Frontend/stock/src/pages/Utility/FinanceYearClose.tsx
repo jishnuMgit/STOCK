@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import Header from "../../components/common/Header";
 import CommonTableSelect from "../../components/common/CommonTableSelect";
 import { filterLabelOrValue } from "../../components/BranchSelect/branchSelectParts";
+import { useConfirmModal } from "../../hooks/useConfirmModal";
+import { useMessageModal } from "../../hooks/useMessageModal";
 
 type Option = {
   value: string;
@@ -57,6 +59,9 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
   onCancel,
   onConfirm,
 }) => {
+  const { confirm, dialog } = useConfirmModal();
+  const { notify, dialog: messageDialog } =
+    useMessageModal("Finance Year Close");
   const companyId = localStorage.getItem("PstrCoID") ?? "";
   const userId = localStorage.getItem("PstrUserID") ?? "";
   const loginYear = String(
@@ -70,7 +75,6 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
   const [closingType, setClosingType] = useState<"Temporary" | "Final">(
     "Temporary",
   );
-  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   const loadYears = async () => {
@@ -96,7 +100,7 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
         const defId = String(def?.data ?? "");
         setBranch(opts.find((o) => o.value === defId) ?? opts[0] ?? null);
       } catch (e: any) {
-        setMessage(e.message || "Failed to load branches.");
+        notify.error(e.message || "Failed to load branches.");
       }
     };
     loadBranches();
@@ -104,7 +108,9 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
 
   // ---- years ----
   useEffect(() => {
-    loadYears().catch((e) => setMessage(e.message || "Failed to load years."));
+    loadYears().catch((e) =>
+      notify.error(e.message || "Failed to load years."),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -125,12 +131,17 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
     "hover:bg-[#f3f7f5] active:bg-[#e7eee9] disabled:opacity-60";
 
   const handleConfirm = async () => {
-    if (!branch) return setMessage("Please select a branch.");
-    if (!year) return setMessage("Please select a year to close.");
+    if (!branch) {
+      notify.warning("Please select a branch.");
+      return;
+    }
+    if (!year) {
+      notify.warning("Please select a year to close.");
+      return;
+    }
 
     try {
       setLoading(true);
-      setMessage("");
 
       // 1. validate (errors stop, warnings need confirmation)
       const qs = new URLSearchParams({
@@ -143,14 +154,24 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
       const v = await request(`/year-close/validate?${qs.toString()}`);
 
       for (const w of v.warnings ?? []) {
-        if (!window.confirm(w)) return;
+        const ok = await confirm({
+          title: "Finance Year Close",
+          message: w,
+          confirmLabel: "Yes",
+          cancelLabel: "No",
+        });
+        if (!ok) return;
       }
 
       // 2. extra confirmation for final close
       if (closingType === "Final") {
-        const ok = window.confirm(
-          "This year will be closed Permanently. No more changes will be allowed after final year close. Are you sure to close Permanently?",
-        );
+        const ok = await confirm({
+          title: "Finance Year Close",
+          message:
+            "This year will be closed Permanently. No more changes will be allowed after final year close. Are you sure to close Permanently?",
+          confirmLabel: "Close",
+          cancelLabel: "Cancel",
+        });
         if (!ok) return;
       }
 
@@ -167,12 +188,12 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
         }),
       });
 
-      setMessage(res.message ?? "Year closed");
+      notify.success(res.message ?? "Year closed");
       onConfirm?.({ branch, year, closingType });
 
       await loadYears();
     } catch (e: any) {
-      setMessage(e.message || "Year not closed, try again");
+      notify.error(e.message || "Year not closed, try again");
     } finally {
       setLoading(false);
     }
@@ -181,7 +202,6 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
   const handleClear = () => {
     setBranch(branchOptions[0] ?? null);
     setYear(loginYear);
-    setMessage("");
     onCancel?.();
   };
 
@@ -212,7 +232,6 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
                     value={branch}
                     onChange={(option) => {
                       setBranch(option);
-                      setMessage("");
                     }}
                     columns={branchColumns}
                     width="250px"
@@ -243,7 +262,6 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
                     }
                     onChange={(option) => {
                       setYear(option?.value ?? "");
-                      setMessage("");
                     }}
                     columns={[{ key: "label", label: "Year" }]}
                     showHeader={false}
@@ -273,7 +291,6 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
                       checked={closingType === "Temporary"}
                       onChange={() => {
                         setClosingType("Temporary");
-                        setMessage("");
                       }}
                       className="h-[13px] w-[13px] accent-[#64b77d]"
                     />
@@ -288,7 +305,6 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
                       checked={closingType === "Final"}
                       onChange={() => {
                         setClosingType("Final");
-                        setMessage("");
                       }}
                       className="h-[13px] w-[13px] accent-[#64b77d]"
                     />
@@ -297,16 +313,6 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
                 </div>
               </fieldset>
             </div>
-
-            {/* Status */}
-            {message && (
-              <p
-                role="status"
-                className="mt-3 text-center text-[14px] text-[#405066]"
-              >
-                {message}
-              </p>
-            )}
 
             {/* Actions */}
             <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -333,6 +339,8 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
           </section>
         </main>
       </div>
+      {dialog}
+      {messageDialog}
     </div>
   );
 };
