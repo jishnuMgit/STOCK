@@ -2,8 +2,14 @@ import { Request, Response } from 'express';
 import * as yearCloseService from "../../services/Tools/YearCloseService.js"
 
 const ctx = (req: Request) => {
-    const u = (req as any).user;
-    return { coId: u.coId, userId: u.userId, year: Number(u.year), ycMethod: u.ycMethod };
+    const u = (req as any).user ?? {};
+    const src = { ...(req.query as any), ...(req.body ?? {}) };
+    return {
+        coId: src.PstrCoID ?? u.coId ?? u.pstrCOID,
+        userId: src.PstrUserID ?? u.userId ?? u.txtUserID,
+        year: Number(src.PstrYear ?? u.year ?? u.PstrYear),
+        ycMethod: src.ycMethod ?? u.ycMethod,
+    };
 };
 
 // GET /year-close/branches  (replaces FillCombos branch part)

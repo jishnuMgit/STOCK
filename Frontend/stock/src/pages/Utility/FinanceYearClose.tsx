@@ -58,6 +58,7 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
   onConfirm,
 }) => {
   const companyId = localStorage.getItem("PstrCoID") ?? "";
+  const userId = localStorage.getItem("PstrUserID") ?? "";
   const loginYear = String(
     localStorage.getItem("PstrYear") ?? new Date().getFullYear(),
   );
@@ -132,7 +133,13 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
       setMessage("");
 
       // 1. validate (errors stop, warnings need confirmation)
-      const qs = new URLSearchParams({ brId: branch.value, year });
+      const qs = new URLSearchParams({
+        brId: branch.value,
+        year,
+        PstrCoID: companyId,
+        PstrYear: loginYear,
+        PstrUserID: userId,
+      });
       const v = await request(`/year-close/validate?${qs.toString()}`);
 
       for (const w of v.warnings ?? []) {
@@ -154,6 +161,9 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
           brId: branch.value,
           year,
           closingMethod: closingType,
+          PstrCoID: companyId,
+          PstrYear: loginYear,
+          PstrUserID: userId,
         }),
       });
 
