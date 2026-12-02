@@ -39,7 +39,7 @@ router.get("/cash-purchase-account", getCashPurchaseAccount);
 
 // cash (misc.) supplier
 router.get("/cash-supplier", getCashSuppliers);
-router.get("/cash-supplier/next-id", getNextCashSupplierId); // keep above "/:id"
+router.get("/cash-supplier/next-id", getNextCashSupplierId);
 router.get("/cash-supplier/:id", getCashSupplier);
 router.post("/cash-supplier", saveCashSupplier);
 router.delete("/cash-supplier/:id", deleteCashSupplier);

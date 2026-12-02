@@ -13,7 +13,7 @@ type Company = { id: string; name: string };
 const companies: Company[] = [{ id: "1", name: "GREEN SPECTRA" }];
 
 const currentYear = new Date().getFullYear();
-const yearOptions: Option[] = Array.from({ length: 6 }, (_, index) => {
+const yearOptions: Option[] = Array.from({ length: 2 }, (_, index) => {
   const value = String(currentYear - index);
   return { value, label: value };
 });
@@ -120,7 +120,7 @@ const ChangeLoginYear: React.FC<ChangeLoginYearProps> = ({
     <div className="flex min-h-full w-full items-center justify-center bg-white px-4 py-4">
       <div className="min-h-fit w-80 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-gray-400 bg-white">
-          <Header Name={title ?? selectedCompany?.name ?? "Select Company"} />
+          <Header Name="Change Login Year" />
 
           <section className="px-3.5 pb-6 pt-3">
             {/* Company grid */}
@@ -200,14 +200,14 @@ const ChangeLoginYear: React.FC<ChangeLoginYearProps> = ({
                 >
                   <u>O</u>K
                 </button>
-                <button
+                {/* <button
                   id="btnClose"
                   type="button"
                   onClick={handleClose}
                   className="btn-style"
                 >
                   <u>C</u>lose
-                </button>
+                </button> */}
               </div>
             </div>
           </section>

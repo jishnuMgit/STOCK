@@ -193,6 +193,7 @@ const SP_PARAM_MAP: Record<string, string> = {
   status: "p_blnstatus",
   doNotRound: "p_blndonotround",
   menuName: "p_strmenuname",
+  misc: "p_blnmisc",
 };
 
 /**
@@ -336,6 +337,7 @@ export const getCustomer = async (req: AuthenticatedRequest, res: Response) => {
       haveDivision: r.fhavedivision,
       status: r.fstatus,
       interCompany: r.fintercompany,
+      misc: r.fmisc,
     };
 
     return res.status(200).json({ success: true, data });
