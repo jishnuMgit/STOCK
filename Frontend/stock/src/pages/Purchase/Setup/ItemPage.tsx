@@ -4,7 +4,6 @@ import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
 import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
@@ -510,10 +509,7 @@ const ItemPage: React.FC = () => {
         return;
       }
 
-      notify.success(
-        result.message ||
-        (hasSavedItem ? "Item modified successfully." : "Item saved successfully.")
-      );
+      notify.success(hasSavedItem ? "Modified Successfully" : "Saved Successfully");
 
       // load the item again: it now exists, so the button flips to Modify
       findItem(txtItemID, { silent: true });
@@ -694,8 +690,8 @@ const ItemPage: React.FC = () => {
         return;
       }
 
-      // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the page is emptied
-      notify.success(deleteSuccessMessage("Item"));
+      // the common message of a delete, then the page is emptied
+      notify.success("Deleted Successfully");
       handleClear();
     } catch (error) {
       console.error("deleteItem error:", error);
@@ -768,8 +764,8 @@ const ItemPage: React.FC = () => {
         return;
       }
 
-      // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the row is emptied
-      notify.success(deleteSuccessMessage("Item"));
+      // the common message of a delete, then the row is emptied
+      notify.success("Deleted Successfully");
 
       updateRow(row.id, "lkpBranch", "");
       updateRow(row.id, "txtItemLocation", "");
@@ -874,10 +870,15 @@ const ItemPage: React.FC = () => {
       recenter this page.
     */
     <>
+      {/* the page scrolls with the wheel, without showing its scroll bar */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div
         onKeyDown={handleEnterAsTab}
         className="
-        min-h-screen
+        min-h-full
         w-full
         overflow-x-auto
         flex
@@ -1524,27 +1525,6 @@ const ItemPage: React.FC = () => {
                               />
                             </div>
 
-                            {row.lkpBranch && perms.delete && (
-                              <button
-                                type="button"
-                                tabIndex={-1}
-                                onClick={() =>
-                                  handleDeleteBranchRow(row)
-                                }
-                                className="
-                                h-full
-                                w-5
-                                self-stretch
-                                flex
-                                items-center
-                                justify-center
-                                text-slate-400
-                                hover:text-red-500
-                              "
-                              >
-                                <X size={12} />
-                              </button>
-                            )}
                           </div>
                         </td>
 
@@ -1598,7 +1578,7 @@ const ItemPage: React.FC = () => {
                           INACTIVE
                       ===================================== */}
 
-                        <td className={`border border-slate-300 text-center ${cellFocusClass}`}>
+                        <td className={`relative border border-slate-300 text-center ${cellFocusClass}`}>
                           <input
                             id={`chkInactive_${row.id}`}
                             name={`chkInactive_${row.id}`}
@@ -1615,6 +1595,19 @@ const ItemPage: React.FC = () => {
                             }
                             className="h-3.5 w-3.5 accent-blue-600"
                           />
+
+                          {/* the x that deletes the row, at the end of the row */}
+                          {row.lkpBranch && perms.delete && (
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              aria-label="Delete row"
+                              onClick={() => handleDeleteBranchRow(row)}
+                              className="absolute inset-y-0 right-0 flex w-5 items-center justify-center text-slate-400 hover:text-red-500"
+                            >
+                              <X size={12} />
+                            </button>
+                          )}
                         </td>
                       </tr>
 

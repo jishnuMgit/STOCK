@@ -3,7 +3,6 @@ import { X } from "lucide-react";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
@@ -29,7 +28,7 @@ const blankRow = (): CurrencyRow => ({
 const API = `${import.meta.env.VITE_API_URL}/Currency`;
 
 // at least this many rows are always on the screen (filled ones + blanks)
-const MIN_ROW_COUNT = 9;
+const MIN_ROW_COUNT = 11;
 
 // TODO: dbo.tblmenu fmenuid of the "Currency" page
 const MENU_ID = "110205";
@@ -335,8 +334,8 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
           return;
         }
 
-        // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen)
-        notify.success(deleteSuccessMessage("Currency"));
+        // the common message of a delete
+        notify.success("Deleted Successfully");
       } catch {
         notify.error("Not deleted, try again");
         return;
@@ -453,7 +452,7 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
       updated.length === 0 &&
       deletedIds.length === 0
     ) {
-      notify.info("Nothing to save");
+      notify.info("There are no changes to save.");
       return;
     }
 
@@ -483,7 +482,8 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
         return;
       }
 
-      notify.success("Currency saved successfully");
+      // new currencies among the rows: Saved; only changes to saved ones: Modified
+      notify.success(inserted.length === 0 && updated.length > 0 ? "Modified Successfully" : "Saved Successfully");
       handleClear();
       reload();
     } catch {
@@ -594,9 +594,14 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
 
   return (
     <>
+      {/* the page scrolls with the wheel, without showing its scroll bar */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div
         onKeyDown={handlePageKeyDown}
-        className="flex min-h-screen w-full items-center justify-center bg-white"
+        className="flex min-h-full w-full items-center justify-center bg-white"
       >
         <div className="w-full max-w-100 border border-slate-400 bg-white shadow-sm">
           {/* TITLE */}
@@ -604,8 +609,8 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
 
           {/* FORM */}
           <div className="p-3 mb-3">
-            <div className="h-[344px] overflow-hidden border border-[#bfe8d0]">
-              <div className="h-full overflow-y-auto overflow-x-hidden">
+            <div className="h-[412px] overflow-hidden border border-[#bfe8d0]">
+              <div className="h-full overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <table className="w-full table-fixed border-collapse text-[12px]">
                   <colgroup>
                     <col className="w-6" />

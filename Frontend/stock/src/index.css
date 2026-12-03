@@ -99,3 +99,14 @@ body {
 }
 
 
+
+/* the column headings of every table on every screen stay on one line ("Prev. Unit Cost" never breaks in two).
+   In the base layer, so a heading that really must wrap can still say whitespace-normal. */
+@layer base {
+  @media screen {
+    .app-shell-main th,
+    [role="dialog"] th {
+      white-space: nowrap;
+    }
+  }
+}

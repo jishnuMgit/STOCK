@@ -26,6 +26,8 @@ interface CustomLinkedPairSelectProps {
   firstWidth?: number;
   secondWidth?: number;
   gap?: number;
+  // the width of the ID column in the Name box's list, when it is not to follow the ID box (default: firstWidth)
+  nameListIdColumnWidth?: number;
   firstInputId?: string;
   secondInputId?: string;
   placeholder?: string;
@@ -80,6 +82,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   firstWidth = 140,
   secondWidth = 450,
   gap = 4,
+  nameListIdColumnWidth,
   firstInputId,
   secondInputId,
   placeholder = "",
@@ -104,9 +107,10 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   const nameOptions = secondOptions ?? options;
   const menuWidth = firstWidth + gap + secondWidth;
   // the Name box's list: its Name column is as wide as the box and the ID column hangs out to the right. When that is past the right
-  // edge of the window, the ID column is made narrower (px; 0 = the full firstWidth) - the divider stays at the end of the box
+  // edge of the window, the ID column is made narrower (px; 0 = the full width) - the divider stays at the end of the box
   const [nameListIdWidth, setNameListIdWidth] = useState(0);
-  const idColumn = nameListIdWidth || firstWidth;
+  const fullIdColumn = nameListIdColumnWidth ?? firstWidth;
+  const idColumn = nameListIdWidth || fullIdColumn;
 
   // The blank middle grid column preserves the physical gap between the inputs.
   // fluid: the Name column is whatever the Name box is
@@ -380,7 +384,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             const box = secondRef.current?.getBoundingClientRect();
             if (box) {
               const room = Math.floor(window.innerWidth - 12 - box.left - box.width - gap); // what is left for the ID column
-              setNameListIdWidth(room < firstWidth ? Math.max(60, room) : 0);
+              setNameListIdWidth(room < fullIdColumn ? Math.max(60, room) : 0);
             }
             onMenuOpen?.();
           }}

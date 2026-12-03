@@ -24,12 +24,12 @@ const SalesPriceListFooter: React.FC<SalesPriceListFooterProps> = ({
       <span>Items : {itemCount}</span>
     </div>
 
-    {/* Actions - the same buttons and keys as the Payment screen: Ctrl+S Modify, Ctrl+F Find */}
+    {/* Actions - the same buttons and keys as the Payment screen: Ctrl+S Modify, Ctrl+F Search */}
     <TransactionActions
       className="mt-5 flex flex-wrap items-center justify-center gap-3"
       actions={[
         { id: "btnModify", label: "Modify", underlineIndex: 0, onClick: onModify, disabled: !canModify },
-        { id: "btnFind", label: "Find", underlineIndex: 0, onClick: onFind },
+        { id: "btnFind", label: "Search", underlineIndex: 0, onClick: onFind },
         { id: "btnCancel", label: "Cancel", onClick: onCancel },
       ]}
     />
