@@ -63,12 +63,6 @@ const BackupPage: React.FC<BackupPageProps> = ({
     }
   };
 
-  const handleClose = () => {
-    setPath("");
-    setStatus({ kind: "idle" });
-    onClose?.();
-  };
-
   return (
     <div className="flex min-h-screen w-full items-start justify-center bg-white px-4 py-4">
       <div className="min-h-fit w-125 max-w-full bg-white p-0">
@@ -143,15 +137,7 @@ const BackupPage: React.FC<BackupPageProps> = ({
               >
                 <u>B</u>ackup
               </button>
-              <button
-                id="btnClose"
-                type="button"
-                onClick={handleClose}
-                disabled={running}
-                className="btn-style disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <u>C</u>lose
-              </button>
+
             </div>
           </section>
         </main>
