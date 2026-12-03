@@ -572,7 +572,7 @@ const COAPage: React.FC<COAPageProps> = ({
                 className={`${smallInputClass} ${roClass}`}
               />
 
-              <fieldset className="relative ml-1.25 flex h-12.5 items-center gap-6.25 rounded-[7px] border border-slate-200 px-4.25 pt-1.25">
+              <fieldset className="relative ml-1.25 flex h-10 items-center gap-6.25 rounded-[7px] border border-slate-200 px-4.25 pt-0.5">
                 <legend className="px-1.25 text-[14px] text-slate-500">
                   New Account ID
                 </legend>
