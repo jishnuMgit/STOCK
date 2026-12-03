@@ -1,32 +1,128 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   BranchFilter,
   LabelSelectFilter,
   ReportForm,
   ReportPrintRow,
 } from "../../components/common/ReportFilters";
+import { useMessageModal } from "../../hooks/useMessageModal";
+import { apiFetch } from "../../utils/session";
 
-// Documents After Year Close - the form only (not connected to the server yet), laid out with the common template of the
-// report forms (components/common/ReportFilters.tsx), like every other report page.
+// Documents After Year Close uses the common report form template and API-backed branch/year filters.
 
 type Option = { value: string; label: string };
 
-/* Replace these with data from your API */
-const branchOptions: Option[] = [
-  { value: "WAREHOUSE RIYADH", label: "WAREHOUSE RIYADH" },
-  { value: "OFFICE", label: "OFFICE" },
-];
+type BranchesResponse = {
+  success: boolean;
+  data: { fbrid: string; fbrname: string | null }[];
+  message?: string;
+};
 
-const currentYear = new Date().getFullYear();
-const yearOptions: Option[] = Array.from({ length: 6 }, (_, index) => {
-  const value = String(currentYear - index);
-  return { value, label: value };
-});
+type DefaultBranchResponse = {
+  success: boolean;
+  data: string;
+  message?: string;
+};
+
+type YearsResponse = {
+  success: boolean;
+  years: { fYear: number | string }[];
+  message?: string;
+};
 
 const RptDocumentsAfterYearClosePage: React.FC = () => {
+  const { notify, dialog: messageDialog } = useMessageModal();
+  const [branchOptions, setBranchOptions] = useState<Option[]>([]);
+  const [yearOptions, setYearOptions] = useState<Option[]>([]);
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
-  const [branch, setBranch] = useState<Option | null>(branchOptions[0]); // lkpBranch
+  const [branch, setBranch] = useState<Option | null>(null); // lkpBranch
   const [year, setYear] = useState<Option | null>(null); // lkpYear
+
+  useEffect(() => {
+    let cancelled = false;
+    const apiUrl = import.meta.env.VITE_API_URL ?? "";
+
+    const loadBranches = async () => {
+      try {
+        const response = await apiFetch(`${apiUrl}/branch`);
+        const result = (await response.json()) as BranchesResponse;
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Failed to load branches");
+        }
+
+        const options = result.data.map((item) => ({
+          value: item.fbrid,
+          label: item.fbrname ?? "",
+        }));
+        let selectedBranch = options[0] ?? null;
+
+        try {
+          const defaultResponse = await apiFetch(`${apiUrl}/branch/default`);
+          const defaultResult =
+            (await defaultResponse.json()) as DefaultBranchResponse;
+          if (!defaultResponse.ok || !defaultResult.success) {
+            throw new Error(
+              defaultResult.message || "Failed to load the default branch",
+            );
+          }
+          selectedBranch =
+            options.find((option) => option.value === defaultResult.data) ??
+            selectedBranch;
+        } catch (error) {
+          if (!cancelled) {
+            notify.error(
+              error instanceof Error
+                ? error.message
+                : "Failed to load the default branch",
+            );
+          }
+        }
+
+        if (cancelled) return;
+        setBranchOptions(options);
+        setBranch(selectedBranch);
+      } catch (error) {
+        if (!cancelled) {
+          notify.error(
+            error instanceof Error ? error.message : "Failed to load branches",
+          );
+        }
+      }
+    };
+
+    const loadYears = async () => {
+      try {
+        const companyId = localStorage.getItem("PstrCoID") ?? "";
+        const query = new URLSearchParams({ companyId });
+        const response = await apiFetch(`${apiUrl}/years?${query.toString()}`);
+        const result = (await response.json()) as YearsResponse;
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Failed to load years");
+        }
+        if (cancelled) return;
+
+        setYearOptions(
+          result.years.map(({ fYear }) => {
+            const value = String(fYear);
+            return { value, label: value };
+          }),
+        );
+      } catch (error) {
+        if (!cancelled) {
+          notify.error(
+            error instanceof Error ? error.message : "Failed to load years",
+          );
+        }
+      }
+    };
+
+    void loadBranches();
+    void loadYears();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [notify]);
 
   const handlePrint = () => {
     console.log({
@@ -38,6 +134,7 @@ const RptDocumentsAfterYearClosePage: React.FC = () => {
 
   return (
     <ReportForm title="Documents After Year Close">
+      {messageDialog}
       <BranchFilter
         mode={branchMode}
         onModeChange={setBranchMode}
