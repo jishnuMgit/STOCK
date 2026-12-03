@@ -30,13 +30,15 @@ const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [year, setYear] = useState("");
 
-  const selectedCompanyId = companyId || companies[0]?.fCoID || "";
+  // until the user picks one: the first company that has a year (a company without one - a new company - cannot be logged into)
+  const defaultCompanyId = (companies.find((c) => c.fHasYear) ?? companies[0])?.fCoID || "";
+  const selectedCompanyId = companyId || defaultCompanyId;
 
   const {
     years,
     loading: yearsLoading,
     error: yearsError,
-  } = useYears(companyId || companies[0]?.fCoID || "");
+  } = useYears(selectedCompanyId);
 
   // Derived value — no effect needed, mirrors the companyId fallback pattern
   const selectedYear = years.some((y) => y.fYear.toString() === year)
@@ -54,6 +56,13 @@ const LoginPage: React.FC = () => {
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    // a company without a year (for example a company just created): say so, instead of the browser's "select an item in the list"
+    if (!selectedYear && !yearsLoading) {
+      toast.error("No year is set up for this company. Please select another company.");
+      companyRef.current?.focus();
+      return;
+    }
 
     const result = await login({
       pstrCOID: selectedCompanyId,
@@ -217,7 +226,6 @@ const LoginPage: React.FC = () => {
                     name="year"
                     onChange={(e) => setYear(e.target.value)}
                     className="h-full w-full cursor-pointer appearance-none bg-white px-4 pr-10 text-[14px] text-slate-800 outline-none"
-                    required
                     disabled={
                       yearsLoading || (!companyId && !companies[0]?.fCoID)
                     }
