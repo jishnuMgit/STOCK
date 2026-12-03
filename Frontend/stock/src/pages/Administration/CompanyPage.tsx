@@ -526,10 +526,11 @@ const CompanyPage: React.FC = () => {
         <SearchPopup
           title="Company - Search Page"
           label="Company"
-          // wide enough for most names (about 70 characters; a longer one is cut at the end of the column)
-          width="540px"
-          menuWidth="595px"
-          popupWidth="720px"
+          // small, like the old app's "Company Find" window. The list is wider than the box by the ID column (55px), so the ID column
+          // starts exactly where the box ends; the window only holds the box - the open list is allowed to hang past its right edge
+          width="330px"
+          menuWidth="385px"
+          popupWidth="450px"
           columns={[
             { key: "name", label: "Company Name" },
             { key: "id", label: "ID", width: "55px" },

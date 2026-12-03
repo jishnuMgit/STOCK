@@ -876,7 +876,7 @@ const SetPostingAccountPage: React.FC = () => {
               </div>
 
               {/* ACCOUNT NAME */}
-              <div className={`ml-3 w-full min-w-0 ${cellFocusClass}`}>
+              <div className={`-ml-1 w-full min-w-0 ${cellFocusClass}`}>
                 <Select<SelectOption, false>
                   inputId="lkpCashSupplierAccountName"
                   name="lkpCashSupplierAccountName"
@@ -943,7 +943,7 @@ const SetPostingAccountPage: React.FC = () => {
                 />
               </div>
 
-              <div className={`ml-3 w-full min-w-0 ${cellFocusClass}`}>
+              <div className={`-ml-1 w-full min-w-0 ${cellFocusClass}`}>
                 <Select<SelectOption, false>
                   inputId="lkpCashCustomerAccountName"
                   name="lkpCashCustomerAccountName"
@@ -1010,7 +1010,7 @@ const SetPostingAccountPage: React.FC = () => {
                 />
               </div>
 
-              <div className={`ml-3 w-full min-w-0 ${cellFocusClass}`}>
+              <div className={`-ml-1 w-full min-w-0 ${cellFocusClass}`}>
                 <Select<SelectOption, false>
                   inputId="lkpStockAccountName"
                   name="lkpStockAccountName"
@@ -1077,7 +1077,7 @@ const SetPostingAccountPage: React.FC = () => {
                 />
               </div>
 
-              <div className={`ml-3 w-full min-w-0 ${cellFocusClass}`}>
+              <div className={`-ml-1 w-full min-w-0 ${cellFocusClass}`}>
                 <Select<SelectOption, false>
                   inputId="lkpSalesAccountName"
                   name="lkpSalesAccountName"
@@ -1144,7 +1144,7 @@ const SetPostingAccountPage: React.FC = () => {
                 />
               </div>
 
-              <div className={`ml-3 w-full min-w-0 ${cellFocusClass}`}>
+              <div className={`-ml-1 w-full min-w-0 ${cellFocusClass}`}>
                 <Select<SelectOption, false>
                   inputId="lkpSalesReturnAccountName"
                   name="lkpSalesReturnAccountName"
@@ -1211,7 +1211,7 @@ const SetPostingAccountPage: React.FC = () => {
                 />
               </div>
 
-              <div className={`ml-3 w-full min-w-0 ${cellFocusClass}`}>
+              <div className={`-ml-1 w-full min-w-0 ${cellFocusClass}`}>
                 <Select<SelectOption, false>
                   inputId="lkpCostOfSalesAccountName"
                   name="lkpCostOfSalesAccountName"
@@ -1278,7 +1278,7 @@ const SetPostingAccountPage: React.FC = () => {
                 />
               </div>
 
-              <div className={`ml-3 w-full min-w-0 ${cellFocusClass}`}>
+              <div className={`-ml-1 w-full min-w-0 ${cellFocusClass}`}>
                 <Select<SelectOption, false>
                   inputId="lkpCostOfSalesReturnAccountName"
                   name="lkpCostOfSalesReturnAccountName"
@@ -1345,7 +1345,7 @@ const SetPostingAccountPage: React.FC = () => {
                 />
               </div>
 
-              <div className={`ml-3 w-full min-w-0 ${cellFocusClass}`}>
+              <div className={`-ml-1 w-full min-w-0 ${cellFocusClass}`}>
                 <Select<SelectOption, false>
                   inputId="lkpStockAdjustmentAccountName"
                   name="lkpStockAdjustmentAccountName"
@@ -1413,7 +1413,7 @@ const SetPostingAccountPage: React.FC = () => {
                 />
               </div>
 
-              <div className={`ml-3 w-full min-w-0 ${cellFocusClass}`}>
+              <div className={`-ml-1 w-full min-w-0 ${cellFocusClass}`}>
                 <Select<SelectOption, false>
                   inputId="lkpRoundOffAccountName"
                   name="lkpRoundOffAccountName"
@@ -1481,7 +1481,7 @@ const SetPostingAccountPage: React.FC = () => {
                 />
               </div>
 
-              <div className={`ml-3 w-full min-w-0 ${cellFocusClass}`}>
+              <div className={`-ml-1 w-full min-w-0 ${cellFocusClass}`}>
                 <Select<SelectOption, false>
                   inputId="lkpInputVATAccountName"
                   name="lkpInputVATAccountName"
@@ -1548,7 +1548,7 @@ const SetPostingAccountPage: React.FC = () => {
                 />
               </div>
 
-              <div className={`ml-3 w-full min-w-0 ${cellFocusClass}`}>
+              <div className={`-ml-1 w-full min-w-0 ${cellFocusClass}`}>
                 <Select<SelectOption, false>
                   inputId="lkpOutputVATAccountName"
                   name="lkpOutputVATAccountName"

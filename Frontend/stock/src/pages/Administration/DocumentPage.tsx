@@ -605,10 +605,10 @@ const DocumentPage: React.FC = () => {
             )}
 
             {/* Grid */}
-            {/* h-[355px] = the header and 9 rows. The rows below stay (MIN_ROWS), but the scroll bar shows only when more than
+            {/* h-[352px] = the header and 9 rows. The rows below stay (MIN_ROWS), but the scroll bar shows only when more than
                 9 documents are in the grid */}
             <div
-              className={`mt-3 h-[355px] overflow-x-hidden border border-[#BFE8D0] bg-white ${
+              className={`mt-3 h-[352px] overflow-x-hidden border border-[#BFE8D0] bg-white ${
                 rows.filter((row) => !isEmptyRow(row)).length > 9 ? "overflow-y-auto" : "overflow-y-hidden"
               }`}
             >
