@@ -20,7 +20,6 @@ type SetDatabaseBackupPathPageProps = {
 };
 
 const SetDatabaseBackupPathPage: React.FC<SetDatabaseBackupPathPageProps> = ({
-  onClose,
   onModify,
 }) => {
   const [serverBackupPath, setServerBackupPath] = useState(
