@@ -21,7 +21,7 @@ export const ReportForm: React.FC<{
   children: React.ReactNode;
 }> = ({ title, onKeyDown, overlay, labelWidth, children }) => (
   <div onKeyDown={onKeyDown} className="min-h-full w-full bg-white p-1 sm:p-2">
-    <main className="mx-auto w-full max-w-160 overflow-hidden mt-3 rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
+    <main className="mx-auto w-full max-w-220 overflow-hidden mt-3 rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
       <Header Name={title} />
 
       <section className="relative px-3.5 pb-3.5 pt-3.5">
@@ -97,7 +97,7 @@ export const BranchFilter: React.FC<{
   const content = (
     <>
       {mode === "One Branch" && (
-        <div className={`w-62.5 max-w-full ${withSelected ? "-mt-12" : "-mt-8"}`}onKeyDown={(event) => advanceOnEnter(event)}>
+        <div className={`w-62.5 max-w-full`}onKeyDown={(event) => advanceOnEnter(event)}>
           <CommonTableSelect
             inputId="lkpBranch"
             options={options}
@@ -266,7 +266,7 @@ export const SingleFilter: React.FC<{
     >
       {(required || mode === one) && (
         <div
-  className={`w-62.5 max-w-full ${required ? "" : "-mt-8"}`}
+  className={`w-62.5 max-w-full `}
   onKeyDown={(event) => advanceOnEnter(event)}
 >
           <CommonTableSelect
@@ -361,7 +361,7 @@ export const PairFilter: React.FC<{
             advanceOnEnter(event, (event.target as HTMLElement).id === firstId ? [secondId] : undefined)
           }
         >
-         <div className={required ? "" : range ? "-mt-11" : "-mt-8"}>
+         <div className={required ? "" : range ? "" : ""}>
 
            <CustomLinkedPairSelect
             firstInputId={firstId}
@@ -389,7 +389,7 @@ export const PairFilter: React.FC<{
       )}
       {!disabled && range && mode === rangeMode && (
         <div
-          className="flex flex-wrap items-center"
+          className="flex flex-wrap items-center mt-8"
           style={{ gap: FILTER_GAP }}
           onKeyDown={(event) => advanceOnEnter(event)}
         >
