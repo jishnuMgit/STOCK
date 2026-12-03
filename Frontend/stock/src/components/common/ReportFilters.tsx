@@ -186,11 +186,11 @@ export const BranchFilter: React.FC<{
           )}
           <CustomRadio
             name="rdgBranch"
-            value="All Branch"
-            label="All Branch"
-            checked={mode === "All Branch"}
+            value="All Branches"
+            label="All Branches"
+            checked={mode === "All Branches"}
             disabled={allDisabled}
-            onChange={() => onModeChange("All Branch")}
+            onChange={() => onModeChange("All Branches")}
           />
         </RadioPanel>
       }

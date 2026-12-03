@@ -4,7 +4,6 @@ import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
@@ -470,7 +469,13 @@ const UnitPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Unit saved successfully");
+      // the server answers "No changes to save" when every unit is as it was
+      if (result.message === "No changes to save") {
+        notify.info("There are no changes to save.");
+        return;
+      }
+
+      notify.success("Saved Successfully");
 
       // load the units again - they now carry their saved names
       setReloadKey((key) => key + 1);
@@ -585,8 +590,8 @@ const UnitPage: React.FC = () => {
         return;
       }
 
-      // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the row leaves the grid
-      notify.success(deleteSuccessMessage("Unit"));
+      // the common message of a delete, then the row leaves the grid
+      notify.success("Deleted Successfully");
 
       setRows((previousRows) =>
         previousRows.filter((_, rowIndex) => rowIndex !== index),
@@ -636,9 +641,14 @@ const UnitPage: React.FC = () => {
 
   return (
     <>
+      {/* the page scrolls with the wheel, without showing its scroll bar */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div
         onKeyDown={handlePageKeyDown}
-        className="flex min-h-screen w-full items-center justify-center bg-white"
+        className="flex min-h-full w-full items-center justify-center bg-white"
       >
         <div className="w-full max-w-[530px] border border-slate-400 bg-white shadow-sm">
           {/* ====================================================

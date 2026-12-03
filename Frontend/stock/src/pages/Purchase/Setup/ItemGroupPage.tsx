@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { useInitialFocus } from "../../../hooks/useInitialFocus";
@@ -56,6 +55,10 @@ const ItemGroupPage: React.FC = () => {
   useInitialFocus(true, "txtItemGroupID");
 
   const [txtItemGroupID, setTxtItemGroupID] = useState("");
+  // the number of the latest load: Clear raises it, so an answer still on its way cannot fill the emptied form again
+  const findRequest = useRef(0);
+  // the group as it was loaded: Modify says "There are no changes to save." when the boxes still hold it
+  const loadedGroup = useRef("");
   const [txtItemGroupName, setTxtItemGroupName] = useState("");
   const [lkpFSN, setLkpFSN] = useState(""); // Stock / Non-stock: the id that is saved (tblitemgroup.fsn)
 
@@ -197,6 +200,8 @@ const ItemGroupPage: React.FC = () => {
       return false;
     }
 
+    const requestNo = ++findRequest.current;
+
     try {
       const response = await fetch(
         `${import.meta.env.VITE_API_URL}/ItemGroup/getItemGroup?PstrCoID=${PstrCoID}&txtItemGroupID=${encodeURIComponent(itemGroupId.trim())}`,
@@ -204,11 +209,19 @@ const ItemGroupPage: React.FC = () => {
 
       const result = await response.json();
 
+      if (requestNo !== findRequest.current) return false;
+
       if (!response.ok || !result.success) {
         setHasSavedItemGroup(false);
         return false;
       }
 
+      loadedGroup.current = JSON.stringify([
+        itemGroupId.trim(),
+        result.data.txtItemGroupName || "",
+        result.data.lkpFSN || "",
+        result.data.lkpVATSlab || "",
+      ]);
       setHasSavedItemGroup(true);
       setTxtItemGroupName(result.data.txtItemGroupName || "");
       setLkpFSN(result.data.lkpFSN || "");
@@ -278,6 +291,14 @@ const ItemGroupPage: React.FC = () => {
       return;
     }
 
+    if (
+      hasSavedItemGroup &&
+      loadedGroup.current === JSON.stringify([txtItemGroupID.trim(), txtItemGroupName, lkpFSN, lkpVATSlab])
+    ) {
+      notify.info("There are no changes to save.");
+      return;
+    }
+
     const PstrCoID = localStorage.getItem("PstrCoID");
     const PstrYear = localStorage.getItem("PstrYear");
     const PstrUserID = localStorage.getItem("PstrUserID");
@@ -329,12 +350,8 @@ const ItemGroupPage: React.FC = () => {
         return;
       }
 
-      notify.success(
-        result.message ||
-        (hasSavedItemGroup
-          ? "Item group modified successfully."
-          : "Item group saved successfully."),
-      );
+      // the saved group stays on the screen (as on the Item page); after OK the cursor goes to the Item Group ID
+      notify.success(hasSavedItemGroup ? "Modified Successfully" : "Saved Successfully", focusItemGroupID);
 
       // load the group again: it now exists, so the button flips to Modify
       findItemGroup(txtItemGroupID);
@@ -403,9 +420,8 @@ const ItemGroupPage: React.FC = () => {
         return;
       }
 
-      // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the page is emptied
-      notify.success(deleteSuccessMessage("Item Group"));
-      handleClear();
+      // the page is emptied after OK on the message
+      notify.success("Deleted Successfully", clearForNext);
     } catch (error) {
       console.error("deleteItemGroup error:", error);
       notify.error("Cannot connect to Item Group API.");
@@ -417,12 +433,23 @@ const ItemGroupPage: React.FC = () => {
   // ==========================================================
 
   const handleClear = () => {
+    findRequest.current += 1;
     setHasSavedItemGroup(false);
     setTxtItemGroupID("");
     setTxtItemGroupName("");
     setLkpFSN("");
     setLkpVATSlab("");
     setTxtVATPer("0.00");
+  };
+
+  const focusItemGroupID = () => {
+    window.setTimeout(() => document.getElementById("txtItemGroupID")?.focus(), 0);
+  };
+
+  // Clear, and after Delete: empty the form and put the cursor in the Item Group ID
+  const clearForNext = () => {
+    handleClear();
+    focusItemGroupID();
   };
 
   // The keys of the Payment screen: Ctrl+S Save / Modify, Ctrl+F Search, Ctrl+D Delete
@@ -434,12 +461,17 @@ const ItemGroupPage: React.FC = () => {
 
   return (
     <>
+      {/* the page scrolls with the wheel, without showing its scroll bar */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div
         onKeyDown={handleEnterAsTab}
-        className="flex min-h-screen w-full items-center justify-center bg-white"
+        className="flex min-h-full w-full items-center justify-center bg-white"
       >
         {/* no overflow-hidden: the VAT Slab list must stay visible */}
-        <div className="w-[720px] max-w-full border border-slate-400 bg-white shadow-sm">
+        <div className="w-[665px] max-w-full border border-slate-400 bg-white shadow-sm">
 
           {/* ====================================================
             TITLE
@@ -455,7 +487,7 @@ const ItemGroupPage: React.FC = () => {
 
             {/* ITEM GROUP ID */}
 
-            <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="txtItemGroupID"
                 className="relative pr-3 text-right text-[14px] text-gray-600"
@@ -485,7 +517,7 @@ const ItemGroupPage: React.FC = () => {
 
             {/* ITEM GROUP NAME */}
 
-            <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="txtItemGroupName"
                 className="relative pr-3 text-right text-[14px] text-gray-600"
@@ -511,7 +543,7 @@ const ItemGroupPage: React.FC = () => {
 
             {/* STOCK / NON-STOCK */}
 
-            <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="lkpFSN"
                 className="relative pr-3 text-right text-[14px] text-gray-600"
@@ -541,7 +573,7 @@ const ItemGroupPage: React.FC = () => {
 
             {/* VAT SLAB */}
 
-            <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="lkpVATSlab"
                 className="relative pr-3 text-right text-[14px] text-gray-600"
@@ -576,7 +608,7 @@ const ItemGroupPage: React.FC = () => {
 
             {/* VAT % (follows the slab) */}
 
-            <div className="mb-[8px] grid grid-cols-[195px_1fr] items-center">
+            <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="txtVATPer"
                 className="relative pr-3 text-right text-[14px] text-gray-600"
@@ -622,7 +654,7 @@ const ItemGroupPage: React.FC = () => {
                     onClick: handleDelete,
                     disabled: !perms.delete,
                   },
-                  { id: "btnClear", label: "Clear", onClick: handleClear },
+                  { id: "btnClear", label: "Clear", onClick: clearForNext },
                 ]}
               />
             </div>

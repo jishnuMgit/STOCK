@@ -857,30 +857,31 @@ const JournalRow = memo(
         </td>
 
         <td className="receipt-cell text-center">
-          {Boolean(
-            row.accountId ||
-              row.accountName ||
-              row.division ||
-              row.ccId ||
-              row.debitAmount ||
-              row.creditAmount ||
-              row.match ||
-              row.description,
-          ) && (
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label={`Delete journal line ${index + 1}`}
-              title="Delete line"
-              onClick={(event) => {
-                event.stopPropagation();
-                onDeleteRow(row.id, index);
-              }}
-              className="inline-flex h-[20px] w-[20px] cursor-pointer items-center justify-center rounded-sm text-slate-500 hover:bg-red-100 hover:text-red-600"
-            >
-              <X size={14} />
-            </button>
-          )}
+          {isSelected &&
+            Boolean(
+              row.accountId ||
+                row.accountName ||
+                row.division ||
+                row.ccId ||
+                row.debitAmount ||
+                row.creditAmount ||
+                row.match ||
+                row.description,
+            ) && (
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label={`Delete journal line ${index + 1}`}
+                title="Delete line"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onDeleteRow(row.id, index);
+                }}
+                className="inline-flex h-[20px] w-[20px] cursor-pointer items-center justify-center rounded-sm text-slate-500 hover:bg-red-100 hover:text-red-600"
+              >
+                <X size={14} />
+              </button>
+            )}
         </td>
       </tr>
     );

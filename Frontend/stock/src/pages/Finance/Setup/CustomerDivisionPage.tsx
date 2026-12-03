@@ -608,9 +608,10 @@ const CustomerDivisionPage: React.FC = () => {
                     secondValue={lkpCsAccountID}
                     firstHeader="Customer ID"
                     secondHeader="Customer Name"
-                    // the same boxes as on the report pages: 190 px for the ID, 450 px for the Name, 5 px between, blank
-                    // while empty
-                    firstWidth={190}
+                    // the ID box is narrower than on the report pages (160 px, not 190); the Name box 450 px and
+                    // 5 px between as there, blank while empty
+                    firstWidth={160}
+                    nameListIdColumnWidth={190} // the Customer ID column of the Name list keeps the report width
                     secondWidth={450}
                     gap={FILTER_GAP}
                     menuZIndex={999999}
