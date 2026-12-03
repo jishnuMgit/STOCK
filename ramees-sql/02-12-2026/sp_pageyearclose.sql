@@ -1,6 +1,6 @@
 -- PROCEDURE: dbo.sp_pageyearclose(character varying, character varying, character varying, character varying, character varying, character varying)
 
--- DROP PROCEDURE IF EXISTS dbo.sp_pageyearclose(character varying, character varying, character varying, character varying, character varying, character varying);
+ DROP PROCEDURE IF EXISTS dbo.sp_pageyearclose(character varying, character varying, character varying, character varying, character varying, character varying);
 
 CREATE OR REPLACE PROCEDURE dbo.sp_pageyearclose(
 	IN pstrcoid character varying,

@@ -1,6 +1,6 @@
 -- FUNCTION: dbo.getcashsupplierid(character varying)
 
--- DROP FUNCTION IF EXISTS dbo.getcashsupplierid(character varying);
+DROP FUNCTION IF EXISTS dbo.getcashsupplierid(character varying);
 
 CREATE OR REPLACE FUNCTION dbo.getcashsupplierid(
 	p_coid character varying)
