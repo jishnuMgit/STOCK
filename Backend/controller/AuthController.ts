@@ -137,7 +137,7 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
              fcoid         = EXCLUDED.fcoid,
              fcreatedat    = now(),
              flastactivity = now(),
-             fexpiresat    = now() + interval '24 hours'
+             fexpiresat    = now() + interval '3 days'
          WHERE dbo.tblusersession.fexpiresat IS NULL
             OR dbo.tblusersession.fexpiresat <= now()
        RETURNING fsessionid`,
@@ -155,7 +155,7 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 24 * 60 * 60 * 1000,
+      maxAge: 3 * 24 * 60 * 60 * 1000,
     });
 
     return res.status(200).json({
