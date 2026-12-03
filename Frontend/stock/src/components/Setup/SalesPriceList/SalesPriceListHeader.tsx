@@ -8,11 +8,11 @@ import CustomLinkedPairSelect, {
 } from "../../common/CustomLinkedPairSelect";
 import { FILTER_GAP } from "../../common/ReportFilters";
 
-// The Branch list: "Branch | ID", as on every other screen. With the 70 px ID column and a list of box + 70 px, the ID
-// column starts exactly where the 250 px box ends.
+// The Branch list: "Branch | ID", as on every other screen. The Branch column is 249 px (the 250 px box less the list's 1 px border), so
+// the ID column starts where the box ends - with or without the list's scroll bar (the ID column takes what is left).
 const BRANCH_COLUMNS = [
-  { key: "label", label: "Branch", width: "1fr" },
-  { key: "value", label: "ID", width: "70px", align: "right" as const },
+  { key: "label", label: "Branch", width: "249px" },
+  { key: "value", label: "ID", width: "1fr", align: "right" as const },
 ];
 
 type RadioOptionProps = {
@@ -161,6 +161,8 @@ const SalesPriceListHeader: React.FC<SalesPriceListHeaderProps> = ({
               columns={BRANCH_COLUMNS}
               width="250px"
               menuWidth="320px"
+              // the header and 10 branches show without a scroll bar; the 11th starts one
+              menuMaxHeight="357px"
               placeholder="Select Branch"
               filterOption={filterLabelOrValue}
               menuPortalTarget={document.body}
@@ -214,6 +216,7 @@ const SalesPriceListHeader: React.FC<SalesPriceListHeaderProps> = ({
                 firstWidth={190}
                 secondWidth={380}
                 gap={FILTER_GAP}
+                nameDividerAtBoxEnd // the Name list's ID column starts exactly where the Name box ends
                 menuZIndex={999999}
                 menuPortalTarget={document.body}
                 headerFontSize="12px"
@@ -258,7 +261,7 @@ const SalesPriceListHeader: React.FC<SalesPriceListHeaderProps> = ({
       {/* Find */}
       {showFind && (
         <div className="flex items-center gap-3">
-          <FieldLabel className="w-27.5">Find :</FieldLabel>
+          <FieldLabel className="w-27.5">Search :</FieldLabel>
           <input
             id="txtFind"
             name="txtFind"

@@ -417,7 +417,7 @@ const SalesPriceListPage: React.FC = () => {
         return;
       }
 
-      notify.success("Sales Price List modified successfully");
+      notify.success("Modified Successfully");
 
       // the old ClearMe, then the grid again (with the new prices)
       handleCancel();

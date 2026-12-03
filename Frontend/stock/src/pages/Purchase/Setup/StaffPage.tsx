@@ -4,7 +4,6 @@ import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { X } from "lucide-react";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
@@ -34,7 +33,7 @@ const blankRow = (): StaffRow => ({
 });
 
 // at least this many rows are always on the screen (filled ones + blanks)
-const MIN_ROW_COUNT = 9;
+const MIN_ROW_COUNT = 11;
 
 // dbo.tblmenu fmenuid for the Staff page (fmenucaption = "Staff").
 const MENU_ID = "010204";
@@ -522,7 +521,15 @@ const StaffPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Staff saved successfully");
+      // the server answers "No changes to save" when every staff member is as it was
+      if (result.message === "No changes to save") {
+        notify.info("There are no changes to save.");
+        return;
+      }
+
+      // new staff among the rows: Saved; only changes to staff already saved: Modified
+      const hasNewStaff = filledRows.some(({ row }) => row.txtOriginalStaffID === null);
+      notify.success(hasNewStaff ? "Saved Successfully" : "Modified Successfully");
 
       // load the staff again - they now carry their saved ids
       setReloadKey((key) => key + 1);
@@ -628,8 +635,8 @@ const StaffPage: React.FC = () => {
         return;
       }
 
-      // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the row leaves the grid
-      notify.success(deleteSuccessMessage("Staff"));
+      // the common message of a delete, then the row leaves the grid
+      notify.success("Deleted Successfully");
 
       setRows((previousRows) =>
         previousRows.filter((_, rowIndex) => rowIndex !== index),
@@ -684,9 +691,14 @@ const StaffPage: React.FC = () => {
 
   return (
     <>
+      {/* the page scrolls with the wheel, without showing its scroll bar */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div
         onKeyDown={handlePageKeyDown}
-        className="flex min-h-screen w-full items-center justify-center bg-white"
+        className="flex min-h-full w-full items-center justify-center bg-white"
       >
         <div className="w-full max-w-[700px] border border-slate-400 bg-white shadow-sm">
           {/* ====================================================
@@ -702,8 +714,8 @@ const StaffPage: React.FC = () => {
           <div className="p-[12px] mb-[12px]">
             {/* TABLE AREA */}
 
-            <div className="h-[344px] overflow-hidden border border-[#bfe8d0]">
-              <div className="h-full overflow-y-auto overflow-x-hidden">
+            <div className="h-[412px] overflow-hidden border border-[#bfe8d0]">
+              <div className="h-full overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <table className="w-full table-fixed border-collapse text-[12px]">
                   <colgroup>
                     <col className="w-[38px]" />
