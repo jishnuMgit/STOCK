@@ -1303,11 +1303,7 @@ const ReceiptPage: React.FC = () => {
     } catch (error) {
       console.error("SAVE ERROR:", error);
 
-      notify.error(
-        error instanceof Error
-          ? error.message
-          : "Cannot connect to Receipt API.",
-      );
+      notify.error("Not Saved. Try again");
     }
   }, [
     lkpBranch,
@@ -1583,10 +1579,7 @@ const ReceiptPage: React.FC = () => {
 
       console.error("🔥 MODIFY ERROR:", error);
 
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Receipt could not be modified.";
+      const errorMessage = "Not Modified. Try again";
 
       setReceiptMessage(errorMessage);
 
@@ -1727,11 +1720,7 @@ const ReceiptPage: React.FC = () => {
     } catch (error) {
       console.error("DELETE ERROR:", error);
 
-      notify.error(
-        error instanceof Error
-          ? error.message
-          : "Cannot connect to Receipt API.",
-      );
+      notify.error("Not Deleted. Try again");
     }
   }, [
     confirm,
