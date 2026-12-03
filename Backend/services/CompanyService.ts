@@ -21,8 +21,6 @@ export type CompanyListRow = {
   fCoVATNo: string | null;
   fCoStatus: string | null;
   fPositionNo: number | null;
-  // the company has at least one year (the login page selects such a company first)
-  fHasYear: boolean;
 };
 
 export type Company = {
@@ -70,9 +68,8 @@ export const getCompanies = async (): Promise<CompanyListRow[]> => {
       fconame_short AS "fCoName_Short",
       fcovatno AS "fCoVATNo",
       fcostatus AS "fCoStatus",
-      fpositionno AS "fPositionNo",
-      EXISTS (SELECT 1 FROM dbo.tblyear y WHERE y.fcoid = c.fcoid) AS "fHasYear"
-    FROM dbo.tblcompany c
+      fpositionno AS "fPositionNo"
+    FROM dbo.tblcompany
     ORDER BY fpositionno, fcoid
   `);
   return rows;

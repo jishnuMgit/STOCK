@@ -9,8 +9,6 @@ export interface Company {
   fCoVATNo: string | null;
   fCoStatus: boolean | null;
   fPositionNo: number | null;
-  // the company has at least one year
-  fHasYear?: boolean;
 }
 
 interface CompaniesResponse {
