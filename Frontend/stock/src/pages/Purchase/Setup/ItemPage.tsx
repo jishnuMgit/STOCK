@@ -838,25 +838,6 @@ const ItemPage: React.FC = () => {
     "relative flex items-center justify-end whitespace-nowrap pr-3 text-right text-[14px] text-gray-600";
 
   /* =========================================================
-     REQUIRED RED DOT
-  ========================================================= */
-
-  const requiredDot = (
-    <span
-      className="
-        absolute
-        right-3.75
-        -top-0.5
-        h-1
-        w-1
-       text-red-500
-        
-       
-      "
-    >*</span>
-  );
-
-  /* =========================================================
      JSX
   ========================================================= */
 
@@ -946,8 +927,7 @@ const ItemPage: React.FC = () => {
                   htmlFor="txtItemID"
                   className={labelClass}
                 >
-                  {requiredDot}
-                  Item ID :
+                  Item ID<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <input
@@ -986,8 +966,7 @@ const ItemPage: React.FC = () => {
                   htmlFor="txtItemName"
                   className={labelClass}
                 >
-                  {requiredDot}
-                  Item Name :
+                  Item Name<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <input
@@ -1015,7 +994,7 @@ const ItemPage: React.FC = () => {
               "
               >
                 <label htmlFor="txtItemDescription" className={labelClass}>
-                  Description :
+                  Description<span className="inline-block w-[10px]"></span>:
                 </label>
 
                 <input
@@ -1045,8 +1024,7 @@ const ItemPage: React.FC = () => {
                   htmlFor="lkpUnit"
                   className={labelClass}
                 >
-                  {requiredDot}
-                  Unit :
+                  Unit<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <CommonTableSelect
@@ -1082,7 +1060,7 @@ const ItemPage: React.FC = () => {
               "
               >
                 <label htmlFor="txtPacking" className={labelClass}>
-                  Packing :
+                  Packing<span className="inline-block w-[10px]"></span>:
                 </label>
 
                 <input
@@ -1137,8 +1115,7 @@ const ItemPage: React.FC = () => {
                   htmlFor="lkpItemGroupID"
                   className={labelClass}
                 >
-                  {requiredDot}
-                  Item Group :
+                  Item Group<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <CustomLinkedPairSelect
@@ -1179,8 +1156,7 @@ const ItemPage: React.FC = () => {
               "
               >
                 <label htmlFor="lkpSupplierID" className={labelClass}>
-                  {requiredDot}
-                  Supplier :
+                  Supplier<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <CustomLinkedPairSelect
@@ -1224,8 +1200,7 @@ const ItemPage: React.FC = () => {
                   htmlFor="txtSupplierItemID"
                   className={labelClass}
                 >
-                  {requiredDot}
-                  Supplier Item ID :
+                  Supplier Item ID<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <input
@@ -1252,7 +1227,7 @@ const ItemPage: React.FC = () => {
               "
               >
                 <label htmlFor="txtReorderLevel" className={labelClass}>
-                  Reorder Level :
+                  Reorder Level<span className="inline-block w-[10px]"></span>:
                 </label>
 
                 <input
@@ -1279,7 +1254,7 @@ const ItemPage: React.FC = () => {
               "
               >
                 <label htmlFor="txtReoderQty" className={labelClass}>
-                  Reorder Qty :
+                  Reorder Qty<span className="inline-block w-[10px]"></span>:
                 </label>
 
                 <input
