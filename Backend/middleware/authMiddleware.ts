@@ -7,6 +7,10 @@ export interface AuthenticatedRequest extends Request {
   user?: { userId: string; userType: string; CoID: string, Year?: string }; // Add the year property as optional
 }
 
+// a session lasts 3 days from the last activity (sliding)
+const SESSION_DAYS = 3;
+const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
+
 export const authenticate = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -24,15 +28,18 @@ export const authenticate = async (
     }
 
     /* =====================================================
-       GET SESSION
+       GET SESSION (and extend it by 3 days from now)
     ===================================================== */
 
     const sessionResult = await pool.query(
       `
-  SELECT fuserid, fcoid
-  FROM dbo.tblusersession
-  WHERE fsessiontoken = $1
-  `,
+      UPDATE dbo.tblusersession
+         SET flastactivity = now(),
+             fexpiresat    = now() + interval '${SESSION_DAYS} days'
+       WHERE fsessiontoken = $1
+         AND fexpiresat > now()
+   RETURNING fuserid, fcoid
+      `,
       [sessionToken],
     );
 
@@ -43,6 +50,14 @@ export const authenticate = async (
       });
       return;
     }
+
+    // keep the browser cookie as long as the session
+    res.cookie("sessionToken", sessionToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: SESSION_MS,
+    });
 
     const { fuserid: userId, fcoid: CoID } = sessionResult.rows[0];
 
