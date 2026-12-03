@@ -288,6 +288,7 @@ export const getChartOfAccountTree = async (
       `SELECT faccountid, faccountname, faccountgroupid, faccountlevel
      FROM dbo.tblaccount
     WHERE fcoid = $1
+      AND COALESCE(fgcs, 'G') = 'G'
     ORDER BY faccountid`,
       [CoID],
     );
