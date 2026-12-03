@@ -28,7 +28,7 @@ const blankRow = (): CurrencyRow => ({
 const API = `${import.meta.env.VITE_API_URL}/Currency`;
 
 // at least this many rows are always on the screen (filled ones + blanks)
-const MIN_ROW_COUNT = 11;
+const MIN_ROW_COUNT = 9;
 
 // TODO: dbo.tblmenu fmenuid of the "Currency" page
 const MENU_ID = "110205";
@@ -609,7 +609,7 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
 
           {/* FORM */}
           <div className="p-3">
-            <div className="h-[423px] overflow-hidden border border-[#bfe8d0]">
+            <div className="h-[353px] overflow-hidden border border-[#bfe8d0]">
               <div className="h-full overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <table className="w-full table-fixed border-collapse text-[12px]">
                   <colgroup>

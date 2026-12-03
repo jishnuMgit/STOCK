@@ -19,6 +19,8 @@ type Option = {
   label: string;
   // the percentage the slab carries (tblvatslab.fvatper) - shown in the VAT % box
   txtVATPer?: string;
+  // the slab's description (tblvatslab.fdescription) - the second column of the VAT Slab list
+  txtDescription?: string;
 };
 
 // ============================================================
@@ -32,8 +34,23 @@ const SN_COLUMNS = [
   { key: "value", label: "ID", width: "70px", align: "right" as const },
 ];
 
-// the VAT slab list: the names only
-const VAT_SLAB_COLUMNS = [{ key: "label", label: "VAT Slab" }];
+// the VAT slab list: "Description | ID", as the Stock / Non-stock list. The Description column is as wide as the box
+// (30% of the fixed-width window), so the ID column starts where the box ends
+const VAT_SLAB_COLUMNS = [
+  { key: "txtDescription", label: "Description", width: "147px" },
+  { key: "label", label: "ID", width: "1fr", align: "right" as const },
+];
+
+// typing in the VAT Slab box filters its list by the ID or the description
+const filterVATSlab = (option: { data: { label: string; txtDescription?: unknown } }, input: string) => {
+  const search = input.trim().toLowerCase();
+
+  return (
+    !search ||
+    option.data.label.toLowerCase().includes(search) ||
+    String(option.data.txtDescription ?? "").toLowerCase().includes(search)
+  );
+};
 
 // ============================================================
 // ITEM GROUP
@@ -109,10 +126,11 @@ const ItemGroupPage: React.FC = () => {
 
         setVatSlabOptions(
           (result.data || []).map(
-            (slab: { lkpVATSlab: string; txtVATPer: string }) => ({
+            (slab: { lkpVATSlab: string; txtVATPer: string; txtDescription: string | null }) => ({
               value: slab.lkpVATSlab,
               label: slab.lkpVATSlab,
               txtVATPer: slab.txtVATPer,
+              txtDescription: slab.txtDescription ?? "",
             }),
           ),
         );
@@ -432,14 +450,20 @@ const ItemGroupPage: React.FC = () => {
   // CLEAR
   // ==========================================================
 
-  const handleClear = () => {
-    findRequest.current += 1;
-    setHasSavedItemGroup(false);
-    setTxtItemGroupID("");
+  // everything under the Item Group ID
+  const clearDetails = () => {
+    loadedGroup.current = "";
     setTxtItemGroupName("");
     setLkpFSN("");
     setLkpVATSlab("");
     setTxtVATPer("0.00");
+  };
+
+  const handleClear = () => {
+    findRequest.current += 1;
+    setHasSavedItemGroup(false);
+    setTxtItemGroupID("");
+    clearDetails();
   };
 
   const focusItemGroupID = () => {
@@ -490,10 +514,10 @@ const ItemGroupPage: React.FC = () => {
             <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="txtItemGroupID"
-                className="relative pr-3 text-right text-[14px] text-gray-600"
+                className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
               >
-                <span className="absolute right-[15px] -top-2 h-[4px] w-[4px] text-red-500">*</span>
-                Item Group ID :
+                {/* the * between the words and the colon, as on the Company page */}
+                Item Group ID<span className="inline-block w-[10px] text-center text-red-500">*</span>:
               </label>
 
               <div className="relative">
@@ -508,6 +532,11 @@ const ItemGroupPage: React.FC = () => {
                   onChange={(e) => {
                     setTxtItemGroupID(e.target.value);
                     setHasSavedItemGroup(false);
+                    // an answer still on its way is for the old ID
+                    findRequest.current += 1;
+                    // the details on the screen are those of the group that was loaded: with another ID they are emptied
+                    // (what was typed for a new group stays)
+                    if (loadedGroup.current) clearDetails();
                   }}
                   onBlur={() => findItemGroup(txtItemGroupID)}
                   className="w-[30%] input-style"
@@ -520,10 +549,10 @@ const ItemGroupPage: React.FC = () => {
             <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="txtItemGroupName"
-                className="relative pr-3 text-right text-[14px] text-gray-600"
+                className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
               >
-                <span className="absolute right-[15px] -top-2 h-[4px] w-[4px] text-red-500">*</span>
-                Item Group Name :
+                {/* the * between the words and the colon, as on the Company page */}
+                Item Group Name<span className="inline-block w-[10px] text-center text-red-500">*</span>:
               </label>
 
               <div className="relative">
@@ -546,10 +575,10 @@ const ItemGroupPage: React.FC = () => {
             <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="lkpFSN"
-                className="relative pr-3 text-right text-[14px] text-gray-600"
+                className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
               >
-                <span className="absolute right-[15px] -top-2 h-[4px] w-[4px] text-red-500">*</span>
-                Stock / Non-stock :
+                {/* the * between the words and the colon, as on the Company page */}
+                Stock / Non-stock<span className="inline-block w-[10px] text-center text-red-500">*</span>:
               </label>
 
               <div className="w-[30%]">
@@ -576,10 +605,10 @@ const ItemGroupPage: React.FC = () => {
             <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="lkpVATSlab"
-                className="relative pr-3 text-right text-[14px] text-gray-600"
+                className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
               >
-                <span className="absolute right-[15px] -top-2 h-[4px] w-[4px] text-red-500">*</span>
-                VAT Slab :
+                {/* the * between the words and the colon, as on the Company page */}
+                VAT Slab<span className="inline-block w-[10px] text-center text-red-500">*</span>:
               </label>
 
               <div className="w-[30%]">
@@ -594,10 +623,11 @@ const ItemGroupPage: React.FC = () => {
                   }
                   onChange={(option) => handleVATSlabChange(option as Option | null)}
                   columns={VAT_SLAB_COLUMNS}
-                  showHeader={false}
                   width="100%"
-                  menuWidth="100%"
-                  isSearchable={false}
+                  menuWidth="calc(100% + 70px)" /* the 70 px past the box are the ID column */
+                  isSearchable
+                  filterOption={filterVATSlab}
+                  noOptionsMessage={() => "No VAT Slab Found"}
                   placeholder=""
                   menuPortalTarget={
                     typeof document !== "undefined" ? document.body : undefined
@@ -611,10 +641,10 @@ const ItemGroupPage: React.FC = () => {
             <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="txtVATPer"
-                className="relative pr-3 text-right text-[14px] text-gray-600"
+                className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
               >
-                <span className="absolute right-[15px] -top-2 h-[4px] w-[4px] text-red-500">*</span>
-                VAT % :
+                {/* the * between the words and the colon, as on the Company page */}
+                VAT %<span className="inline-block w-[10px] text-center text-red-500">*</span>:
               </label>
 
               <div className="relative">
@@ -626,7 +656,7 @@ const ItemGroupPage: React.FC = () => {
                   value={txtVATPer}
                   readOnly
                   tabIndex={-1}
-                  className="w-[30%] input-style text-right"
+                  className="w-[30%] input-style cursor-not-allowed !bg-slate-50 text-right !text-slate-500"
                 />
               </div>
             </div>
