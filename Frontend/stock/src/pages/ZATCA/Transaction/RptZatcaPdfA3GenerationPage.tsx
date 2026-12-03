@@ -266,7 +266,7 @@ const money = (n: number): string =>
 const RptZatcaPdfA3Generation: React.FC = () => {
   // the messages (warnings, errors, exported ...) are the common message window, as on the Payment screen - not a toast
   const { notify, dialog: messageDialog } = useMessageModal("ZATCA PDF/A3 Generation");
-  const [documentMode, setDocumentMode] = useState("All Document");
+  const [documentMode, setDocumentMode] = useState("All Documents");
   const [branchMode, setBranchMode] = useState("All Branch");
   const [customerMode, setCustomerMode] = useState("All Customer");
 
@@ -307,7 +307,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
   const enterAsTab = useEnterAsTab();
 
   // the same rules as the VB form (rdgDocument / rdgBranch / rdgIDorDate / rdgCustomer):
-  // All Document = all branches, by date, all customers; All Branch = by date;
+  // All Documents = all branches, by date, all customers; All Branch = by date;
   // By Invoice No. = all customers
   const oneDocument = documentMode === "One Document";
   const oneBranch = oneDocument && branchMode === "One Branch";
@@ -468,7 +468,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
   };
 
   const handleCancel = () => {
-    setDocumentMode("All Document");
+    setDocumentMode("All Documents");
     setBranchMode("All Branch");
     setCustomerMode("All Customer");
     setInvoiceMode("By Invoice Date");
@@ -530,10 +530,10 @@ const RptZatcaPdfA3Generation: React.FC = () => {
 
                 <CustomRadio
                   name="rdgDocument"
-                  value="All Document"
+                  value="All Documents"
                   label="All Documents"
-                  checked={documentMode === "All Document"}
-                  onChange={() => setDocumentMode("All Document")}
+                  checked={documentMode === "All Documents"}
+                  onChange={() => setDocumentMode("All Documents")}
                 />
               </RadioPanel>
 
