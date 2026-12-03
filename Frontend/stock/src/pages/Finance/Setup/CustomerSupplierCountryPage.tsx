@@ -40,7 +40,7 @@ const API = `${import.meta.env.VITE_API_URL}/CustomerSupplierCountry`;
 
 // at least this many rows are always on the screen (filled ones + blanks)
 // (the old form used AddGridRows(dt, 20))
-const MIN_ROW_COUNT = 8;
+const MIN_ROW_COUNT = 11;
 
 // TODO: dbo.tblmenu fmenuid of the "Customer/Supplier Country" page
 const MENU_ID = "110206";
@@ -76,8 +76,8 @@ const CustomerCountryPage: React.FC<CustomerCountryPageProps> = ({ onClose }) =>
   // the common themed question window (the same as on the other screens)
   const { confirm, dialog } = useConfirmModal();
   const { notify, dialog: messageDialog } = useMessageModal("Customer/Supplier Country");
-  // the standard messages of a delete: "Customer/Supplier Country deleted successfully"
-  const { deleted, notDeleted } = useDeleteToast(
+  // the standard message of a delete that failed
+  const { notDeleted } = useDeleteToast(
     "Customer/Supplier Country",
     notify,
   );
@@ -321,7 +321,7 @@ const CustomerCountryPage: React.FC<CustomerCountryPageProps> = ({ onClose }) =>
   // Here: Ctrl+Delete, or the x button on the selected row.
   // A row typed and not saved just leaves the grid. A saved country goes from the
   // database at once, after the Delete right, the "used by transactions?" check and
-  // the question; the message is "Customer/Supplier Country deleted successfully".
+  // the question; the message is "Deleted Successfully".
   // ============================================================
 
   const deleteRow = async (index: number) => {
@@ -372,7 +372,7 @@ const CustomerCountryPage: React.FC<CustomerCountryPageProps> = ({ onClose }) =>
           return;
         }
 
-        deleted();
+        notify.success("Deleted Successfully");
       } catch {
         notDeleted();
         return;
@@ -534,7 +534,7 @@ const CustomerCountryPage: React.FC<CustomerCountryPageProps> = ({ onClose }) =>
       updated.length === 0 &&
       deletedIds.length === 0
     ) {
-      notify.info("Nothing to save");
+      notify.info("There are no changes to save.");
       return;
     }
 
@@ -559,7 +559,8 @@ const CustomerCountryPage: React.FC<CustomerCountryPageProps> = ({ onClose }) =>
         return;
       }
 
-      notify.success("Customer/Supplier Country saved successfully");
+      // new countries among the rows: Saved; only changes to saved ones: Modified
+      notify.success(inserted.length === 0 && updated.length > 0 ? "Modified Successfully" : "Saved Successfully");
       handleClear();
     } catch {
       notify.error("Not saved, try again");
@@ -683,10 +684,10 @@ const CustomerCountryPage: React.FC<CustomerCountryPageProps> = ({ onClose }) =>
   // ============================================================
 
   const cellInputClass =
-    "h-[32px] w-full min-w-0 border-0 bg-transparent px-[11px] py-0 text-left text-[13px] text-[#374151] outline-none focus:bg-[#f1f8ff]";
+    "h-[34px] w-full min-w-0 border-0 bg-transparent pl-[2px] pr-2 py-0 text-left text-[13px] text-[#374151] outline-none focus:bg-[#f1f8ff]";
 
   const headerCellClass =
-    "sticky top-0 z-20 h-[34px] border border-l-0 border-[#bfe8d0] bg-[#edf9f2] px-[11px] py-0 text-[14px] font-normal text-gray-600";
+    "sticky top-0 z-20 h-[34px] border border-l-0 border-[#bfe8d0] bg-[#edf9f2] py-0 text-[14px] font-normal text-gray-600";
 
   const dataCellClass =
     "h-[34px] border border-l-0 border-[#bfe8d0] bg-white p-0 align-middle";
@@ -697,36 +698,41 @@ const CustomerCountryPage: React.FC<CustomerCountryPageProps> = ({ onClose }) =>
   return (
     <>
       {messageDialog}
+      {/* the page scrolls with the wheel, without showing its scroll bar */}
+      <style>{`
+        html, body, .app-shell-main { scrollbar-width: none; }
+        html::-webkit-scrollbar, body::-webkit-scrollbar, .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div
         onKeyDown={handlePageKeyDown}
-        className="flex min-h-screen w-full items-center justify-center bg-white"
+        className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4"
       >
-        <div className="w-full max-w-190 border border-slate-400 bg-white shadow-sm"> 
+        <div className="w-full max-w-[824px] border border-slate-400 bg-white shadow-sm">
           {/* TITLE */}
           <Header Name="Customer/Supplier Country" />
 
           {/* FORM */}
-          <div className="p-3 m-3">
-            <div className="h-[310px] overflow-hidden border border-[#bfe8d0]">
-              <div className="h-full overflow-y-auto overflow-x-hidden">
+          <div className="p-3">
+            <div className="h-[423px] overflow-hidden border border-[#bfe8d0]">
+              <div className="h-full overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <table className="w-full table-fixed border-collapse text-[12px]">
                   <colgroup>
-                    <col className="w-6" />
+                    <col className="w-[22px]" />
                     <col className="w-20" />
-                    <col />
-                    <col />
-                    <col className="w-35" />
+                    <col className="w-[292px]" />
+                    <col className="w-[292px]" />
+                    <col className="w-[110px]" />
                   </colgroup>
 
                   <thead>
                     <tr>
                       <th className="sticky top-0 z-20 h-8.5 border border-[#bfe8d0] bg-[#edf9f2] p-0" />
-                      <th className={`${headerCellClass} text-left`}>ID</th>
-                      <th className={`${headerCellClass} text-left`}>Country</th>
-                      <th className={`${headerCellClass} text-right`}>
+                      <th className={`${headerCellClass} pl-[2px] pr-2 text-left`}>ID</th>
+                      <th className={`${headerCellClass} pl-[2px] pr-2 text-left`}>Country</th>
+                      <th className={`${headerCellClass} pl-2 pr-[2px] text-right`}>
                         Country(Arabic)
                       </th>
-                      <th className={`${headerCellClass} text-right`}>
+                      <th className={`${headerCellClass} px-2 text-center`}>
                         Position No.
                       </th>
                     </tr>
@@ -834,13 +840,13 @@ const CustomerCountryPage: React.FC<CustomerCountryPageProps> = ({ onClose }) =>
                             onKeyDown={(event) =>
                               handleCellKeyDown(event, index, "txtCountryNameA")
                             }
-                            className={`${cellInputClass} text-right`}
+                            className={`${cellInputClass} !pl-2 !pr-[2px] text-right`}
                           />
                         </td>
 
                         {/* POSITION # (whole numbers, smallint) and the X of the row */}
                         <td className={outlinedCellClass}>
-                          <div className="flex h-8 items-center">
+                          <div className="relative flex h-[34px] items-center">
                             <input
                               id={`txtPositionNo-${index}`}
                               name="txtPositionNo"
@@ -873,19 +879,18 @@ const CustomerCountryPage: React.FC<CustomerCountryPageProps> = ({ onClose }) =>
                               onKeyDown={(event) =>
                                 handleCellKeyDown(event, index, "txtPositionNo")
                               }
-                              className={`${cellInputClass} text-right`}
+                              className={`${cellInputClass} !px-2 !text-center`}
                             />
 
-                            {/* the X of the row, at the right end (the slot is always there so the
-                              box does not change size) */}
-                            <span className="flex w-8 shrink-0 items-center justify-center">
+                            {/* the X of the row, at the right end of the cell */}
+                            <span className="pointer-events-none absolute inset-y-0 right-0 flex w-6 items-center justify-center">
                               {selectedRow === index && rows[index] && (
                                 <button
                                   type="button"
                                   tabIndex={-1}
                                   title="Delete row (Ctrl+Delete)"
                                   onClick={() => deleteRow(index)}
-                                  className="text-[12px] leading-none text-gray-400 hover:text-red-600"
+                                  className="pointer-events-auto text-[12px] leading-none text-gray-400 hover:text-red-600"
                                 >
                                   ✕
                                 </button>
@@ -901,7 +906,7 @@ const CustomerCountryPage: React.FC<CustomerCountryPageProps> = ({ onClose }) =>
             </div>
 
             {/* BUTTONS */}
-            <div className="mt-3.5 -mb-3 flex justify-center gap-3">
+            <div className="mt-5 flex justify-center gap-3">
               <ActionButton
                 id="btnSave"
                 label={actionWord}

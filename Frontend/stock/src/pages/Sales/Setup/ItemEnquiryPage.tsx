@@ -726,8 +726,7 @@ const ItemEnquiryPage: React.FC = () => {
               onClick={handleClear}
               className="btn-style"
             >
-              <span className="underline underline-offset-2">C</span>
-              lear
+              Clear
             </button>
           </div>
         </div>
