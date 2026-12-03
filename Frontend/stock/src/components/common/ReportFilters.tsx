@@ -97,7 +97,7 @@ export const BranchFilter: React.FC<{
   const content = (
     <>
       {mode === "One Branch" && (
-        <div className="w-62.5 max-w-full" onKeyDown={(event) => advanceOnEnter(event)}>
+        <div className={`w-62.5 max-w-full ${withSelected ? "-mt-12" : "-mt-8"}`}onKeyDown={(event) => advanceOnEnter(event)}>
           <CommonTableSelect
             inputId="lkpBranch"
             options={options}
@@ -162,9 +162,9 @@ export const BranchFilter: React.FC<{
           )}
           <CustomRadio
             name="rdgBranch"
-            value="All Branches"
+            value="All Branch"
             label="All Branches"
-            checked={mode === "All Branches"}
+            checked={mode === "All Branch"}
             disabled={allDisabled}
             onChange={() => onModeChange("All Branches")}
           />
@@ -236,7 +236,7 @@ export const SingleFilter: React.FC<{
 
   const key = name.replace(/\s+/g, "");
   const one = `One ${name}`;
-  const all = `All ${name}`;
+  const all = `All ${name}s`;
   const inputId = `lkp${key}`;
 
   return (
@@ -265,7 +265,10 @@ export const SingleFilter: React.FC<{
       }
     >
       {(required || mode === one) && (
-        <div className="w-62.5 max-w-full" onKeyDown={(event) => advanceOnEnter(event)}>
+        <div
+  className={`w-62.5 max-w-full ${required ? "" : "-mt-8"}`}
+  onKeyDown={(event) => advanceOnEnter(event)}
+>
           <CommonTableSelect
             inputId={inputId}
             options={options}
@@ -326,7 +329,7 @@ export const PairFilter: React.FC<{
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
 
   const one = `One ${name}`;
-  const all = `All ${name}`;
+  const all = `All ${name}s`;
   const rangeMode = range?.label ?? `Range ${name}`;
 
   // the options of the range boxes: the ID (what the box shows) and the name beside it in the list
@@ -358,7 +361,9 @@ export const PairFilter: React.FC<{
             advanceOnEnter(event, (event.target as HTMLElement).id === firstId ? [secondId] : undefined)
           }
         >
-          <CustomLinkedPairSelect
+         <div className={required ? "" : range ? "-mt-11" : "-mt-8"}>
+
+           <CustomLinkedPairSelect
             firstInputId={firstId}
             secondInputId={secondId}
             options={options}
@@ -379,6 +384,7 @@ export const PairFilter: React.FC<{
               if (option) advanceAfterPick(secondId);
             }}
           />
+         </div>
         </div>
       )}
       {!disabled && range && mode === rangeMode && (

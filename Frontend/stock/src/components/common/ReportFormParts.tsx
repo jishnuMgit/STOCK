@@ -32,7 +32,7 @@ export const CustomRadio: React.FC<RadioProps> = ({
   disabled = false,
 }) => (
   <label
-    className={`flex items-center gap-1.25 whitespace-nowrap select-none ${
+    className={`flex items-center gap-1.25 mb-1  whitespace-nowrap select-none ${
       disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
     }`}
   >
@@ -51,7 +51,9 @@ export const CustomRadio: React.FC<RadioProps> = ({
         checked ? "border-[#4ade80]" : "border-[#c3cbd3]"
       } bg-white`}
     >
-      {checked && <span className="h-2.25 w-2.25 rounded-full bg-[#4ade80]" />}
+      {checked && (
+        <span className="h-2.25 w-2.25 rounded-full bg-[#4ade80]" />
+      )}
     </span>
 
     <span className="text-[14px] leading-4.25 text-[#172b43]">{label}</span>
