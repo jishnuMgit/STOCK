@@ -336,7 +336,7 @@ const RptReceivablesPage: React.FC<RptReceivablesPageProps> = ({ onClose }) => {
           </RadioPanel>
         }
       >
-        <div className="flex min-w-0 flex-wrap items-center" style={{ gap: FILTER_GAP }}>
+        <div className={`flex min-w-0 flex-wrap items-center ${isPeriod ? "mt-9" : ""}`} style={{ gap: FILTER_GAP }}>
           <div className="w-38.5">
             <ReportDatePicker
               id="dtpFromDate"
