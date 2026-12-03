@@ -51,5 +51,17 @@ export async function validateSetDocumentNo(
     return failed("There is no information for saving.", "txtDocPrefix_1");
   }
 
+  // 4. the sizes of the columns: Prefix varchar(8), Start Seq. No. varchar(6)
+  //    (no field is named: the page checks this itself and knows the row)
+  for (const row of data.rows) {
+    if (String(row?.txtDocPrefix ?? "").length > 8) {
+      return failed("Prefix cannot be more than 8 characters.", "");
+    }
+
+    if (String(row?.txtStartSeqNo ?? "").length > 6) {
+      return failed("Start Seq. No. cannot be more than 6 characters.", "");
+    }
+  }
+
   return passed;
 }

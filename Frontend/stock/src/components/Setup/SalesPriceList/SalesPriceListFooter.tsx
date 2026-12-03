@@ -30,7 +30,7 @@ const SalesPriceListFooter: React.FC<SalesPriceListFooterProps> = ({
       actions={[
         { id: "btnModify", label: "Modify", underlineIndex: 0, onClick: onModify, disabled: !canModify },
         { id: "btnFind", label: "Search", underlineIndex: 0, onClick: onFind },
-        { id: "btnCancel", label: "Cancel", onClick: onCancel },
+        { id: "btnClear", label: "Clear", onClick: onCancel },
       ]}
     />
   </div>

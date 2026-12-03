@@ -448,7 +448,7 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
         <main className="w-full overflow-hidden border border-[#d5dce2] bg-white">
           <Header Name="Inactivate Account" />
 
-          <section className="px-3.5 pb-6 pt-5">
+          <section className="p-3">
             <div className="grid grid-cols-[100px_1fr] items-center gap-x-4 gap-y-4">
               <FieldLabel>Account :</FieldLabel>
               <div
@@ -537,7 +537,7 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
             </div>
 
             {/* Actions */}
-            <div className="-mb-3 mt-5 flex justify-center gap-3">
+            <div className="mt-5 flex justify-center gap-3">
               <ActionButton
                 id="btnModify"
                 label="Modify"

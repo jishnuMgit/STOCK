@@ -21,7 +21,7 @@ export const ReportForm: React.FC<{
   children: React.ReactNode;
 }> = ({ title, onKeyDown, overlay, labelWidth, children }) => (
   <div onKeyDown={onKeyDown} className="min-h-full w-full bg-white p-1 sm:p-2">
-    <main className="mx-auto w-full max-w-160 overflow-hidden mt-3 rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
+    <main className="mx-auto w-full max-w-220 overflow-hidden mt-3 rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
       <Header Name={title} />
 
       <section className="relative px-3.5 pb-3.5 pt-3.5">
@@ -97,7 +97,7 @@ export const BranchFilter: React.FC<{
   const content = (
     <>
       {mode === "One Branch" && (
-        <div className="w-62.5 max-w-full" onKeyDown={(event) => advanceOnEnter(event)}>
+        <div className={`w-62.5 max-w-full`}onKeyDown={(event) => advanceOnEnter(event)}>
           <CommonTableSelect
             inputId="lkpBranch"
             options={options}
@@ -162,9 +162,9 @@ export const BranchFilter: React.FC<{
           )}
           <CustomRadio
             name="rdgBranch"
-            value="All Branches"
+            value="All Branch"
             label="All Branches"
-            checked={mode === "All Branches"}
+            checked={mode === "All Branch"}
             disabled={allDisabled}
             onChange={() => onModeChange("All Branches")}
           />
@@ -236,7 +236,7 @@ export const SingleFilter: React.FC<{
 
   const key = name.replace(/\s+/g, "");
   const one = `One ${name}`;
-  const all = `All ${name}`;
+  const all = `All ${name}s`;
   const inputId = `lkp${key}`;
 
   return (
@@ -265,7 +265,10 @@ export const SingleFilter: React.FC<{
       }
     >
       {(required || mode === one) && (
-        <div className="w-62.5 max-w-full" onKeyDown={(event) => advanceOnEnter(event)}>
+        <div
+  className={`w-62.5 max-w-full `}
+  onKeyDown={(event) => advanceOnEnter(event)}
+>
           <CommonTableSelect
             inputId={inputId}
             options={options}
@@ -326,7 +329,7 @@ export const PairFilter: React.FC<{
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
 
   const one = `One ${name}`;
-  const all = `All ${name}`;
+  const all = `All ${name}s`;
   const rangeMode = range?.label ?? `Range ${name}`;
 
   // the options of the range boxes: the ID (what the box shows) and the name beside it in the list
@@ -358,7 +361,9 @@ export const PairFilter: React.FC<{
             advanceOnEnter(event, (event.target as HTMLElement).id === firstId ? [secondId] : undefined)
           }
         >
-          <CustomLinkedPairSelect
+         <div className={required ? "" : range ? "" : ""}>
+
+           <CustomLinkedPairSelect
             firstInputId={firstId}
             secondInputId={secondId}
             options={options}
@@ -379,11 +384,12 @@ export const PairFilter: React.FC<{
               if (option) advanceAfterPick(secondId);
             }}
           />
+         </div>
         </div>
       )}
       {!disabled && range && mode === rangeMode && (
         <div
-          className="flex flex-wrap items-center"
+          className="flex flex-wrap items-center mt-8"
           style={{ gap: FILTER_GAP }}
           onKeyDown={(event) => advanceOnEnter(event)}
         >

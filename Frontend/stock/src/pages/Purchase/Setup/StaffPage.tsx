@@ -684,21 +684,21 @@ const StaffPage: React.FC = () => {
   // ============================================================
 
   const cellInputClass =
-    "h-[32px] w-full min-w-0 border-0 bg-transparent pl-[2px] pr-[11px] py-0 text-left text-[13px] text-[#374151] outline-none focus:bg-[#f1f8ff]";
+    "h-[34px] w-full min-w-0 border-0 bg-transparent pl-[2px] pr-2 py-0 text-left text-[13px] text-[#374151] outline-none focus:bg-[#f1f8ff]";
 
   const headerCellClass =
-    "sticky top-0 z-20 h-[34px] border border-l-0 border-[#bfe8d0] bg-[#edf9f2] px-[11px] py-0 text-[14px] font-normal text-gray-600";
+    "sticky top-0 z-20 h-[34px] border border-l-0 border-[#bfe8d0] bg-[#edf9f2] px-2 py-0 text-[14px] font-normal text-gray-600";
 
   return (
     <>
       {/* the page scrolls with the wheel, without showing its scroll bar */}
       <style>{`
-        .app-shell-main { scrollbar-width: none; }
-        .app-shell-main::-webkit-scrollbar { display: none; }
+        html, body, .app-shell-main { scrollbar-width: none; }
+        html::-webkit-scrollbar, body::-webkit-scrollbar, .app-shell-main::-webkit-scrollbar { display: none; }
       `}</style>
       <div
         onKeyDown={handlePageKeyDown}
-        className="flex min-h-full w-full items-center justify-center bg-white"
+        className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4"
       >
         <div className="w-full max-w-[700px] border border-slate-400 bg-white shadow-sm">
           {/* ====================================================
@@ -711,14 +711,14 @@ const StaffPage: React.FC = () => {
             FORM
         ==================================================== */}
 
-          <div className="p-[12px] mb-[12px]">
+          <div className="p-3">
             {/* TABLE AREA */}
 
-            <div className="h-[412px] overflow-hidden border border-[#bfe8d0]">
+            <div className="h-[423px] overflow-hidden border border-[#bfe8d0]">
               <div className="h-full overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <table className="w-full table-fixed border-collapse text-[12px]">
                   <colgroup>
-                    <col className="w-[38px]" />
+                    <col className="w-[22px]" />
                     <col className="w-[96px]" />
                     <col />
                     <col className="w-[96px]" />
@@ -746,7 +746,7 @@ const StaffPage: React.FC = () => {
                       >
                         {/* SELECTOR COLUMN */}
 
-                        <td className="h-[34px] w-[38px] border border-[#bfe8d0] bg-white p-0 text-center align-middle">
+                        <td className="h-[34px] w-[22px] border border-[#bfe8d0] bg-white p-0 text-center align-middle">
                           {selectedRow === index && (
                             <span className="text-[9px] text-[#222]">▶</span>
                           )}
@@ -841,7 +841,7 @@ const StaffPage: React.FC = () => {
                         {/* SALES (and the X of the row, at the right end) */}
 
                         <td className={`h-[34px] border border-l-0 border-[#bfe8d0] bg-white p-0 text-center align-middle ${cellFocusClass}`}>
-                          <div className="flex h-[32px] items-center">
+                          <div className="flex h-[34px] items-center">
                             <span className="w-[28px] shrink-0" />
 
                             <span className="flex flex-1 items-center justify-center">
@@ -895,9 +895,9 @@ const StaffPage: React.FC = () => {
               BUTTONS
           ==================================================== */}
 
-            <div className="-mb-3">
+            <div>
               <TransactionActions
-                className="mt-[14px] flex justify-center gap-3"
+                className="mt-5 flex justify-center gap-3"
                 actions={[
                   {
                     id: "btnSave",

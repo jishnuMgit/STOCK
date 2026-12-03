@@ -531,7 +531,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
                 <CustomRadio
                   name="rdgDocument"
                   value="All Document"
-                  label="All Document"
+                  label="All Documents"
                   checked={documentMode === "All Document"}
                   onChange={() => setDocumentMode("All Document")}
                 />
