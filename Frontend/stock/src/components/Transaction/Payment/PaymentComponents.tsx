@@ -2151,30 +2151,31 @@ const ReceiptRow = memo(
                 </td>
 
                 <td className="receipt-cell text-center">
-                    {Boolean(
-                        row.accountId ||
-                            row.accountName ||
-                            row.DivID ||
-                            row.CCID ||
-                            row.txtDebitCredit ||
-                            row.amount ||
-                            row.description ||
-                            row.match,
-                    ) && (
-                        <button
-                            type="button"
-                            tabIndex={-1}
-                            aria-label={`Delete payment line ${index + 1}`}
-                            title="Delete line"
-                            onClick={(event) => {
-                                event.stopPropagation();
-                                onDeleteRow(row.id, index);
-                            }}
-                            className="inline-flex h-[20px] w-[20px] cursor-pointer items-center justify-center rounded-sm text-slate-500 hover:bg-red-100 hover:text-red-600"
-                        >
-                            <X size={14} />
-                        </button>
-                    )}
+                    {isSelected &&
+                        Boolean(
+                            row.accountId ||
+                                row.accountName ||
+                                row.DivID ||
+                                row.CCID ||
+                                row.txtDebitCredit ||
+                                row.amount ||
+                                row.description ||
+                                row.match,
+                        ) && (
+                            <button
+                                type="button"
+                                tabIndex={-1}
+                                aria-label={`Delete payment line ${index + 1}`}
+                                title="Delete line"
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    onDeleteRow(row.id, index);
+                                }}
+                                className="inline-flex h-[20px] w-[20px] cursor-pointer items-center justify-center rounded-sm text-slate-500 hover:bg-red-100 hover:text-red-600"
+                            >
+                                <X size={14} />
+                            </button>
+                        )}
                 </td>
             </tr>
         );
