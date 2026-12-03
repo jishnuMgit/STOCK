@@ -20,7 +20,6 @@ const BackupPage: React.FC<BackupPageProps> = ({
   databaseName = "",
   onBackup,
   onBrowse,
-  onClose,
 }) => {
   const [path, setPath] = useState(""); // txtBackupPath
   const [status, setStatus] = useState<Status>({ kind: "idle" });
