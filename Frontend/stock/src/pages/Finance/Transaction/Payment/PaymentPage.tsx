@@ -1170,11 +1170,7 @@ const PaymentPage: React.FC = () => {
     } catch (error) {
       console.error("SAVE ERROR:", error);
 
-      notify.error(
-        error instanceof Error
-          ? error.message
-          : "Cannot connect to Payment API.",
-      );
+      notify.error("Not Saved. Try again");
     }
   }, [
     lkpBranch,
@@ -1369,10 +1365,7 @@ const PaymentPage: React.FC = () => {
     } catch (error) {
       console.error("🔥 MODIFY ERROR:", error);
 
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Payment could not be modified.";
+      const errorMessage = "Not Modified. Try again";
 
       setPaymentMessage(errorMessage);
 
@@ -1500,11 +1493,7 @@ const PaymentPage: React.FC = () => {
     } catch (error) {
       console.error("DELETE ERROR:", error);
 
-      notify.error(
-        error instanceof Error
-          ? error.message
-          : "Cannot connect to Payment API.",
-      );
+      notify.error("Not Deleted. Try again");
     }
   }, [
     confirm,

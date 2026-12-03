@@ -760,12 +760,12 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
             value={selectedType}
             options={typeOptions}
             columns={[
-              { key: "label", label: "ID", width: "48px" },
+              { key: "label", label: "ID", width: "57px" },
               { key: "value", label: "Name" },
             ]}
             placeholder="Select"
-            width="100%"
-            menuWidth="140px"
+            width="60px"
+            menuWidth="130px"
             controlFontSize="12px"
             headerFontSize="12px"
             borderColor="#d7dee7"

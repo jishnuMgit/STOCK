@@ -658,8 +658,8 @@ const JournalPage: React.FC = () => {
       notify.success(isExisting ? "Modified Successfully" : "Saved Successfully");
 
       clearForm();
-    } catch (error: unknown) {
-      notify.error(error instanceof Error ? error.message : "Not Saved, try again");
+    } catch {
+      notify.error("Not Saved. Try again");
     } finally {
       setSaving(false);
     }
@@ -758,8 +758,8 @@ const JournalPage: React.FC = () => {
       notify.success("Deleted Successfully");
 
       clearForm();
-    } catch (error: unknown) {
-      notify.error(error instanceof Error ? error.message : "Not deleted, try again");
+    } catch {
+      notify.error("Not Deleted. Try again");
     } finally {
       setSaving(false);
     }
