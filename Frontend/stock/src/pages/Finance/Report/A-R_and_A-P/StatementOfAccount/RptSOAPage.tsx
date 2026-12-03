@@ -534,7 +534,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
         // Print preview
         preview && (
           <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/40 p-4">
-            <div className="flex h-[90vh] w-full max-w-300 flex-col overflow-hidden border border-gray-400 bg-white shadow-xl">
+            <div className="flex h-[90vh] w-full max-w-300 flex-col overflow-hidden border border-gray-400 bg-white shadow-xl relative">
               <Header Name="Print Preview" />
 
               <iframe
@@ -586,7 +586,8 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
       />
 
       {/* Customer / Supplier */}
-      <FilterRow
+      <div className="absolute top-3 right-0">
+        <FilterRow
         panel={
           <RadioPanel id="reportType" className="h-17.5 w-38">
             <CustomRadio name="reportType" value="Customer" label="Customer"
@@ -596,6 +597,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
           </RadioPanel>
         }
       />
+      </div>
 
       {/* the account: One / Range / All */}
       <PairFilter

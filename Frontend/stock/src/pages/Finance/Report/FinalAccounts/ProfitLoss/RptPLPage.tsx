@@ -125,14 +125,14 @@ const RptPLPage: React.FC = () => {
       >
         <div className="flex min-w-0 flex-wrap items-center" style={{ gap: FILTER_GAP }}>
           {isPeriod ? (
-            <>
+            <div className="mt-9 flex gap-[5px]">
               <div className="w-38.5">
                 <ReportDatePicker id="dtpFromDate" label="From Date" value={fromDate} onChange={setFromDate} />
               </div>
               <div className="w-38.5">
                 <ReportDatePicker id="dtpToDate" label="To Date" value={toDate} onChange={setToDate} />
               </div>
-            </>
+            </div>
           ) : (
             <div className="w-38.5">
               <ReportDatePicker id="dtpMonth" label="Month" value={month} onChange={setMonth} monthOnly />
