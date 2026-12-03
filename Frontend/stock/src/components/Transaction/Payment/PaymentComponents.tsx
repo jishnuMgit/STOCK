@@ -696,7 +696,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
 
     return (
         <div className="px-5 pt-3 mt-2 pb-2">
-          {messageDialog}
+            {messageDialog}
             {/* =====================================================
           FIRST ROW
       ===================================================== */}
@@ -756,12 +756,12 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
                         value={selectedType}
                         options={typeOptions}
                         columns={[
-                            { key: "label", label: "ID", width: "48px" },
+                            { key: "label", label: "ID", width: "57px" },
                             { key: "value", label: "Name" },
                         ]}
                         placeholder="Select"
-                        width="100%"
-                        menuWidth="140px"
+                        width="60px"
+                        menuWidth="130px"
                         controlFontSize="12px"
                         headerFontSize="12px"
                         borderColor="#d7dee7"
@@ -2154,13 +2154,13 @@ const ReceiptRow = memo(
                     {isSelected &&
                         Boolean(
                             row.accountId ||
-                                row.accountName ||
-                                row.DivID ||
-                                row.CCID ||
-                                row.txtDebitCredit ||
-                                row.amount ||
-                                row.description ||
-                                row.match,
+                            row.accountName ||
+                            row.DivID ||
+                            row.CCID ||
+                            row.txtDebitCredit ||
+                            row.amount ||
+                            row.description ||
+                            row.match,
                         ) && (
                             <button
                                 type="button"

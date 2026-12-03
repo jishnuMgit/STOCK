@@ -224,7 +224,7 @@ export const getPurchaseInvoice = async (
           COALESCE(t.fpost, false) AS fpost,
           COALESCE(t.fmisccs, false) AS fmisccs,
           t.fmisccsaccountid AS fmiscsupid,
-          c.fcashsuppliername AS faccountname,
+          c.fcsaccountname AS faccountname,
           c.fvatno AS fvatno,
           t.fcuserid, t.fcuserdate, t.fmuserid, t.fmuserdate
      FROM dbo.tblstocktrans t

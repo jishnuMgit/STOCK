@@ -20,7 +20,6 @@ const BackupPage: React.FC<BackupPageProps> = ({
   databaseName = "",
   onBackup,
   onBrowse,
-  onClose,
 }) => {
   const [path, setPath] = useState(""); // txtBackupPath
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -61,12 +60,6 @@ const BackupPage: React.FC<BackupPageProps> = ({
         message: error instanceof Error ? error.message : "Backup failed.",
       });
     }
-  };
-
-  const handleClose = () => {
-    setPath("");
-    setStatus({ kind: "idle" });
-    onClose?.();
   };
 
   return (
@@ -143,15 +136,7 @@ const BackupPage: React.FC<BackupPageProps> = ({
               >
                 <u>B</u>ackup
               </button>
-              <button
-                id="btnClose"
-                type="button"
-                onClick={handleClose}
-                disabled={running}
-                className="btn-style disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <u>C</u>lose
-              </button>
+
             </div>
           </section>
         </main>

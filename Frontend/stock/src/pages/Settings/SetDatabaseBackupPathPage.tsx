@@ -20,7 +20,6 @@ type SetDatabaseBackupPathPageProps = {
 };
 
 const SetDatabaseBackupPathPage: React.FC<SetDatabaseBackupPathPageProps> = ({
-  onClose,
   onModify,
 }) => {
   const [serverBackupPath, setServerBackupPath] = useState(
@@ -49,7 +48,7 @@ const SetDatabaseBackupPathPage: React.FC<SetDatabaseBackupPathPageProps> = ({
 
     try {
       const pickerWindow = window as DirectoryPickerWindow;
-console.log(message)
+      console.log(message)
       if (!pickerWindow.showDirectoryPicker) {
         setMessage(
           "Folder selection is not supported in this browser. Use Chrome or Edge on HTTPS or localhost.",
@@ -104,10 +103,6 @@ console.log(message)
     setMessage("Backup path settings are ready to save.");
   };
 
-  const handleClose = () => {
-    setMessage("");
-    onClose?.();
-  };
 
   const renderPathField = (
     id: string,
@@ -148,7 +143,7 @@ console.log(message)
           title="Browse folder"
           className="absolute right-px top-px flex h-7 w-8.5 items-center justify-center rounded-r-[3px] bg-white text-[14px] text-[#657486] hover:bg-[#f3f7f5] disabled:cursor-not-allowed disabled:bg-[#f3f5f7]"
         >
-       <HiOutlineDotsHorizontal />
+          <HiOutlineDotsHorizontal />
 
         </button>
       </div>
@@ -211,14 +206,6 @@ console.log(message)
                 <u>M</u>odify
               </button>
 
-              <button
-                id="btnClose"
-                type="button"
-                onClick={handleClose}
-                className={buttonClass}
-              >
-                <u>C</u>lose
-              </button>
             </div>
           </section>
         </main>

@@ -26,7 +26,7 @@ const miscSupplierOptions = makeOptions(["No", "Yes"]);
 const defaultCurrencyOptions = makeOptions(["SAR"]);
 const branchColumns = [
   { key: "label", label: "Branch" },
-  { key: "value", label: "ID", width: "50px"},
+  { key: "value", label: "ID", width: "50px" },
 ];
 const invoiceTypeColumns = [
   { key: "label", label: "ID", width: "70px" },
@@ -255,7 +255,7 @@ const PurchaseForm: React.FC<Props> = ({
   return (
     <section
       onKeyDown={handleKeyDown}
-      className="grid grid-cols-1 items-start gap-x-0 gap-y-3 px-3.5 pb-2 pt-3.5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2.15fr)]"
+      className="flex flex-col items-start gap-y-3 px-3.5 pb-2 pt-3.5 xl:flex-row"
     >
       {/* ==================================================
           GROUP 1
@@ -263,14 +263,14 @@ const PurchaseForm: React.FC<Props> = ({
       ================================================== */}
       <div
         id="purchase-left-group"
-        className="flex min-w-0 flex-col gap-2 pr-7"
+        className="flex w-full min-w-0 flex-col gap-2 pr-7 xl:w-82 xl:shrink-0"
       >
         {/* Branch */}
         <div className="flex min-w-0 items-center gap-2">
           <label htmlFor="lkpBranch" className={`${labelClass} w-18`}>
             Branch
           </label>
-          <div className="min-w-0 flex-1">
+          <div className="w-55 max-w-full shrink-0">
             <CommonTableSelect
               inputId="lkpBranch"
               options={branchOptions}
@@ -297,7 +297,7 @@ const PurchaseForm: React.FC<Props> = ({
             id="txtPONo"
             value={header.poNo}
             onChange={(e) => onChange("poNo", e.target.value)}
-            className="input-style min-w-0 flex-1"
+            className="input-style min-w-0"
           />
         </div>
 
@@ -344,23 +344,15 @@ const PurchaseForm: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* ==================================================
-          GROUPS 2 + 3 (one shared grid, so Supplier and Misc. Sup.
-          can start at the middle column and fill the whole width)
-          Row 1: Entry No.          | Type, Date
-          Row 2: Supplier (full width)
-          Row 3: Misc. Sup. (full width) + Add
-          Row 4: Currency Rate      | Sup. Invoice No., Sup. Invoice Date
-          Row 5: Purchase Expense   | Calculate Unit Cost, Sup. Amount
-      ================================================== */}
+
       <div
         id="purchase-right-group"
-        className="grid min-w-0 grid-cols-1 gap-y-2 xl:col-span-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,2.15fr)]"
+        className="grid w-full min-w-0  grid-cols-1 gap-y-2 xl:w-auto xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,2.15fr)]"
       >
         {/* Row 1, left: Entry No. */}
         <div
           id="purchase-middle-group"
-          className="flex min-w-0 items-center gap-3 pr-2"
+          className="flex min-w-0 items-center gap-3 pr-7"
         >
           <label htmlFor="txtDocNo" className={`${labelClass} w-23`}>
             Entry No.
@@ -375,10 +367,10 @@ const PurchaseForm: React.FC<Props> = ({
           />
         </div>
 
-        {/* Row 1, right: Invoice Type and Date */}
+        {/* Row 1, right: Invoice Type (old width) and Date at the row end */}
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <label htmlFor="lkpType" className={`${labelClass} w-19`}>
+          <div className="flex min-w-0 items-center gap-2">
+            <label htmlFor="lkpType" className={`${labelClass} w-9`}>
               Type
             </label>
             <div className="min-w-0 w-[26%]">
@@ -507,7 +499,7 @@ const PurchaseForm: React.FC<Props> = ({
         </div>
 
         {/* Row 4, left: Currency Rate (same row as Currency) */}
-        <div className="flex min-w-0 items-center gap-3 pr-2">
+        <div className="flex min-w-0 items-center gap-3 pr-7">
           <label htmlFor="txtCurrencyRate" className={`${labelClass} w-23`}>
             Currency Rate
           </label>
@@ -570,7 +562,7 @@ const PurchaseForm: React.FC<Props> = ({
         </div>
 
         {/* Row 5, left: Purchase Expense */}
-        <div className="flex min-h-9.5 min-w-0 items-center justify-end pr-2">
+        <div className="flex min-h-9.5 min-w-0 items-center justify-end pr-7">
           <button
             id="btnPurchaseExpense"
             type="button"

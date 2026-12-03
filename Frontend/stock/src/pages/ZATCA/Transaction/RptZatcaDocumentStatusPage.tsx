@@ -67,7 +67,7 @@ type ApiResult = {
 
 const RptZatcaDocumentStatus: React.FC = () => {
   // the messages (warnings, errors ...) are the common message window, as on the Payment screen - not a toast
-  const { notify, dialog: messageDialog } = useMessageModal("ZATCA Status");
+  const { notify, dialog: messageDialog } = useMessageModal("ZATCA Submission Status");
   const [branchMode, setBranchMode] = useState("All Branch");
   const [branch, setBranch] = useState<Option | null>(null);
 
@@ -211,7 +211,7 @@ const RptZatcaDocumentStatus: React.FC = () => {
 
   return (
     <ReportForm
-      title="ZATCA Status"
+      title="ZATCA Submission Status"
       // the radio text of "By Document Issue Date" is longer than the usual 150 px column: every panel and label of the page gets this width
       labelWidth={216}
       onKeyDown={handleEnterAsTab}
