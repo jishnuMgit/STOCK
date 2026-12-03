@@ -1,8 +1,8 @@
-DROP FUNCTION IF EXISTS dbo.getycMethod(VARCHAR);
+--DROP FUNCTION IF EXISTS dbo.getycMethod(VARCHAR);
 
 CREATE OR REPLACE FUNCTION dbo.getycMethod
 (
-    gstrCoID VARCHAR(3)
+    pstrcoid VARCHAR(3)
 )
 RETURNS VARCHAR(100)
 LANGUAGE plpgsql
@@ -13,8 +13,8 @@ BEGIN
 
     SELECT fYCMethod
     INTO strResult
-    FROM tblCompany
-    WHERE fCoID = gstrCoID;
+    FROM dbo.tblCompany
+    WHERE fCoID = pstrcoid;
 
     RETURN COALESCE(strResult, 'C');
 

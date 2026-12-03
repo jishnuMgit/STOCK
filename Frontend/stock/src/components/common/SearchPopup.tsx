@@ -9,7 +9,7 @@ import CommonTableSelect, { type TableSelectOption } from "./CommonTableSelect";
 //   <SearchPopup title="Company - Search" label="Company" columns={[{ key: "id", label: "Company ID" }, ...]}
 //                rows={...} getKey={(r) => r.id} onSelect={(r) => ...} onClose={() => ...} />
 // The window holds ONE dropdown (the common table dropdown: one column per field with the headings on top - the ID first, then the
-// name). It opens with the list already down and the cursor in its box: the text typed there filters the list (any column, any
+// name). It opens with the list closed and the cursor in its box: the text typed there opens and filters the list (any column, any
 // part of the text, capitals or not). The record picked - with the mouse, or Up / Down and Enter - is given to onSelect (the page
 // loads its details). Esc (with the list closed) or the X of the title bar closes the window (there is no Close button).
 // ============================================================
@@ -56,12 +56,9 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
     [rows, columns, getKey]
   );
 
-  // the cursor is in the dropdown, with the list down
+  // the cursor is in the dropdown; the list stays closed until the user clicks the box or types in it
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      selectRef.current?.focus();
-      selectRef.current?.openMenu("first");
-    }, 0);
+    const timer = window.setTimeout(() => selectRef.current?.focus(), 0);
 
     return () => window.clearTimeout(timer);
   }, [rows.length]);
@@ -97,9 +94,10 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
           </div>
         </header>
 
-        {/* the window is tall enough for the open list (the header and 6 rows; with more rows the list gets a scroll bar) to stay inside it */}
-        <div className="flex h-[285px] flex-col p-3">
-          <div className="grid grid-cols-[110px_1fr] items-center">
+        {/* a small window, as the old app's "Find" window: only the row of the dropdown - the open list hangs below it
+            (the header and 6 rows; with more rows the list gets a scroll bar) */}
+        <div className="px-3 py-6">
+          <div className="grid grid-cols-[90px_1fr] items-center">
             <label htmlFor="lkpSearchPopup" className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600">
               {label} :
             </label>

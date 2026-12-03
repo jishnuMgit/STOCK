@@ -8,6 +8,7 @@ import Select, {
 import { useCoa } from "../../../hooks/useCoa";
 import Header from "../../../components/common/Header";
 import ActionButton from "../../../components/common/ActionButton";
+import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 
@@ -172,6 +173,7 @@ const COAPage: React.FC<COAPageProps> = ({
   onClose,
   onChanged,
 }) => {
+  const { confirm, dialog } = useConfirmModal();
   const { notify, dialog: messageDialog } = useMessageModal();
   const {
     fetchAccount,
@@ -462,9 +464,12 @@ const COAPage: React.FC<COAPageProps> = ({
   const handleDelete = async () => {
     if (!isDelete) return;
 
-    const confirmed = window.confirm(
-      `Do you want to delete the account '${formData.txtAccountName}' ?`,
-    );
+    const confirmed = await confirm({
+      title: "Chart of Account",
+      message: `Do you want to delete the account '${formData.txtAccountName}' ?`,
+      confirmLabel: "Delete",
+      cancelLabel: "Cancel",
+    });
     if (!confirmed) return;
 
     try {
@@ -567,7 +572,7 @@ const COAPage: React.FC<COAPageProps> = ({
                 className={`${smallInputClass} ${roClass}`}
               />
 
-              <fieldset className="relative ml-1.25 flex h-13.75 items-center gap-6.25 rounded-[7px] border border-slate-200 px-4.25 pt-1.25">
+              <fieldset className="relative ml-1.25 flex h-12.5 items-center gap-6.25 rounded-[7px] border border-slate-200 px-4.25 pt-1.25">
                 <legend className="px-1.25 text-[14px] text-slate-500">
                   New Account ID
                 </legend>
@@ -783,6 +788,7 @@ const COAPage: React.FC<COAPageProps> = ({
           </div>
         )}
       </div>
+      {dialog}
     </div>
   );
 };
