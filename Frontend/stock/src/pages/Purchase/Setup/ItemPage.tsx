@@ -1152,9 +1152,10 @@ const ItemPage: React.FC = () => {
                   secondValue={lkpItemGroupID || null}
                   firstHeader="Item Group ID"
                   secondHeader="Item Group Name"
-                  // the same boxes as on the report pages: 190 px for the ID, 450 px for the Name, 5 px between
+                  // 190 px for the ID, 5 px between; the Name box takes the rest of the row, so it ends where Item Name ends
                   firstWidth={190}
-                  secondWidth={450}
+                  fluid
+                  nameDividerAtBoxEnd
                   gap={5}
                   menuZIndex={999999}
                   menuPortalTarget={document.body}
@@ -1193,9 +1194,10 @@ const ItemPage: React.FC = () => {
                   secondValue={lkpSupplierID || null}
                   firstHeader="Supplier ID"
                   secondHeader="Supplier Name"
-                  // the same boxes as on the report pages: 190 px for the ID, 450 px for the Name, 5 px between
+                  // 190 px for the ID, 5 px between; the Name box takes the rest of the row, so it ends where Item Name ends
                   firstWidth={190}
-                  secondWidth={450}
+                  fluid
+                  nameDividerAtBoxEnd
                   gap={5}
                   menuZIndex={999999}
                   menuPortalTarget={document.body}
