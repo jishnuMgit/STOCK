@@ -1,6 +1,6 @@
 -- PROCEDURE: dbo.sp_pageyearclosedocaccuracy(character varying, character varying, character varying, refcursor)
 
--- DROP PROCEDURE IF EXISTS dbo.sp_pageyearclosedocaccuracy(character varying, character varying, character varying, refcursor);
+ DROP PROCEDURE IF EXISTS dbo.sp_pageyearclosedocaccuracy(character varying, character varying, character varying, refcursor);
 
 CREATE OR REPLACE PROCEDURE dbo.sp_pageyearclosedocaccuracy(
 	IN pstrcoid character varying,
