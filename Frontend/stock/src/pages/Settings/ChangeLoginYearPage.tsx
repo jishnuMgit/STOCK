@@ -76,11 +76,9 @@ type ChangeLoginYearProps = {
 };
 
 const ChangeLoginYear: React.FC<ChangeLoginYearProps> = ({
-  title,
   onSelect,
-  onClose,
 }) => {
-  const [selectedId, setSelectedId] = useState<string | null>(
+  const [selectedId] = useState<string | null>(
     companies[0]?.id ?? null,
   );
   const [year, setYear] = useState<Option | null>(
@@ -88,33 +86,13 @@ const ChangeLoginYear: React.FC<ChangeLoginYearProps> = ({
   ); // lkpYear
 
   const selectedCompany = companies.find((c) => c.id === selectedId) ?? null;
-//   const emptyCount = Math.max(0, MIN_ROWS - companies.length);
+  //   const emptyCount = Math.max(0, MIN_ROWS - companies.length);
 
   const handleOk = () => {
     if (!selectedCompany || !year) return;
     console.log({ company: selectedCompany, year: year.value });
     onSelect?.(selectedCompany, year.value);
   };
-
-  const handleClose = () => {
-    setSelectedId(companies[0]?.id ?? null);
-    onClose?.();
-  };
-
-  // arrow keys move the selection, Enter confirms
-//   const handleGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-//     const index = companies.findIndex((c) => c.id === selectedId);
-//     if (event.key === "ArrowDown" && index < companies.length - 1) {
-//       event.preventDefault();
-//       setSelectedId(companies[index + 1].id);
-//     } else if (event.key === "ArrowUp" && index > 0) {
-//       event.preventDefault();
-//       setSelectedId(companies[index - 1].id);
-//     } else if (event.key === "Enter") {
-//       event.preventDefault();
-//       handleOk();
-//     }
-//   };
 
   return (
     <div className="flex min-h-full w-full items-center justify-center bg-white px-4 py-4">
