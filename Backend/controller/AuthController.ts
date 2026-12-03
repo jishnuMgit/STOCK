@@ -109,10 +109,11 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     }
 
     /* ---------- session (same for both) ---------- */
-    await pool.query(
-      `DELETE FROM dbo.tblusersession WHERE fuserid = $1 AND fexpiresat <= now()`,
-      [userId],
-    );
+    // TEMPORARILY DISABLED (testing period: sessions do not expire)
+    // await pool.query(
+    //   `DELETE FROM dbo.tblusersession WHERE fuserid = $1 AND fexpiresat <= now()`,
+    //   [userId],
+    // );
 
     // TEMPORARILY DISABLED: "already logged in on another device" check
     // const existingSession = await pool.query(
@@ -158,7 +159,9 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 3 * 24 * 60 * 60 * 1000,
+      // TEMPORARILY: no expiry during testing, the cookie lasts a year; logout clears it
+      // maxAge: 3 * 24 * 60 * 60 * 1000,
+      maxAge: 365 * 24 * 60 * 60 * 1000,
     });
 
     return res.status(200).json({
