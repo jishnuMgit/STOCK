@@ -124,14 +124,14 @@ const RptFinDocList: React.FC = () => {
               />
             </>
           ) : (
-            <>
+            <div className="flex gap-[5px] mt-9">
               <div className="w-38.5">
                 <ReportDatePicker id="dtpFromDate" label="From Date" value={fromDate} onChange={setFromDate} />
               </div>
               <div className="w-38.5">
                 <ReportDatePicker id="dtpToDate" label="To Date" value={toDate} onChange={setToDate} />
               </div>
-            </>
+            </div>
           )}
         </div>
       </FilterRow>
