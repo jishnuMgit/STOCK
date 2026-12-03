@@ -25,7 +25,6 @@ import {
   printBeginningStockReport,
   type PrintReport,
 } from "../../../components/Transaction/BeginningStock/RptBeginningStock";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
@@ -1134,10 +1133,7 @@ const BeginningStockPage: React.FC = () => {
         return;
       }
 
-      notify.success(
-        result.message ||
-        (chkSaved ? "Modified" : "Saved"),
-      );
+      notify.success(chkSaved ? "Modified Successfully" : "Saved Successfully");
 
       // load the document again - the lines now carry their saved Sl.#
       setReloadKey((key) => key + 1);
@@ -1231,7 +1227,7 @@ const BeginningStockPage: React.FC = () => {
       }
 
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the branch is loaded again
-      notify.success(deleteSuccessMessage(SCREEN_TITLE));
+      notify.success("Deleted Successfully");
 
       // load the branch again - the document is gone
       setReloadKey((key) => key + 1);
@@ -1325,7 +1321,7 @@ const BeginningStockPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Beginning Stock Posted");
+      notify.success("Posted Successfully");
 
       // load the branch again - it is posted now, so the page locks
       setReloadKey((key) => key + 1);
@@ -1444,7 +1440,7 @@ const BeginningStockPage: React.FC = () => {
 
   // ----------------------------------------------------------
   // DELETE A ROW (the x of a row): asks first. A line that is saved goes from the
-  // database at once, with "Beginning Stock deleted successfully" (the last saved line
+  // database at once, with "Deleted Successfully" (the last saved line
   // takes the whole Beginning Stock with it); a line that was never saved only leaves
   // the grid. The cursor goes back to the row's Item ID.
   // ----------------------------------------------------------
@@ -1496,7 +1492,7 @@ const BeginningStockPage: React.FC = () => {
         }
 
         // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the line leaves the grid
-        notify.success(deleteSuccessMessage(SCREEN_TITLE));
+        notify.success("Deleted Successfully");
 
         // the last line took the whole Beginning Stock with it: the page starts again
         if (result.chkDocumentDeleted) {

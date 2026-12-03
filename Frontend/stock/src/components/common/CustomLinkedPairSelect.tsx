@@ -111,6 +111,9 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   const [nameListIdWidth, setNameListIdWidth] = useState(0);
   const fullIdColumn = nameListIdColumnWidth ?? firstWidth;
   const idColumn = nameListIdWidth || fullIdColumn;
+  // fluid + divider at the box end: the width of the Name column in px, measured when the list opens. A "1fr" Name column would be
+  // narrower by the list's scroll bar, and the divider would stop short of the end of the box
+  const [nameColumnWidth, setNameColumnWidth] = useState(0);
 
   // The blank middle grid column preserves the physical gap between the inputs.
   // fluid: the Name column is whatever the Name box is
@@ -118,7 +121,11 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   const reverseColumns = fluid ? `minmax(0,1fr) ${gap}px ${idColumn}px` : `${secondWidth}px ${gap}px ${idColumn}px`;
   // dividerAtBoxEnd: no separate gap column - the second column takes the gap, so its divider is on the edge of the box
   const normalColumnsAtEnd = fluid ? `${firstWidth}px minmax(0,1fr)` : `${firstWidth}px ${gap + secondWidth}px`;
-  const reverseColumnsAtEnd = fluid ? `minmax(0,1fr) ${gap + idColumn}px` : `${secondWidth}px ${gap + idColumn}px`;
+  const reverseColumnsAtEnd = fluid
+    ? nameColumnWidth
+      ? `${nameColumnWidth}px minmax(0,1fr)`
+      : `minmax(0,1fr) ${gap + idColumn}px`
+    : `${secondWidth}px ${gap + idColumn}px`;
 
   // fluid: the width of the whole row, measured when the ID box opens its list (that list covers both boxes)
   const rowRef = useRef<HTMLDivElement>(null);
@@ -385,6 +392,8 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             if (box) {
               const room = Math.floor(window.innerWidth - 12 - box.left - box.width - gap); // what is left for the ID column
               setNameListIdWidth(room < fullIdColumn ? Math.max(60, room) : 0);
+              // less the border lines: the box's right line, and the list's left line when it has one
+              setNameColumnWidth(Math.round(box.width) - (receipt ? 2 : 1));
             }
             onMenuOpen?.();
           }}
