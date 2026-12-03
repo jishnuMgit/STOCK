@@ -34,11 +34,11 @@ const SN_COLUMNS = [
   { key: "value", label: "ID", width: "70px", align: "right" as const },
 ];
 
-// the VAT slab list: the slab and its description. The ID column is as wide as the box (30% of the fixed-width window),
-// so the Description column starts where the box ends
+// the VAT slab list: "Description | ID", as the Stock / Non-stock list. The Description column is as wide as the box
+// (30% of the fixed-width window), so the ID column starts where the box ends
 const VAT_SLAB_COLUMNS = [
-  { key: "label", label: "ID", width: "147px" },
-  { key: "txtDescription", label: "Description", width: "1fr" },
+  { key: "txtDescription", label: "Description", width: "147px" },
+  { key: "label", label: "ID", width: "1fr", align: "right" as const },
 ];
 
 // typing in the VAT Slab box filters its list by the ID or the description
@@ -624,7 +624,7 @@ const ItemGroupPage: React.FC = () => {
                   onChange={(option) => handleVATSlabChange(option as Option | null)}
                   columns={VAT_SLAB_COLUMNS}
                   width="100%"
-                  menuWidth="calc(100% + 120px)" /* the 120 px past the box are the Description column */
+                  menuWidth="calc(100% + 70px)" /* the 70 px past the box are the ID column */
                   isSearchable
                   filterOption={filterVATSlab}
                   noOptionsMessage={() => "No VAT Slab Found"}
