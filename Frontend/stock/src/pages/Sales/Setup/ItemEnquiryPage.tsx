@@ -88,8 +88,8 @@ const readOnlyClass = "input-style bg-gray-50";
 const GRID_COLUMNS = [
   "txtBranchName",
   "txtStock",
-  "txtPrevUnitCost",
   "txtUnitPrice",
+  "txtPrevUnitCost",
   "txtUnitCost",
   "txtTotalCost",
 ];
@@ -403,20 +403,25 @@ const ItemEnquiryPage: React.FC = () => {
   // ==========================================================
 
   return (
-    <div className="flex min-h-full w-full justify-center bg-gray-100 px-3 pb-5">
+    <div className="flex min-h-full w-full items-center justify-center bg-white">
       {messageDialog}
-      <main className="mt-5 flex h-fit w-full max-w-225 flex-col overflow-hidden border border-gray-400 bg-white text-[12px] text-slate-700">
+      {/* the page scrolls with the wheel, without showing its scroll bar */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
+      <main className="flex h-fit w-full max-w-225 flex-col overflow-hidden border border-gray-400 bg-white text-[12px] text-slate-700">
         {/* TITLE BAR */}
         <Header Name="Item Enquiry" />
 
-        <div className="m-3 flex flex-col gap-2.5 px-3 pb-3">
+        <div className="m-3 flex flex-col gap-2.5">
           {/* ITEM: the ID box and the Name box (one item, two boxes) */}
           <div className="flex items-center gap-3">
             <label htmlFor="lkpItemID" className={labelClass}>
               Item :
             </label>
 
-            <div className="min-w-0" onKeyDown={handleItemBoxEnter}>
+            <div className="min-w-0 flex-1" onKeyDown={handleItemBoxEnter}>
               <CustomLinkedPairSelect
                 firstInputId="lkpItemID"
                 secondInputId="lkpItemName"
@@ -425,9 +430,11 @@ const ItemEnquiryPage: React.FC = () => {
                 secondValue={lkpItemName?.value ?? null}
                 firstHeader="Item ID"
                 secondHeader="Item Name"
-                // the same boxes as on the report pages: 190 px for the ID, 450 px for the Name, 5 px between
-                firstWidth={190}
-                secondWidth={450}
+                // the ID box is 20% wider than on the report pages (228 px, not 190), 5 px between as there; the Name
+                // box takes the rest of the row, so it ends where the grid (Total Cost) ends
+                firstWidth={228}
+                nameListIdColumnWidth={190} // the Item ID column of the Name list keeps the report width
+                fluid
                 gap={FILTER_GAP}
                 menuZIndex={999999}
                 menuPortalTarget={document.body}
@@ -438,43 +445,47 @@ const ItemEnquiryPage: React.FC = () => {
             </div>
           </div>
 
-          {/* UNIT */}
+          {/* UNIT / PACKING / CBM in one row: the same gap between the three, CBM ending where the name boxes end */}
           <div className="flex items-center gap-3">
             <label htmlFor="txtUnit" className={labelClass}>
               Unit :
             </label>
-            <input
-              id="txtUnit"
-              name="txtUnit"
-              value={txtUnit}
-              readOnly
-              className={`${readOnlyClass} w-60`}
-            />
-          </div>
 
-          {/* PACKING / CBM */}
-          <div className="flex items-center gap-3">
-            <label htmlFor="txtPacking" className={labelClass}>
-              Packing :
-            </label>
-            <input
-              id="txtPacking"
-              name="txtPacking"
-              value={txtPacking}
-              readOnly
-              className={`${readOnlyClass} w-27.5 text-right`}
-            />
+            <div className="flex min-w-0 flex-1 items-center justify-between">
+              <input
+                id="txtUnit"
+                name="txtUnit"
+                value={txtUnit}
+                readOnly
+                className={`${readOnlyClass} w-30`}
+              />
 
-            <label htmlFor="txtCBM" className="ml-15 w-12.5 text-right text-[14px] text-gray-600">
-              CBM :
-            </label>
-            <input
-              id="txtCBM"
-              name="txtCBM"
-              value={txtCBM}
-              readOnly
-              className={`${readOnlyClass} w-27.5 text-right`}
-            />
+              <div className="flex items-center gap-3">
+                <label htmlFor="txtPacking" className="text-[14px] text-gray-600">
+                  Packing :
+                </label>
+                <input
+                  id="txtPacking"
+                  name="txtPacking"
+                  value={txtPacking}
+                  readOnly
+                  className={`${readOnlyClass} w-27.5 text-right`}
+                />
+              </div>
+
+              <div className="flex items-center gap-3">
+                <label htmlFor="txtCBM" className="text-[14px] text-gray-600">
+                  CBM :
+                </label>
+                <input
+                  id="txtCBM"
+                  name="txtCBM"
+                  value={txtCBM}
+                  readOnly
+                  className={`${readOnlyClass} w-27.5 text-right`}
+                />
+              </div>
+            </div>
           </div>
 
           {/* ITEM GROUP */}
@@ -531,7 +542,7 @@ const ItemEnquiryPage: React.FC = () => {
               name="txtSupplierItemID"
               value={txtSupplierItemID}
               readOnly
-              className={`${readOnlyClass} w-60`}
+              className={`${readOnlyClass} w-57`}
             />
           </div>
 
@@ -562,29 +573,29 @@ const ItemEnquiryPage: React.FC = () => {
 
           {/* BRANCH GRID */}
           <div className="customer-table-scroll mt-1.5 overflow-auto border border-[#bfe8d0]">
-            <table className="w-full min-w-175 table-fixed border-collapse border border-[#bfe8d0]">
+            <table className="w-full min-w-210 table-fixed border-collapse border border-[#bfe8d0]">
               <colgroup>
                 <col />
                 <col style={{ width: "13%" }} />
-                <col style={{ width: "14%" }} />
                 <col style={{ width: "12%" }} />
+                <col style={{ width: "14%" }} />
                 <col style={{ width: "13%" }} />
                 <col style={{ width: "15%" }} />
               </colgroup>
 
               <thead className="bg-[#edf9f2]">
                 <tr className="h-7.5 text-[14px] text-gray-600">
-                  <th className="border border-[#bfe8d0] px-2 text-left font-normal">
+                  <th className="border border-[#bfe8d0] pl-0.5 pr-2 text-left font-normal">
                     Branch
                   </th>
                   <th className="border border-[#bfe8d0] px-2 text-right font-normal">
                     Stock
                   </th>
                   <th className="border border-[#bfe8d0] px-2 text-right font-normal">
-                    Prev. Unit Cost
+                    Unit Price
                   </th>
                   <th className="border border-[#bfe8d0] px-2 text-right font-normal">
-                    Unit Price
+                    Prev. Unit Cost
                   </th>
                   <th className="border border-[#bfe8d0] px-2 text-right font-normal">
                     Unit Cost
@@ -598,7 +609,8 @@ const ItemEnquiryPage: React.FC = () => {
               <tbody onKeyDown={handleGridEnter}>
                 {rows.map((row, index) => (
                   <tr key={row.txtBranchID} className="h-7.5 text-[14px]">
-                    <td className={`border border-[#bfe8d0] px-2 ${cellFocusClass}`}>
+                    {/* the name starts 2 px from the line, as the text of the boxes above */}
+                    <td className={`border border-[#bfe8d0] pl-0.5 pr-2 ${cellFocusClass}`}>
                       <input
                         id={`txtBranchName-${index}`}
                         name="txtBranchName"
@@ -620,16 +632,6 @@ const ItemEnquiryPage: React.FC = () => {
                     </td>
                     <td className={`border border-[#bfe8d0] px-2 ${cellFocusClass}`}>
                       <input
-                        id={`txtPrevUnitCost-${index}`}
-                        name="txtPrevUnitCost"
-                        value={formatCost(Number(row.txtPrevUnitCost))}
-                        readOnly
-                        onFocus={selectOnFocus}
-                        className="h-6.5 w-full bg-transparent text-right outline-none"
-                      />
-                    </td>
-                    <td className={`border border-[#bfe8d0] px-2 ${cellFocusClass}`}>
-                      <input
                         id={`txtUnitPrice-${index}`}
                         name="txtUnitPrice"
                         value={
@@ -637,6 +639,16 @@ const ItemEnquiryPage: React.FC = () => {
                             ? ""
                             : formatPrice(Number(row.txtUnitPrice))
                         }
+                        readOnly
+                        onFocus={selectOnFocus}
+                        className="h-6.5 w-full bg-transparent text-right outline-none"
+                      />
+                    </td>
+                    <td className={`border border-[#bfe8d0] px-2 ${cellFocusClass}`}>
+                      <input
+                        id={`txtPrevUnitCost-${index}`}
+                        name="txtPrevUnitCost"
+                        value={formatCost(Number(row.txtPrevUnitCost))}
                         readOnly
                         onFocus={selectOnFocus}
                         className="h-6.5 w-full bg-transparent text-right outline-none"
@@ -676,46 +688,46 @@ const ItemEnquiryPage: React.FC = () => {
             </table>
           </div>
 
-          {/* TOTALS / CLEAR */}
-          <div className="mt-1 flex flex-wrap items-center justify-end gap-3">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <label htmlFor="txtTotalStock" className="text-[14px] text-gray-600">
-                  Total :
-                </label>
-                <input
-                  id="txtTotalStock"
-                  name="txtTotalStock"
-                  value={formatStock(txtTotalStock)}
-                  readOnly
-                  className="input-style w-32.5 text-right"
-                />
-              </div>
+          {/* TOTALS: the columns of the grid (Branch 33%, Stock 13%, ... Unit Cost 13%, Total Cost 15%). "Total :" ends
+              where Branch ends, its box is under Stock; "Item Value :" ends where Unit Cost ends, its box is under Total
+              Cost. The 7 px make each number end where the numbers of its column end. */}
+          <div className="mt-1 grid grid-cols-[33%_13%_26%_13%_15%] items-center px-px">
+            <label htmlFor="txtTotalStock" className="pr-2 text-right text-[14px] text-gray-600">
+              Total :
+            </label>
+            <input
+              id="txtTotalStock"
+              name="txtTotalStock"
+              value={formatStock(txtTotalStock)}
+              readOnly
+              className="input-style w-full min-w-0 text-right"
+              style={{ paddingRight: 7 }}
+            />
 
-              <div className="flex items-center gap-2">
-                <label htmlFor="txtItemValue" className="text-[14px] text-gray-600">
-                  Item Value :
-                </label>
-                <input
-                  id="txtItemValue"
-                  name="txtItemValue"
-                  value={formatCost(txtItemValue)}
-                  readOnly
-                  className="input-style w-37.5 text-right"
-                />
-              </div>
+            <label htmlFor="txtItemValue" className="col-start-4 whitespace-nowrap pr-2 text-right text-[14px] text-gray-600">
+              Item Value :
+            </label>
+            <input
+              id="txtItemValue"
+              name="txtItemValue"
+              value={formatCost(txtItemValue)}
+              readOnly
+              className="input-style w-full min-w-0 text-right"
+              style={{ paddingRight: 7 }}
+            />
+          </div>
 
-              <button
-                id="btnClear"
-                name="btnClear"
-                type="button"
-                onClick={handleClear}
-                className="btn-style"
-              >
-                <span className="underline underline-offset-2">C</span>
-                lear
-              </button>
-            </div>
+          {/* CLEAR: the next row, in the middle */}
+          <div className="flex justify-center">
+            <button
+              id="btnClear"
+              name="btnClear"
+              type="button"
+              onClick={handleClear}
+              className="btn-style"
+            >
+              Clear
+            </button>
           </div>
         </div>
       </main>

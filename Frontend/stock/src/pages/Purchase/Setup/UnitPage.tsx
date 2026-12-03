@@ -4,7 +4,6 @@ import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
@@ -470,7 +469,13 @@ const UnitPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Unit saved successfully");
+      // the server answers "No changes to save" when every unit is as it was
+      if (result.message === "No changes to save") {
+        notify.info("There are no changes to save.");
+        return;
+      }
+
+      notify.success("Saved Successfully");
 
       // load the units again - they now carry their saved names
       setReloadKey((key) => key + 1);
@@ -585,8 +590,8 @@ const UnitPage: React.FC = () => {
         return;
       }
 
-      // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the row leaves the grid
-      notify.success(deleteSuccessMessage("Unit"));
+      // the common message of a delete, then the row leaves the grid
+      notify.success("Deleted Successfully");
 
       setRows((previousRows) =>
         previousRows.filter((_, rowIndex) => rowIndex !== index),
@@ -636,9 +641,14 @@ const UnitPage: React.FC = () => {
 
   return (
     <>
+      {/* the page scrolls with the wheel, without showing its scroll bar */}
+      <style>{`
+        html, body, .app-shell-main { scrollbar-width: none; }
+        html::-webkit-scrollbar, body::-webkit-scrollbar, .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div
         onKeyDown={handlePageKeyDown}
-        className="flex min-h-screen w-full items-center justify-center bg-white"
+        className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4"
       >
         <div className="w-full max-w-[530px] border border-slate-400 bg-white shadow-sm">
           {/* ====================================================
@@ -651,14 +661,14 @@ const UnitPage: React.FC = () => {
             FORM
         ==================================================== */}
 
-          <div className="p-[12px] mb-3">
+          <div className="p-3">
             {/* TABLE AREA */}
 
-            <div className="h-[344px] overflow-hidden border border-[#bfe8d0]">
+            <div className="h-[352px] overflow-hidden border border-[#bfe8d0]">
               <div className="h-full overflow-y-auto overflow-x-hidden">
                 <table className="w-full table-fixed border-collapse text-[12px]">
                   <colgroup>
-                    <col className="w-[24px]" />
+                    <col className="w-[22px]" />
                     <col />
                   </colgroup>
 
@@ -666,7 +676,7 @@ const UnitPage: React.FC = () => {
                     <tr>
                       <th className="sticky top-0 z-20 h-[34px] border border-[#bfe8d0] bg-[#edf9f2] p-0" />
 
-                      <th className="sticky top-0 z-20 h-[34px] border border-l-0 border-[#bfe8d0] bg-[#edf9f2] pl-[2px] pr-[11px] py-0 text-left text-[14px] font-normal text-gray-600">
+                      <th className="sticky top-0 z-20 h-[34px] border border-l-0 border-[#bfe8d0] bg-[#edf9f2] pl-[2px] pr-2 py-0 text-left text-[14px] font-normal text-gray-600">
                         Unit
                       </th>
                     </tr>
@@ -701,7 +711,7 @@ const UnitPage: React.FC = () => {
                           {/* UNIT COLUMN */}
 
                           <td className={`h-[34px] border border-l-0 border-[#bfe8d0] bg-white p-0 align-middle ${cellFocusClass}`}>
-                            <div className="flex h-[32px] items-center">
+                            <div className="flex h-[34px] items-center">
                               <input
                                 id={`txtUnit-${index}`}
                                 name="txtUnit"
@@ -729,7 +739,7 @@ const UnitPage: React.FC = () => {
                                 onKeyDown={(event) =>
                                   handleUnitKeyDown(event, index)
                                 }
-                                className="h-[32px] min-w-0 flex-1 border-0 bg-transparent pl-[2px] pr-[11px] py-0 text-left text-[13px] text-[#374151] outline-none focus:bg-[#f1f8ff]"
+                                className="h-[34px] min-w-0 flex-1 border-0 bg-transparent pl-[2px] pr-2 py-0 text-left text-[13px] text-[#374151] outline-none focus:bg-[#f1f8ff]"
                               />
 
                               {/* the X of the row, at the right end of the Unit box (the slot
@@ -762,9 +772,9 @@ const UnitPage: React.FC = () => {
               BUTTONS
           ==================================================== */}
 
-            <div className="-mb-3">
+            <div>
               <TransactionActions
-                className="mt-[14px] flex justify-center gap-3"
+                className="mt-5 flex justify-center gap-3"
                 actions={[
                   {
                     id: "btnSave",

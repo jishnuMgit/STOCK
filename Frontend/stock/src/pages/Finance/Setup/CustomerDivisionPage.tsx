@@ -8,7 +8,6 @@ import { FILTER_GAP } from "../../../components/common/ReportFilters";
 import Header from "../../../components/sharecomponents/Header";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
@@ -57,7 +56,7 @@ const COLUMN_LIMITS: Record<Column, { max: number; message: string }> = {
     message: "Division Name (Arabic) can be 60 characters at most",
   },
 };
-const MIN_ROWS = 16; // at least this many rows are always on the screen (filled ones + blanks)
+const MIN_ROWS = 11; // at least this many rows are always on the screen (filled ones + blanks)
 
 let rowKeyCounter = 0;
 const nextRowKey = () => ++rowKeyCounter;
@@ -83,26 +82,11 @@ const padDivisionRows = (divisionRows: DivisionRow[]): DivisionRow[] => {
   return result;
 };
 
-/* slim green scrollbar (Chrome, Edge, Safari) */
-const niceScrollbar = [
-  "[&::-webkit-scrollbar]:h-2.5",
-  "[&::-webkit-scrollbar]:w-2.5",
-  "[&::-webkit-scrollbar-track]:bg-[#f2f8f4]",
-  "[&::-webkit-scrollbar-thumb]:rounded-full",
-  "[&::-webkit-scrollbar-thumb]:border-2",
-  "[&::-webkit-scrollbar-thumb]:border-solid",
-  "[&::-webkit-scrollbar-thumb]:border-[#f2f8f4]",
-  "[&::-webkit-scrollbar-thumb]:bg-[#9fdfbc]",
-  "[&::-webkit-scrollbar-thumb:hover]:bg-[#64d96e]",
-  "[&::-webkit-scrollbar-thumb:active]:bg-[#4cc45a]",
-  "[&::-webkit-scrollbar-corner]:bg-[#f2f8f4]",
-].join(" ");
-
 const cellInputClass =
-  "h-[26px] w-full bg-transparent pl-[2px] pr-2 text-[12px] text-[#24364d] outline-none focus:bg-[#f1f8ff]";
+  "h-[34px] w-full bg-transparent pl-[2px] pr-2 text-[13px] text-[#24364d] outline-none focus:bg-[#f1f8ff]";
 
 const thClass =
-  "h-[28px] border border-[#B7ECD0] bg-[#EEFBF4] pl-[2px] pr-2 font-semibold text-[#405066]";
+  "h-[34px] border border-[#B7ECD0] bg-[#EEFBF4] pl-[2px] pr-2 text-[14px] font-normal text-gray-600";
 
 const CustomerDivisionPage: React.FC = () => {
   const handleEnterAsTab = useEnterAsTab();
@@ -385,8 +369,8 @@ const CustomerDivisionPage: React.FC = () => {
           return;
         }
 
-        // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the row leaves the grid
-        notify.success(deleteSuccessMessage("Customer Division"));
+        // the common message of a delete, then the row leaves the grid
+        notify.success("Deleted Successfully");
       } catch {
         notify.error("Not deleted, try again");
         return;
@@ -512,7 +496,7 @@ const CustomerDivisionPage: React.FC = () => {
     }
 
     if (inserted.length === 0 && updated.length === 0) {
-      notify.info("Nothing to save");
+      notify.info("There are no changes to save.");
       return;
     }
 
@@ -533,7 +517,8 @@ const CustomerDivisionPage: React.FC = () => {
         return;
       }
 
-      notify.success("Customer Division saved successfully");
+      // the button is "Save" on this screen, for new and changed rows alike
+      notify.success("Saved Successfully");
       await getCustomerDivisions(lkpCsAccountID);
     } catch {
       notify.error("Not saved, try again");
@@ -583,6 +568,11 @@ const CustomerDivisionPage: React.FC = () => {
 
   return (
     <>
+      {/* the page scrolls with the wheel, without showing a scroll bar */}
+      <style>{`
+        html, body, .app-shell-main { scrollbar-width: none; }
+        html::-webkit-scrollbar, body::-webkit-scrollbar, .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div
         onKeyDown={handlePageKeyDown}
         className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4"
@@ -590,7 +580,7 @@ const CustomerDivisionPage: React.FC = () => {
         <div className="min-h-fit w-225 max-w-full bg-white p-0">
           <main className="w-full overflow-hidden border border-gray-400 bg-white">
             <Header Name="Customer Division" />
-            <section className="px-3.5 pb-3 pt-3">
+            <section className="p-3">
               {/* Customer */}
               <div className="flex items-center gap-2">
                 <label
@@ -608,11 +598,13 @@ const CustomerDivisionPage: React.FC = () => {
                     secondValue={lkpCsAccountID}
                     firstHeader="Customer ID"
                     secondHeader="Customer Name"
-                    // the same boxes as on the report pages: 190 px for the ID, 450 px for the Name, 5 px between, blank
-                    // while empty
-                    firstWidth={190}
-                    secondWidth={450}
+                    // the ID box is narrower than on the report pages (160 px, not 190), 5 px between as there; the Name
+                    // box takes the rest of the row, so it ends where the grid ends. Blank while empty
+                    firstWidth={160}
+                    nameListIdColumnWidth={190} // the Customer ID column of the Name list keeps the report width
+                    fluid
                     gap={FILTER_GAP}
+                    nameDividerAtBoxEnd // the Name list's ID column starts exactly where the Name box ends
                     menuZIndex={999999}
                     menuPortalTarget={document.body}
                     headerFontSize="12px"
@@ -623,23 +615,21 @@ const CustomerDivisionPage: React.FC = () => {
 
               {/* Grid: header stays on top, rows scroll */}
               <div
-                className={`mt-3 max-h-[min(520px,calc(100vh-260px))] overflow-auto border border-[#B7ECD0] bg-white ${niceScrollbar}`}
+                className="mt-3 h-[423px] overflow-auto border border-[#B7ECD0] bg-white [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 <table className="w-full table-fixed border-collapse text-[12px] text-[#24364d]">
                   <colgroup>
-                    <col className="w-5.5" />
+                    <col className="w-[22px]" />
                     <col className="w-32.5" />
                     <col />
                     <col />
-                    <col className="w-7" />
                   </colgroup>
                   <thead className="sticky top-0 z-10 bg-[#EEFBF4]">
                     <tr className="bg-[#EEFBF4]">
                       <th className={thClass} />
                       <th className={`${thClass} text-left`}>Division ID</th>
                       <th className={`${thClass} text-left`}>Division Name</th>
-                      <th className={`${thClass} text-right`}>Division Name (Arabic)</th>
-                      <th className={thClass} />
+                      <th className={`${thClass} !pl-2 !pr-[2px] text-right`}>Division Name (Arabic)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -652,7 +642,7 @@ const CustomerDivisionPage: React.FC = () => {
                           onClick={() => setSelectedRowKey(row.key)}
                           className="bg-white"
                         >
-                          <td className="h-6.5 border border-[#B7ECD0] bg-[#fafbfc] text-center text-[10px] text-[#405066]">
+                          <td className="h-[34px] border border-[#B7ECD0] bg-[#fafbfc] text-center text-[10px] text-[#405066]">
                             {selected ? "▶" : isNewRow ? "*" : ""}
                           </td>
                           <td
@@ -703,7 +693,7 @@ const CustomerDivisionPage: React.FC = () => {
                               className={cellInputClass}
                             />
                           </td>
-                          <td className={`border border-[#B7ECD0] p-0 ${cellFocusClass}`}>
+                          <td className={`relative border border-[#B7ECD0] p-0 ${cellFocusClass}`}>
                             <input
                               id={`txtDivisionName_AR-${index}`}
                               name="txtDivisionName_AR"
@@ -721,17 +711,15 @@ const CustomerDivisionPage: React.FC = () => {
                               onKeyDown={(event) =>
                                 handleCellKeyDown(event, index, row.key, "txtDivisionName_AR")
                               }
-                              className={`${cellInputClass} text-right`}
+                              className={`${cellInputClass} !pl-2 text-right ${selected && canDeleteDivisionRow(row) ? "!pr-6" : "!pr-[2px]"}`}
                             />
-                          </td>
-                          <td className="border border-[#B7ECD0] bg-white p-0 text-center">
                             {selected && canDeleteDivisionRow(row) && (
                               <button
                                 type="button"
                                 tabIndex={-1}
                                 title="Delete row (Ctrl+Delete)"
                                 onClick={() => void deleteDivisionRow(row.key)}
-                                className="inline-flex items-center justify-center text-slate-400 hover:text-red-500"
+                                className="absolute inset-y-0 right-0 flex w-6 items-center justify-center text-slate-400 hover:text-red-500"
                               >
                                 <X size={12} />
                               </button>
@@ -755,7 +743,7 @@ const CustomerDivisionPage: React.FC = () => {
                     onClick: () => void handleSave(),
                     disabled: isSaving || !(perms.save || perms.modify),
                   },
-                  { id: "btnCancel", label: "Cancel", onClick: handleCancel },
+                  { id: "btnClear", label: "Clear", onClick: handleCancel },
                 ]}
               />
             </section>

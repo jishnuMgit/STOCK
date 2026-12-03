@@ -68,7 +68,7 @@ export const RadioPanel: React.FC<{
   <div
     id={id}
     role="radiogroup"
-    className={`flex flex-col justify-center gap-1.5 rounded-sm border border-gray-300 bg-white px-1.75 py-1.75 ${className}`}
+    className={`flex flex-col justify-center gap-2.5 rounded-sm border border-gray-300 bg-white px-1.75 py-1.75 ${className}`}
   >
     {children}
   </div>

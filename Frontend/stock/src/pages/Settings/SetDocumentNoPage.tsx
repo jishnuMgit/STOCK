@@ -65,6 +65,13 @@ const BRANCH_COLUMNS = [
 // COMPONENT
 // ============================================================
 
+// the grid always shows this many rows: blank rows fill the rest, with more documents it scrolls inside
+const GRID_ROWS = 10;
+
+// the sizes of the columns in the database: Prefix varchar(8), Start Seq. No. varchar(6)
+const PREFIX_MAX_LENGTH = 8;
+const START_SEQ_MAX_LENGTH = 6;
+
 // dbo.tblmenu fmenuid for the Set Document No. page.
 const MENU_ID = "9102";
 
@@ -528,6 +535,22 @@ const SetDocumentNo: React.FC = () => {
       return;
     }
 
+    const longPrefix = validRows.find((row) => row.txtDocPrefix.length > PREFIX_MAX_LENGTH);
+
+    if (longPrefix) {
+      notify.warning(`Prefix cannot be more than ${PREFIX_MAX_LENGTH} characters.`);
+      document.getElementById(`txtDocPrefix_${longPrefix.id}`)?.focus();
+      return;
+    }
+
+    const longStartSeqNo = validRows.find((row) => row.txtStartSeqNo.length > START_SEQ_MAX_LENGTH);
+
+    if (longStartSeqNo) {
+      notify.warning(`Start Seq. No. cannot be more than ${START_SEQ_MAX_LENGTH} characters.`);
+      document.getElementById(`txtStartSeqNo_${longStartSeqNo.id}`)?.focus();
+      return;
+    }
+
     // nothing is different from what is saved: nothing to save
     if (validRows.every((row) => loadedRowsRef.current[row.lkpDocument] === rowSignature(row))) {
       notify.info("There are no changes to save.");
@@ -757,7 +780,7 @@ const SetDocumentNo: React.FC = () => {
 
           <div className="p-3 ">
 
-            <div className="grid grid-cols-1 gap-3 border-b border-slate-200 pb-3 sm:grid-cols-2
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2
              lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-4">
               {/* ===================================================
               YEAR
@@ -865,18 +888,19 @@ const SetDocumentNo: React.FC = () => {
 
             <div>
 
-              <div className="w-full border-l border-r border-b border-slate-200">
+              <div className="w-full">
 
                 {/* =================================================
                  TABLE
                 ================================================= */}
 
-                <div className="mt-2 w-full">
+                {/* the height of the heading and 10 rows, whatever the number of documents */}
+                <div className="mt-3 h-[386px] w-full overflow-y-auto border border-slate-200 [scroll-padding-top:34px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 
-                  <table className="w-full table-fixed border-collapse border border-slate-200 text-[11px]"
+                  <table className="w-full table-fixed border-collapse text-[11px]"
                   >
-                    <thead>
-                      <tr className="h-9 bg-slate-50 text-left text-[14px] text-gray-600"
+                    <thead className="sticky top-0 z-10">
+                      <tr className="h-[34px] bg-slate-50 text-left text-[14px] text-gray-600 shadow-[0_1px_0_#e2e8f0]"
                       >
                         {/* DOCUMENT */}
 
@@ -930,7 +954,7 @@ const SetDocumentNo: React.FC = () => {
                       {rows.map((row, index) => (
                         <tr
                           key={row.id}
-                          className={`h-[34px] ${index === 0 ? "bg-[#edf4fc]" : "bg-white"} hover:bg-slate-50`}
+                          className={`h-[35px] ${index === 0 ? "bg-[#edf4fc]" : "bg-white"} hover:bg-slate-50`}
                         >
                           {/* =================================================
               DOCUMENT
@@ -938,7 +962,7 @@ const SetDocumentNo: React.FC = () => {
 
                           <td className={`border-r border-t border-slate-200 p-0 ${cellFocusClass}`}>
 
-                            <div className="flex h-[36px] items-stretch">
+                            <div className="flex h-[34px] items-stretch">
 
                               <div
                                 className="min-w-0 flex-1 overflow-hidden"
@@ -968,7 +992,7 @@ const SetDocumentNo: React.FC = () => {
                                   noOptionsMessage={() => "No Document Found"}
                                   isSearchable
                                   menuPortalTarget={document.body}
-                                  controlHeight={36}
+                                  controlHeight={34}
                                   showHeader={false}
                                 />
 
@@ -990,6 +1014,7 @@ const SetDocumentNo: React.FC = () => {
                               onFocus={selectOnFocus}
                               name="txtDocPrefix"
                               type="text"
+                              maxLength={PREFIX_MAX_LENGTH}
                               value={row.txtDocPrefix}
                               onChange={(e) =>
                                 handleRowChange(
@@ -1012,6 +1037,7 @@ const SetDocumentNo: React.FC = () => {
                               onFocus={selectOnFocus}
                               name="txtStartSeqNo"
                               type="text"
+                              maxLength={START_SEQ_MAX_LENGTH}
                               value={row.txtStartSeqNo}
                               onChange={(e) =>
                                 handleRowChange(
@@ -1070,7 +1096,7 @@ const SetDocumentNo: React.FC = () => {
                               menuWidth="180px"
                               isSearchable={false}
                               menuPortalTarget={document.body}
-                              controlHeight={36}
+                              controlHeight={34}
                               showHeader={false}
                             />
                           </td>
@@ -1099,7 +1125,7 @@ const SetDocumentNo: React.FC = () => {
                               menuWidth="180px"
                               isSearchable={false}
                               menuPortalTarget={document.body}
-                              controlHeight={36}
+                              controlHeight={34}
                               showHeader={false}
                             />
                           </td>
@@ -1146,6 +1172,17 @@ const SetDocumentNo: React.FC = () => {
                               </span>
                             </div>
                           </td>
+                        </tr>
+                      ))}
+
+                      {Array.from({ length: Math.max(0, GRID_ROWS - rows.length) }, (_, index) => (
+                        <tr key={`blank-${index}`} className="h-[35px]" aria-hidden="true">
+                          {Array.from({ length: 7 }, (_, cell) => (
+                            <td
+                              key={cell}
+                              className={`border-t border-slate-200 ${cell < 6 ? "border-r" : ""}`}
+                            />
+                          ))}
                         </tr>
                       ))}
                     </tbody>

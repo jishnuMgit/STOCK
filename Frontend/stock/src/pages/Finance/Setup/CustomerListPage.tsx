@@ -14,14 +14,14 @@ const TD =
   "overflow-hidden whitespace-nowrap border-b border-slate-400 px-2 text-[11px] text-slate-700";
 
 const COLUMNS = [
-  { label: "Customer ID", width: "w-[7%]", align: "text-left" },
-  { label: "Customer Name", width: "w-[40%]", align: "text-left" },
-  { label: "Division", width: "w-[5%]", align: "text-center" },
-  { label: "Branch", width: "w-[10%]", align: "text-left" },
+  { label: "Customer ID", width: "w-[6%]", align: "text-left" },
+  { label: "Customer Name", width: "w-[35%]", align: "text-left" },
+  { label: "Division", width: "w-[4%]", align: "text-center" },
+  { label: "Br. ID", width: "w-[3%]", align: "text-left" },
   { label: "GL. Account ID", width: "w-[7%]", align: "text-left" },
   { label: "GL Account Name", width: "w-[15%]", align: "text-left" },
-  { label: "Modify", width: "w-[5%]", align: "text-center" },
-  { label: "Delete", width: "w-[5%]", align: "text-center" },
+  { label: "Modify", width: "w-[4%]", align: "text-center" },
+  { label: "Delete", width: "w-[4%]", align: "text-center" },
 ];
 
 const MESSAGE_ROW = "h-17.5 text-center text-[12px]";

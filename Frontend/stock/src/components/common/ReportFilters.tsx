@@ -10,42 +10,18 @@ import CustomLinkedPairSelect, { type PairSelectOption } from "./CustomLinkedPai
 import { CustomRadio, RadioPanel } from "./ReportFormParts";
 import Header from "./Header";
 
-// ============================================================
-// THE COMMON TEMPLATE OF THE REPORT FORMS
-// One set of parts for the filter rows of the report pages, so every report looks and behaves the same (the design
-// standard is the Asset Item List page). A page gives the state, the options and the words; the sizes, the radio
-// panel, the boxes, the lists, the spacing and the keyboard behaviour are here.
-//
-//   <ReportForm title="Item Purchase" onKeyDown={handleEnterAsTab} overlay={the print preview}>
-//     <BranchFilter mode={rdgBranch} onModeChange={setRdgBranch} options={branchOptions} value={lkpBranch} onChange={setLkpBranch} />
-//     <PairFilter name="Item" mode={rdgItem} onModeChange={...} options={itemPairOptions} value={lkpItemID} onChange={setLkpItemID} />
-//     <PeriodFilter from={dtpFromDate} to={dtpToDate} onFromChange={...} onToChange={...} />
-//     <ReportPrintRow onPrint={handlePrint} />
-//   </ReportForm>
-//
-// The names of the boxes (the ids the page focuses and the server reports) follow the project's rule: rdgBranch / lkpBranch,
-// rdgItem / lkpItemID / lkpItemName, dtpFromDate / dtpToDate, btnPrint.
-// ============================================================
 
-// The space between two boxes on the same row: 5 px, everywhere (the two dates of a Period, the ID box and the Name box of a
-// pair, the From and To boxes of a range, a box and the tick box beside it). One value, so it is changed in one place.
 export const FILTER_GAP = 5;
-
-// ---------- the form: the card, its header, the section and the 14 px between the rows ----------
 
 export const ReportForm: React.FC<{
   title: string;
   onKeyDown?: React.KeyboardEventHandler;
-  // what is drawn over the form (the Print Preview)
   overlay?: React.ReactNode;
-  // the width of the label column in px: 150 on every page (the radio panels and the labels are 152 px). A page whose radio
-  // text is longer (Ageing of Receivables: "One Parent Account") gives more: the column AND every panel / label of the
-  // page get that width, so they all end at the same place and the boxes still line up
   labelWidth?: number;
   children: React.ReactNode;
 }> = ({ title, onKeyDown, overlay, labelWidth, children }) => (
   <div onKeyDown={onKeyDown} className="min-h-full w-full bg-white p-1 sm:p-2">
-    <main className="mx-auto w-full max-w-220 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
+    <main className="mx-auto w-full max-w-160 overflow-hidden mt-3 rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
       <Header Name={title} />
 
       <section className="relative px-3.5 pb-3.5 pt-3.5">
@@ -74,9 +50,9 @@ export const FilterRow: React.FC<{
   // extra classes of the row, e.g. "w-full" to let the row (and what is pushed to its right end) use the whole width
   className?: string;
 }> = ({ panel, children, className = "" }) => (
-  <div className={`grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-center gap-x-4 ${className}`}>
+  <div className={`grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-start gap-x-4 ${className}`}>
     {panel}
-    <div className="min-w-0 pt-1">{children}</div>
+    <div className="min-w-0">{children}</div>
   </div>
 );
 
@@ -167,7 +143,7 @@ export const BranchFilter: React.FC<{
   return (
     <FilterRow
       panel={
-        <RadioPanel id="rdgBranch" className={`${withSelected ? "h-22.5" : "h-17.5"} w-[var(--filter-panel,9.5rem)]`}>
+        <RadioPanel id="rdgBranch" className={`${withSelected ? "h-24.5" : "h-18.5"} gap-1 w-[var(--filter-panel,9.5rem)]`}>
           <CustomRadio
             name="rdgBranch"
             value="One Branch"
@@ -190,7 +166,7 @@ export const BranchFilter: React.FC<{
             label="All Branches"
             checked={mode === "All Branch"}
             disabled={allDisabled}
-            onChange={() => onModeChange("All Branch")}
+            onChange={() => onModeChange("All Branches")}
           />
         </RadioPanel>
       }
@@ -269,7 +245,7 @@ export const SingleFilter: React.FC<{
         required ? (
           <FilterLabel>{name} :</FilterLabel>
         ) : (
-          <RadioPanel id={`rdg${key}`} className="h-17.5 w-[var(--filter-panel,9.5rem)]">
+          <RadioPanel id={`rdg${key}`} className="h-18.5 gap-1 w-[var(--filter-panel,9.5rem)]">
             <CustomRadio
               name={`rdg${key}`}
               value={one}
@@ -455,7 +431,7 @@ export const PairFilter: React.FC<{
         required ? (
           <FilterLabel>{name} :</FilterLabel>
         ) : (
-          <RadioPanel id={radioId} className={`${range ? "h-22.5" : "h-17.5"} w-[var(--filter-panel,9.5rem)]`}>
+          <RadioPanel id={radioId} className={`${range ? "h-24.5" : "h-18.5"} gap-1 w-[var(--filter-panel,9.5rem)]`}>
             <CustomRadio
               name={radioId}
               value={one}

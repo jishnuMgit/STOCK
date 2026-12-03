@@ -70,7 +70,8 @@ type SalesPriceListTableProps = {
   onPriceChange: (lkpItemID: string, value: number) => void;
 };
 
-const cell = "h-[30px] border border-[#B7ECD0] bg-[#f6f8fa] px-2";
+// the text starts 2 px from the line, as on the Branch screen
+const cell = "h-[30px] border border-[#B7ECD0] bg-[#f6f8fa] pl-[2px] pr-2";
 
 const SalesPriceListTable: React.FC<SalesPriceListTableProps> = ({
   rows,
@@ -96,19 +97,19 @@ const SalesPriceListTable: React.FC<SalesPriceListTableProps> = ({
         <thead className="sticky top-0 z-0">
           <tr className="bg-[#EEFBF4] text-[#405066]">
             <th className="h-7 border border-[#B7ECD0]" />
-            <th className="h-7 border border-[#B7ECD0] px-2 text-left font-semibold">
+            <th className="h-7 border border-[#B7ECD0] pl-[2px] pr-2 text-left font-normal">
               Item ID
             </th>
-            <th className="h-7 border border-[#B7ECD0] px-2 text-left font-semibold">
+            <th className="h-7 border border-[#B7ECD0] pl-[2px] pr-2 text-left font-normal">
               Item Name
             </th>
-            <th className="h-7 border border-[#B7ECD0] px-2 text-left font-semibold">
+            <th className="h-7 border border-[#B7ECD0] pl-[2px] pr-2 text-left font-normal">
               Unit
             </th>
-            <th className="h-7 border border-[#B7ECD0] px-2 text-right font-semibold">
+            <th className="h-7 border border-[#B7ECD0] pl-[2px] pr-2 text-right font-normal">
               Unit Cost
             </th>
-            <th className="h-7 border border-[#B7ECD0] px-2 text-right font-semibold">
+            <th className="h-7 border border-[#B7ECD0] pl-[2px] pr-2 text-right font-normal">
               Unit Price
             </th>
           </tr>

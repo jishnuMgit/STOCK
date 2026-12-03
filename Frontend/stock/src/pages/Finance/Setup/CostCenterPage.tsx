@@ -5,7 +5,6 @@ import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
-import { deleteSuccessMessage } from "../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import Header from "../../../components/common/Header";
@@ -35,7 +34,7 @@ const blankRow = (): CostCenterRow => ({
 const API = `${import.meta.env.VITE_API_URL}/CostCenter`;
 
 // at least this many rows are always on the screen (filled ones + blanks)
-const MIN_ROW_COUNT = 8;
+const MIN_ROW_COUNT = 11;
 
 // TODO: dbo.tblmenu fmenuid of the "Cost Center" page
 const MENU_ID = "110204";
@@ -377,8 +376,8 @@ const CostCenterPage: React.FC = () => {
           return;
         }
 
-        // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen)
-        notify.success(deleteSuccessMessage("Cost Center"));
+        // the common message of a delete
+        notify.success("Deleted Successfully");
       } catch {
         notify.error("Not deleted, try again");
         return;
@@ -527,7 +526,7 @@ const CostCenterPage: React.FC = () => {
       updated.length === 0 &&
       deletedIds.length === 0
     ) {
-      notify.info("Nothing to save");
+      notify.info("There are no changes to save.");
       return;
     }
 
@@ -552,7 +551,8 @@ const CostCenterPage: React.FC = () => {
         return;
       }
 
-      notify.success("Cost Center saved successfully");
+      // new cost centers among the rows: Saved; only changes to saved ones: Modified
+      notify.success(inserted.length === 0 && updated.length > 0 ? "Modified Successfully" : "Saved Successfully");
       handleClear();
     } catch {
       notify.error("Not saved, try again");
@@ -650,16 +650,21 @@ const CostCenterPage: React.FC = () => {
   // ============================================================
 
   const cellInputClass =
-    "h-[32px] w-full min-w-0 border-0 bg-transparent pl-[2px] pr-[11px] py-0 text-left text-[13px] text-[#374151] outline-none focus:bg-[#f1f8ff]";
+    "h-[34px] w-full min-w-0 border-0 bg-transparent pl-[2px] pr-2 py-0 text-left text-[13px] text-[#374151] outline-none focus:bg-[#f1f8ff]";
 
   const headerCellClass =
-    "sticky top-0 z-20 h-[34px] border border-l-0 border-[#bfe8d0] bg-[#edf9f2] pl-[2px] pr-[11px] py-0 text-[14px] font-normal text-gray-600";
+    "sticky top-0 z-20 h-[34px] border border-l-0 border-[#bfe8d0] bg-[#edf9f2] pl-[2px] pr-2 py-0 text-[14px] font-normal text-gray-600";
 
   return (
     <>
+      {/* the page scrolls with the wheel, without showing a scroll bar */}
+      <style>{`
+        html, body, .app-shell-main { scrollbar-width: none; }
+        html::-webkit-scrollbar, body::-webkit-scrollbar, .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <div
         onKeyDown={handlePageKeyDown}
-        className="flex min-h-screen w-full items-center justify-center bg-white"
+        className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4"
       >
         <div className="w-full max-w-[640px] border border-slate-400 bg-white shadow-sm">
           {/* ====================================================
@@ -672,17 +677,17 @@ const CostCenterPage: React.FC = () => {
             FORM
         ==================================================== */}
 
-          <div className="p-[12px] m-[12px]">
+          <div className="p-3">
             {/* TABLE AREA */}
 
-            <div className="h-[310px] overflow-hidden border border-[#bfe8d0]">
-              <div className="h-full overflow-y-auto overflow-x-hidden">
+            <div className="h-[423px] overflow-hidden border border-[#bfe8d0]">
+              <div className="h-full overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <table className="w-full table-fixed border-collapse text-[12px]">
                   <colgroup>
-                    <col className="w-[24px]" />
+                    <col className="w-[22px]" />
                     <col className="w-[100px]" />
                     <col />
-                    <col className="w-[140px]" />
+                    <col className="w-[110px]" />
                   </colgroup>
 
                   <thead>
@@ -693,7 +698,7 @@ const CostCenterPage: React.FC = () => {
                       <th className={`${headerCellClass} text-left`}>
                         Cost Center
                       </th>
-                      <th className={`${headerCellClass} text-right`}>
+                      <th className={`${headerCellClass} !px-2 text-center`}>
                         Position No.
                       </th>
                     </tr>
@@ -783,7 +788,7 @@ const CostCenterPage: React.FC = () => {
                         {/* POSITION NO. (whole numbers, smallint) */}
 
                         <td className={`h-[34px] border border-l-0 border-[#bfe8d0] bg-white p-0 align-middle ${cellFocusClass}`}>
-                          <div className="flex h-[32px] items-center">
+                          <div className="relative flex h-[34px] items-center">
                             <input
                               id={`txtPositionNo-${index}`}
                               name="txtPositionNo"
@@ -816,19 +821,19 @@ const CostCenterPage: React.FC = () => {
                               onKeyDown={(event) =>
                                 handleCellKeyDown(event, index, "txtPositionNo")
                               }
-                              className={`${cellInputClass} text-right`}
+                              className={`${cellInputClass} !px-2 !text-center`}
                             />
 
                             {/* the X of the row, at the right end (the slot is always there so the
                               box does not change size) */}
-                            <span className="flex w-[32px] shrink-0 items-center justify-center">
+                            <span className="pointer-events-none absolute inset-y-0 right-0 flex w-6 items-center justify-center">
                               {selectedRow === index && rows[index] && (
                                 <button
                                   type="button"
                                   tabIndex={-1}
                                   title="Delete row (Ctrl+Delete)"
                                   onClick={() => deleteRow(index)}
-                                  className="inline-flex items-center justify-center text-slate-400 hover:text-red-500"
+                                  className="pointer-events-auto inline-flex items-center justify-center text-slate-400 hover:text-red-500"
                                 >
                                   <X size={12} />
                                 </button>
@@ -847,9 +852,9 @@ const CostCenterPage: React.FC = () => {
               BUTTONS
           ==================================================== */}
 
-            <div className="-mb-3">
+            <div>
               <TransactionActions
-                className="mt-[14px] flex justify-center gap-3"
+                className="mt-5 flex justify-center gap-3"
                 actions={[
                   {
                     id: "btnSave",
@@ -858,8 +863,8 @@ const CostCenterPage: React.FC = () => {
                     onClick: handleSave,
                     disabled: !canSaveOrModify || saving,
                   },
-                  // Find is not switched on on this page yet (as before): the button does nothing
-                  { id: "btnSearch", label: "Find", underlineIndex: 0, onClick: () => { } },
+                  // Search is not switched on on this page yet (as before): the button does nothing
+                  { id: "btnSearch", label: "Search", underlineIndex: 0, onClick: () => { } },
                   { id: "btnClear", label: "Clear", onClick: handleClear },
                 ]}
               />

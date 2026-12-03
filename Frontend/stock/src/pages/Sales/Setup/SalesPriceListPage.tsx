@@ -78,6 +78,8 @@ const SalesPriceListPage: React.FC = () => {
 
   // only the answer of the latest request may fill the grid
   const gridRequest = useRef(0);
+  // the user's default branch: the one the screen opens with, and Clear returns to
+  const defaultBranch = useRef<Option | null>(null);
 
   // ----------------------------------------------------------
   // LISTS: the branches of the user, the item groups
@@ -113,10 +115,10 @@ const SalesPriceListPage: React.FC = () => {
         );
 
         setBranchOptions(options);
-        setLkpBranch(
+        defaultBranch.current =
           options.find((option) => option.value === result.lkpDefaultBranch) ??
-            null,
-        );
+          null;
+        setLkpBranch(defaultBranch.current);
       } catch (error: unknown) {
         console.error("getBranchList error:", error);
         notify.error("Failed to load branch list");
@@ -348,6 +350,17 @@ const SalesPriceListPage: React.FC = () => {
     setReloadKey((previous) => previous + 1);
   };
 
+  // the Clear button: the screen as it opens - the default branch, All Item Group, no group, no search, and the saved
+  // prices loaded again
+  const handleClear = () => {
+    handleCancel();
+    setLkpBranch(defaultBranch.current);
+    setRdgItemGroup(1);
+    setLkpItemGroupID("");
+    setChkApplyUnitPrice(true);
+    window.setTimeout(() => document.getElementById("lkpBranch")?.focus(), 0);
+  };
+
   const handleFind = () => {
     setChkFindOpen((previous) => !previous);
     setTxtFind("");
@@ -417,7 +430,7 @@ const SalesPriceListPage: React.FC = () => {
         return;
       }
 
-      notify.success("Sales Price List modified successfully");
+      notify.success("Modified Successfully");
 
       // the old ClearMe, then the grid again (with the new prices)
       handleCancel();
@@ -475,7 +488,7 @@ const SalesPriceListPage: React.FC = () => {
                 canModify={perms.modify && changedRows.length > 0 && !saving}
                 onModify={handleModify}
                 onFind={handleFind}
-                onCancel={handleCancel}
+                onCancel={handleClear}
               />
             </div>
           </section>
