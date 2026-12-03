@@ -136,7 +136,7 @@ const CustomRadio: React.FC<RadioProps> = ({
     />
 
     <span
-      className={`flex h-4.75 w-4.75 shrink-0 items-center justify-center rounded-full border ${
+      className={`flex h-4.75 w-4.75 mb-1 shrink-0 items-center justify-center rounded-full border ${
         checked ? "border-[#4ade80]" : "border-[#c3cbd3]"
       } bg-white`}
     >

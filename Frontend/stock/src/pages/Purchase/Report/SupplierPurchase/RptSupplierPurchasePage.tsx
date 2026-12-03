@@ -55,7 +55,7 @@ const RptSupplierPurchasePage: React.FC<RptSupplierPurchasePageProps> = ({
   const [defaultBranch, setDefaultBranch] = useState<Option | null>(null);
 
   // the old form starts on All Supplier
-  const [rdgSupplier, setRdgSupplier] = useState("All Supplier"); // rdgSupplier
+  const [rdgSupplier, setRdgSupplier] = useState("All Suppliers"); // rdgSupplier
   // one supplier: the Supplier ID box and the Supplier Name box show the same choice
   const [lkpSupplierID, setLkpSupplierID] = useState(""); // lkpSupplierID / lkpSupplierName
 
@@ -235,7 +235,7 @@ const RptSupplierPurchasePage: React.FC<RptSupplierPurchasePageProps> = ({
   const handleClose = () => {
     setRdgBranch("One Branch");
     setLkpBranch(defaultBranch);
-    setRdgSupplier("All Supplier");
+    setRdgSupplier("All Suppliers");
     setLkpSupplierID("");
     setDtpFromDate(dayjs().format(DATE_FORMAT));
     setDtpToDate(dayjs().format(DATE_FORMAT));

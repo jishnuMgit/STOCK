@@ -128,7 +128,7 @@ const CustomRadio: React.FC<RadioProps> = ({
     />
 
     <span
-      className={`flex h-4.75 w-4.75 shrink-0 items-center justify-center rounded-full border ${
+      className={`flex h-4.75 w-4.75 shrink-0 mb-1 items-center justify-center rounded-full border ${
         checked ? "border-[#4ade80]" : "border-[#c3cbd3]"
       } bg-white`}
     >
@@ -152,7 +152,7 @@ const RadioPanel: React.FC<{
   className?: string;
 }> = ({ children, className = "" }) => (
   <div
-    className={`flex flex-col justify-center gap-1.5 border border-gray-300 rounded-sm bg-white px-1.75 py-1.75 ${className}`}
+    className={`flex flex-col justify-center  gap-1.5 border border-gray-300 rounded-sm bg-white px-1.75 py-1.75 ${className}`}
   >
     {children}
   </div>
