@@ -143,9 +143,9 @@ const lookupSelectProps = {
 // ============================================================
 
 // the Account row is: [ID box 120px] [gap 8px] [name box]
-// (keep these in step with grid-cols-[120px_1fr] gap-2 in the render)
+// (keep these in step with grid-cols-[120px_1fr] gap-[5px] in the render; 5px = the gap of the two Period boxes on the reports)
 const ID_BOX_WIDTH = 120;
-const ROW_GAP = 8;
+const ROW_GAP = 5;
 
 // Account Name list: the name column is as wide as the name box and this
 // Account ID column sticks out to the right of the box (keep equal to the
@@ -162,8 +162,8 @@ const NAME_COL_SCALE = 1;
 // a list has a scroll bar that takes about 15px of its width: the lists are that much wider
 const SCROLL_BAR = 15;
 
-// Account ID list: the name column starts where the Account Name box starts (ID box 120px + gap 8px = 128px)
-const ID_COLUMNS = "grid-cols-[128px_minmax(0,1fr)_90px]";
+// Account ID list: the name column starts where the Account Name box starts (ID box 120px + gap 5px = 125px)
+const ID_COLUMNS = "grid-cols-[125px_minmax(0,1fr)_90px]";
 // Account Name list: the name column is as wide as the Account Name box (--name-col is set on the menu), then the Account ID column,
 // then the Status column, which takes what is left (it is the one that gets narrower in a narrow window)
 const NAME_COLUMNS = "grid-cols-[var(--name-col,1fr)_120px_minmax(0,1fr)]";
@@ -453,7 +453,7 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
               <FieldLabel>Account :</FieldLabel>
               <div
                 ref={accountRowRef}
-                className="grid grid-cols-[120px_1fr] gap-2"
+                className="grid grid-cols-[120px_1fr] gap-[5px]"
               >
                 {/* Account ID box: shows the id, the list shows ID + name */}
                 <Select<AccountOption, false>
