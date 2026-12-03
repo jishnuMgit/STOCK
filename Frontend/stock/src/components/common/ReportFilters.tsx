@@ -607,8 +607,8 @@ export const LabelSelectFilter: React.FC<{
             columns={columns ?? [{ key: "label", label }]}
             showHeader={!!columns}
             isDisabled={disabled}
-            width={`${boxWidth}px`}
-            menuWidth={menuWidth ?? `${boxWidth}px`}
+            width={`${boxWidth +10}px`}
+            menuWidth={menuWidth ?? `${boxWidth +10}px`}
             filterOption={filterOption as never}
             menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
             noOptionsMessage={noOptionsMessage ? () => noOptionsMessage : undefined}

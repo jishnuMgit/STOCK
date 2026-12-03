@@ -378,14 +378,14 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
       >
         <div className="flex min-w-0 flex-wrap items-center" style={{ gap: FILTER_GAP }}>
           {isPeriod ? (
-            <>
+            <div className="mt-9 flex gap-[5px]">
               <div className="w-38.5">
                 <ReportDatePicker id="dtpFromDate" label="From Date" value={dtpFromDate} onChange={setDtpFromDate} />
               </div>
               <div className="w-38.5">
                 <ReportDatePicker id="dtpToDate" label="To Date" value={dtpToDate} onChange={setDtpToDate} />
               </div>
-            </>
+            </div>
           ) : (
             <div className="w-38.5">
               <ReportDatePicker id="dtpMonth" label="Up To Month" value={dtpMonth} onChange={setDtpMonth} monthOnly />
