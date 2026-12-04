@@ -128,7 +128,7 @@ const selectStyles: StylesConfig<Option, false> = {
   menuList: (base) => ({
     ...base,
     padding: 0,
-    maxHeight: 180,
+    maxHeight: 290,
   }),
 
   option: (base, state) => ({
@@ -277,7 +277,7 @@ const lookupSelectStyles: StylesConfig<Option, false> = {
   menuList: (base) => ({
     ...base,
     padding: 0,
-    maxHeight: 260,
+    maxHeight: 290,
   }),
   option: (base, state) => ({
     ...base,

@@ -49,7 +49,7 @@ const matchesEitherColumn = (
 };
 
 const HEADER_HEIGHT = 33;
-const ROW_HEIGHT = 32;
+const ROW_HEIGHT = 38;
 
 const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   options,
@@ -68,7 +68,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   optionFontSize = "12px",
   isDisabled = false,
   isSearchable = true,
-  maxVisibleRows = 10,
+  maxVisibleRows = 7,
 }) => {
   const menuWidth = firstWidth + gap + secondWidth;
 
@@ -193,7 +193,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
       boxSizing: "border-box",
     }),
     // No scroll bar until there are more than maxVisibleRows rows: the height is the sticky header (33px) plus that many
-    // rows (32px each). The sideways scroll bar is never needed (the columns truncate).
+    // rows (38px each). The sideways scroll bar is never needed (the columns truncate).
     menuList: (base) => ({
       ...base,
       padding: 0,

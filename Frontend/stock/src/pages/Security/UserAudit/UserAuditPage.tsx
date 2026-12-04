@@ -129,13 +129,11 @@ const selectStyles: StylesConfig<Option, false> = {
     overflow: "hidden",
   }),
 
-  // the height of the open list is the select's maxMenuHeight; the scrollbar
-  // track is always shown, even when everything fits (as on the User Permission
-  // pages)
   menuList: (base) => ({
     ...base,
     padding: "3px 0",
-    overflowY: "scroll",
+    maxHeight: Math.min(Number(base.maxHeight) || 272, 272),
+    overflowY: "auto",
   }),
 
   option: (base, state) => ({
@@ -488,7 +486,7 @@ const UserAudit: React.FC = () => {
     <>
     <div
       onKeyDown={handlePageKeyDown}
-      className="flex min-h-full w-full items-center justify-center bg-white"
+      className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
     >
       <div className="w-[420px] border border-slate-400 bg-white shadow-sm">
         <Header Name="User Audit" />
@@ -534,8 +532,7 @@ const UserAudit: React.FC = () => {
                 isSearchable
                 placeholder="Select..."
                 noOptionsMessage={() => "No User Found"}
-                // 14 rows (an option is about 32px) before the list scrolls
-                maxMenuHeight={448}
+                maxMenuHeight={272}
                 menuPosition="fixed"
                 menuPortalTarget={
                   typeof document !== "undefined" ? document.body : undefined

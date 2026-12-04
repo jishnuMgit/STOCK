@@ -117,8 +117,7 @@ const StockDocumentPostHeader: React.FC<StockDocumentPostHeaderProps> = ({
               columns={NAME_ID_COLUMNS("Document")}
               width="250px"
               menuWidth="320px"
-              // the list shows up to 11 rows (header 35 px + 11 x 32 px) before it gets a scroll bar
-              menuMaxHeight="387px"
+              menuMaxHeight="260px"
               placeholder=""
               filterOption={filterLabelOrValue}
               noOptionsMessage={() => "No Document Found"}

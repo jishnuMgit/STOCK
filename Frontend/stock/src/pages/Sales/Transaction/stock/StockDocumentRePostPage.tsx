@@ -229,15 +229,7 @@ const StockDocumentRePost: React.FC = () => {
   return (
     <div
       onKeyDown={enterAsTab}
-      className="
-        flex
-        min-h-full
-        w-full
-        items-center
-        justify-center
-        bg-white
-        pt-0
-      "
+      className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
     >
       {messageDialog}
       {/* ======================================================

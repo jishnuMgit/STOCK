@@ -923,7 +923,7 @@ const ItemPage: React.FC = () => {
         overflow-x-auto
         flex
         justify-center
-        items-center
+        items-start pt-6
         bg-white
       "
       >
@@ -1156,8 +1156,7 @@ const ItemPage: React.FC = () => {
 
                 <CustomLinkedPairSelect
                   listLook="receipt"
-                  // 6 rows (not the 10 of the report pages): the list is ~250 px tall, so it opens downward in most windows
-                  maxVisibleRows={6}
+                  maxVisibleRows={7}
                   firstInputId="lkpItemGroupID"
                   secondInputId="lkpItemGroupName"
                   options={itemGroupPairOptions}
@@ -1197,8 +1196,7 @@ const ItemPage: React.FC = () => {
 
                 <CustomLinkedPairSelect
                   listLook="receipt"
-                  // 6 rows (not the 10 of the report pages): the list is ~250 px tall, so it opens downward in most windows
-                  maxVisibleRows={6}
+                  maxVisibleRows={7}
                   firstInputId="lkpSupplierID"
                   secondInputId="lkpSupplierName"
                   options={supplierPairOptions}

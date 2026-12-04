@@ -348,7 +348,7 @@ const DisposalSchedulePage: React.FC = () => {
 
 
   return (
-    <div className="min-h-screen w-full bg-white p-1 sm:p-2">
+    <div className="pt-6 min-h-screen w-full bg-white px-1 pb-1 sm:px-2 sm:pb-2">
       <main className="mx-auto w-full max-w-220 overflow-hidden rounded-[3px] border border-gray-400 bg-white shadow-sm">
 
         <Header Name="Disposal Schedule" />

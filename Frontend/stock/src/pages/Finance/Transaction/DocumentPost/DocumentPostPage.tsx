@@ -186,7 +186,7 @@ const selectStyles: StylesConfig<
 
     padding: 0,
 
-    maxHeight: "180px",
+    maxHeight: "266px",
 
     overflowY: "auto",
   }),
@@ -752,9 +752,10 @@ const DocumentPostPage: React.FC =
           flex
           min-h-full
           w-full
-          items-center
+          items-start
           justify-center
           bg-white
+          pt-6
         "
       >
         <div

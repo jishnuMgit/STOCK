@@ -35,7 +35,7 @@ const selectClassNames = {
   indicatorSeparator: () => "!hidden",
   clearIndicator: () => "!p-[3px]",
   menu: () =>"!mt-[1px] !rounded-none !border !border-[#cfd7df] !z-[999] !shadow-md",
-  menuList: () => "!p-0 !max-h-[180px]",
+  menuList: () => "!p-0 !max-h-[294px]",
   option: ({isFocused,isSelected,}: {isFocused: boolean; isSelected: boolean; }) => `!cursor-pointer !px-[6px] !py-[5px] !text-[13px] !text-[#24364d] ${isSelected ? "!bg-[#e7f7ed]" : isFocused ? "!bg-[#f2faf5]" : "!bg-white"} `,
 };
 

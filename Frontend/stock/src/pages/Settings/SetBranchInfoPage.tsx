@@ -783,7 +783,7 @@ const SetBranchInfo: React.FC = () => {
   onKeyDown={handleEnterAsTab}
   // overflow-x-auto makes this a scroller; Chrome lets a scroller take the keyboard focus and draws its blue focus ring
   // (the blue line along the left edge while the page loads) - no ring on the page itself, the boxes show their own
-  className="flex min-h-screen w-full items-center justify-center overflow-x-auto bg-white outline-none focus:outline-none"
+  className="pt-6 flex min-h-screen w-full items-start justify-center overflow-x-auto bg-white outline-none focus:outline-none"
 >
       {messageDialog}
 
@@ -863,6 +863,7 @@ const SetBranchInfo: React.FC = () => {
                   Option: BranchDividedOption,
                   MenuList: BranchDividedMenuList,
                 }}
+                maxMenuHeight={264}
                 filterOption={filterLabelOrValue}
                 noOptionsMessage={() => "No Branch Found"}
                 isSearchable

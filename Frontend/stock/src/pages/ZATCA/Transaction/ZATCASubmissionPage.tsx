@@ -643,10 +643,10 @@ const ZATCASubmission: React.FC = () => {
   ).length;
 
   return (
-    <div className="min-h-full w-full bg-gray-100 px-3 pb-5">
+    <div className="pt-6 min-h-full w-full bg-gray-100 px-3 pb-5">
       {messageDialog}
 
-      <main className="mx-auto mt-5 flex w-full max-w-292.5 min-w-292.5 flex-col overflow-hidden border border-gray-400 bg-white">
+      <main className="mx-auto flex w-full max-w-292.5 min-w-292.5 flex-col overflow-hidden border border-gray-400 bg-white">
 
         {/* WINDOW HEADER */}
 

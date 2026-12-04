@@ -99,7 +99,7 @@ const CommonTableSelect = ({
   filterOption,
   borderColor = "#CBD5E1",
   hoverBorderColor = "#94A3B8",
-  menuMaxHeight = "220px",
+  menuMaxHeight,
   valueKey,
   showHeader = true,
   listLook,
@@ -107,6 +107,8 @@ const CommonTableSelect = ({
   menuGap = "4px",
 }: CommonTableSelectProps) => {
   const receipt = listLook === "receipt";
+  const effectiveMenuMaxHeight =
+    menuMaxHeight ?? (showHeader ? "260px" : "224px");
 
   // Same column structure for header and option rows
   const gridTemplate = columns.map((col) => col.width || "1fr").join(" ");
@@ -264,7 +266,7 @@ const CommonTableSelect = ({
       ...base,
       padding: 0,
       // never taller than the room react-select found (above or below), nor than menuMaxHeight
-      maxHeight: Math.min(Number(base.maxHeight) || parseFloat(menuMaxHeight), parseFloat(menuMaxHeight)),
+      maxHeight: Math.min(Number(base.maxHeight) || parseFloat(effectiveMenuMaxHeight), parseFloat(effectiveMenuMaxHeight)),
       overflowX: "hidden",
     }),
 
@@ -361,8 +363,8 @@ const CommonTableSelect = ({
       // a "fixed" menu is flipped upward by react-select whenever the window has no room below; an "absolute" one (in the
       // portal) stays below the box and the page scrolls to it
       menuPosition={menuPortalTarget && menuPlacement !== "bottom" ? "fixed" : undefined}
-      minMenuHeight={parseFloat(menuMaxHeight)} // with "auto": opens upward unless the whole list fits below
-      maxMenuHeight={parseFloat(menuMaxHeight)} // react-select's own cap is 300 px: a list taller than that needs this
+      minMenuHeight={parseFloat(effectiveMenuMaxHeight)} // with "auto": opens upward unless the whole list fits below
+      maxMenuHeight={parseFloat(effectiveMenuMaxHeight)} // react-select's own cap is 300 px: a list taller than that needs this
       menuShouldScrollIntoView={false}
       getOptionLabel={(option) =>
         String(valueKey ? (option[valueKey] ?? option.label) : option.label)
@@ -391,7 +393,7 @@ export const CustomTableSelect = ({
   controlHeight = 31,
   menuZIndex = 100000,
   valuePadding = "0 5px",
-  menuMaxHeight = "220px",
+  menuMaxHeight = "260px",
 }: CommonTableSelectProps) => {
   // Same column structure for header and option rows
   const gridTemplate = columns.map((col) => col.width || "1fr").join(" ");

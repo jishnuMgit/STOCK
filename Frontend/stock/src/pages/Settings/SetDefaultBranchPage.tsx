@@ -363,7 +363,7 @@ const SetDefaultBranchPage: React.FC = () => {
   return (
     <div
       onKeyDown={handlePageKeyDown}
-      className="flex min-h-full w-full items-center justify-center bg-white"
+      className="flex min-h-full w-full items-start justify-center bg-white pt-6"
     >
       {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
       <style>{`

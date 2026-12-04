@@ -226,6 +226,7 @@ export const pairNameMenuStyles: Pick<
   menuList: (base) => ({
     ...base,
     padding: 0,
+    maxHeight: Math.min(Number(base.maxHeight) || 294, 294),
   }),
   menuPortal: (base) => ({
     ...base,
@@ -233,17 +234,10 @@ export const pairNameMenuStyles: Pick<
   }),
 };
 
-// A scroll bar takes ~15px off the list's width, which pushes every
-// percentage-based column (and the divider) off the box's edge - so, like
-// the Branch list, the divided lists hide it (wheel / arrow keys still scroll).
 const dividedMenuList: typeof pairNameMenuStyles.menuList = (base) => ({
   ...base,
   padding: 0,
-  scrollbarWidth: "none",
-  msOverflowStyle: "none",
-  "&::-webkit-scrollbar": {
-    display: "none",
-  },
+  maxHeight: Math.min(Number(base.maxHeight) || 294, 294),
 });
 
 // Same, for the lists made with makePairComponents(..., divider = true)
@@ -307,6 +301,7 @@ export const pairMenuStyles: Pick<
   menuList: (base) => ({
     ...base,
     padding: 0,
+    maxHeight: Math.min(Number(base.maxHeight) || 294, 294),
   }),
   menuPortal: (base) => ({
     ...base,
@@ -336,7 +331,7 @@ export const pairMenuStyles: Pick<
        menuPortalTarget={document.body}
        menuPosition="fixed"
        menuPlacement="auto"
-       maxMenuHeight={405}
+       maxMenuHeight={240}
        ... />
 ========================================================= */
 
@@ -351,10 +346,11 @@ export const receiptPairMenuStyles = {
 
 // Height of the scrolling part of the list: WHOLE 30px rows only, so the
 // last visible row is never cut in half. It follows the room react-select
-// says it has (props.maxHeight - give the Select maxMenuHeight={405} for
-// 12 rows), so near the bottom of the window it shrinks by whole rows.
+// says it has (props.maxHeight - give the Select maxMenuHeight={240} for
+// 7 rows), so near the bottom of the window it shrinks by whole rows.
 const RECEIPT_HEADER_HEIGHT = 30;
 const RECEIPT_ROW_HEIGHT = 30;
+const RECEIPT_MAX_OPTIONS_HEIGHT = 7 * RECEIPT_ROW_HEIGHT;
 
 // the same two lines the Receipt style draws between the ID and the Name
 // column (header / rows)
@@ -362,7 +358,11 @@ const RECEIPT_HEADER_DIVIDER = "1px solid #cccccc";
 const RECEIPT_ROW_DIVIDER = "1px solid #eeeeee";
 
 const receiptOptionsMaxHeight = (menuMaxHeight?: number): number => {
-  const room = Math.min(375, (menuMaxHeight ?? 405) - RECEIPT_HEADER_HEIGHT);
+  const room = Math.min(
+    RECEIPT_MAX_OPTIONS_HEIGHT,
+    (menuMaxHeight ?? RECEIPT_HEADER_HEIGHT + RECEIPT_MAX_OPTIONS_HEIGHT) -
+      RECEIPT_HEADER_HEIGHT,
+  );
 
   return Math.max(
     Math.floor(room / RECEIPT_ROW_HEIGHT) * RECEIPT_ROW_HEIGHT,

@@ -192,7 +192,7 @@ const RptCustomerListPage: React.FC<RptCustomerListPageProps> = ({
   });
 
   return (
-    <div className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4">
       {messageDialog}
       <div className="min-h-fit w-150 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-[#d5dce2] bg-white">

@@ -117,7 +117,7 @@ const companySelectStyles = {
   menuList: (base: any) => ({
     ...base,
     padding: "3px 0",
-    maxHeight: "200px",
+    maxHeight: "272px",
     overflowY: "auto",
   }),
 
@@ -432,7 +432,7 @@ const SetCompanyInfo = () => {
   return (
     <div
       onKeyDown={handleEnterAsTab}
-      className="flex min-h-screen w-full items-center justify-center bg-white"
+      className="pt-6 flex min-h-screen w-full items-start justify-center bg-white"
     >
       {messageDialog}
       <div className="w-[870px] overflow-hidden border border-slate-400 bg-white shadow-sm">
