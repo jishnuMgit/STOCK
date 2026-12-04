@@ -245,7 +245,7 @@ const RptZatcaDocumentStatus: React.FC = () => {
 
       {/* Document status */}
       <FilterRow
-        className="w-full"
+        className="w-full -mt-1.5"
         panel={
           <RadioPanel id="rdgStatus" className="h-17.5 w-[var(--filter-panel,9.5rem)]">
             <CustomRadio
@@ -285,9 +285,9 @@ const RptZatcaDocumentStatus: React.FC = () => {
 
       {/* The date the period is of - in the next row, on the left like the other panels */}
       <FilterRow
-        className="w-full"
+        className="w-full -mt-1.5"
         panel={
-          <RadioPanel id="rdgDate" className="h-22.5 w-[var(--filter-panel,9.5rem)]">
+          <RadioPanel id="rdgDate" className="h-25.5 w-[var(--filter-panel,9.5rem)]">
             <CustomRadio
               name="rdgDate"
               value="By Submission Date"
@@ -313,12 +313,15 @@ const RptZatcaDocumentStatus: React.FC = () => {
         }
       />
 
-      <PeriodFilter
+      <div className="-mt-1.5">
+        <PeriodFilter
+      
         from={fromDate}
         to={toDate}
         onFromChange={setFromDate}
         onToChange={setToDate}
       />
+      </div>
 
       <ReportPrintRow onPrint={handlePrint} disabled={busy} />
     </ReportForm>

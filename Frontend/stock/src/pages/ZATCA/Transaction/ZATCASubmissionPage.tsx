@@ -186,7 +186,7 @@ const CustomRadio: React.FC<RadioProps> = ({
   disabled = false,
 }) => (
   <label
-    className={`flex items-center gap-1.25 whitespace-nowrap select-none ${
+    className={`flex items-center gap-1.25 mb-1  whitespace-nowrap select-none ${
       disabled
         ? "cursor-not-allowed opacity-40"
         : "cursor-pointer"
@@ -705,7 +705,7 @@ const ZATCASubmission: React.FC = () => {
             {/* BRANCH MODE */}
 
             <div className="flex min-w-0 flex-nowrap items-center gap-2 lg:col-start-3 lg:row-start-1 lg:col-span-2 ml-22">
-              <RadioPanel className="h-18.75 w-41.25 shrink-0">
+              <RadioPanel className="h-18.75 w-41.25  shrink-0">
                 <CustomRadio
                   name="branchMode"
                   value="One Branch"
