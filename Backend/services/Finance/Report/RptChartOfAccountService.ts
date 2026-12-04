@@ -79,13 +79,13 @@ export const getReportRows = async (
     // account is listed right under its parent whatever the numbers are.
     // Roots: accounts whose group is empty or is the account itself.
     `WITH RECURSIVE t AS (
-       SELECT faccountid, faccountname, faccountlevel, fhavecc,
+       SELECT faccountid, faccountname, faccountlevel, fhavecc, fgcs,
               faccountid::text AS path
          FROM dbo.tblaccount
         WHERE fcoid = $1
           AND (faccountgroupid IS NULL OR faccountgroupid = faccountid)
        UNION ALL
-       SELECT a.faccountid, a.faccountname, a.faccountlevel, a.fhavecc,
+       SELECT a.faccountid, a.faccountname, a.faccountlevel, a.fhavecc, a.fgcs,
               t.path || '/' || a.faccountid
          FROM dbo.tblaccount a
          JOIN t ON a.fcoid = $1
@@ -98,6 +98,7 @@ export const getReportRows = async (
             COALESCE(fhavecc, false) AS "haveCC"
        FROM t
       WHERE faccountid = ANY($2::varchar[])
+        AND COALESCE(fgcs, 'G') = 'G'
       ORDER BY path`,
     [coId, ids],
   );
