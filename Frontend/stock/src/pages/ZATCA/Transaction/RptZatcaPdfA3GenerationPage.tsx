@@ -538,7 +538,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
               </RadioPanel>
 
               {oneDocument && (
-                <div className="w-55 min-w-0 pt-2.5">
+                <div className="w-55 min-w-0 pt-2.5 -mt-1">
                   <CommonTableSelect
                     inputId="zatca-document-type"
                     options={documentOptions}

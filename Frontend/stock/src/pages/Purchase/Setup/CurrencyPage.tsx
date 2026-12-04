@@ -547,7 +547,7 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
   // ============================================================
 
   const cellInputClass =
-    "h-[34px] w-full min-w-0 border-0 bg-transparent pl-[2px] pr-2 py-0 text-left text-[13px] uppercase text-[#374151] outline-none focus:bg-[#f1f8ff]";
+    "h-[34px] w-full min-w-0 border-0 bg-transparent pl-[2px] pr-2 py-0 text-left text-[13px] uppercase text-[#374151] outline-none";
 
   const headerCellClass =
     "sticky top-0 z-20 h-[34px] border border-l-0 border-[#bfe8d0] bg-[#edf9f2] px-2 py-0 text-[14px] font-normal text-gray-600";
@@ -601,7 +601,7 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
 
                         {/* CURRENCY (max 3, capital letters) */}
                         <td className={`h-8.5 border border-l-0 border-[#bfe8d0] bg-white p-0 align-middle ${cellFocusClass}`}>
-                          <div className="flex h-[34px] items-center">
+                          <div className="flex h-[34px] items-center focus-within:bg-[#f1f8ff]">
                             <input
                               id={`txtCurrency-${index}`}
                               name="txtCurrency"
