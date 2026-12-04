@@ -509,10 +509,8 @@ const ItemPage: React.FC = () => {
         return;
       }
 
-      notify.success(hasSavedItem ? "Modified Successfully" : "Saved Successfully");
-
-      // load the item again: it now exists, so the button flips to Modify
-      findItem(txtItemID, { silent: true });
+      // after OK on the message the page is emptied and the cursor goes to the Item ID
+      notify.success(hasSavedItem ? "Modified Successfully" : "Saved Successfully", clearForNext);
     } catch (error) {
       console.error("saveItem error:", error);
       notify.error("Cannot connect to Item API.");
@@ -811,6 +809,12 @@ const ItemPage: React.FC = () => {
         chkAllowSaleBelowCost: false,
       })),
     );
+  };
+
+  // after Save / Modify: empty the page and put the cursor in the Item ID
+  const clearForNext = () => {
+    handleClear();
+    window.setTimeout(() => document.getElementById("txtItemID")?.focus(), 0);
   };
 
   /* =========================================================
