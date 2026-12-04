@@ -248,6 +248,8 @@ const RptStockVerificationPage: React.FC<RptStockVerificationPageProps> = ({ onC
   });
 
   return (
+      <div className="bg-white w-full h-full flex justify-center items-start">
+    <div className="w-214">
     <ReportForm
       title="Stock Verification"
       onKeyDown={handleEnterAsTab}
@@ -292,7 +294,7 @@ const RptStockVerificationPage: React.FC<RptStockVerificationPageProps> = ({ onC
       <PostStatusFilter options={postStatusOptions} value={lkpPostStatus} onChange={setLkpPostStatus} />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

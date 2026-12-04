@@ -48,7 +48,9 @@ const RptPOSummaryPage: React.FC = () => {
   };
 
   return (
-    <ReportForm title="P.O. Summary">
+   <div className="bg-white w-full h-full flex justify-center items-start">
+    <div className="w-214">
+       <ReportForm title="P.O. Summary">
       <BranchFilter
         mode={branchMode}
         onModeChange={setBranchMode}
@@ -80,6 +82,8 @@ const RptPOSummaryPage: React.FC = () => {
 
       <ReportPrintRow onPrint={handlePrint} />
     </ReportForm>
+    </div>
+   </div>
   );
 };
 

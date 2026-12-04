@@ -162,9 +162,9 @@ export const BranchFilter: React.FC<{
           )}
           <CustomRadio
             name="rdgBranch"
-            value="All Branch"
+            value="All Branches"
             label="All Branches"
-            checked={mode === "All Branch"}
+            checked={mode === "All Branches"}
             disabled={allDisabled}
             onChange={() => onModeChange("All Branches")}
           />
@@ -412,7 +412,7 @@ export const PairFilter: React.FC<{
               }}
               columns={rangeColumns}
               width={`${firstWidth}px`}
-              menuWidth="560px"
+              menuWidth="650px"
               menuMaxHeight="355px"
               placeholder={box.label}
               filterOption={rangeFilter as never}
@@ -664,7 +664,7 @@ export const PeriodFilter: React.FC<{
   <div className="grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-center gap-x-4">
     <FilterLabel>Period :</FilterLabel>
 
-    <div className="flex min-w-0 flex-wrap items-center" style={{ gap: FILTER_GAP }}>
+    <div className="flex min-w-0 flex-nowrap items-center" style={{ gap: FILTER_GAP }}>
       <div className="w-38.5">
         <ReportDatePicker id="dtpFromDate" label="From Date" value={from} onChange={onFromChange} />
       </div>

@@ -314,6 +314,8 @@ const RptItemMovementPage: React.FC<RptItemMovementPageProps> = ({ onClose }) =>
   });
 
   return (
+    <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-214">
     <ReportForm
       title="Item Movement"
       onKeyDown={handleEnterAsTab}
@@ -419,7 +421,7 @@ const RptItemMovementPage: React.FC<RptItemMovementPageProps> = ({ onClose }) =>
       />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

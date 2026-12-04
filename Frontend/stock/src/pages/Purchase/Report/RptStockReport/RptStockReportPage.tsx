@@ -320,6 +320,8 @@ const RptStockReportPage: React.FC = () => {
   const groupRadioDisabled = rdgByItem !== "By Group";
 
   return (
+    <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-214">
     <ReportForm
       title="Stock"
       onKeyDown={handleEnterAsTab}
@@ -462,7 +464,7 @@ const RptStockReportPage: React.FC = () => {
       />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

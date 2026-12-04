@@ -259,7 +259,9 @@ const RptSupplierPurchasePage: React.FC<RptSupplierPurchasePageProps> = ({
   });
 
   return (
-    <ReportForm
+ <div className="w-full bg-white h-full flex justify-center items-start">
+    <div className="w-214">
+     <ReportForm
       title="Supplier Purchase"
       onKeyDown={handleEnterAsTab}
       overlay={
@@ -333,7 +335,7 @@ const RptSupplierPurchasePage: React.FC<RptSupplierPurchasePageProps> = ({
         {/* Detailed only: the documents to print - at the right end of the row */}
         {rdgDetOrSum === "Detailed" && (
           <div className="flex justify-end">
-            <RadioPanel id="rdgDocType" className="h-17.5 w-48">
+            <RadioPanel id="rdgDocType" className="h-17.5 w-40">
               <CustomRadio
                 name="rdgDocType"
                 value="PI"
@@ -355,6 +357,8 @@ const RptSupplierPurchasePage: React.FC<RptSupplierPurchasePageProps> = ({
 
       <ReportPrintRow onPrint={handlePrint} />
     </ReportForm>
+   </div>
+ </div>
   );
 }
 
