@@ -435,6 +435,12 @@ const RptStockReportPage: React.FC = () => {
       </PostStatusFilter>
 
       {/* Detailed / Summary */}
+       <PeriodFilter
+        from={fromDate}
+        to={toDate}
+        onFromChange={setFromDate}
+        onToChange={setToDate}
+      />
       <FilterRow
         panel={
           <RadioPanel id="rdgDetSum" className="h-17.5 w-38">
@@ -456,12 +462,7 @@ const RptStockReportPage: React.FC = () => {
         }
       />
 
-      <PeriodFilter
-        from={fromDate}
-        to={toDate}
-        onFromChange={setFromDate}
-        onToChange={setToDate}
-      />
+     
 
       <ReportPrintRow onPrint={handlePrint} />
     </ReportForm></div></div>

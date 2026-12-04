@@ -100,7 +100,8 @@ const RptGeneralLedgerSummaryPage: React.FC = () => {
         options={costCenterPairOptions}
         value={costCenter}
         onChange={(id) => setCostCenter(id || ALL_CC)}
-        firstWidth={190}
+        firstWidth={100}
+        secondWidth={200}
         ids={{ first: "lkpCostCenter", second: "lkpCostCenterName" }}
       />
 

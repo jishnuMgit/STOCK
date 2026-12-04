@@ -326,7 +326,7 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
 
       <PairFilter
         name="Item Group"
-        mode={groupMode === "One" ? "One Item Group" : "All Item Group"}
+        mode={groupMode === "One" ? "One Item Group" : "All Item Groups"}
         onModeChange={(mode) => {
           const next = mode === "One Item Group" ? "One" : "All";
           setGroupMode(next);
@@ -342,10 +342,10 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
 
       <PairFilter
         name="Item"
-        mode={{ One: "One Item", Range: "Range Item", All: "All Item" }[itemMode]}
+        mode={{ One: "One Item", Range: "Range Item", All: "All Items" }[itemMode]}
         onModeChange={(mode) => {
-          const next = ({ "One Item": "One", "Range Item": "Range", "All Item": "All" } as const)[
-            mode as "One Item" | "Range Item" | "All Item"
+          const next = ({ "One Item": "One", "Range Item": "Range", "All Items": "All" } as const)[
+            mode as "One Item" | "Range Item" | "All Items"
           ];
           setItemMode(next);
           if (next === "All") {

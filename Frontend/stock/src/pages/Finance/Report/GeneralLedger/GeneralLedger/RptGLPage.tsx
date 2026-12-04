@@ -414,7 +414,8 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
         options={ccOptions}
         value={costCenter}
         onChange={(id) => setCostCenter(id || ALL_CC)}
-        firstWidth={190}
+        firstWidth={100}
+        secondWidth={200}
         ids={{ first: "lkpCCID", second: "lkpCCName" }}
       />
 

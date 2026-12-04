@@ -151,7 +151,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
       ? `One ${csLabel}`
       : customerMode === "Range Customer"
         ? `Range ${csLabel}`
-        : `All ${csLabel}`;
+        : `All ${csLabel}s`;
 
   const handleAccountMode = (mode: string) =>
     changeCustomerMode(
@@ -580,7 +580,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
     >
       {messageDialog}
       <BranchFilter
-        mode={branchMode === "One Branch" ? "One Branch" : "All Branch"}
+        mode={branchMode === "One Branch" ? "One Branch" : "All Branches"}
         onModeChange={(mode) => setBranchMode(mode === "One Branch" ? "One Branch" : "All Branches")}
         options={branchOptions}
         value={branch}
