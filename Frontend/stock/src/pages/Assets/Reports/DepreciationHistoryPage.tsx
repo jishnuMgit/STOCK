@@ -70,7 +70,7 @@ const itemNameOptions: Option[] = [
 ];
 
 const itemIdColumns = [
-  { key: "label", label: "Item ID", width: "1fr" },
+  { key: "label", label: "Asset ID", width: "1fr" },
 ];
 
 // ==================================================
@@ -506,9 +506,8 @@ const DepreciationHistory: React.FC = () => {
                     secondValue={costCenterName?.value ?? null}
                     firstHeader="CC ID"
                     secondHeader="CC Name"
-                    firstWidth={190}
-                    // 290 px: the Name list (Name | ID) is 190 px wider than its box, and must end inside the window
-                    secondWidth={290}
+                    firstWidth={100}
+        secondWidth={200}
                     gap={5}
                     listLook="receipt"
                     // the ID column of the Name list starts where the Name box ends
@@ -552,27 +551,27 @@ const DepreciationHistory: React.FC = () => {
               <RadioPanel className="h-22.5 w-38">
 
                 <CustomRadio
-                  name="rgdItem"
-                  value="One Item"
-                  label="One Item"
-                  checked={itemMode === "One Item"}
-                  onChange={() => setItemMode("One Item")}
+                  name="rgdAsset"
+                  value="One Asset"
+                  label="One Asset"
+                  checked={itemMode === "One Asset"}
+                  onChange={() => setItemMode("One Asset")}
                 />
 
                 <CustomRadio
-                  name="rgdItem"
-                  value="Range Item"
-                  label="Range Item"
-                  checked={itemMode === "Range Item"}
-                  onChange={() => setItemMode("Range Item")}
+                  name="rgdAsset"
+                  value="Range Asset"
+                  label="Range Asset"
+                  checked={itemMode === "Range Asset"}
+                  onChange={() => setItemMode("Range Asset")}
                 />
 
                 <CustomRadio
-                  name="rgdItem"
-                  value="All Item"
-                  label="All Item"
-                  checked={itemMode === "All Item"}
-                  onChange={() => setItemMode("All Item")}
+                  name="rgdAsset"
+                  value="All Assets"
+                  label="All Assets"
+                  checked={itemMode === "All Assets"}
+                  onChange={() => setItemMode("All Assets")}
                 />
 
               </RadioPanel>
@@ -581,15 +580,15 @@ const DepreciationHistory: React.FC = () => {
 
                 {/* ONE ITEM */}
 
-                {itemMode === "One Item" && (
+                {itemMode === "One Asset" && (
                   <CustomLinkedPairSelect
-                    firstInputId="lkpItemId"
-                    secondInputId="lkpItemName"
+                    firstInputId="lkpAssetId"
+                    secondInputId="lkpAssetName"
                     options={itemPairOptions}
                     firstValue={itemId?.value ?? null}
                     secondValue={itemName?.value ?? null}
-                    firstHeader="Item ID"
-                    secondHeader="Item Name"
+                    firstHeader="Asset ID"
+                    secondHeader="Asset Name"
                     firstWidth={190}
                     // 290 px: the Name list (Name | ID) is 190 px wider than its box, and must end inside the window
                     secondWidth={290}
@@ -625,11 +624,11 @@ const DepreciationHistory: React.FC = () => {
 
                 {/* RANGE ITEM */}
 
-                {itemMode === "Range Item" && (
+                {itemMode === "Range Asset" && (
                   <div className="flex flex-row gap-1.25 mt-5" >
 
                     <CommonTableSelect
-                      inputId="fromItemId"
+                      inputId="fromAssetId"
                       options={itemIdOptions}
                       value={fromItemId}
                       onChange={(option) => {
@@ -645,11 +644,13 @@ const DepreciationHistory: React.FC = () => {
                       columns={itemIdColumns}
                       width="190px"
                       menuWidth="190px"
+                      // firstHeader="Asset ID"
                       placeholder=""
+                      
                     />
 
                     <CommonTableSelect
-                      inputId="toItemId"
+                      inputId="toAssetId"
                       options={itemIdOptions}
                       value={toItemId}
                       onChange={(option) => {

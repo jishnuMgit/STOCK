@@ -353,7 +353,8 @@ const RptIncomeSumPage: React.FC<RptIncomeSumPageProps> = ({
         value={lkpCostCenter?.value ?? ""}
         onChange={(id) => setLkpCostCenter(costCenterOptions.find((option) => option.value === id) ?? null)}
         // the same ID box width as every other ID + Name pair
-        firstWidth={190}
+        firstWidth={100}
+        secondWidth={200}
         ids={{ radio: "rdgCostCenter", first: "lkpCostCenter", second: "lkpCostCenterName" }}
       />
 
