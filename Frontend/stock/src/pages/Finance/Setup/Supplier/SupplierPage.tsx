@@ -48,7 +48,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     onClose,
     onSaved,
 }) => {
-    const { notify, dialog: messageDialog } = useMessageModal();
+    const { notify, dialog: messageDialog } = useMessageModal("Supplier");
     const isEdit = !!supplierId;
     const isDelete = isEdit && mode === "delete";
     const { confirm, dialog } = useConfirmModal();

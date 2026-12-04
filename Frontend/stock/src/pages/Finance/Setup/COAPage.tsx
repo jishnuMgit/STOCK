@@ -174,7 +174,7 @@ const COAPage: React.FC<COAPageProps> = ({
   onChanged,
 }) => {
   const { confirm, dialog } = useConfirmModal();
-  const { notify, dialog: messageDialog } = useMessageModal();
+  const { notify, dialog: messageDialog } = useMessageModal("Chart Of Account");
   const {
     fetchAccount,
     fetchNextAccountId,

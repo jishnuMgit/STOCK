@@ -56,12 +56,13 @@ const normalizeActionMessage = (
   return message;
 };
 
+// an explicit title from useMessageModal(title) wins; the DOM heading is only the fallback
+// (a popup form sits on top of its list page, whose heading is always in the DOM)
 const resolvePageTitle = (fallback?: string) =>
+  fallback ||
   document
-    .querySelector<HTMLElement>(
-      "[data-message-title], main header h1, main h1",
-    )
-    ?.textContent?.trim() || fallback;
+    .querySelector<HTMLElement>("[data-message-title], main header h1, main h1")
+    ?.textContent?.trim();
 
 export const useMessageModal = (title?: string) => {
   const notify = useMemo(

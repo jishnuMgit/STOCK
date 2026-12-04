@@ -47,7 +47,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   onClose,
   onSaved,
 }) => {
-  const { notify, dialog: messageDialog } = useMessageModal();
+  const { notify, dialog: messageDialog } = useMessageModal("Customer");
   const isEdit = !!customerId;
   const isDelete = isEdit && mode === "delete";
   const { confirm, dialog } = useConfirmModal();
