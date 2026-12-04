@@ -56,6 +56,11 @@ const BRANCH_COLUMNS = [
 ];
 const UNIT_COLUMNS = [{ key: "label", label: "Unit", width: "1fr" }];
 
+// the two rows with three fields (Unit / Packing / CBM and Supplier Item ID / Reorder Level / Reorder Qty): the same
+// columns, so the second and third fields sit one above the other, the third ending where Item Name ends
+const ROW_OF_THREE =
+  "mb-2 grid grid-cols-[130px_minmax(155px,1fr)_120px_minmax(0,130px)_120px_minmax(0,130px)] items-center gap-[5px]";
+
 /* =========================================================
    ITEM PAGE
 ========================================================= */
@@ -889,7 +894,7 @@ const ItemPage: React.FC = () => {
   ========================================================= */
 
   const labelClass =
-    "relative flex items-center justify-end whitespace-nowrap pr-3 text-right text-[14px] text-gray-600";
+    "relative flex items-center justify-end whitespace-nowrap text-right text-[14px] text-gray-600";
 
   /* =========================================================
      JSX
@@ -974,7 +979,7 @@ const ItemPage: React.FC = () => {
                 grid
                 grid-cols-[130px_minmax(0,1fr)]
                 items-center
-                gap-2
+                gap-[5px]
               "
               >
                 <label
@@ -1013,7 +1018,7 @@ const ItemPage: React.FC = () => {
                 grid
                 grid-cols-[130px_minmax(0,1fr)]
                 items-center
-                gap-2
+                gap-[5px]
               "
               >
                 <label
@@ -1044,7 +1049,7 @@ const ItemPage: React.FC = () => {
                 grid
                 grid-cols-[130px_minmax(0,1fr)]
                 items-center
-                gap-2
+                gap-[5px]
               "
               >
                 <label htmlFor="txtItemDescription" className={labelClass}>
@@ -1062,17 +1067,11 @@ const ItemPage: React.FC = () => {
               </div>
 
               {/* =================================================
-                UNIT
+                UNIT + PACKING + CBM
             ================================================= */}
 
               <div
-                className="
-                mb-2
-                grid
-                grid-cols-[130px_155px]
-                items-center
-                gap-2
-              "
+                className={ROW_OF_THREE}
               >
                 <label
                   htmlFor="lkpUnit"
@@ -1096,21 +1095,7 @@ const ItemPage: React.FC = () => {
                   showHeader={false}
                   placeholder=""
                 />
-              </div>
 
-              {/* =================================================
-                PACKING + CBM
-            ================================================= */}
-
-              <div
-                className="
-                mb-2
-                grid
-                grid-cols-[130px_155px_65px_120px]
-                items-center
-                gap-2
-              "
-              >
                 <label htmlFor="txtPacking" className={labelClass}>
                   Packing<span className="inline-block w-[10px]"></span>:
                 </label>
@@ -1126,11 +1111,11 @@ const ItemPage: React.FC = () => {
                   onChange={(e) =>
                     setTxtPacking(e.target.value)
                   }
-                  className="input-style"
+                  className="input-style w-full min-w-0"
                 />
 
                 <label htmlFor="txtCBM" className={labelClass}>
-                  CBM :
+                  CBM<span className="inline-block w-[10px]"></span>:
                 </label>
 
                 <input
@@ -1141,12 +1126,11 @@ const ItemPage: React.FC = () => {
                   value={txtCBM}
                   style={{
                     textAlign: "right",
-                    width: '85%'
                   }}
                   onChange={(e) =>
                     setTxtCBM(e.target.value)
                   }
-                  className="input-style"
+                  className="input-style w-full min-w-0"
                 />
               </div>
 
@@ -1160,7 +1144,7 @@ const ItemPage: React.FC = () => {
                 grid
                 grid-cols-[130px_minmax(0,1fr)]
                 items-center
-                gap-2
+                gap-[5px]
               "
               >
                 <label
@@ -1204,7 +1188,7 @@ const ItemPage: React.FC = () => {
                 grid
                 grid-cols-[130px_minmax(0,1fr)]
                 items-center
-                gap-2
+                gap-[5px]
               "
               >
                 <label htmlFor="lkpSupplierID" className={labelClass}>
@@ -1236,17 +1220,11 @@ const ItemPage: React.FC = () => {
               </div>
 
               {/* =================================================
-                SUPPLIER ITEM ID
+                SUPPLIER ITEM ID + REORDER LEVEL + REORDER QTY
             ================================================= */}
 
               <div
-                className="
-                mb-2
-                grid
-                grid-cols-[130px_minmax(0,1fr)]
-                items-center
-                gap-2
-              "
+                className={ROW_OF_THREE}
               >
                 <label
                   htmlFor="txtSupplierItemID"
@@ -1261,23 +1239,9 @@ const ItemPage: React.FC = () => {
                   type="text"
                   value={txtSupplierItemID}
                   onChange={(e) => setTxtSupplierItemID(e.target.value)}
-                  className="w-68.75 input-style"
+                  className="input-style w-full min-w-0 max-w-68.75"
                 />
-              </div>
 
-              {/* =================================================
-                REORDER LEVEL
-            ================================================= */}
-
-              <div
-                className="
-                mb-2
-                grid
-                grid-cols-[130px_155px]
-                items-center
-                gap-2
-              "
-              >
                 <label htmlFor="txtReorderLevel" className={labelClass}>
                   Reorder Level<span className="inline-block w-[10px]"></span>:
                 </label>
@@ -1288,23 +1252,9 @@ const ItemPage: React.FC = () => {
                   type="text"
                   value={txtReorderLevel}
                   onChange={(e) => setTxtReorderLevel(e.target.value)}
-                  className="input-style"
+                  className="input-style w-full min-w-0"
                 />
-              </div>
 
-              {/* =================================================
-                REORDER QTY + ALL BRANCHES
-            ================================================= */}
-
-              <div
-                className="
-                mb-3
-                grid
-                grid-cols-[130px_155px_minmax(0,1fr)]
-                items-center
-                gap-2
-              "
-              >
                 <label htmlFor="txtReoderQty" className={labelClass}>
                   Reorder Qty<span className="inline-block w-[10px]"></span>:
                 </label>
@@ -1315,14 +1265,19 @@ const ItemPage: React.FC = () => {
                   type="text"
                   value={txtReorderQty}
                   onChange={(e) => setTxtReorderQty(e.target.value)}
-                  className="input-style"
+                  className="input-style w-full min-w-0"
                 />
+              </div>
 
+              {/* =================================================
+                ALL BRANCHES
+            ================================================= */}
+
+              <div className="mb-[5px] flex justify-end">
                 {/* ALL BRANCHES */}
 
                 <div
                   className="
-                  ml-8.75
                   flex
                   w-36.25
                   items-center
@@ -1391,7 +1346,7 @@ const ItemPage: React.FC = () => {
                 BRANCH OPTIONS
             ================================================= */}
 
-              <div className="mt-2">
+              <div>
 
                 <table
                   className="
