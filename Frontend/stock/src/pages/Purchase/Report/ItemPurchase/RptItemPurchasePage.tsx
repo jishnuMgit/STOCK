@@ -272,6 +272,8 @@ const RptItemPurchasePage: React.FC<RptItemPurchasePageProps> = ({
   };
 
   return (
+  <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-214">
     <ReportForm
       title="Item Purchase"
       onKeyDown={handleEnterAsTab}
@@ -329,6 +331,9 @@ const RptItemPurchasePage: React.FC<RptItemPurchasePageProps> = ({
 
       <ReportPrintRow onPrint={handlePrint} />
     </ReportForm>
+</div>
+
+  </div>
   );
 };
 

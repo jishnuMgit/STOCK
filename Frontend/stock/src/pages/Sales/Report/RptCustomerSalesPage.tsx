@@ -102,6 +102,8 @@ const RptCustomerSalesPage: React.FC = () => {
   };
 
   return (
+      <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-197">
     <ReportForm title="Customer Sales">
       <BranchFilter
         mode={branchMode}
@@ -133,9 +135,13 @@ const RptCustomerSalesPage: React.FC = () => {
         // still fits at the right end of the row
         firstWidth={190}
         secondWidth={380}
-        aside={<SideCheckbox id="chkCash" label="Cash" checked={cash} onChange={setCash} />}
+        
       />
 
+<div className="mt-0 absolute right-3">
+  <SideCheckbox id="chkCash" label="Cash" checked={cash} onChange={setCash} />
+
+</div>
       <PairFilter
         name="Item"
         mode={itemMode}
@@ -192,7 +198,7 @@ const RptCustomerSalesPage: React.FC = () => {
       />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

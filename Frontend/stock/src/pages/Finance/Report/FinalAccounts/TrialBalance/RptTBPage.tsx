@@ -359,6 +359,8 @@ const RptTBPage: React.FC = () => {
   return (
     // "Generated Entries" is longer than the usual 150 px label column: the whole form gets a 168 px one (every panel and
     // label ends at the same place), so all its boxes still line up
+     <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-140">
     <ReportForm
       title="Trial Balance"
       labelWidth={168}
@@ -380,7 +382,7 @@ const RptTBPage: React.FC = () => {
     >
       {messageDialog}
       <BranchFilter
-        mode={branchMode === "One Branch" ? "One Branch" : "All Branch"}
+        mode={branchMode === "One Branch" ? "One Branch" : "All Branches"}
         onModeChange={(mode) => setBranchMode(mode === "One Branch" ? "One Branch" : "All Branches")}
         options={branchOptions}
         value={branch}
@@ -429,7 +431,8 @@ const RptTBPage: React.FC = () => {
       />
 
       {/* Entry type */}
-      <FilterRow
+    <div className="mt-0 absolute right-0 top-55">
+        <FilterRow
         panel={
           <RadioPanel id="rdgEntryMode" className="h-22.5 w-[var(--filter-panel,9.5rem)]">
             <CustomRadio
@@ -456,6 +459,7 @@ const RptTBPage: React.FC = () => {
           </RadioPanel>
         }
       />
+    </div>
 
       <ReportPrintRow onPrint={() => void handlePrint()} disabled={loading || busy}>
         <button
@@ -468,7 +472,7 @@ const RptTBPage: React.FC = () => {
           <u>C</u>lear
         </button>
       </ReportPrintRow>
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

@@ -53,7 +53,9 @@ const RptStaffSalesPage: React.FC = () => {
   };
 
   return (
-    <ReportForm title="Staff Sales">
+   <div className="w-full bg-white h-full flex justify-center items-start">
+    <div className="w-214">
+       <ReportForm title="Staff Sales">
       <BranchFilter
         mode={branchMode}
         onModeChange={setBranchMode}
@@ -84,7 +86,8 @@ const RptStaffSalesPage: React.FC = () => {
       />
 
       {/* Post status */}
-      <FilterRow
+      <div className="mb-0 absolute right-0 bottom-13 ">
+        <FilterRow
         panel={
           <RadioPanel id="rdgPostStatus" className="h-22.5 w-38">
             <CustomRadio
@@ -111,9 +114,12 @@ const RptStaffSalesPage: React.FC = () => {
           </RadioPanel>
         }
       />
+      </div>
 
       <ReportPrintRow onPrint={handlePrint} />
     </ReportForm>
+    </div>
+   </div>
   );
 };
 

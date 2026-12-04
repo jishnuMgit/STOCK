@@ -57,6 +57,8 @@ const RptInvoicewiseProfitPage: React.FC = () => {
   };
 
   return (
+     <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-214">
     <ReportForm title="Invoicewise Profit">
       <BranchFilter
         mode={branchMode}
@@ -90,7 +92,7 @@ const RptInvoicewiseProfitPage: React.FC = () => {
       <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

@@ -296,6 +296,8 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
   });
 
   return (
+    <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-214">
     <ReportForm
       title="Receipt / Payment Summary"
       onKeyDown={handleEnterAsTab}
@@ -361,7 +363,7 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
       <PostStatusFilter options={postStatusOptions} value={lkpPostStatus} onChange={setLkpPostStatus} />
 
       <ReportPrintRow onPrint={() => void handlePrint()} disabled={printing} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

@@ -79,6 +79,8 @@ const RptPLPage: React.FC = () => {
   };
 
   return (
+    <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-131">
     <ReportForm title="Profit & Loss">
       <BranchFilter
         mode={branchMode}
@@ -99,7 +101,8 @@ const RptPLPage: React.FC = () => {
         value={costCenter}
         onChange={setCostCenter}
         // the same ID box width as every other ID + Name pair
-        firstWidth={190}
+        firstWidth={100}
+        secondWidth={200}
       />
 
       {/* Date mode: For a Month (a month) / For a Period (two dates) */}
@@ -173,7 +176,7 @@ const RptPLPage: React.FC = () => {
       />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

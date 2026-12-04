@@ -354,6 +354,8 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
   return (
     // "Generated Entries" is longer than the usual 150 px label column: the whole form gets a 168 px one (every panel and
     // label ends at the same place), so all its boxes still line up
+    <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-219">
     <ReportForm
       title="General Ledger"
       labelWidth={168}
@@ -432,8 +434,10 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
         value={postStatus}
         onChange={setPostStatus}
       >
-        <div className="ml-auto">
-          <RadioPanel id="rdgTransType" className="h-22.5 w-[var(--filter-panel,9.5rem)]">
+        
+      </LabelSelectFilter>
+<div className="ml-auto -mt-12">
+          <RadioPanel id="rdgTransType" className="h-22.5 w-[var(--filter-panel,9.5rem)] ">
             {["Generated Entries", "Manual Entries", "All"].map((v) => (
               <CustomRadio
                 key={v}
@@ -446,18 +450,18 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
             ))}
           </RadioPanel>
         </div>
-      </LabelSelectFilter>
-
-      <LabelSelectFilter
+    <div className="-mt-14">
+        <LabelSelectFilter
         label="Print 0 Balance"
         id="cboPrint0Bal"
         options={yesNoOptions}
         value={printZeroBalance}
         onChange={setPrintZeroBalance}
       />
+    </div>
 
       <ReportPrintRow onPrint={() => void handlePrint()} disabled={printing} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

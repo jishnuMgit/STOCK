@@ -48,7 +48,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     onClose,
     onSaved,
 }) => {
-    const { notify, dialog: messageDialog } = useMessageModal();
+    const { notify, dialog: messageDialog } = useMessageModal("Supplier");
     const isEdit = !!supplierId;
     const isDelete = isEdit && mode === "delete";
     const { confirm, dialog } = useConfirmModal();
@@ -626,7 +626,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
             <div
                 ref={formRef}
                 onKeyDown={handleEnterAsTab}
-                className="w-full bg-white pt-6"
+                className="w-full bg-white"
             >
                 <SupplierHeader
                     txtSupplierID={txtSupplierID}

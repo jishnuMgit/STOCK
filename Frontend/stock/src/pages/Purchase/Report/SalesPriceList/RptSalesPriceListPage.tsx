@@ -302,6 +302,8 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
   });
 
   return (
+      <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-214">
     <ReportForm
       title="Sales Price List"
       overlay={
@@ -367,7 +369,7 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
       />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

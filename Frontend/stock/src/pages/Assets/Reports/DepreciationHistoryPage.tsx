@@ -408,7 +408,7 @@ const DepreciationHistory: React.FC = () => {
   return (
     <div className="pt-6 min-h-screen w-full bg-white px-1 pb-1 sm:px-2 sm:pb-2">
 
-      <main className="mx-auto w-full max-w-220 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
+      <main className="mx-auto w-full max-w-170 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
 
         <Header Name="Depreciation History" />
 
@@ -504,8 +504,8 @@ const DepreciationHistory: React.FC = () => {
                     options={costCenterPairOptions}
                     firstValue={costCenterId?.value ?? null}
                     secondValue={costCenterName?.value ?? null}
-                    firstHeader="Cost Center ID"
-                    secondHeader="Cost Center Name"
+                    firstHeader="CC ID"
+                    secondHeader="CC Name"
                     firstWidth={190}
                     // 290 px: the Name list (Name | ID) is 190 px wider than its box, and must end inside the window
                     secondWidth={290}

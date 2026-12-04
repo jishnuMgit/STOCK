@@ -388,6 +388,8 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
   };
 
   return (
+        <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-214">
     <ReportForm
       title="Item List"
       onKeyDown={handleEnterAsTab}
@@ -419,9 +421,10 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
       />
 
       {/* Status */}
-      <FilterRow
+    <div className="absolute -right-8">
+        <FilterRow
         panel={
-          <RadioPanel id="rdgItemStatus" className="h-22.5 w-38">
+          <RadioPanel id="rdgItemStatus" className="h-22.5 w-30">
             {["Active", "Inactive", "Hide"].map((label) => (
               <CustomRadio
                 key={label}
@@ -435,6 +438,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
           </RadioPanel>
         }
       />
+    </div>
 
       {/* Item Group (rdgCategory) */}
       <PairFilter
@@ -455,7 +459,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         aside={
           <label
             htmlFor="chkSalesBelowCost"
-            className="flex h-7.5 cursor-pointer items-center gap-2 rounded-sm border border-gray-300 bg-white px-2 text-[14px] whitespace-nowrap text-[#172b43] select-none"
+            className="flex h-7.5 cursor-pointer items-center absolute right-3 top-30 gap-2 rounded-sm border border-gray-300 bg-white px-2 text-[14px] whitespace-nowrap text-[#172b43] select-none"
           >
             <input
               id="chkSalesBelowCost"
@@ -488,7 +492,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
       />
 
       <ReportPrintRow onPrint={handlePrint} disabled={loading || printing} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 
