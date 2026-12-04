@@ -24,7 +24,7 @@ import {
 //   chkBranch         the ticked branches (Selected Branch), an array of branch ids
 //   lkpDocument       the document type: BR, CR, BP, CP ...
 //   rdgAccount        0 One Account, 1 All Account
-//   lkpAccountID      the account (One Account)
+//   lkpAccountID      the Cash / Bank account (One Account)
 //   dtpFromDate       yyyy-mm-dd
 //   dtpToDate         yyyy-mm-dd
 //   lkpPostStatus     0 All, 1 Posted, 2 Non Posted (the same as the other reports)
@@ -99,7 +99,7 @@ const sendError = (res: Response, error: unknown, what: string) => {
    -> branches [{ lkpBranch, txtBranchName }], lkpDefaultBranch,
       documents [{ lkpDocument, txtDocumentName }], accounts [{ lkpAccountID, txtAccountName }]
    The branches are the ones the logged-in user has a right to; the old screen starts on the default branch. The
-   documents are those of the Finance module without JV / PJ / SJ; the accounts are the head accounts.
+   documents are the receipts and payments (BR, CR, BP, CP); the accounts are the Cash and Bank accounts.
 ========================================================= */
 
 export const getLookups = async (
@@ -206,7 +206,7 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
     throw new ApiError(400, "Please select 'Post Status'", "lkpPostStatus");
   }
 
-  // the choices must be real: a branch the user has a right to, a document of the list, a head account
+  // the choices must be real: a branch the user has a right to, a document of the list, a Cash / Bank account
   const allowed = await getBranches(PstrCoID, PstrUserID);
   const allowedIds = allowed.map((b) => b.brId);
 

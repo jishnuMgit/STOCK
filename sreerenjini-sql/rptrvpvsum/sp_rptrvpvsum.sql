@@ -31,8 +31,8 @@
 --   p_chkbranch       the ticked branches (Selected Branch)
 --   p_lkpdocument     the document type: 'BR', 'CR', 'BP', 'CP', ...
 --   p_rdgaccount      false One Account (p_lkpaccountid), true All Account
---   p_lkpaccountid    the account (One Account). It is the account of the voucher's own line (not the Cash / Bank
---                     account), so with One Account the amount is only that account's part of the voucher
+--   p_lkpaccountid    the Cash / Bank account of the voucher (One Account): every voucher of that account, with its
+--                     whole amount
 --   p_dtpfromdate     From Date
 --   p_dtptodate       To Date
 --   p_lkppoststatus   0 All, 1 Posted, 2 Non Posted (the same as the other reports; the old SP: 0 Non Posted, 1 Posted,
@@ -102,8 +102,8 @@ BEGIN
            AND (   p_rdgbranch = 2
                 OR (p_rdgbranch = 0 AND t.fbrid = p_lkpbranch)
                 OR (p_rdgbranch = 1 AND t.fbrid = ANY (p_chkbranch)))
-           -- Account: All Account, or only the lines of this account
-           AND (p_rdgaccount OR t.faccountid = p_lkpaccountid)
+           -- Account: All Account, or only the vouchers of this Cash / Bank account
+           AND (p_rdgaccount OR t.fcbaccountid = p_lkpaccountid)
            AND t.fdate::date >= p_dtpfromdate                                      -- from the From Date (included)
            AND t.fdate::date <= p_dtptodate                                        -- to the To Date (included)
          GROUP BY t.fbrid, t.fdocno                                                -- one row per voucher

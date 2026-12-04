@@ -63,7 +63,7 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
   const [branchOptions, setBranchOptions] = useState<Option[]>([]);
   const [defaultBranch, setDefaultBranch] = useState<Option | null>(null);
 
-  // the documents of the Finance module (without JV / PJ / SJ) and the head accounts
+  // the receipt and payment documents (BR, CR, BP, CP) and the Cash / Bank accounts
   const [documentOptions, setDocumentOptions] = useState<Option[]>([]);
   const [accountRows, setAccountRows] = useState<{ lkpAccountID: string; txtAccountName: string }[]>([]);
 
