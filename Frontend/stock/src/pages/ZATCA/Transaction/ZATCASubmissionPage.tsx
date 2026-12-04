@@ -860,7 +860,7 @@ const ZATCASubmission: React.FC = () => {
 
             {/* DOCUMENT NUMBER / DATE INPUTS */}
 
-            <div className="flex min-w-0 items-center gap-1 pt-1">
+            <div className="flex min-w-0 items-center gap-1 pt-1 ">
 
               {documentFilter === "By Document No." &&
               documentMode === "One Document" ? (
@@ -869,11 +869,11 @@ const ZATCASubmission: React.FC = () => {
                   value={documentNo}
                   onChange={(e) => setDocumentNo(e.target.value)}
                   placeholder="Document No."
-                  className="w-full input-style"
+                  className="w-full input-style -mt-9"
                 />
               ) : (
                 <>
-                  <div className="w-[140px]">
+                  <div className="w-[140px] mt-5">
                     <AppDatePicker
                       id="fromDate"
                       label="From Date"
@@ -882,7 +882,7 @@ const ZATCASubmission: React.FC = () => {
                     />
                   </div>
 
-                  <div className="w-[140px]">
+                  <div className="w-[140px] mt-5">
                     <AppDatePicker
                       id="toDate"
                       label="To Date"
