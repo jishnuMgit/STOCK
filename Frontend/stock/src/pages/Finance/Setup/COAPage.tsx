@@ -506,7 +506,7 @@ const COAPage: React.FC<COAPageProps> = ({
   const roClass = "read-only:bg-slate-50";
 
   return (
-    <div className="pt-6 flex min-h-fit items-start w-full justify-center bg-[#a3dfc0]">
+    <div className="flex min-h-fit items-start w-full justify-center bg-[#a3dfc0]">
       {messageDialog}
       <div className="mt-0.5 w-full bg-white">
         {/* TITLE */}
