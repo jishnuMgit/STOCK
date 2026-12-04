@@ -724,7 +724,7 @@ const ZATCASubmission: React.FC = () => {
               </RadioPanel>
 
               {branchMode === "One Branch" && (
-                <div className="min-w-0" style={{ width: BRANCH_WIDTH }}>
+                <div className="min-w-0 -mt-8" style={{ width: BRANCH_WIDTH }}>
                   <CommonTableSelect
                     inputId="lkpBranch"
                     options={branchOptions}
@@ -764,7 +764,7 @@ const ZATCASubmission: React.FC = () => {
               </RadioPanel>
 
               {customerMode === "One Customer" && (
-                <div className="min-w-0">
+                <div className="min-w-0 -mt-8">
                   <CustomLinkedPairSelect
                     firstInputId="lkpcustomerId"
                     secondInputId="lkpcustomerName"
@@ -928,9 +928,9 @@ const ZATCASubmission: React.FC = () => {
 
           {/* the grid of the Payment screen: the shared .receipt-table classes (components/Transaction/Receipt/save/commanReceipt.css),
               28 px header and rows, a full #b7ecd0 box on every cell. The side margin is the 12 px of the Payment screen. */}
-          <div className="receipt-table-wrapper mt-10">
+          <div className="receipt-table-wrapper mt-3  ">
 
-            <div className="receipt-table-scroll max-h-98.75 overflow-auto">
+            <div className="receipt-table-scroll max-h-98.75 overflow-auto ">
 
               <table className="receipt-table min-w-262.5">
 
@@ -939,7 +939,7 @@ const ZATCASubmission: React.FC = () => {
                   <col style={{ width: "34px" }} />
                   <col style={{ width: "60px" }} />
                   <col style={{ width: "130px" }} />
-                  <col style={{ width: "95px" }} />
+                  <col style={{ width: "100px" }} />
                   <col style={{ width: "140px" }} />
                   <col style={{ width: "auto" }} />
                   <col style={{ width: "115px" }} />
