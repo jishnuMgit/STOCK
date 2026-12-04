@@ -904,7 +904,8 @@ const SetDocumentNo: React.FC = () => {
                       >
                         {/* DOCUMENT */}
 
-                        <th className="w-[24%] border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap font-normal">
+                        {/* no width: it takes what the other columns leave (about 24% on a wide screen) */}
+                        <th className="border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap font-normal">
                           Document
                         </th>
 
@@ -940,7 +941,7 @@ const SetDocumentNo: React.FC = () => {
 
                         {/* PRINT AFTER SAVE */}
 
-                        <th className="w-[12.6667%] pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
+                        <th className="w-[128px] pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
                           Print After Save
                         </th>
                       </tr>

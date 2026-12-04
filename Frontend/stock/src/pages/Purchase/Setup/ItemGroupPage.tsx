@@ -368,11 +368,8 @@ const ItemGroupPage: React.FC = () => {
         return;
       }
 
-      // the saved group stays on the screen (as on the Item page); after OK the cursor goes to the Item Group ID
-      notify.success(hasSavedItemGroup ? "Modified Successfully" : "Saved Successfully", focusItemGroupID);
-
-      // load the group again: it now exists, so the button flips to Modify
-      findItemGroup(txtItemGroupID);
+      // after OK on the message the page is emptied and the cursor goes to the Item Group ID
+      notify.success(hasSavedItemGroup ? "Modified Successfully" : "Saved Successfully", clearForNext);
     } catch (error) {
       console.error("saveItemGroup error:", error);
       notify.error("Cannot connect to Item Group API.");
@@ -470,7 +467,7 @@ const ItemGroupPage: React.FC = () => {
     window.setTimeout(() => document.getElementById("txtItemGroupID")?.focus(), 0);
   };
 
-  // Clear, and after Delete: empty the form and put the cursor in the Item Group ID
+  // Clear, and after Save / Modify / Delete: empty the form and put the cursor in the Item Group ID
   const clearForNext = () => {
     handleClear();
     focusItemGroupID();

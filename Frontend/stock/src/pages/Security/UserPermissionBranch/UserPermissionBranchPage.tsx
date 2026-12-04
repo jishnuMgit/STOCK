@@ -225,6 +225,9 @@ const UserPermissionBranchPage: React.FC = () => {
   const [permissionData, setPermissionData] = useState<CompanyNode[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  // The page is shown only when the first list and the user list are there: before, an empty form appeared first and then
+  // filled in, its window changing size - a blink on every opening (the same as on Set Document No.)
+  const [firstLoadDone, setFirstLoadDone] = useState(false);
 
   // Independent expand/collapse state for each company
   const [expandedCompanies, setExpandedCompanies] = useState<
@@ -291,6 +294,7 @@ const UserPermissionBranchPage: React.FC = () => {
 
     if (!PstrCoID) {
       setPermissionData([]);
+      setFirstLoadDone(true);
       notify.error("Company ID not found. Please log in again.");
       return;
     }
@@ -328,6 +332,7 @@ const UserPermissionBranchPage: React.FC = () => {
       );
     } finally {
       setLoading(false);
+      setFirstLoadDone(true);
     }
   };
 
@@ -337,7 +342,7 @@ const UserPermissionBranchPage: React.FC = () => {
   }, [lkpUserID]);
 
   // the cursor starts on the User ID box
-  useInitialFocus(!loadingUserIdOptions, "lkpUserID");
+  useInitialFocus(!loadingUserIdOptions && firstLoadDone, "lkpUserID");
 
   // a user has just been picked: when his rights are drawn, the cursor goes to the
   // first box of the list
@@ -582,6 +587,16 @@ const UserPermissionBranchPage: React.FC = () => {
   // UI
   // ==========================================================
 
+  // nothing is drawn until the first load is complete (see firstLoadDone)
+  if (!firstLoadDone || loadingUserIdOptions) {
+    return (
+      <>
+        <div className="min-h-full w-full bg-white" />
+        {messageDialog}
+      </>
+    );
+  }
+
   return (
     <>
     {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
@@ -655,7 +670,8 @@ const UserPermissionBranchPage: React.FC = () => {
               </thead>
 
               <tbody>
-                {loading ? (
+                {/* while another user is loaded the list stays on the screen, so the window does not shrink and grow */}
+                {loading && permissionData.length === 0 ? (
                   <tr>
                     <td className="h-16 text-center text-slate-500">
                       Loading permissions...
