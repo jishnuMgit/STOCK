@@ -379,7 +379,7 @@ const DepreciationSchedulePage: React.FC = () => {
   return (
     <div className="min-h-screen w-full bg-white p-1 sm:p-2">
 
-      <main className="mx-auto w-full max-w-220 overflow-hidden rounded-[3px] border border-gray-400 bg-white shadow-sm">
+      <main className="mx-auto w-full max-w-170 overflow-hidden rounded-[3px] border border-gray-400 bg-white shadow-sm">
 
         <Header Name="Depreciation Schedule" />
 
@@ -475,8 +475,8 @@ const DepreciationSchedulePage: React.FC = () => {
                     options={costCenterPairOptions}
                     firstValue={costCenterId?.value ?? null}
                     secondValue={costCenterName?.value ?? null}
-                    firstHeader="Cost Center ID"
-                    secondHeader="Cost Center Name"
+                    firstHeader="CC ID"
+                    secondHeader="CC Name"
                     firstWidth={190}
                     // 290 px: the Name list (Name | ID) is 190 px wider than its box, and must end inside the window
                     secondWidth={290}
