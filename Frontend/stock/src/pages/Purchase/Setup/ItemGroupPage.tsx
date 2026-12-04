@@ -528,7 +528,7 @@ const ItemGroupPage: React.FC = () => {
       `}</style>
       <div
         onKeyDown={handleEnterAsTab}
-        className="flex min-h-full w-full items-center justify-center bg-white"
+        className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
       >
         {/* no overflow-hidden: the VAT Slab list must stay visible */}
         <div className="w-[675px] max-w-full border border-slate-400 bg-white shadow-sm">

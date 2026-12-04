@@ -219,7 +219,7 @@ const MatchReversalPage: React.FC = () => {
   const balance = documentAmount - totalMatchAmount;
 
   return (
-    <div className="min-h-full w-full bg-slate-100 px-2 py-2 flex items-center justify-center">
+    <div className="pt-6 min-h-full w-full bg-slate-100 px-2 pb-2 flex items-start justify-center">
       {messageDialog}
       <div className="w-full max-w-287.5 min-w-0 border border-gray-400 bg-white">
         <MatchingComponents

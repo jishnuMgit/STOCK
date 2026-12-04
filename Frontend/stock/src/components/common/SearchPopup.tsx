@@ -133,7 +133,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
         </header>
 
         {/* a small window, as the old app's "Find" window: only the row of the dropdown - the open list hangs below it
-            (the header and 6 rows; with more rows the list gets a scroll bar) */}
+            (the header and 7 rows; with more rows the list gets a scroll bar) */}
         <div className="px-3 py-6" style={{ minHeight: bodyHeight }}>
           <div className="grid items-center" style={{ gridTemplateColumns: `${labelWidth}px minmax(0,1fr)` }}>
             <label htmlFor="lkpSearchPopup" className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600">
@@ -157,7 +157,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
                   gap={5}
                   fluid
                   nameDividerAtBoxEnd
-                  maxVisibleRows={6}
+                  maxVisibleRows={7}
                   menuPortalTarget={document.body}
                   noOptionsMessage={() => (loading ? "Loading..." : "No record found")}
                   onChange={(option) => pick(option?.value)}
@@ -179,7 +179,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
               columns={columns.map((column) => ({ key: column.key, label: column.label, width: column.width }))}
               width={width}
               menuWidth={menuWidth}
-              menuMaxHeight="229px"
+              menuMaxHeight="260px"
               menuGap="2px"
               // the same look as the Branch dropdown of the Receipt screen: 14 px text in the box, 12 px headings, the light border that turns mint
               controlFontSize="14px"

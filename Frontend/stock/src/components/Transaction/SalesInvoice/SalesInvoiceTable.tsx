@@ -283,7 +283,7 @@ const selectStyles: StylesConfig<Option, false> = {
   menuList: (base) => ({
     ...base,
     padding: 0,
-    maxHeight: 260,
+    maxHeight: 266,
   }),
 
   option: (base, state) => ({

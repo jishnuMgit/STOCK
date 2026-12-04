@@ -131,8 +131,8 @@ const RptCustomerSalesPage: React.FC = () => {
         onChange={setCustomerId}
         // the same ID box width as every other ID + Name pair; the Name box is a little narrower (380 px) so that Cash
         // still fits at the right end of the row
-        firstWidth={120}
-        secondWidth={450}
+        firstWidth={190}
+        secondWidth={380}
         aside={<SideCheckbox id="chkCash" label="Cash" checked={cash} onChange={setCash} />}
       />
 
@@ -148,8 +148,8 @@ const RptCustomerSalesPage: React.FC = () => {
         options={itemPairOptions}
         value={itemId}
         onChange={setItemId}
-        firstWidth={120}
-        secondWidth={450}
+        firstWidth={190}
+        secondWidth={380}
         range={{ from: fromItem, to: toItem, onFromChange: setFromItem, onToChange: setToItem }}
       />
 

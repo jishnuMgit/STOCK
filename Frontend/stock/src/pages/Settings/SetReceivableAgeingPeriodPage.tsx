@@ -64,7 +64,7 @@ const selectClassNames = {
   clearIndicator: () => "!p-[3px]",
   menu: () =>
     "!mt-[1px] !rounded-none !border !border-[#B7ECD0] !z-[999999] !shadow-md",
-  menuList: () => "!p-0 !max-h-[180px]",
+  menuList: () => "!p-0 !max-h-[266px]",
   option: ({
     isFocused,
     isSelected,
@@ -169,7 +169,7 @@ const SetReceivableAgeingPeriod: React.FC<SetReceivableAgeingPeriodProps> = ({
   };
 
   return (
-    <div className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4">
       <div className="min-h-fit w-120 min-w-120 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-gray-400 bg-white">
           <Header Name="Set Receivable Ageing Period" />

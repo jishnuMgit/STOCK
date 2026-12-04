@@ -643,10 +643,10 @@ const ZATCASubmission: React.FC = () => {
   ).length;
 
   return (
-    <div className="min-h-full w-full bg-gray-100 px-3 pb-5">
+    <div className="pt-6 min-h-full w-full bg-gray-100 px-3 pb-5">
       {messageDialog}
 
-      <main className="mx-auto mt-5 flex w-full max-w-292.5 min-w-292.5 flex-col overflow-hidden border border-gray-400 bg-white">
+      <main className="mx-auto flex w-full max-w-292.5 min-w-292.5 flex-col overflow-hidden border border-gray-400 bg-white">
 
         {/* WINDOW HEADER */}
 
@@ -684,7 +684,7 @@ const ZATCASubmission: React.FC = () => {
 
             {/* DOCUMENT SELECT */}
 
-            <div className="pt-3">
+            <div className="pt-3 -mt-1 ">
 
               {documentMode === "One Document" && (
                 <CommonTableSelect
@@ -724,7 +724,7 @@ const ZATCASubmission: React.FC = () => {
               </RadioPanel>
 
               {branchMode === "One Branch" && (
-                <div className="min-w-0" style={{ width: BRANCH_WIDTH }}>
+                <div className="min-w-0 -mt-8" style={{ width: BRANCH_WIDTH }}>
                   <CommonTableSelect
                     inputId="lkpBranch"
                     options={branchOptions}
@@ -764,7 +764,7 @@ const ZATCASubmission: React.FC = () => {
               </RadioPanel>
 
               {customerMode === "One Customer" && (
-                <div className="min-w-0">
+                <div className="min-w-0 -mt-8">
                   <CustomLinkedPairSelect
                     firstInputId="lkpcustomerId"
                     secondInputId="lkpcustomerName"
@@ -860,7 +860,7 @@ const ZATCASubmission: React.FC = () => {
 
             {/* DOCUMENT NUMBER / DATE INPUTS */}
 
-            <div className="flex min-w-0 items-center gap-1 pt-1">
+            <div className="flex min-w-0 items-center gap-1 pt-1 ">
 
               {documentFilter === "By Document No." &&
               documentMode === "One Document" ? (
@@ -869,11 +869,11 @@ const ZATCASubmission: React.FC = () => {
                   value={documentNo}
                   onChange={(e) => setDocumentNo(e.target.value)}
                   placeholder="Document No."
-                  className="w-full input-style"
+                  className="w-full input-style -mt-9"
                 />
               ) : (
                 <>
-                  <div className="w-[140px]">
+                  <div className="w-[140px] mt-5">
                     <AppDatePicker
                       id="fromDate"
                       label="From Date"
@@ -882,7 +882,7 @@ const ZATCASubmission: React.FC = () => {
                     />
                   </div>
 
-                  <div className="w-[140px]">
+                  <div className="w-[140px] mt-5">
                     <AppDatePicker
                       id="toDate"
                       label="To Date"
@@ -928,9 +928,9 @@ const ZATCASubmission: React.FC = () => {
 
           {/* the grid of the Payment screen: the shared .receipt-table classes (components/Transaction/Receipt/save/commanReceipt.css),
               28 px header and rows, a full #b7ecd0 box on every cell. The side margin is the 12 px of the Payment screen. */}
-          <div className="receipt-table-wrapper mt-10">
+          <div className="receipt-table-wrapper mt-3  ">
 
-            <div className="receipt-table-scroll max-h-98.75 overflow-auto">
+            <div className="receipt-table-scroll max-h-98.75 overflow-auto ">
 
               <table className="receipt-table min-w-262.5">
 
@@ -939,7 +939,7 @@ const ZATCASubmission: React.FC = () => {
                   <col style={{ width: "34px" }} />
                   <col style={{ width: "60px" }} />
                   <col style={{ width: "130px" }} />
-                  <col style={{ width: "95px" }} />
+                  <col style={{ width: "100px" }} />
                   <col style={{ width: "140px" }} />
                   <col style={{ width: "auto" }} />
                   <col style={{ width: "115px" }} />

@@ -20,8 +20,8 @@ export const ReportForm: React.FC<{
   labelWidth?: number;
   children: React.ReactNode;
 }> = ({ title, onKeyDown, overlay, labelWidth, children }) => (
-  <div onKeyDown={onKeyDown} className="min-h-full w-full bg-white p-1 sm:p-2">
-    <main className="mx-auto w-full max-w-220 overflow-hidden mt-3 rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
+  <div onKeyDown={onKeyDown} className="min-h-full w-full bg-white px-1 pb-1 pt-6 sm:px-2 sm:pb-2">
+    <main className="mx-auto w-full max-w-220 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
       <Header Name={title} />
 
       <section className="relative px-3.5 pb-3.5 pt-3.5">
@@ -280,8 +280,7 @@ export const SingleFilter: React.FC<{
             columns={[{ key: "label", label: name }]}
             width="250px"
             menuWidth="250px"
-            // the list shows up to 11 rows (header 35 px + 11 x 32 px) before it gets a scroll bar
-            menuMaxHeight="387px"
+            menuMaxHeight="260px"
             placeholder=""
             menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
             noOptionsMessage={() => `No ${name} Found`}
@@ -413,7 +412,7 @@ export const PairFilter: React.FC<{
               columns={rangeColumns}
               width={`${firstWidth}px`}
               menuWidth="560px"
-              menuMaxHeight="355px"
+              menuMaxHeight="260px"
               placeholder={box.label}
               filterOption={rangeFilter as never}
               menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}

@@ -627,7 +627,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   return (
     <>
       {messageDialog}
-      <div ref={formRef} onKeyDown={handleEnterAsTab} className="w-full bg-white">
+      <div ref={formRef} onKeyDown={handleEnterAsTab} className="w-full bg-white pt-6">
         <CustomerHeader
           txtCustomerID={txtCustomerID}
           setTxtCustomerID={setTxtCustomerID}

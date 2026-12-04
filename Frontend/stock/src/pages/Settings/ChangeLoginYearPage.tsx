@@ -41,7 +41,7 @@ const selectClassNames = {
   clearIndicator: () => "!p-[3px]",
   menu: () =>
     "!mt-[1px] !rounded-none !border !border-[#cfd7df] !z-[999999] !shadow-md",
-  menuList: () => "!p-0 !max-h-[180px]",
+  menuList: () => "!p-0 !max-h-[266px]",
   option: ({
     isFocused,
     isSelected,
@@ -95,7 +95,7 @@ const ChangeLoginYear: React.FC<ChangeLoginYearProps> = ({
   };
 
   return (
-    <div className="flex min-h-full w-full items-center justify-center bg-white px-4 py-4">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4">
       <div className="min-h-fit w-80 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-gray-400 bg-white">
           <Header Name="Change Login Year" />

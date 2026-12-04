@@ -111,7 +111,7 @@ const ItemDropdownMenuList = ({
   ...props
 }: MenuListProps<SelectOption, false> & { displayMode: "id" | "name" }) => {
   const HEADER_HEIGHT = 30;
-  const optionsMaxHeight = Math.max(Math.min(375, (props.maxHeight ?? 405) - HEADER_HEIGHT), 81);
+  const optionsMaxHeight = Math.max(Math.min(210, (props.maxHeight ?? 240) - HEADER_HEIGHT), 81);
 
   return (
     <components.MenuList {...props}>
@@ -294,7 +294,7 @@ const selectStyles = {
 
     padding: "3px 0",
 
-    maxHeight: "200px",
+    maxHeight: "210px",
 
     overflowY: "auto",
   }),
@@ -403,7 +403,7 @@ const tableSelectStyles: StylesConfig<SelectOption, false> = {
 
   menuList: (base) => ({
     ...base,
-    maxHeight: "180px",
+    maxHeight: "240px",
     overflowY: "auto",
   }),
 
@@ -1554,8 +1554,8 @@ const BeginningStockPage: React.FC = () => {
     // the frame: up to 1200px wide, centred on the light-gray page, 20px from the
     // top. No minimum width (like the Purchase Invoice page): with the side menu
     // open it shrinks to the space it has instead of spilling out under the menu.
-    <div className="flex min-h-full w-full justify-center bg-gray-100 px-3 pb-3">
-      <main className="mt-5 flex h-fit w-full max-w-300 flex-col overflow-hidden border border-gray-400 bg-white text-[12px] text-slate-700">
+    <div className="flex min-h-full w-full justify-center bg-gray-100 px-3 pb-3 pt-6">
+      <main className="flex h-fit w-full max-w-300 flex-col overflow-hidden border border-gray-400 bg-white text-[12px] text-slate-700">
 
         {/* TITLE BAR */}
         <Header Name="Beginning Stock" />
@@ -1635,7 +1635,7 @@ const BeginningStockPage: React.FC = () => {
           <main className="customer-table-scroll flex min-h-0 flex-1 flex-col bg-white">
             <div
               ref={gridScroll.ref}
-              // 11 rows show (the heading and 11 rows of 28px, as the Receipt grid); a 12th row brings the scroll bar
+              // Seven rows show before the list scrolls.
               className="customer-table-scroll h-[339px] shrink-0 overflow-auto border border-[#bfe8d0]"
             >
               <table className="customer-table-scroll w-full min-w-[900px] table-fixed border-collapse border border-[#bfe8d0]">

@@ -349,7 +349,7 @@ const COAListPage: React.FC = () => {
       <div
         className={`flex items-center justify-center transition-all duration-200 ${popup ? "blur-[3px]" : ""}`}
       >
-        <div className="min-h-screen w-[1000px] mt-4 px-0 pt-0">
+        <div className="pt-6 min-h-screen w-[1000px] px-0">
           <div className="w-full max-w-none overflow-hidden border border-slate-400 bg-white">
             {/* TITLE */}
             <Header Name="Chart Of Account List" />

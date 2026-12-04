@@ -153,8 +153,8 @@ const userIdSelectStyles: StylesConfig<SelectOption, false> = {
   menuList: (base) => ({
     ...base,
     padding: "3px 0",
-    maxHeight: "260px", // ~8 rows visible - always leaves at least one row scrolled off so the thumb stays visible
-    overflowY: "scroll", // always show the scrollbar track, even when everything fits
+    maxHeight: "272px",
+    overflowY: "auto",
   }),
 
   option: (base, state) => ({
@@ -605,7 +605,7 @@ const UserPermissionBranchPage: React.FC = () => {
       .app-shell-main::-webkit-scrollbar { display: none; }
     `}</style>
     <div
-      className="flex min-h-full w-full items-center justify-center bg-white"
+      className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
       onKeyDown={handlePageKeyDown}
     >
       <div className="flex w-[calc(100%-32px)] max-w-[30%] min-w-100 flex-col border border-slate-400 bg-white text-[12px] text-gray-700 shadow-sm">

@@ -25,8 +25,8 @@ const MatchEnquiryTable: React.FC<MatchTableProps> = ({ rows }) => {
             <th className={`${th} w-[10%] text-left`}>Date</th>
             <th className={`${th} w-[12%] text-left`}>Document No.</th>
             <th className={`${th} w-auto text-left`}>Description</th>
-            <th className={`${th} w-[10%] text-right`}>Debit</th>
-            <th className={`${th} w-[10%] text-right`}>Credit</th>
+            <th className={`${th} w-[10%] text-right`}>Debit Amt</th>
+            <th className={`${th} w-[10%] text-right`}>Credit Amt</th>
             <th className={`${th} w-[12%] text-left`}>Match Date</th>
           </tr>
         </thead>
