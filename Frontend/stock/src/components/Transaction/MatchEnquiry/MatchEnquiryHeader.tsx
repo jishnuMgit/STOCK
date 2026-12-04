@@ -156,15 +156,15 @@ const MatchEnquiryHeader: React.FC<MatchHeaderProps> = ({
             grid
             grid-cols-[100px_154px_520px_1fr]
             items-center
-            gap-x-2.75
+            gap-x-1
             mb-1.25
             max-[1200px]:grid-cols-[100px_minmax(154px,1fr)_minmax(300px,1fr)]
-            max-[1200px]:gap-x-2
+            max-[1200px]:gap-x-1
             max-[900px]:grid-cols-1
             max-[900px]:gap-y-1.5
           "
         >
-          <label className="text-right text-black font-semibold text-[14px] whitespace-nowrap">
+          <label className="flex justify-end whitespace-nowrap text-black font-semibold text-[14px] pr-1.5">
             Customer :
           </label>
 
@@ -210,7 +210,7 @@ const MatchEnquiryHeader: React.FC<MatchHeaderProps> = ({
         <div
           className="
             grid
-            grid-cols-[100px_300px_145px_140px_75px_1fr]
+            grid-cols-[100px_295px_145px_140px_75px_1fr]
             items-center
             gap-x-2.25
             mb-1.25
@@ -221,11 +221,13 @@ const MatchEnquiryHeader: React.FC<MatchHeaderProps> = ({
           "
         >
           {/* DIVISION */}
-          <label className="text-right text-black font-semibold text-[14px]">
+          <label className="flex justify-end whitespace-nowrap text-black font-semibold text-[14px] pr-1.5">
             Division :
           </label>
 
-          <div className="ml-0.5">
+          {/* -ml-1.25 pulls the box to 4px after the label, same as the
+              Customer ID box above; the narrower column keeps it 300px wide */}
+          <div className="-ml-1.25">
             {renderSelect(
               "lkpDivision",
               lkpDivision,
@@ -265,11 +267,11 @@ const MatchEnquiryHeader: React.FC<MatchHeaderProps> = ({
           "
         >
           {/* DOCUMENT NO */}
-          <label className="text-right whitespace-nowrap text-black font-semibold text-[14px]">
+          <label className="flex justify-end whitespace-nowrap text-black font-semibold text-[14px] pr-1.5">
             Document No. :
           </label>
 
-          <div className="ml-px">
+          <div className="-ml-1.5">
             {renderSelect(
               "lkpDocTypeNo.",
               lkpDocTypeNo,

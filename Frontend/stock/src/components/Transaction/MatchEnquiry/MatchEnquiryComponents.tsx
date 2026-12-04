@@ -154,7 +154,7 @@ const ResponsiveSelect = ({
     }
 
     const firstWidth = alignToBox
-      ? `${boxWidth + 11}px`
+      ? `${boxWidth + 4}px`
       : idColumnHang
         ? `${boxWidth}px`
         : reverseDropdown
