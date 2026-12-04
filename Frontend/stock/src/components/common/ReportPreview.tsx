@@ -222,7 +222,9 @@ const ReportPreview: React.FC<Props> = ({
           className="min-h-0 flex-1 border-0 bg-white"
         />
 
-        <footer className="flex shrink-0 flex-wrap items-center justify-center gap-4 border-t border-[#e0e5ea] px-3 py-4">
+        {/* Print / Download in the middle, the File Format box at the right end (on a narrow screen it stays beside the buttons) */}
+        <footer className="relative flex shrink-0 flex-wrap items-center justify-center gap-4 border-t border-[#e0e5ea] px-3 py-4">
+         
           <div className="flex gap-3">
             <button
               id="btnPreviewPrint"
@@ -259,7 +261,7 @@ const ReportPreview: React.FC<Props> = ({
           {/* File Format: what Download saves */}
           <div
             id="rdgReportFile"
-            className="relative flex items-center gap-5 border border-[#e0e5ea] bg-white px-10.5 py-2.5"
+            className="relative flex items-center gap-5 border border-[#e0e5ea] bg-white px-10.5 py-2.5 md:absolute md:right-3 md:top-1/2 md:-translate-y-1/2"
           >
             <span className="absolute -top-2.5 left-2.5 bg-white px-1 text-[13px] text-[#405066]">
               File Format

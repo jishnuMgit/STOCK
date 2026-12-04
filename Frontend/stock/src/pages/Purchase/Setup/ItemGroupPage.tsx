@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
+import SearchPopup from "../../../components/common/SearchPopup";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
@@ -254,25 +255,59 @@ const ItemGroupPage: React.FC = () => {
   };
 
   // ==========================================================
-  // SEARCH (the Search button, Alt+E)
+  // SEARCH (the Search button, Ctrl+F)
   //
-  // Loads the Item Group of the typed Item Group ID: its name, Stock / Non-stock
-  // and VAT Slab fill in, and the button flips to Modify. (Leaving the ID box
-  // does the same quietly; here a miss says so.)
+  // A small window with two boxes, Item Group ID and Item Group Name (as on
+  // the Sales Price List), and under them Stock / Non-stock to narrow the
+  // list. The group picked is loaded into the page.
   // ==========================================================
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchRows, setSearchRows] = useState<
+    { lkpItemGroupID: string; txtItemGroupName: string; lkpFSN: string | null }[]
+  >([]);
+
   const handleSearch = async () => {
-    if (!txtItemGroupID.trim()) {
-      notify.warning("Enter an Item Group ID to search");
-      document.getElementById("txtItemGroupID")?.focus();
+    const PstrCoID = localStorage.getItem("PstrCoID");
+
+    if (!PstrCoID) {
+      notify.error("Company ID not found. Please log in again.");
       return;
     }
 
-    const found = await findItemGroup(txtItemGroupID);
+    setSearchOpen(true);
+    setSearchLoading(true);
 
-    if (!found) {
-      notify.info("Item Group not found");
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/ItemGroup/getItemGroupSearchList?PstrCoID=${encodeURIComponent(PstrCoID)}`,
+        { credentials: "include" }, // behind the session check
+      );
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setSearchOpen(false);
+        notify.error(result.message || "Search failed");
+        return;
+      }
+
+      setSearchRows(result.data || []);
+    } catch (error) {
+      console.error("getItemGroupSearchList error:", error);
+      setSearchOpen(false);
+      notify.error("Search failed");
+    } finally {
+      setSearchLoading(false);
     }
+  };
+
+  const handleSearchPick = async (row: { lkpItemGroupID: string }) => {
+    setSearchOpen(false);
+    setTxtItemGroupID(row.lkpItemGroupID);
+    const found = await findItemGroup(row.lkpItemGroupID);
+    if (!found) notify.info("Item Group not found");
+    else document.getElementById("txtItemGroupName")?.focus();
   };
 
   // ==========================================================
@@ -692,6 +727,34 @@ const ItemGroupPage: React.FC = () => {
 
       {/* the "Do you want to delete ?" question - outside the root div: the page's
         Enter-as-Tab must not take the Enter of the Yes / No buttons */}
+      {searchOpen && (
+        <SearchPopup
+          title="Item Group - Search"
+          label="Item Group"
+          labelWidth={140}
+          // the boxes of the Sales Price List: Item Group ID 190 px, 5 px, Item Group Name 380 px
+          width="575px"
+          pair={{ idWidth: 190, nameListIdWidth: 190 }}
+          // the second row: All, Stock or Non-stock
+          filter={{ label: "Stock / Non-stock", key: "lkpFSN", options: snOptions }}
+          // the label (140), the two boxes (575), the room the Name box's list needs past them (190 + 5) and the sides
+          popupWidth="936px"
+          // the window ends where the heading row of the open list ends (as on the Company page)
+          bodyHeight="92px"
+          columns={[
+            { key: "lkpItemGroupID", label: "Item Group ID" },
+            { key: "txtItemGroupName", label: "Item Group Name" },
+          ]}
+          rows={searchRows}
+          getKey={(row) => row.lkpItemGroupID}
+          loading={searchLoading}
+          onSelect={handleSearchPick}
+          onClose={() => {
+            setSearchOpen(false);
+            document.getElementById("txtItemGroupID")?.focus();
+          }}
+        />
+      )}
       {dialog}
       {messageDialog}
     </>
