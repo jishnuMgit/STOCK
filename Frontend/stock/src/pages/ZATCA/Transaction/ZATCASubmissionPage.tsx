@@ -684,7 +684,7 @@ const ZATCASubmission: React.FC = () => {
 
             {/* DOCUMENT SELECT */}
 
-            <div className="pt-3">
+            <div className="pt-3 -mt-1 ">
 
               {documentMode === "One Document" && (
                 <CommonTableSelect
