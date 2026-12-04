@@ -85,10 +85,6 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
   // bumped after a save / load so the grid loads again from the database
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Find box
-  const [findOpen, setFindOpen] = useState(false);
-  const [findText, setFindText] = useState("");
-
   // ============================================================
   // LOAD CURRENCIES
   // ============================================================
@@ -494,39 +490,9 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
   };
 
   // ============================================================
-  // FIND (the old Find button: pick a currency, go to its row)
-  // ============================================================
-
-  const findMatches = rows
-    .map((row, index) => ({ row, index }))
-    .filter(
-      ({ row }) =>
-        row.txtCurrency.trim() !== "" &&
-        row.txtCurrency.toLowerCase().includes(findText.trim().toLowerCase()),
-    );
-
-  const openFind = () => {
-    setFindText("");
-    setFindOpen(true);
-  };
-
-  const closeFind = () => {
-    setFindOpen(false);
-    setFindText("");
-    focusCell(selectedRow);
-  };
-
-  const pickFound = (index: number) => {
-    setFindOpen(false);
-    setFindText("");
-    focusCell(index);
-  };
-
-  // ============================================================
   // KEYBOARD SHORTCUTS (page wide)
   //  Ctrl+S  Save / Modify
   //  Ctrl+D  delete the selected row (also Ctrl+Delete; also when focus is not in a box)
-  //  Ctrl+F  Search
   // No dependency array on purpose: the listener is re-attached after every
   // render, so it always sees the latest rows / permissions / handlers.
   // ============================================================
@@ -545,12 +511,6 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
       if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === "KeyD") {
         event.preventDefault();
         deleteRow(selectedRow);
-        return;
-      }
-
-      if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === "KeyF") {
-        event.preventDefault();
-        openFind();
         return;
       }
 
@@ -709,74 +669,12 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
                     onClick: handleSave,
                     disabled: !canSaveOrModify || saving,
                   },
-                  { id: "btnSearch", label: "Search", underlineIndex: 0, onClick: openFind },
                   { id: "btnClear", label: "Clear", onClick: handleClear },
                 ]}
               />
             </div>
           </div>
         </div>
-
-        {/* FIND BOX */}
-        {findOpen && (
-          <div
-            className="fixed inset-0 z-50 flex items-start justify-center bg-black/20 pt-30"
-            onClick={(event) => {
-              if (event.target === event.currentTarget) closeFind();
-            }}
-            onKeyDown={(event) => {
-              // keep Enter / Escape inside the box (not the page's Enter-as-Tab)
-              event.stopPropagation();
-              if (event.key === "Escape") {
-                event.preventDefault();
-                closeFind();
-              }
-            }}
-          >
-            <div className="w-75 border border-slate-400 bg-white shadow-lg">
-              <div className="flex h-7 items-center bg-[#a7dfc0] px-2 text-[15px] font-semibold text-[#374151]">
-                Find Currency
-              </div>
-
-              <div className="p-2.5">
-                <input
-                  autoFocus
-                  type="text"
-                  value={findText}
-                  placeholder="Type a currency"
-                  autoComplete="off"
-                  onChange={(event) => setFindText(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      if (findMatches[0]) pickFound(findMatches[0].index);
-                    }
-                  }}
-                  className="input-style w-full"
-                />
-
-                <div className="mt-2 max-h-55 overflow-y-auto border border-[#bfe8d0]">
-                  {findMatches.length === 0 ? (
-                    <div className="px-2.5 py-2 text-[12px] text-gray-500">
-                      No matching currency
-                    </div>
-                  ) : (
-                    findMatches.map(({ row, index }) => (
-                      <button
-                        key={index}
-                        type="button"
-                        onClick={() => pickFound(index)}
-                        className="block w-full px-2.5 py-1.5 text-left text-[12px] text-[#374151] hover:bg-[#eefbf4]"
-                      >
-                        {row.txtCurrency}
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* the "Do you want to delete ?" question - outside the root div: the page's
