@@ -131,21 +131,29 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
 
     const sessionToken = uuidv4();
 
-    const sessionResult = await pool.query(
-      `INSERT INTO dbo.tblusersession (fuserid, fsessiontoken, fcoid)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (fuserid) DO UPDATE
-         SET fsessiontoken = EXCLUDED.fsessiontoken,
-             fcoid         = EXCLUDED.fcoid,
-             fcreatedat    = now(),
-             flastactivity = now(),
-             fexpiresat    = now() + interval '3 days'
-         -- TEMPORARILY DISABLED (only replace an expired session):
-         -- WHERE dbo.tblusersession.fexpiresat IS NULL
-         --    OR dbo.tblusersession.fexpiresat <= now()
+    // TEMPORARILY (testing): every login gets its OWN session row, so the same user can be
+    // logged in on several devices. Needs the unique key on fuserid removed (see the SQL).
+    // Logout deletes only the row of its own token.
+    await pool.query(
+      `INSERT INTO dbo.tblusersession (fuserid, fsessiontoken, fcoid, fexpiresat)
+       VALUES ($1, $2, $3, now() + interval '3 days')
        RETURNING fsessionid`,
       [userId, sessionToken, pstrCOID],
     );
+
+    // ORIGINAL (one session per user, a new login replaced the old one):
+    // const sessionResult = await pool.query(
+    //   `INSERT INTO dbo.tblusersession (fuserid, fsessiontoken, fcoid)
+    //    VALUES ($1, $2, $3)
+    //    ON CONFLICT (fuserid) DO UPDATE
+    //      SET fsessiontoken = EXCLUDED.fsessiontoken,
+    //          fcoid         = EXCLUDED.fcoid,
+    //          fcreatedat    = now(),
+    //          flastactivity = now(),
+    //          fexpiresat    = now() + interval '3 days'
+    //    RETURNING fsessionid`,
+    //   [userId, sessionToken, pstrCOID],
+    // );
 
     // TEMPORARILY DISABLED: "already logged in on another device" check
     // if (sessionResult.rowCount === 0) {

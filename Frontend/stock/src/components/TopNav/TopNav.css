@@ -37,10 +37,11 @@
 .top-nav-info {
     display: flex;
     align-items: center;
-    justify-content: flex-end; 
+    justify-content: flex-start; 
     gap: 6px;
     height: 24px;
     padding: 0 16px;
+    margin-left: 12px;
     font-size: 12px;
     font-weight: 600;
     color: #475569;
