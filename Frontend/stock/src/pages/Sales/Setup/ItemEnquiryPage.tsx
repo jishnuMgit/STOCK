@@ -54,7 +54,7 @@ interface ItemHeader {
 }
 
 // how many grid rows are always shown (the old grid showed empty rows too)
-const MIN_GRID_ROWS = 8;
+const MIN_GRID_ROWS = 7;
 
 // Stock with 3 decimals, costs with 4 (the columns); the price has 2
 const formatStock = (value: number) =>
@@ -414,9 +414,9 @@ const ItemEnquiryPage: React.FC = () => {
         {/* TITLE BAR */}
         <Header Name="Item Enquiry" />
 
-        <div className="m-3 flex flex-col gap-2.5">
+        <div className="m-3 mb-[5px] flex flex-col gap-2.5">
           {/* ITEM: the ID box and the Name box (one item, two boxes) */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-[5px]">
             <label htmlFor="lkpItemID" className={labelClass}>
               Item :
             </label>
@@ -445,23 +445,27 @@ const ItemEnquiryPage: React.FC = () => {
             </div>
           </div>
 
-          {/* UNIT / PACKING / CBM in one row: the same gap between the three, CBM ending where the name boxes end */}
-          <div className="flex items-center gap-3">
+          {/* UNIT / PACKING / CBM in one row, CBM ending where the name boxes end. This row and the Supplier Item ID row
+              have the same widths (first slot w-72, labels w-28), so Packing sits above Reorder Level and CBM above
+              Reorder Qty. The slot makes the Packing box end where the Item Group / Supplier name boxes end. */}
+          <div className="flex items-center gap-[5px]">
             <label htmlFor="txtUnit" className={labelClass}>
               Unit :
             </label>
 
-            <div className="flex min-w-0 flex-1 items-center justify-between">
-              <input
-                id="txtUnit"
-                name="txtUnit"
-                value={txtUnit}
-                readOnly
-                className={`${readOnlyClass} w-30`}
-              />
+            <div className="flex min-w-0 flex-1 items-center">
+              <div className="w-72 min-w-0">
+                <input
+                  id="txtUnit"
+                  name="txtUnit"
+                  value={txtUnit}
+                  readOnly
+                  className={`${readOnlyClass} w-30 max-w-full`}
+                />
+              </div>
 
-              <div className="flex items-center gap-3">
-                <label htmlFor="txtPacking" className="text-[14px] text-gray-600">
+              <div className="flex shrink-0 items-center gap-[5px]">
+                <label htmlFor="txtPacking" className="w-28 whitespace-nowrap text-right text-[14px] text-gray-600">
                   Packing :
                 </label>
                 <input
@@ -473,8 +477,8 @@ const ItemEnquiryPage: React.FC = () => {
                 />
               </div>
 
-              <div className="flex items-center gap-3">
-                <label htmlFor="txtCBM" className="text-[14px] text-gray-600">
+              <div className="ml-auto flex shrink-0 items-center gap-[5px]">
+                <label htmlFor="txtCBM" className="w-28 whitespace-nowrap text-right text-[14px] text-gray-600">
                   CBM :
                 </label>
                 <input
@@ -489,90 +493,103 @@ const ItemEnquiryPage: React.FC = () => {
           </div>
 
           {/* ITEM GROUP */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-[5px]">
             <label htmlFor="lkpItemGroupID" className={labelClass}>
               Item Group :
             </label>
-            <input
-              id="lkpItemGroupID"
-              name="lkpItemGroupID"
-              value={lkpItemGroupID}
-              readOnly
-              className={`${readOnlyClass} w-30`}
-            />
-            <input
-              id="lkpItemGroupName"
-              name="lkpItemGroupName"
-              aria-label="Item Group Name"
-              value={lkpItemGroupName}
-              readOnly
-              className={`${readOnlyClass} w-97.5 max-w-full`}
-            />
+            {/* the ID box and the Name box as far apart as the two item boxes above */}
+            <div className="flex min-w-0 flex-1 items-center" style={{ gap: FILTER_GAP }}>
+              <input
+                id="lkpItemGroupID"
+                name="lkpItemGroupID"
+                value={lkpItemGroupID}
+                readOnly
+                className={`${readOnlyClass} w-30`}
+              />
+              <input
+                id="lkpItemGroupName"
+                name="lkpItemGroupName"
+                aria-label="Item Group Name"
+                value={lkpItemGroupName}
+                readOnly
+                className={`${readOnlyClass} w-97.5 max-w-full`}
+              />
+            </div>
           </div>
 
           {/* SUPPLIER */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-[5px]">
             <label htmlFor="lkpSupplierID" className={labelClass}>
               Supplier :
             </label>
-            <input
-              id="lkpSupplierID"
-              name="lkpSupplierID"
-              value={lkpSupplierID}
-              readOnly
-              className={`${readOnlyClass} w-30`}
-            />
-            <input
-              id="lkpSupplierName"
-              name="lkpSupplierName"
-              aria-label="Supplier Name"
-              value={lkpSupplierName}
-              readOnly
-              className={`${readOnlyClass} w-97.5 max-w-full`}
-            />
+            {/* the ID box and the Name box as far apart as the two item boxes above */}
+            <div className="flex min-w-0 flex-1 items-center" style={{ gap: FILTER_GAP }}>
+              <input
+                id="lkpSupplierID"
+                name="lkpSupplierID"
+                value={lkpSupplierID}
+                readOnly
+                className={`${readOnlyClass} w-30`}
+              />
+              <input
+                id="lkpSupplierName"
+                name="lkpSupplierName"
+                aria-label="Supplier Name"
+                value={lkpSupplierName}
+                readOnly
+                className={`${readOnlyClass} w-97.5 max-w-full`}
+              />
+            </div>
           </div>
 
-          {/* SUPPLIER ITEM ID */}
-          <div className="flex items-center gap-3">
+          {/* SUPPLIER ITEM ID / REORDER LEVEL / QTY in one row, as the Unit row: Reorder Qty. ending where the name boxes
+              end (on a narrow screen the Supplier Item ID box gets narrower) */}
+          <div className="flex items-center gap-[5px]">
             <label htmlFor="txtSupplierItemID" className={labelClass}>
               Supplier Item ID :
             </label>
-            <input
-              id="txtSupplierItemID"
-              name="txtSupplierItemID"
-              value={txtSupplierItemID}
-              readOnly
-              className={`${readOnlyClass} w-57`}
-            />
+
+            <div className="flex min-w-0 flex-1 items-center">
+              <div className="w-72 min-w-0">
+                <input
+                  id="txtSupplierItemID"
+                  name="txtSupplierItemID"
+                  value={txtSupplierItemID}
+                  readOnly
+                  className={`${readOnlyClass} w-57 max-w-full`}
+                />
+              </div>
+
+              <div className="flex shrink-0 items-center gap-[5px]">
+                <label htmlFor="txtReorderLevel" className="w-28 whitespace-nowrap text-right text-[14px] text-gray-600">
+                  Reorder Level :
+                </label>
+                <input
+                  id="txtReorderLevel"
+                  name="txtReorderLevel"
+                  value={txtReorderLevel}
+                  readOnly
+                  className={`${readOnlyClass} w-27.5 text-right`}
+                />
+              </div>
+
+              <div className="ml-auto flex shrink-0 items-center gap-[5px]">
+                <label htmlFor="txtReorderQty" className="w-28 whitespace-nowrap text-right text-[14px] text-gray-600">
+                  Reorder Qty. :
+                </label>
+                <input
+                  id="txtReorderQty"
+                  name="txtReorderQty"
+                  value={txtReorderQty}
+                  readOnly
+                  className={`${readOnlyClass} w-27.5 text-right`}
+                />
+              </div>
+            </div>
           </div>
 
-          {/* REORDER LEVEL / QTY */}
-          <div className="flex items-center gap-3">
-            <label htmlFor="txtReorderLevel" className={labelClass}>
-              Reorder Level :
-            </label>
-            <input
-              id="txtReorderLevel"
-              name="txtReorderLevel"
-              value={txtReorderLevel}
-              readOnly
-              className={`${readOnlyClass} w-27.5 text-right`}
-            />
-
-            <label htmlFor="txtReorderQty" className="ml-15 w-25 text-right text-[14px] text-gray-600">
-              Reorder Qty. :
-            </label>
-            <input
-              id="txtReorderQty"
-              name="txtReorderQty"
-              value={txtReorderQty}
-              readOnly
-              className={`${readOnlyClass} w-27.5 text-right`}
-            />
-          </div>
-
-          {/* BRANCH GRID */}
-          <div className="customer-table-scroll mt-1.5 overflow-auto border border-[#bfe8d0]">
+          {/* BRANCH GRID: 5 px above it and below it (the other rows are 10 px apart), as between the two item boxes */}
+          <div className="customer-table-scroll -mt-[5px] overflow-auto border border-[#bfe8d0]">
             <table className="w-full min-w-210 table-fixed border-collapse border border-[#bfe8d0]">
               <colgroup>
                 <col />
@@ -691,8 +708,8 @@ const ItemEnquiryPage: React.FC = () => {
           {/* TOTALS: the columns of the grid (Branch 33%, Stock 13%, ... Unit Cost 13%, Total Cost 15%). "Total :" ends
               where Branch ends, its box is under Stock; "Item Value :" ends where Unit Cost ends, its box is under Total
               Cost. The 7 px make each number end where the numbers of its column end. */}
-          <div className="mt-1 grid grid-cols-[33%_13%_26%_13%_15%] items-center px-px">
-            <label htmlFor="txtTotalStock" className="pr-2 text-right text-[14px] text-gray-600">
+          <div className="-mt-[5px] grid grid-cols-[33%_13%_26%_13%_15%] items-center px-px">
+            <label htmlFor="txtTotalStock" className="pr-[5px] text-right text-[14px] text-gray-600">
               Total :
             </label>
             <input
@@ -704,7 +721,7 @@ const ItemEnquiryPage: React.FC = () => {
               style={{ paddingRight: 7 }}
             />
 
-            <label htmlFor="txtItemValue" className="col-start-4 whitespace-nowrap pr-2 text-right text-[14px] text-gray-600">
+            <label htmlFor="txtItemValue" className="col-start-4 whitespace-nowrap pr-[5px] text-right text-[14px] text-gray-600">
               Item Value :
             </label>
             <input
@@ -717,8 +734,8 @@ const ItemEnquiryPage: React.FC = () => {
             />
           </div>
 
-          {/* CLEAR: the next row, in the middle */}
-          <div className="flex justify-center">
+          {/* CLEAR: the next row, in the middle, 5 px under the totals */}
+          <div className="-mt-[5px] flex justify-center">
             <button
               id="btnClear"
               name="btnClear"
