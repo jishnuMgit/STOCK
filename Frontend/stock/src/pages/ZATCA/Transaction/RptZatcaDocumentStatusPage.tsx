@@ -210,7 +210,9 @@ const RptZatcaDocumentStatus: React.FC = () => {
   });
 
   return (
-    <ReportForm
+   <div className="w-full  h-full flex justify-center items-start bg-white">
+    <div className="w-160 ">
+     <ReportForm
       title="ZATCA Submission Status"
       // the radio text of "By Document Issue Date" is longer than the usual 150 px column: every panel and label of the page gets this width
       labelWidth={216}
@@ -251,14 +253,14 @@ const RptZatcaDocumentStatus: React.FC = () => {
             <CustomRadio
               name="rdgStatus"
               value="Cleared"
-              label="Cleared"
+              label="Cleared Documents"
               checked={documentStatus === "Cleared"}
               onChange={() => setDocumentStatus("Cleared")}
             />
             <CustomRadio
               name="rdgStatus"
               value="Not Cleared"
-              label="Not Cleared"
+              label="Not Cleared Documents"
               checked={documentStatus === "Not Cleared"}
               onChange={() => setDocumentStatus("Not Cleared")}
             />
@@ -325,6 +327,8 @@ const RptZatcaDocumentStatus: React.FC = () => {
 
       <ReportPrintRow onPrint={handlePrint} disabled={busy} />
     </ReportForm>
+   </div>
+   </div>
   );
 };
 

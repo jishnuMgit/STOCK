@@ -95,10 +95,9 @@
 .receipt-table-wrapper {
   position: relative;
 
-  margin-left: 12px;
-  margin-right: 12px;
+  
 
-  width: calc(100% - 24px);
+  width: calc(100% );
 
   height: auto;
 
