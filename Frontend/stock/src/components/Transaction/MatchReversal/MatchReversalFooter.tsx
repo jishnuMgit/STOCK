@@ -93,19 +93,7 @@ const MatchFooter: React.FC<MatchFooterProps> = ({
           <input
             id="txtNote"
             ref={noteRef}
-            className="
-              h-6.5
-              w-132
-              max-w-full
-              rounded-[3px]
-              border
-              border-[#b7c7d7]
-              px-2
-              text-[13px]
-              outline-none
-              focus:border-[#20884e]
-              focus:ring-0
-            "
+            className="h-6.5 min-w-0 max-w-132 flex-1 rounded-[3px] border border-[#b7c7d7] px-2 text-[13px] outline-none focus:border-[#20884e] focus:ring-0"
             onKeyDown={(event) =>
               handleKeyboardAction(event, {
                 onEnter: focusSave,
@@ -115,83 +103,20 @@ const MatchFooter: React.FC<MatchFooterProps> = ({
         </div>
 
         {/* TOTALS */}
-
-        <div
-          className="
-            flex
-            items-center
-            gap-1.75
-          "
-        >
-          <div className="flex items-center gap-2">
-            {/* TOTAL LABEL */}
-
-            <div
-              className="
-                mr-1
-                flex
-                h-6.5
-                w-25
-                items-center
-                justify-center
-                border
-                border-[#c8c8c8]
-              "
-            >
-              Total
-            </div>
-
-            {/* DOCUMENT AMOUNT */}
-
-            <div
-              className="
-                flex
-                h-6.5
-                w-25
-                items-center
-                justify-end
-                border
-                -ml-0.5
-                border-[#c8c8c8]
-                px-2
-              "
-            >
-              {documentAmount.toFixed(2)}
-            </div>
-
-            {/* MATCH AMOUNT */}
-
-            <div
-              className="
-                flex
-                h-6.5
-                w-25
-                items-center
-                justify-end
-                border
-                border-[#c8c8c8]
-                px-2
-              "
-            >
-              {totalMatchAmount.toFixed(2)}
-            </div>
+        <div className="grid w-[39%] shrink-0 grid-cols-[11fr_10fr_10fr_8fr] max-[900px]:w-full">
+          <div className="ml-2 flex h-6.5 items-center justify-center border border-[#c8c8c8]">
+            Total
           </div>
 
-          {/* BALANCE */}
+          <div className="ml-2 flex h-6.5 items-center justify-end border border-[#c8c8c8] px-2">
+            {documentAmount.toFixed(2)}
+          </div>
 
-          <div
-            className="
-              flex
-              ml-0
-              h-6.5
-              w-27.5
-              items-center
-              justify-end
-              border
-              border-[#c8c8c8]
-              px-2
-            "
-          >
+          <div className="ml-2 flex h-6.5 items-center justify-end border border-[#c8c8c8] px-2">
+            {totalMatchAmount.toFixed(2)}
+          </div>
+
+          <div className="ml-2 flex h-6.5 items-center justify-end border border-[#c8c8c8] px-2">
             {balance.toFixed(2)}
           </div>
         </div>

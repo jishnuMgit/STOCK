@@ -52,8 +52,8 @@ const MatchTable: React.FC<MatchTableProps> = ({
               <th className={`${th} w-[10%] text-left`}>Date</th>
               <th className={`${th} w-auto text-left`}>Description</th>
               <th className={`${th} w-[11%] text-right`}>Document Amt.</th>
-              <th className={`${th} w-[10%] text-right`}>Debit Amt</th>
-              <th className={`${th} w-[10%] text-right`}>Credit Amt</th>
+              <th className={`${th} w-[10%] text-right`}>Debit Amt.</th>
+              <th className={`${th} w-[10%] text-right`}>Credit Amt.</th>
               <th className={`${th} w-[8%] text-center`}>Match</th>
             </tr>
           </thead>
