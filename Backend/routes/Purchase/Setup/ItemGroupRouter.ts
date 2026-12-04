@@ -7,6 +7,7 @@ import {
   getItemGroup,
   saveItemGroup,
   deleteItemGroup,
+  getItemGroupSearchList,
 } from "../../../controller/Purchase/Setup/ItemGroupController.js";
 
 const router = express.Router();
@@ -14,6 +15,7 @@ const router = express.Router();
 router.get("/getVATSlabList", getVATSlabList);
 router.get("/getItemGroupTypeList", getItemGroupTypeList);
 router.get("/getItemGroup", getItemGroup);
+router.get("/getItemGroupSearchList", authenticate, getItemGroupSearchList);
 router.post("/saveItemGroup", authenticate, saveItemGroup);
 router.delete("/deleteItemGroup", authenticate, deleteItemGroup);
 

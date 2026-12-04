@@ -47,7 +47,7 @@ const RptAgeingReceivablesPage: React.FC = () => {
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(branchOptions[0]); // lkpBranch
 
-  const [parentMode, setParentMode] = useState("One Parent Account"); // rdgParentAccount
+  const [parentMode, setParentMode] = useState("One GL Account"); // rdgParentAccount
   const [parentId, setParentId] = useState(""); // lkpParentAccountID / lkpParentAccountName
 
   const [asOnDate, setAsOnDate] = useState(""); // dtpAsOnDate
@@ -61,7 +61,7 @@ const RptAgeingReceivablesPage: React.FC = () => {
       branchMode,
       branch: branchMode === "One Branch" ? branch : null,
       parentMode,
-      parentId: parentMode === "One Parent Account" ? parentId : null,
+      parentId: parentMode === "One GL Account" ? parentId : null,
       asOnDate,
       ageingMode,
       postStatus,
@@ -71,7 +71,7 @@ const RptAgeingReceivablesPage: React.FC = () => {
   };
 
   return (
-    // the radio texts ("One Parent Account", "Credit Balance Only") are longer than the usual 150 px label column: the whole
+    // the radio texts ("One GL Account", "Credit Balance Only") are longer than the usual 150 px label column: the whole
     // form gets a 184 px one (every panel and label ends at the same place), so all its boxes still line up
     <ReportForm title="Ageing of Receivables" labelWidth={184}>
       <BranchFilter
@@ -83,7 +83,8 @@ const RptAgeingReceivablesPage: React.FC = () => {
       />
 
       <PairFilter
-        name="Parent Account"
+        name="GL Account"
+        headingName="Account" // the list headings: Account ID / Account Name
         mode={parentMode}
         onModeChange={(mode) => {
           setParentMode(mode);

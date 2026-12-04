@@ -354,7 +354,8 @@ const RptStockReportPage: React.FC = () => {
       />
 
       {/* By Item Group / By Item */}
-      <FilterRow
+     <div className="absolute right-0 top-3">
+       <FilterRow
         panel={
           <RadioPanel id="rdgByItem" className="h-17.5 w-38">
             <CustomRadio
@@ -378,6 +379,7 @@ const RptStockReportPage: React.FC = () => {
           </RadioPanel>
         }
       />
+     </div>
 
       {/* Item Group: One / All, with By Item Group */}
       <PairFilter

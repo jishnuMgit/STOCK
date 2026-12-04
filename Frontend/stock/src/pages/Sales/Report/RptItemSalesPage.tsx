@@ -78,6 +78,7 @@ const RptItemSalesPage: React.FC = () => {
         onChange={setItemId}
         // the same ID box width as the Item rows of the other reports
         firstWidth={190}
+        secondWidth={450}
       />
 
       <PeriodFilter

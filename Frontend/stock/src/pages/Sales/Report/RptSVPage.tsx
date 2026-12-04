@@ -76,6 +76,7 @@ const RptStockValuePage: React.FC = () => {
         onChange={setGroupId}
         // the same ID box width as every other ID + Name pair
         firstWidth={190}
+        secondWidth={450}
       />
 
       <DateFilter label="As On Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />

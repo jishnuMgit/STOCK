@@ -804,7 +804,7 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
 
         .receipt-company-name {
           font-size: 12.5pt;
-          line-height: 1.3;
+          line-height: 1.5;
           white-space: nowrap;
         }
 
@@ -812,7 +812,13 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
           direction: rtl;
           text-align: right;
         }
+.receipt-company-left{
 
+line-height: 2;
+}
+.receipt-company-right{
+line-height: 2;
+}
         .receipt-company-logo {
           display: flex;
           justify-content: center;

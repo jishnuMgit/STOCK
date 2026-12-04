@@ -310,6 +310,7 @@ export const itemGroupTypeListKeys: KeyMap = {
 export const vatSlabListKeys: KeyMap = {
   fvatslab: "lkpVATSlab",
   fvatper: "txtVATPer",
+  fdescription: "txtDescription",
 };
 
 export const itemGroupListKeys: KeyMap = {

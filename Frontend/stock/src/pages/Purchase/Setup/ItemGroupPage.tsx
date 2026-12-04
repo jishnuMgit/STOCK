@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
+import SearchPopup from "../../../components/common/SearchPopup";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
@@ -19,6 +20,8 @@ type Option = {
   label: string;
   // the percentage the slab carries (tblvatslab.fvatper) - shown in the VAT % box
   txtVATPer?: string;
+  // the slab's description (tblvatslab.fdescription) - the second column of the VAT Slab list
+  txtDescription?: string;
 };
 
 // ============================================================
@@ -32,8 +35,23 @@ const SN_COLUMNS = [
   { key: "value", label: "ID", width: "70px", align: "right" as const },
 ];
 
-// the VAT slab list: the names only
-const VAT_SLAB_COLUMNS = [{ key: "label", label: "VAT Slab" }];
+// the VAT slab list: "Description | ID", as the Stock / Non-stock list. The Description column is as wide as the box
+// (30% of the fixed-width window), so the ID column starts where the box ends
+const VAT_SLAB_COLUMNS = [
+  { key: "txtDescription", label: "Description", width: "147px" },
+  { key: "label", label: "ID", width: "1fr", align: "right" as const },
+];
+
+// typing in the VAT Slab box filters its list by the ID or the description
+const filterVATSlab = (option: { data: { label: string; txtDescription?: unknown } }, input: string) => {
+  const search = input.trim().toLowerCase();
+
+  return (
+    !search ||
+    option.data.label.toLowerCase().includes(search) ||
+    String(option.data.txtDescription ?? "").toLowerCase().includes(search)
+  );
+};
 
 // ============================================================
 // ITEM GROUP
@@ -109,10 +127,11 @@ const ItemGroupPage: React.FC = () => {
 
         setVatSlabOptions(
           (result.data || []).map(
-            (slab: { lkpVATSlab: string; txtVATPer: string }) => ({
+            (slab: { lkpVATSlab: string; txtVATPer: string; txtDescription: string | null }) => ({
               value: slab.lkpVATSlab,
               label: slab.lkpVATSlab,
               txtVATPer: slab.txtVATPer,
+              txtDescription: slab.txtDescription ?? "",
             }),
           ),
         );
@@ -236,25 +255,59 @@ const ItemGroupPage: React.FC = () => {
   };
 
   // ==========================================================
-  // SEARCH (the Search button, Alt+E)
+  // SEARCH (the Search button, Ctrl+F)
   //
-  // Loads the Item Group of the typed Item Group ID: its name, Stock / Non-stock
-  // and VAT Slab fill in, and the button flips to Modify. (Leaving the ID box
-  // does the same quietly; here a miss says so.)
+  // A small window with two boxes, Item Group ID and Item Group Name (as on
+  // the Sales Price List), and under them Stock / Non-stock to narrow the
+  // list. The group picked is loaded into the page.
   // ==========================================================
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchRows, setSearchRows] = useState<
+    { lkpItemGroupID: string; txtItemGroupName: string; lkpFSN: string | null }[]
+  >([]);
+
   const handleSearch = async () => {
-    if (!txtItemGroupID.trim()) {
-      notify.warning("Enter an Item Group ID to search");
-      document.getElementById("txtItemGroupID")?.focus();
+    const PstrCoID = localStorage.getItem("PstrCoID");
+
+    if (!PstrCoID) {
+      notify.error("Company ID not found. Please log in again.");
       return;
     }
 
-    const found = await findItemGroup(txtItemGroupID);
+    setSearchOpen(true);
+    setSearchLoading(true);
 
-    if (!found) {
-      notify.info("Item Group not found");
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/ItemGroup/getItemGroupSearchList?PstrCoID=${encodeURIComponent(PstrCoID)}`,
+        { credentials: "include" }, // behind the session check
+      );
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setSearchOpen(false);
+        notify.error(result.message || "Search failed");
+        return;
+      }
+
+      setSearchRows(result.data || []);
+    } catch (error) {
+      console.error("getItemGroupSearchList error:", error);
+      setSearchOpen(false);
+      notify.error("Search failed");
+    } finally {
+      setSearchLoading(false);
     }
+  };
+
+  const handleSearchPick = async (row: { lkpItemGroupID: string }) => {
+    setSearchOpen(false);
+    setTxtItemGroupID(row.lkpItemGroupID);
+    const found = await findItemGroup(row.lkpItemGroupID);
+    if (!found) notify.info("Item Group not found");
+    else document.getElementById("txtItemGroupName")?.focus();
   };
 
   // ==========================================================
@@ -350,11 +403,8 @@ const ItemGroupPage: React.FC = () => {
         return;
       }
 
-      // the saved group stays on the screen (as on the Item page); after OK the cursor goes to the Item Group ID
-      notify.success(hasSavedItemGroup ? "Modified Successfully" : "Saved Successfully", focusItemGroupID);
-
-      // load the group again: it now exists, so the button flips to Modify
-      findItemGroup(txtItemGroupID);
+      // after OK on the message the page is emptied and the cursor goes to the Item Group ID
+      notify.success(hasSavedItemGroup ? "Modified Successfully" : "Saved Successfully", clearForNext);
     } catch (error) {
       console.error("saveItemGroup error:", error);
       notify.error("Cannot connect to Item Group API.");
@@ -432,21 +482,27 @@ const ItemGroupPage: React.FC = () => {
   // CLEAR
   // ==========================================================
 
-  const handleClear = () => {
-    findRequest.current += 1;
-    setHasSavedItemGroup(false);
-    setTxtItemGroupID("");
+  // everything under the Item Group ID
+  const clearDetails = () => {
+    loadedGroup.current = "";
     setTxtItemGroupName("");
     setLkpFSN("");
     setLkpVATSlab("");
     setTxtVATPer("0.00");
   };
 
+  const handleClear = () => {
+    findRequest.current += 1;
+    setHasSavedItemGroup(false);
+    setTxtItemGroupID("");
+    clearDetails();
+  };
+
   const focusItemGroupID = () => {
     window.setTimeout(() => document.getElementById("txtItemGroupID")?.focus(), 0);
   };
 
-  // Clear, and after Delete: empty the form and put the cursor in the Item Group ID
+  // Clear, and after Save / Modify / Delete: empty the form and put the cursor in the Item Group ID
   const clearForNext = () => {
     handleClear();
     focusItemGroupID();
@@ -490,10 +546,10 @@ const ItemGroupPage: React.FC = () => {
             <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="txtItemGroupID"
-                className="relative pr-3 text-right text-[14px] text-gray-600"
+                className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
               >
-                <span className="absolute right-[15px] -top-2 h-[4px] w-[4px] text-red-500">*</span>
-                Item Group ID :
+                {/* the * between the words and the colon, as on the Company page */}
+                Item Group ID<span className="inline-block w-[10px] text-center text-red-500">*</span>:
               </label>
 
               <div className="relative">
@@ -508,6 +564,11 @@ const ItemGroupPage: React.FC = () => {
                   onChange={(e) => {
                     setTxtItemGroupID(e.target.value);
                     setHasSavedItemGroup(false);
+                    // an answer still on its way is for the old ID
+                    findRequest.current += 1;
+                    // the details on the screen are those of the group that was loaded: with another ID they are emptied
+                    // (what was typed for a new group stays)
+                    if (loadedGroup.current) clearDetails();
                   }}
                   onBlur={() => findItemGroup(txtItemGroupID)}
                   className="w-[30%] input-style"
@@ -520,10 +581,10 @@ const ItemGroupPage: React.FC = () => {
             <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="txtItemGroupName"
-                className="relative pr-3 text-right text-[14px] text-gray-600"
+                className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
               >
-                <span className="absolute right-[15px] -top-2 h-[4px] w-[4px] text-red-500">*</span>
-                Item Group Name :
+                {/* the * between the words and the colon, as on the Company page */}
+                Item Group Name<span className="inline-block w-[10px] text-center text-red-500">*</span>:
               </label>
 
               <div className="relative">
@@ -546,10 +607,10 @@ const ItemGroupPage: React.FC = () => {
             <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="lkpFSN"
-                className="relative pr-3 text-right text-[14px] text-gray-600"
+                className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
               >
-                <span className="absolute right-[15px] -top-2 h-[4px] w-[4px] text-red-500">*</span>
-                Stock / Non-stock :
+                {/* the * between the words and the colon, as on the Company page */}
+                Stock / Non-stock<span className="inline-block w-[10px] text-center text-red-500">*</span>:
               </label>
 
               <div className="w-[30%]">
@@ -576,10 +637,10 @@ const ItemGroupPage: React.FC = () => {
             <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="lkpVATSlab"
-                className="relative pr-3 text-right text-[14px] text-gray-600"
+                className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
               >
-                <span className="absolute right-[15px] -top-2 h-[4px] w-[4px] text-red-500">*</span>
-                VAT Slab :
+                {/* the * between the words and the colon, as on the Company page */}
+                VAT Slab<span className="inline-block w-[10px] text-center text-red-500">*</span>:
               </label>
 
               <div className="w-[30%]">
@@ -594,10 +655,11 @@ const ItemGroupPage: React.FC = () => {
                   }
                   onChange={(option) => handleVATSlabChange(option as Option | null)}
                   columns={VAT_SLAB_COLUMNS}
-                  showHeader={false}
                   width="100%"
-                  menuWidth="100%"
-                  isSearchable={false}
+                  menuWidth="calc(100% + 70px)" /* the 70 px past the box are the ID column */
+                  isSearchable
+                  filterOption={filterVATSlab}
+                  noOptionsMessage={() => "No VAT Slab Found"}
                   placeholder=""
                   menuPortalTarget={
                     typeof document !== "undefined" ? document.body : undefined
@@ -611,10 +673,10 @@ const ItemGroupPage: React.FC = () => {
             <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
               <label
                 htmlFor="txtVATPer"
-                className="relative pr-3 text-right text-[14px] text-gray-600"
+                className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
               >
-                <span className="absolute right-[15px] -top-2 h-[4px] w-[4px] text-red-500">*</span>
-                VAT % :
+                {/* the * between the words and the colon, as on the Company page */}
+                VAT %<span className="inline-block w-[10px] text-center text-red-500">*</span>:
               </label>
 
               <div className="relative">
@@ -626,7 +688,7 @@ const ItemGroupPage: React.FC = () => {
                   value={txtVATPer}
                   readOnly
                   tabIndex={-1}
-                  className="w-[30%] input-style text-right"
+                  className="w-[30%] input-style cursor-not-allowed !bg-slate-50 text-right !text-slate-500"
                 />
               </div>
             </div>
@@ -665,6 +727,34 @@ const ItemGroupPage: React.FC = () => {
 
       {/* the "Do you want to delete ?" question - outside the root div: the page's
         Enter-as-Tab must not take the Enter of the Yes / No buttons */}
+      {searchOpen && (
+        <SearchPopup
+          title="Item Group - Search"
+          label="Item Group"
+          labelWidth={140}
+          // the boxes of the Sales Price List: Item Group ID 190 px, 5 px, Item Group Name 380 px
+          width="575px"
+          pair={{ idWidth: 190, nameListIdWidth: 190 }}
+          // the second row: All, Stock or Non-stock
+          filter={{ label: "Stock / Non-stock", key: "lkpFSN", options: snOptions }}
+          // the label (140), the two boxes (575), the room the Name box's list needs past them (190 + 5) and the sides
+          popupWidth="936px"
+          // the window ends where the heading row of the open list ends (as on the Company page)
+          bodyHeight="92px"
+          columns={[
+            { key: "lkpItemGroupID", label: "Item Group ID" },
+            { key: "txtItemGroupName", label: "Item Group Name" },
+          ]}
+          rows={searchRows}
+          getKey={(row) => row.lkpItemGroupID}
+          loading={searchLoading}
+          onSelect={handleSearchPick}
+          onClose={() => {
+            setSearchOpen(false);
+            document.getElementById("txtItemGroupID")?.focus();
+          }}
+        />
+      )}
       {dialog}
       {messageDialog}
     </>

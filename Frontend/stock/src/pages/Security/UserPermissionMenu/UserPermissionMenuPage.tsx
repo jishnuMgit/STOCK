@@ -604,6 +604,9 @@ const UserPermission: React.FC = () => {
   );
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  // The page is shown only when the first menu and the user list are there: before, an empty form appeared first and then
+  // filled in, its window changing size - a blink on every opening (the same as on Set Document No.)
+  const [firstLoadDone, setFirstLoadDone] = useState(false);
 
   // ==========================================================
   // LOAD PERMISSIONS
@@ -620,6 +623,7 @@ const UserPermission: React.FC = () => {
 
     if (!PstrCoID) {
       setMenuTree([]);
+      setFirstLoadDone(true);
       notify.error("Company ID not found. Please log in again.");
       return;
     }
@@ -667,6 +671,7 @@ const UserPermission: React.FC = () => {
       );
     } finally {
       setLoading(false);
+      setFirstLoadDone(true);
     }
   }, []);
 
@@ -737,7 +742,7 @@ const UserPermission: React.FC = () => {
   }, []);
 
   // the cursor starts on the User ID box
-  useInitialFocus(!loadingUserIdOptions, "lkpUserID");
+  useInitialFocus(!loadingUserIdOptions && firstLoadDone, "lkpUserID");
 
   // ==========================================================
   // EXPAND / COLLAPSE
@@ -975,6 +980,16 @@ const UserPermission: React.FC = () => {
   // UI
   // ==========================================================
 
+  // nothing is drawn until the first load is complete (see firstLoadDone)
+  if (!firstLoadDone || loadingUserIdOptions) {
+    return (
+      <>
+        <div className="min-h-full w-full bg-white" />
+        {messageDialog}
+      </>
+    );
+  }
+
   return (
     <>
     {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
@@ -1049,7 +1064,8 @@ const UserPermission: React.FC = () => {
             </div>
           </div>
 
-          {loading ? (
+          {/* while another user is loaded the menu stays on the screen, so the window does not shrink and grow */}
+          {loading && menuTree.length === 0 ? (
             <div className="flex min-h-[70px] items-center justify-center text-slate-500">
               Loading permissions...
             </div>

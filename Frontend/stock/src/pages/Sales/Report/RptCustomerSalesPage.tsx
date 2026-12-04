@@ -149,6 +149,7 @@ const RptCustomerSalesPage: React.FC = () => {
         value={itemId}
         onChange={setItemId}
         firstWidth={190}
+        secondWidth={380}
         range={{ from: fromItem, to: toItem, onFromChange: setFromItem, onToChange: setToItem }}
       />
 
