@@ -246,15 +246,15 @@ const MatchReversalHeader: React.FC<MatchHeaderProps> = ({
             grid
             grid-cols-[100px_154px_520px_1fr]
             items-center
-            gap-x-2.5
+            gap-x-1
             mb-1.25
             max-[1200px]:grid-cols-[100px_minmax(154px,1fr)_minmax(300px,1fr)]
-            max-[1200px]:gap-x-2
+            max-[1200px]:gap-x-1
             max-[900px]:grid-cols-1
             max-[900px]:gap-y-1.5
           "
         >
-          <label className="text-right text-black font-semibold text-[14px] whitespace-nowrap">
+          <label className="flex justify-end whitespace-nowrap text-black font-semibold text-[14px] pr-1.5">
             Customer :
           </label>
 
@@ -321,16 +321,16 @@ const MatchReversalHeader: React.FC<MatchHeaderProps> = ({
             grid
             grid-cols-[100px_154px_520px_1fr]
             items-center
-            gap-x-2.5
+            gap-x-1
             mb-1.25
             max-[1200px]:grid-cols-[100px_minmax(154px,1fr)_minmax(300px,1fr)]
-            max-[1200px]:gap-x-2
+            max-[1200px]:gap-x-1
             max-[900px]:grid-cols-1
             max-[900px]:gap-y-1.5
           "
         >
           {/* DIVISION */}
-          <label className="text-right text-black font-semibold text-[14px]">
+          <label className="flex justify-end whitespace-nowrap text-black font-semibold text-[14px] pr-1.5">
             Division :
           </label>
 
@@ -420,11 +420,11 @@ const MatchReversalHeader: React.FC<MatchHeaderProps> = ({
           "
         >
           {/* DOCUMENT NO */}
-          <label className="text-right whitespace-nowrap text-black font-semibold text-[14px]">
+          <label className="flex justify-end whitespace-nowrap text-black font-semibold text-[14px] pr-1.5">
             Document No. :
           </label>
 
-          <div>
+          <div className="-ml-1.5">
             {renderSelect(
               "lkpDocTypeNo.",
               receiptNo,

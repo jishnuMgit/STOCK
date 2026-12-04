@@ -240,7 +240,7 @@ const lookupMenuStyles: StylesConfig<Option, false> = {
     borderRadius: 0,
     boxShadow: "0 0 0 1px #cfcfcf, 0 4px 10px rgba(0,0,0,0.15)",
   }),
-  menuList: (base) => ({ ...base, padding: 0, maxHeight: 260 }),
+  menuList: (base) => ({ ...base, padding: 0, maxHeight: 266 }),
   option: (base, state) => ({
     ...base,
     padding: 0,

@@ -22,6 +22,8 @@ type Option = {
   txtVATPer?: string;
   // the slab's description (tblvatslab.fdescription) - the second column of the VAT Slab list
   txtDescription?: string;
+  // what the chosen box shows (VAT Slab: the description)
+  txtBoxText?: string;
 };
 
 // ============================================================
@@ -132,6 +134,8 @@ const ItemGroupPage: React.FC = () => {
               label: slab.lkpVATSlab,
               txtVATPer: slab.txtVATPer,
               txtDescription: slab.txtDescription ?? "",
+              // what the box shows: the description (the ID for a slab without one)
+              txtBoxText: slab.txtDescription || slab.lkpVATSlab,
             }),
           ),
         );
@@ -524,10 +528,10 @@ const ItemGroupPage: React.FC = () => {
       `}</style>
       <div
         onKeyDown={handleEnterAsTab}
-        className="flex min-h-full w-full items-center justify-center bg-white"
+        className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
       >
         {/* no overflow-hidden: the VAT Slab list must stay visible */}
-        <div className="w-[665px] max-w-full border border-slate-400 bg-white shadow-sm">
+        <div className="w-[675px] max-w-full border border-slate-400 bg-white shadow-sm">
 
           {/* ====================================================
             TITLE
@@ -543,7 +547,7 @@ const ItemGroupPage: React.FC = () => {
 
             {/* ITEM GROUP ID */}
 
-            <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
+            <div className="mb-[8px] grid grid-cols-[150px_1fr] items-center">
               <label
                 htmlFor="txtItemGroupID"
                 className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -578,7 +582,7 @@ const ItemGroupPage: React.FC = () => {
 
             {/* ITEM GROUP NAME */}
 
-            <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
+            <div className="mb-[8px] grid grid-cols-[150px_1fr] items-center">
               <label
                 htmlFor="txtItemGroupName"
                 className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -604,7 +608,7 @@ const ItemGroupPage: React.FC = () => {
 
             {/* STOCK / NON-STOCK */}
 
-            <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
+            <div className="mb-[8px] grid grid-cols-[150px_1fr] items-center">
               <label
                 htmlFor="lkpFSN"
                 className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -634,7 +638,7 @@ const ItemGroupPage: React.FC = () => {
 
             {/* VAT SLAB */}
 
-            <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
+            <div className="mb-[8px] grid grid-cols-[150px_1fr] items-center">
               <label
                 htmlFor="lkpVATSlab"
                 className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
@@ -655,6 +659,7 @@ const ItemGroupPage: React.FC = () => {
                   }
                   onChange={(option) => handleVATSlabChange(option as Option | null)}
                   columns={VAT_SLAB_COLUMNS}
+                  valueKey="txtBoxText"
                   width="100%"
                   menuWidth="calc(100% + 70px)" /* the 70 px past the box are the ID column */
                   isSearchable
@@ -670,7 +675,7 @@ const ItemGroupPage: React.FC = () => {
 
             {/* VAT % (follows the slab) */}
 
-            <div className="mb-[8px] grid grid-cols-[140px_1fr] items-center">
+            <div className="mb-[8px] grid grid-cols-[150px_1fr] items-center">
               <label
                 htmlFor="txtVATPer"
                 className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"

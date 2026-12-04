@@ -387,7 +387,7 @@ const AssetItemList: React.FC = () => {
   // ==================================================
 
   return (
-    <div className="min-h-screen w-full bg-white p-1">
+    <div className="pt-6 min-h-screen w-full bg-white px-1 pb-1">
 
       <main className="mx-auto w-full max-w-170 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
 

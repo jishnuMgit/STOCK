@@ -174,7 +174,7 @@ const COAPage: React.FC<COAPageProps> = ({
   onChanged,
 }) => {
   const { confirm, dialog } = useConfirmModal();
-  const { notify, dialog: messageDialog } = useMessageModal();
+  const { notify, dialog: messageDialog } = useMessageModal("Chart Of Account");
   const {
     fetchAccount,
     fetchNextAccountId,
@@ -506,7 +506,7 @@ const COAPage: React.FC<COAPageProps> = ({
   const roClass = "read-only:bg-slate-50";
 
   return (
-    <div className="flex min-h-fit items-start w-full justify-center bg-[#a3dfc0]">
+    <div className="pt-6 flex min-h-fit items-start w-full justify-center bg-[#a3dfc0]">
       {messageDialog}
       <div className="mt-0.5 w-full bg-white">
         {/* TITLE */}

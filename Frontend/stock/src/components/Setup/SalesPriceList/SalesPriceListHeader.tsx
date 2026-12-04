@@ -161,8 +161,7 @@ const SalesPriceListHeader: React.FC<SalesPriceListHeaderProps> = ({
               columns={BRANCH_COLUMNS}
               width="250px"
               menuWidth="320px"
-              // the header and 10 branches show without a scroll bar; the 11th starts one
-              menuMaxHeight="357px"
+              menuMaxHeight="260px"
               placeholder="Select Branch"
               filterOption={filterLabelOrValue}
               menuPortalTarget={document.body}

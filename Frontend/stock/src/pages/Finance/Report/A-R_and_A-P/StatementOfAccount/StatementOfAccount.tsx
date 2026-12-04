@@ -172,7 +172,7 @@ const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
   ---------------------------------------------------------- */
 
   return (
-    <div className="soa-page-wrapper">
+    <div className="pt-6 soa-page-wrapper">
 
       {/* ======================================================
           SCREEN TOOLBAR

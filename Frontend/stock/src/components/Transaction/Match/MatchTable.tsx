@@ -92,14 +92,14 @@ const MatchTable: React.FC<MatchTableProps> = ({
               id="txtDebit"
               className="w-[10%] text-right border border-[#bce8d2] font-semibold px-1 py-1.25"
             >
-              Debit
+              Debit Amt.
             </th>
 
             <th
               id="txtCredit"
               className="w-[10%] text-right border border-[#bce8d2] font-semibold px-1 py-1.25"
             >
-              Credit
+              Credit Amt.
             </th>
 
             <th

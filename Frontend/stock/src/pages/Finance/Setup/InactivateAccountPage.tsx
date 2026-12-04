@@ -440,7 +440,7 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
   return (
     <div
       onKeyDown={handlePageKeyDown}
-      className="flex min-h-full w-full items-center justify-center bg-white px-4 py-4"
+      className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4"
     >
       {messageDialog}
       {/* 713px (it was 640px): the Account Name box takes the rest of the row, so it is 20% wider - about 366px, now about 439px */}

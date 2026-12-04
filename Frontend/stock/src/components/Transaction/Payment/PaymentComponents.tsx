@@ -882,7 +882,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
                         headerFontSize="12px"
                         borderColor="#d7dee7"
                         hoverBorderColor="#9fdfbc"
-                        menuMaxHeight="600px"
+                        menuMaxHeight="260px"
                         filterOption={filterOption}
                         isDisabled={accountsLoading || cbAccountOptions.length === 0}
                         noOptionsMessage={() => "No Cash/Bank Found"}
@@ -1201,7 +1201,7 @@ export const AccountDropdownMenuList = ({
     const HEADER_HEIGHT = 30;
 
     const optionsMaxHeight = Math.max(
-        Math.min(375, (props.maxHeight ?? 405) - HEADER_HEIGHT),
+        Math.min(210, (props.maxHeight ?? 240) - HEADER_HEIGHT),
         81,
     );
 
@@ -1391,7 +1391,7 @@ interface ReceiptRowProps {
 
 type MenuLayout = { placement: "top" | "bottom"; maxHeight: number };
 
-const DEFAULT_MENU_LAYOUT: MenuLayout = { placement: "bottom", maxHeight: 405 };
+const DEFAULT_MENU_LAYOUT: MenuLayout = { placement: "bottom", maxHeight: 240 };
 
 const getMenuLayout = (inputId: string): MenuLayout => {
     const element = document.getElementById(inputId);
@@ -1404,14 +1404,14 @@ const getMenuLayout = (inputId: string): MenuLayout => {
     const above = rect.top - 12;
 
     // enough room below: open downward
-    if (below >= 405) {
-        return { placement: "bottom", maxHeight: 405 };
+    if (below >= 240) {
+        return { placement: "bottom", maxHeight: 240 };
     }
 
     // not enough room below: open upward (bottom of the menu at the clicked row)
     return {
         placement: above > below ? "top" : "bottom",
-        maxHeight: Math.max(Math.min(405, Math.max(above, below)), 120),
+        maxHeight: Math.max(Math.min(240, Math.max(above, below)), 120),
     };
 };
 
@@ -1969,7 +1969,7 @@ const ReceiptRow = memo(
                         placeholder=""
                         width="100%"
                         menuWidth="170px"
-                        menuMaxHeight="300px"
+                        menuMaxHeight="260px"
                         valueKey="value"
                         isSearchable
                         isClearable={false}
@@ -2042,7 +2042,7 @@ const ReceiptRow = memo(
                         placeholder=""
                         width="100%"
                         menuWidth="200px"
-                        menuMaxHeight="300px"
+                        menuMaxHeight="260px"
                         valueKey="value"
                         isSearchable
                         isClearable={false}

@@ -82,7 +82,7 @@ const CustomerList: React.FC = () => {
   // ---------------- RENDER ----------------
 
   return (
-    <div className="mx-auto flex min-h-screen w-375 items-start justify-center bg-white px-4 pt-4">
+    <div className="pt-6 mx-auto flex min-h-screen w-375 items-start justify-center bg-white px-4">
       <div className="w-full border border-slate-300 bg-white shadow-sm">
         {/* TITLE */}
         <Header Name="Customer List" />

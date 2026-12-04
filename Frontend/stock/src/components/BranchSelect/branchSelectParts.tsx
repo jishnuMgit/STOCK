@@ -164,11 +164,7 @@ export const branchMenuStyles: Pick<
   menuList: (base) => ({
     ...base,
     padding: 0,
-    // No visible scroll bar (still scrolls with wheel / arrow keys)
-    scrollbarWidth: "none",
-    msOverflowStyle: "none",
-    "&::-webkit-scrollbar": {
-      display: "none",
-    },
+    // Seven default-height options plus the sticky header.
+    maxHeight: Math.min(Number(base.maxHeight) || 294, 294),
   }),
 };

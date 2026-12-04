@@ -648,7 +648,7 @@ const UnitPage: React.FC = () => {
       `}</style>
       <div
         onKeyDown={handlePageKeyDown}
-        className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4"
+        className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4"
       >
         <div className="w-full max-w-[530px] border border-slate-400 bg-white shadow-sm">
           {/* ====================================================
@@ -711,7 +711,7 @@ const UnitPage: React.FC = () => {
                           {/* UNIT COLUMN */}
 
                           <td className={`h-[34px] border border-l-0 border-[#bfe8d0] bg-white p-0 align-middle ${cellFocusClass}`}>
-                            <div className="flex h-[34px] items-center">
+                            <div className="flex h-[34px] items-center focus-within:bg-[#f1f8ff]">
                               <input
                                 id={`txtUnit-${index}`}
                                 name="txtUnit"
@@ -739,7 +739,7 @@ const UnitPage: React.FC = () => {
                                 onKeyDown={(event) =>
                                   handleUnitKeyDown(event, index)
                                 }
-                                className="h-[34px] min-w-0 flex-1 border-0 bg-transparent pl-[2px] pr-2 py-0 text-left text-[13px] text-[#374151] outline-none focus:bg-[#f1f8ff]"
+                                className="h-[34px] min-w-0 flex-1 border-0 bg-transparent pl-[2px] pr-2 py-0 text-left text-[13px] text-[#374151] outline-none"
                               />
 
                               {/* the X of the row, at the right end of the Unit box (the slot

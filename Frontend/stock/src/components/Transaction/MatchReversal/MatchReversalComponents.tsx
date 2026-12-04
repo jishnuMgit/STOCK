@@ -134,12 +134,18 @@ const ResponsiveSelect = ({
           { key: "label", label: columnHeaders[1], width: "140px" },
         ]
         : [
-          { key: "value", label: columnHeaders[0], width: "140px" },
+          // Customer ID: 154px select + 4px header gap, so the divider
+          // lines up with where the Customer Name select starts.
+          {
+            key: "value",
+            label: columnHeaders[0],
+            width: id === "lkpCustomerID" ? "158px" : "140px",
+          },
           { key: "label", label: columnHeaders[1], width: "1fr" },
         ];
     }
     return [{ key: "value", label: "", width: "1fr" }];
-  }, [documentMode, columnHeaders, reverseDropdown]);
+  }, [documentMode, columnHeaders, reverseDropdown, id]);
 
   const selected = options.find((option) => option.value === value) ?? null;
 

@@ -230,7 +230,7 @@ const selectStyles: StylesConfig<SelectOption, false> = {
 
   menuList: (base) => ({
     ...base,
-    maxHeight: "180px",
+    maxHeight: "294px",
     padding: "2px",
   }),
 
@@ -797,7 +797,7 @@ const SetPostingAccountPage: React.FC = () => {
     `}</style>
     <div
       onKeyDown={handleEnterAsTab}
-      className="flex min-h-full w-full items-center justify-center bg-white"
+      className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
     >
       <div className="w-[870px] overflow-hidden border border-slate-400 bg-white shadow-sm">
 
@@ -869,7 +869,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isSearchable
                 />
@@ -895,7 +895,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -937,7 +937,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isSearchable
                 />
@@ -962,7 +962,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1004,7 +1004,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isSearchable
                 />
@@ -1029,7 +1029,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1071,7 +1071,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isSearchable
                 />
@@ -1096,7 +1096,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1138,7 +1138,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isSearchable
                 />
@@ -1163,7 +1163,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1205,7 +1205,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isSearchable
                 />
@@ -1230,7 +1230,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1272,7 +1272,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isSearchable
                 />
@@ -1297,7 +1297,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1339,7 +1339,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isSearchable
                 />
@@ -1364,7 +1364,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1407,7 +1407,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isSearchable
                 />
@@ -1432,7 +1432,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1475,7 +1475,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isSearchable
                 />
@@ -1500,7 +1500,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isClearable
                   isSearchable
@@ -1542,7 +1542,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isSearchable
                 />
@@ -1567,7 +1567,7 @@ const SetPostingAccountPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   menuPlacement="auto"
-                  maxMenuHeight={384} /* 3 rows more than react-select's 300px: the header and about 12 rows */
+                  maxMenuHeight={294} /* header and 7 rows */
                   placeholder=""
                   isClearable
                   isSearchable

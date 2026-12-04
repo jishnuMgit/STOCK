@@ -505,9 +505,9 @@ const RptZatcaPdfA3Generation: React.FC = () => {
   const emptyCount = Math.max(0, MIN_ROWS - rows.length);
 
   return (
-    <div className="min-h-full w-full bg-gray-100 px-3 pb-5">
+    <div className="pt-6 min-h-full w-full bg-gray-100 px-3 pb-5">
       {messageDialog}
-      <main className="mx-auto mt-5 w-full max-w-290 overflow-hidden border border-gray-400 bg-white">
+      <main className="mx-auto w-full max-w-290 overflow-hidden border border-gray-400 bg-white">
 
         {/* Window Header */}
         <Header Name="ZATCA PDF/A3 Generation" />

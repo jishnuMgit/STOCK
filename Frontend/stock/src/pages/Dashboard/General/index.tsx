@@ -167,7 +167,7 @@ const GeneralDashboardContent = () => (
 
 export default function GeneralDashboardPage() {
     return (
-        <div className="min-h-full bg-slate-50 p-4 md:p-6">
+        <div className="pt-6 min-h-full bg-slate-50 px-4 pb-4 md:px-6 md:pb-6">
             <h1 className="mb-4 text-2xl font-bold text-slate-800">Stock Dashboard</h1>
             <GeneralDashboardContent />
         </div>

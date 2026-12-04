@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
 import CustomLinkedPairSelect, {
@@ -285,8 +285,20 @@ const CustomerDivisionPage: React.FC = () => {
     );
   };
 
-  // LEAVING THE ID / NAME BOX (the old grdvCustDivision_ValidateRow): a value already in the grid is refused and the box goes
-  // back to what it was
+  // is the ID / name of this row also in another row (capitals do not matter)
+  const isDuplicate = (row: DivisionRow, column: "txtDivisionID" | "txtDivisionName") => {
+    const value = row[column].trim().toLowerCase();
+    return value !== "" && divisionRows.some((other) => other.key !== row.key && other[column].trim().toLowerCase() === value);
+  };
+
+  const duplicateMessage = (column: "txtDivisionID" | "txtDivisionName", value: string) =>
+    `${column === "txtDivisionID" ? "Division ID" : "Division Name"} '${value}' already exists`;
+
+  // the box and value already warned about: the message shows once, so the user can still click Clear or another box
+  const warnedDuplicate = useRef("");
+
+  // LEAVING THE ID / NAME BOX (the old grdvCustDivision_ValidateRow): a value already in the grid gets a message that names
+  // it. What was typed stays in the box; Save refuses it until it is changed
   const handleCellBlur = (key: number, column: "txtDivisionID" | "txtDivisionName") => {
     const row = divisionRows.find((r) => r.key === key);
     if (!row) return;
@@ -309,17 +321,11 @@ const CustomerDivisionPage: React.FC = () => {
       return;
     }
 
-    const alreadyThere = divisionRows.some(
-      (other) => other.key !== key && other[column].trim().toLowerCase() === value.toLowerCase(),
-    );
+    const warned = `${key}|${column}|${value}`;
 
-    if (alreadyThere) {
-      notify.warning(
-        column === "txtDivisionID" ? "'Division ID' already exists" : "'Division Name' already exists",
-      );
-      setDivisionRows((previous) =>
-        padDivisionRows(previous.map((r) => (r.key === key ? { ...r, [column]: original } : r))),
-      );
+    if (isDuplicate(row, column) && warnedDuplicate.current !== warned) {
+      warnedDuplicate.current = warned;
+      notify.warning(duplicateMessage(column, value));
       focusCell(column, indexOfRowKey(key));
     }
   };
@@ -474,6 +480,19 @@ const CustomerDivisionPage: React.FC = () => {
         return;
       }
 
+      // a new or changed ID / name that another row also has
+      const saved = row.txtOriginalDivisionID === null ? undefined : loadedDivisions[row.txtOriginalDivisionID];
+      const repeated = (["txtDivisionID", "txtDivisionName"] as const).find((column) => {
+        const typed = column === "txtDivisionID" ? id : name;
+        const before = column === "txtDivisionID" ? row.txtOriginalDivisionID : saved?.name;
+        return typed !== before && isDuplicate(row, column);
+      });
+      if (repeated) {
+        notify.warning(duplicateMessage(repeated, row[repeated].trim()));
+        focusCell(repeated, i);
+        return;
+      }
+
       if (row.txtOriginalDivisionID === null) {
         inserted.push({ txtDivisionID: id, txtDivisionName: name, txtDivisionName_AR: nameAR });
         continue;
@@ -575,7 +594,7 @@ const CustomerDivisionPage: React.FC = () => {
       `}</style>
       <div
         onKeyDown={handlePageKeyDown}
-        className="flex min-h-full w-full items-start justify-center bg-white px-4 py-4"
+        className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4"
       >
         <div className="min-h-fit w-225 max-w-full bg-white p-0">
           <main className="w-full overflow-hidden border border-gray-400 bg-white">

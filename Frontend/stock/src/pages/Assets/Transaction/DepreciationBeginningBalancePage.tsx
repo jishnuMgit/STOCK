@@ -472,7 +472,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
     // the frame of the Receipt screen: the grey page and the square window with the grey border
     <div
       onKeyDown={enterAsTab}
-      className="min-h-fit mt-3 bg-slate-100 px-5 py-2 flex flex-col justify-center items-center gap-2.5"
+      className="pt-6 min-h-fit bg-slate-100 px-5 pb-2 flex flex-col justify-start items-center gap-2.5"
     >
       <div className="receipt-screen mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
 

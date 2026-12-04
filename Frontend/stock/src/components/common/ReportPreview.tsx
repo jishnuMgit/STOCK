@@ -105,6 +105,21 @@ const ReportPreview: React.FC<Props> = ({
     if (label) label.textContent = `Page 1 of ${pageCountRef.current}`;
   };
 
+  // the File Format box ends where the last column of the report ends: the space from the table to the right edge of
+  // the preview (its 20px margin, and the scrollbar of a long report)
+  const [fileBoxRight, setFileBoxRight] = useState(20);
+
+  const onPreviewLoad = () => {
+    showPageCount();
+
+    const frame = frameRef.current;
+    const table = frame?.contentDocument?.querySelector("table");
+    if (!frame || !table) return;
+
+    const space = frame.clientWidth - table.getBoundingClientRect().right;
+    if (space >= 0) setFileBoxRight(space);
+  };
+
   useEffect(() => {
     let active = true;
 
@@ -218,11 +233,11 @@ const ReportPreview: React.FC<Props> = ({
           ref={frameRef}
           title="Print Preview"
           srcDoc={previewHtml}
-          onLoad={showPageCount}
+          onLoad={onPreviewLoad}
           className="min-h-0 flex-1 border-0 bg-white"
         />
 
-        {/* Print / Download in the middle, the File Format box at the right end (on a narrow screen it stays beside the buttons) */}
+        {/* Print / Download in the middle, the File Format box under the end of the last column (on a narrow screen it stays beside the buttons) */}
         <footer className="relative flex shrink-0 flex-wrap items-center justify-center gap-4 border-t border-[#e0e5ea] px-3 py-4">
          
           <div className="flex gap-3">
@@ -261,7 +276,8 @@ const ReportPreview: React.FC<Props> = ({
           {/* File Format: what Download saves */}
           <div
             id="rdgReportFile"
-            className="relative flex items-center gap-5 border border-[#e0e5ea] bg-white px-10.5 py-2.5 md:absolute md:right-3 md:top-1/2 md:-translate-y-1/2"
+            className="relative flex items-center gap-3 border border-[#e0e5ea] bg-white px-3 py-2.5 md:absolute md:right-(--file-box-right) md:top-1/2 md:-translate-y-1/2"
+            style={{ "--file-box-right": `${fileBoxRight}px` } as React.CSSProperties}
           >
             <span className="absolute -top-2.5 left-2.5 bg-white px-1 text-[13px] text-[#405066]">
               File Format
