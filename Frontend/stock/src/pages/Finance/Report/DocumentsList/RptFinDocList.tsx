@@ -67,6 +67,8 @@ const RptFinDocList: React.FC = () => {
   };
 
   return (
+        <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-138">
     <ReportForm title="Document List" labelWidth={176}>
       <BranchOnlyFilter options={branchOptions} value={branch} onChange={setBranch} />
 
@@ -139,7 +141,7 @@ const RptFinDocList: React.FC = () => {
       <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

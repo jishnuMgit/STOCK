@@ -316,6 +316,8 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
   });
 
   return (
+     <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-214">
     <ReportForm
       title="Expense Summary"
       onKeyDown={handleEnterAsTab}
@@ -427,7 +429,7 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
       />
 
       <ReportPrintRow onPrint={() => void handlePrint()} disabled={printing} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

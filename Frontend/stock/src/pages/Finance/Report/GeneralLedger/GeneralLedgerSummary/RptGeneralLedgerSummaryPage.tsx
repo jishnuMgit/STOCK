@@ -67,6 +67,8 @@ const RptGeneralLedgerSummaryPage: React.FC = () => {
   return (
     // the label "Account Group/Head :" is longer than the usual 150 px label column: the whole form gets a 168 px one (every
     // panel and label ends at the same place), so all its boxes still line up
+     <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-219">
     <ReportForm title="General Ledger Summary" labelWidth={168}>
       <BranchFilter
         mode={branchMode}
@@ -112,7 +114,7 @@ const RptGeneralLedgerSummaryPage: React.FC = () => {
       <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

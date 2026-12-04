@@ -289,6 +289,8 @@ const RptPayablesPage: React.FC<RptPayablesPageProps> = ({ onClose }) => {
   });
 
   return (
+        <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-131">
     <ReportForm
       title="Payables"
       overlay={
@@ -336,7 +338,7 @@ const RptPayablesPage: React.FC<RptPayablesPageProps> = ({ onClose }) => {
           </RadioPanel>
         }
       >
-        <div className={`flex min-w-0 flex-wrap items-center ${isPeriod ? "mt-9" : ""}`} style={{ gap: FILTER_GAP }}>
+        <div className={`flex min-w-0 flex-nowrap items-center ${isPeriod ? "mt-9" : ""}`} style={{ gap: FILTER_GAP }}>
           <div className="w-38.5">
             <ReportDatePicker
               id="dtpFromDate"
@@ -364,7 +366,7 @@ const RptPayablesPage: React.FC<RptPayablesPageProps> = ({ onClose }) => {
       />
 
       <ReportPrintRow onPrint={() => void handlePrint()} disabled={printing} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 
