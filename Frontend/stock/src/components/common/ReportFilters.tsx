@@ -325,7 +325,9 @@ export const PairFilter: React.FC<{
   aside?: React.ReactNode;
   // the record is always needed (Item History: "Item :"): a label instead of the One / All radios, the boxes always shown
   required?: boolean;
-}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, }) => {
+  // the word of the list headings ("<heading> ID" / "<heading> Name"), when it is not the word of the radios
+  headingName?: string;
+}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
 
   const one = `One ${name}`;
@@ -335,8 +337,8 @@ export const PairFilter: React.FC<{
   // the options of the range boxes: the ID (what the box shows) and the name beside it in the list
   const rangeOptions = options.map((o) => ({ value: o.value, label: o.firstLabel, name: o.secondLabel }));
   const rangeColumns = [
-    { key: "label", label: `${name} ID`, width: `${Math.max(firstWidth, 140)}px` },
-    { key: "name", label: `${name} Name` },
+    { key: "label", label: `${headingName} ID`, width: `${Math.max(firstWidth, 140)}px` },
+    { key: "name", label: `${headingName} Name` },
   ];
   // react-select hands the filter { label, value, data }: the search finds the ID or the name
   const rangeFilter = (option: { label: string; data: { name?: string } }, input: string) => {
@@ -369,8 +371,8 @@ export const PairFilter: React.FC<{
             options={options}
             firstValue={value || null}
             secondValue={value || null}
-            firstHeader={`${name} ID`}
-            secondHeader={`${name} Name`}
+            firstHeader={`${headingName} ID`}
+            secondHeader={`${headingName} Name`}
             firstWidth={firstWidth}
             secondWidth={secondWidth}
             gap={FILTER_GAP}

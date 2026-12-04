@@ -7,9 +7,10 @@ export interface AuthenticatedRequest extends Request {
   user?: { userId: string; userType: string; CoID: string, Year?: string }; // Add the year property as optional
 }
 
+// TEMPORARILY DISABLED (testing period: sessions do not expire, they are removed on logout)
 // a session lasts 3 days from the last activity (sliding)
-const SESSION_DAYS = 3;
-const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
+// const SESSION_DAYS = 3;
+// const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
 
 export const authenticate = async (
   req: AuthenticatedRequest,
@@ -28,20 +29,30 @@ export const authenticate = async (
     }
 
     /* =====================================================
-       GET SESSION (and extend it by 3 days from now)
+       GET SESSION (no expiry check for now)
     ===================================================== */
 
     const sessionResult = await pool.query(
       `
-      UPDATE dbo.tblusersession
-         SET flastactivity = now(),
-             fexpiresat    = now() + interval '${SESSION_DAYS} days'
+      SELECT fuserid, fcoid
+        FROM dbo.tblusersession
        WHERE fsessiontoken = $1
-         AND fexpiresat > now()
-   RETURNING fuserid, fcoid
       `,
       [sessionToken],
     );
+
+    // TEMPORARILY DISABLED: expiry check + sliding extension (3 days)
+    // const sessionResult = await pool.query(
+    //   `
+    //   UPDATE dbo.tblusersession
+    //      SET flastactivity = now(),
+    //          fexpiresat    = now() + interval '${SESSION_DAYS} days'
+    //    WHERE fsessiontoken = $1
+    //      AND fexpiresat > now()
+    //RETURNING fuserid, fcoid
+    //   `,
+    //   [sessionToken],
+    // );
 
     if (sessionResult.rows.length === 0) {
       res.status(401).json({
@@ -51,13 +62,13 @@ export const authenticate = async (
       return;
     }
 
-    // keep the browser cookie as long as the session
-    res.cookie("sessionToken", sessionToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: SESSION_MS,
-    });
+    // TEMPORARILY DISABLED: keep the browser cookie as long as the session
+    // res.cookie("sessionToken", sessionToken, {
+    //   httpOnly: true,
+    //   secure: process.env.NODE_ENV === "production",
+    //   sameSite: "lax",
+    //   maxAge: SESSION_MS,
+    // });
 
     const { fuserid: userId, fcoid: CoID } = sessionResult.rows[0];
 

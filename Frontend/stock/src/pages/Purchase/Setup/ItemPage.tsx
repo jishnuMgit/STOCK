@@ -4,6 +4,7 @@ import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
 import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
+import SearchPopup from "../../../components/common/SearchPopup";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
@@ -509,10 +510,8 @@ const ItemPage: React.FC = () => {
         return;
       }
 
-      notify.success(hasSavedItem ? "Modified Successfully" : "Saved Successfully");
-
-      // load the item again: it now exists, so the button flips to Modify
-      findItem(txtItemID, { silent: true });
+      // after OK on the message the page is emptied and the cursor goes to the Item ID
+      notify.success(hasSavedItem ? "Modified Successfully" : "Saved Successfully", clearForNext);
     } catch (error) {
       console.error("saveItem error:", error);
       notify.error("Cannot connect to Item API.");
@@ -551,7 +550,7 @@ const ItemPage: React.FC = () => {
 
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/Item/getItem?PstrCoID=${PstrCoID}&txtItemID=${itemId}`
+        `${import.meta.env.VITE_API_URL}/Item/getItem?PstrCoID=${PstrCoID}&txtItemID=${encodeURIComponent(itemId)}`
       );
 
       const result = await response.json();
@@ -631,7 +630,56 @@ const ItemPage: React.FC = () => {
     }
   };
 
-  const handleFind = () => findItem(txtItemID);
+  /* =========================================================
+     SEARCH (the Search button, Ctrl+F): a small window with one
+     list of the items, "Item ID | Item Name", as on the Company page
+  ========================================================= */
+
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchRows, setSearchRows] = useState<{ lkpItemID: string; txtItemName: string }[]>([]);
+
+  const handleFind = async () => {
+    const PstrCoID = localStorage.getItem("PstrCoID");
+
+    if (!PstrCoID) {
+      notify.error("Company ID not found. Please log in again.");
+      return;
+    }
+
+    setSearchOpen(true);
+    setSearchLoading(true);
+
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/Item/getItemSearchList?PstrCoID=${encodeURIComponent(PstrCoID)}`,
+        { credentials: "include" }, // behind the session check
+      );
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setSearchOpen(false);
+        notify.error(result.message || "Search failed");
+        return;
+      }
+
+      setSearchRows(result.data || []);
+    } catch (error) {
+      console.error("getItemSearchList error:", error);
+      setSearchOpen(false);
+      notify.error("Search failed");
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  // the item picked in the window is loaded into the page
+  const handleSearchPick = async (row: { lkpItemID: string }) => {
+    setSearchOpen(false);
+    setTxtItemID(row.lkpItemID);
+    await findItem(row.lkpItemID, { silent: true });
+    document.getElementById("txtItemName")?.focus();
+  };
 
   const handleItemIDBlur = () => findItem(txtItemID, { silent: true });
 
@@ -813,6 +861,12 @@ const ItemPage: React.FC = () => {
     );
   };
 
+  // after Save / Modify: empty the page and put the cursor in the Item ID
+  const clearForNext = () => {
+    handleClear();
+    window.setTimeout(() => document.getElementById("txtItemID")?.focus(), 0);
+  };
+
   /* =========================================================
      KEYBOARD SHORTCUTS
      The keys of the Payment screen: Ctrl+S Save / Modify, Ctrl+F Search, Ctrl+D Delete.
@@ -836,25 +890,6 @@ const ItemPage: React.FC = () => {
 
   const labelClass =
     "relative flex items-center justify-end whitespace-nowrap pr-3 text-right text-[14px] text-gray-600";
-
-  /* =========================================================
-     REQUIRED RED DOT
-  ========================================================= */
-
-  const requiredDot = (
-    <span
-      className="
-        absolute
-        right-3.75
-        -top-0.5
-        h-1
-        w-1
-       text-red-500
-        
-       
-      "
-    >*</span>
-  );
 
   /* =========================================================
      JSX
@@ -946,8 +981,7 @@ const ItemPage: React.FC = () => {
                   htmlFor="txtItemID"
                   className={labelClass}
                 >
-                  {requiredDot}
-                  Item ID :
+                  Item ID<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <input
@@ -986,8 +1020,7 @@ const ItemPage: React.FC = () => {
                   htmlFor="txtItemName"
                   className={labelClass}
                 >
-                  {requiredDot}
-                  Item Name :
+                  Item Name<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <input
@@ -1015,7 +1048,7 @@ const ItemPage: React.FC = () => {
               "
               >
                 <label htmlFor="txtItemDescription" className={labelClass}>
-                  Description :
+                  Description<span className="inline-block w-[10px]"></span>:
                 </label>
 
                 <input
@@ -1045,8 +1078,7 @@ const ItemPage: React.FC = () => {
                   htmlFor="lkpUnit"
                   className={labelClass}
                 >
-                  {requiredDot}
-                  Unit :
+                  Unit<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <CommonTableSelect
@@ -1058,13 +1090,11 @@ const ItemPage: React.FC = () => {
                   }
                   onChange={(option) => setLkpUnit(option?.value || "")}
                   columns={UNIT_COLUMNS}
-                  clearIconSize={12}
                   width="155px"
                   menuWidth="155px"
                   controlHeight={30}
                   showHeader={false}
                   placeholder=""
-                  isClearable
                 />
               </div>
 
@@ -1082,7 +1112,7 @@ const ItemPage: React.FC = () => {
               "
               >
                 <label htmlFor="txtPacking" className={labelClass}>
-                  Packing :
+                  Packing<span className="inline-block w-[10px]"></span>:
                 </label>
 
                 <input
@@ -1137,8 +1167,7 @@ const ItemPage: React.FC = () => {
                   htmlFor="lkpItemGroupID"
                   className={labelClass}
                 >
-                  {requiredDot}
-                  Item Group :
+                  Item Group<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <CustomLinkedPairSelect
@@ -1179,8 +1208,7 @@ const ItemPage: React.FC = () => {
               "
               >
                 <label htmlFor="lkpSupplierID" className={labelClass}>
-                  {requiredDot}
-                  Supplier :
+                  Supplier<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <CustomLinkedPairSelect
@@ -1224,8 +1252,7 @@ const ItemPage: React.FC = () => {
                   htmlFor="txtSupplierItemID"
                   className={labelClass}
                 >
-                  {requiredDot}
-                  Supplier Item ID :
+                  Supplier Item ID<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
                 <input
@@ -1252,7 +1279,7 @@ const ItemPage: React.FC = () => {
               "
               >
                 <label htmlFor="txtReorderLevel" className={labelClass}>
-                  Reorder Level :
+                  Reorder Level<span className="inline-block w-[10px]"></span>:
                 </label>
 
                 <input
@@ -1279,7 +1306,7 @@ const ItemPage: React.FC = () => {
               "
               >
                 <label htmlFor="txtReoderQty" className={labelClass}>
-                  Reorder Qty :
+                  Reorder Qty<span className="inline-block w-[10px]"></span>:
                 </label>
 
                 <input
@@ -1659,6 +1686,32 @@ const ItemPage: React.FC = () => {
 
       {/* the "Do you want to delete ?" question - outside the root div: the page's
         Enter-as-Tab must not take the Enter of the Yes / No buttons */}
+      {searchOpen && (
+        <SearchPopup
+          title="Item - Search"
+          label="Item"
+          // two boxes, as the item boxes of the Sales Invoice: 665 px together, the Item ID box 200 px; the ID box's list is as
+          // wide as the two, the Name box's list has a 185 px Item ID column past its box
+          width="665px"
+          pair={{ idWidth: 200, nameListIdWidth: 185 }}
+          // the two boxes (665) and the room for the Name box's list (185 + 5), the label and the sides
+          popupWidth="971px"
+          // the window ends where the heading row of the open list ends (as on the Company page)
+          bodyHeight="92px"
+          columns={[
+            { key: "lkpItemID", label: "Item ID" },
+            { key: "txtItemName", label: "Item Name" },
+          ]}
+          rows={searchRows}
+          getKey={(row) => row.lkpItemID}
+          loading={searchLoading}
+          onSelect={handleSearchPick}
+          onClose={() => {
+            setSearchOpen(false);
+            document.getElementById("txtItemID")?.focus();
+          }}
+        />
+      )}
       {dialog}
       {messageDialog}
     </>

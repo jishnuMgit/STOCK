@@ -109,23 +109,25 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     }
 
     /* ---------- session (same for both) ---------- */
-    await pool.query(
-      `DELETE FROM dbo.tblusersession WHERE fuserid = $1 AND fexpiresat <= now()`,
-      [userId],
-    );
+    // TEMPORARILY DISABLED (testing period: sessions do not expire)
+    // await pool.query(
+    //   `DELETE FROM dbo.tblusersession WHERE fuserid = $1 AND fexpiresat <= now()`,
+    //   [userId],
+    // );
 
-    const existingSession = await pool.query(
-      `SELECT fsessionid FROM dbo.tblusersession
-        WHERE fuserid = $1 AND fexpiresat > now()`,
-      [userId],
-    );
-
-    if (existingSession.rows.length > 0) {
-      return res.status(409).json({
-        success: false,
-        message: "This user is already logged in on another device",
-      });
-    }
+    // TEMPORARILY DISABLED: "already logged in on another device" check
+    // const existingSession = await pool.query(
+    //   `SELECT fsessionid FROM dbo.tblusersession
+    //     WHERE fuserid = $1 AND fexpiresat > now()`,
+    //   [userId],
+    // );
+    //
+    // if (existingSession.rows.length > 0) {
+    //   return res.status(409).json({
+    //     success: false,
+    //     message: "This user is already logged in on another device",
+    //   });
+    // }
 
     const sessionToken = uuidv4();
 
@@ -138,24 +140,28 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
              fcreatedat    = now(),
              flastactivity = now(),
              fexpiresat    = now() + interval '3 days'
-         WHERE dbo.tblusersession.fexpiresat IS NULL
-            OR dbo.tblusersession.fexpiresat <= now()
+         -- TEMPORARILY DISABLED (only replace an expired session):
+         -- WHERE dbo.tblusersession.fexpiresat IS NULL
+         --    OR dbo.tblusersession.fexpiresat <= now()
        RETURNING fsessionid`,
       [userId, sessionToken, pstrCOID],
     );
 
-    if (sessionResult.rowCount === 0) {
-      return res.status(409).json({
-        success: false,
-        message: "This user is already logged in on another device",
-      });
-    }
+    // TEMPORARILY DISABLED: "already logged in on another device" check
+    // if (sessionResult.rowCount === 0) {
+    //   return res.status(409).json({
+    //     success: false,
+    //     message: "This user is already logged in on another device",
+    //   });
+    // }
 
     res.cookie("sessionToken", sessionToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 3 * 24 * 60 * 60 * 1000,
+      // TEMPORARILY: no expiry during testing, the cookie lasts a year; logout clears it
+      // maxAge: 3 * 24 * 60 * 60 * 1000,
+      maxAge: 365 * 24 * 60 * 60 * 1000,
     });
 
     return res.status(200).json({

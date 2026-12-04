@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { SelectInstance } from "react-select";
 import CloseButton from "./CloseButton";
 import CommonTableSelect, { type TableSelectOption } from "./CommonTableSelect";
+import CustomLinkedPairSelect, { type PairSelectOption } from "./CustomLinkedPairSelect";
 
 // ============================================================
 // THE SEARCH POPUP - one window for every "Search" button
@@ -33,6 +34,13 @@ type Props<T> = {
   menuWidth?: string;
   // the width of the whole window (default 480px)
   popupWidth?: string;
+  // the height under the title bar, when the window is to reach further down over the open list (default: only the row of the dropdown)
+  bodyHeight?: string;
+  // two boxes in place of the one: an ID box and a Name box side by side, as the item boxes of the Sales Invoice. The ID box's
+  // list is "ID | Name" over both boxes, the Name box's list "Name | ID". `width` is then the width of the two boxes together,
+  // and columns[0] / columns[1] are the ID and the Name. The window keeps room at the right for the Name box's list (its ID column
+  // hangs past the box), and on a smaller screen the boxes get narrower so that the lists stay inside the window
+  pair?: { idWidth: number; nameListIdWidth: number };
   columns: SearchColumn<T>[];
   rows: T[];
   getKey: (row: T) => string;
@@ -41,9 +49,26 @@ type Props<T> = {
   loading?: boolean;
 };
 
-function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
+function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", bodyHeight, pair, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
   const selectRef = useRef<SelectInstance<TableSelectOption, false>>(null);
   const menuOpenRef = useRef(false);
+
+  const pairOptions = useMemo<PairSelectOption[]>(
+    () =>
+      pair
+        ? rows.map((row) => ({
+            value: getKey(row),
+            firstLabel: String(row[columns[0].key] ?? ""),
+            secondLabel: String(row[columns[1].key] ?? ""),
+          }))
+        : [],
+    [pair, rows, columns, getKey]
+  );
+
+  const pick = (value?: string) => {
+    const row = rows.find((r) => getKey(r) === value);
+    if (row) onSelect(row);
+  };
 
   // one option per row; the label holds every column, so the text typed matches any of them
   const options = useMemo<TableSelectOption[]>(
@@ -96,21 +121,48 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
 
         {/* a small window, as the old app's "Find" window: only the row of the dropdown - the open list hangs below it
             (the header and 6 rows; with more rows the list gets a scroll bar) */}
-        <div className="px-3 py-6">
-          <div className="grid grid-cols-[90px_1fr] items-center">
+        <div className="px-3 py-6" style={{ minHeight: bodyHeight }}>
+          <div className="grid grid-cols-[90px_minmax(0,1fr)] items-center">
             <label htmlFor="lkpSearchPopup" className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600">
               {label} :
             </label>
 
+            {pair ? (
+              <div className="min-w-0" style={{ maxWidth: width, marginRight: pair.nameListIdWidth + 5 }}>
+                <CustomLinkedPairSelect
+                  listLook="receipt"
+                  firstInputId="lkpSearchPopup"
+                  secondInputId="lkpSearchPopupName"
+                  firstSelectRef={selectRef as unknown as React.Ref<SelectInstance<PairSelectOption, false>>}
+                  options={pairOptions}
+                  firstValue={null}
+                  secondValue={null}
+                  firstHeader={columns[0].label}
+                  secondHeader={columns[1].label}
+                  firstWidth={pair.idWidth}
+                  nameListIdColumnWidth={pair.nameListIdWidth}
+                  gap={5}
+                  fluid
+                  nameDividerAtBoxEnd
+                  maxVisibleRows={6}
+                  menuPortalTarget={document.body}
+                  noOptionsMessage={() => (loading ? "Loading..." : "No record found")}
+                  onChange={(option) => pick(option?.value)}
+                  onMenuOpen={() => {
+                    menuOpenRef.current = true;
+                  }}
+                  onMenuClose={() => {
+                    menuOpenRef.current = false;
+                  }}
+                />
+              </div>
+            ) : (
             <CommonTableSelect
               inputId="lkpSearchPopup"
               selectRef={selectRef}
               options={options}
               value={null}
-              onChange={(option) => {
-                const row = rows.find((r) => getKey(r) === option?.value);
-                if (row) onSelect(row);
-              }}
+              onChange={(option) => pick(option?.value)}
               columns={columns.map((column) => ({ key: column.key, label: column.label, width: column.width }))}
               width={width}
               menuWidth={menuWidth}
@@ -132,6 +184,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
                 menuOpenRef.current = false;
               }}
             />
+            )}
           </div>
 
         </div>
