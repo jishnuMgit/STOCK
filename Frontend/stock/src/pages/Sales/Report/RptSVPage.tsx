@@ -75,7 +75,7 @@ const RptStockValuePage: React.FC = () => {
         value={groupId}
         onChange={setGroupId}
         // the same ID box width as every other ID + Name pair
-        firstWidth={120}
+        firstWidth={190}
         secondWidth={450}
       />
 
