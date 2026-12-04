@@ -531,6 +531,8 @@ const CompanyPage: React.FC = () => {
           width="398px"
           menuWidth="453px"
           popupWidth="570px"
+          // the window ends where the heading row of the open list ("Company Name | ID") ends
+          bodyHeight="92px"
           columns={[
             { key: "name", label: "Company Name" },
             { key: "id", label: "ID", width: "55px" },

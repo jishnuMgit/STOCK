@@ -33,6 +33,8 @@ type Props<T> = {
   menuWidth?: string;
   // the width of the whole window (default 480px)
   popupWidth?: string;
+  // the height under the title bar, when the window is to reach further down over the open list (default: only the row of the dropdown)
+  bodyHeight?: string;
   columns: SearchColumn<T>[];
   rows: T[];
   getKey: (row: T) => string;
@@ -41,7 +43,7 @@ type Props<T> = {
   loading?: boolean;
 };
 
-function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
+function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", bodyHeight, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
   const selectRef = useRef<SelectInstance<TableSelectOption, false>>(null);
   const menuOpenRef = useRef(false);
 
@@ -96,7 +98,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
 
         {/* a small window, as the old app's "Find" window: only the row of the dropdown - the open list hangs below it
             (the header and 6 rows; with more rows the list gets a scroll bar) */}
-        <div className="px-3 py-6">
+        <div className="px-3 py-6" style={{ minHeight: bodyHeight }}>
           <div className="grid grid-cols-[90px_1fr] items-center">
             <label htmlFor="lkpSearchPopup" className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600">
               {label} :
