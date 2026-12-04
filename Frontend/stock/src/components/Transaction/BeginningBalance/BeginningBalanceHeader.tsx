@@ -202,14 +202,13 @@ const BeginningBalanceHeader: React.FC<Props> = ({
               BRANCH
           ================================================== */}
 
-          <div className="absolute left-4 top-0 flex h-7.5 items-center gap-2">
+          {/* -left-1: on the left edge of the grid */}
+          <div className="absolute -left-1 top-0 flex h-7.5 items-center gap-2">
 
             <label
               className="
-                w-22.5
                 shrink-0
                 whitespace-nowrap
-                text-right
                 text-[14px]
                 text-[#202020]
               "

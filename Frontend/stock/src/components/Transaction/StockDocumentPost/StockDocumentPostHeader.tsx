@@ -16,7 +16,7 @@ const FieldLabel: React.FC<{
   children: React.ReactNode;
   className?: string;
 }> = ({ children, className = "" }) => (
-  <div className={`text-right text-[14px] whitespace-nowrap text-[#405066] ${className}`}>
+  <div className={`text-[14px] whitespace-nowrap text-[#405066] ${className}`}>
     {children}
   </div>
 );
@@ -78,8 +78,8 @@ const StockDocumentPostHeader: React.FC<StockDocumentPostHeaderProps> = ({
 
   return (
     <div className="flex flex-col gap-3 ">
-      {/* Branch: laid out as the Receipt screen (16 px in, a 90 px label, 8 px, the 250 px "Branch | ID" box) */}
-      <div className="ml-4 flex items-center gap-2">
+      {/* Branch: starts at the left edge of the grid (a 90 px label, 8 px, the 250 px "Branch | ID" box) */}
+      <div className="flex items-center gap-2">
         <FieldLabel className="w-22.5">Branch :</FieldLabel>
         <div className="w-62.5" onKeyDown={(event) => advanceOnEnter(event)}>
           <CommonTableSelect
@@ -103,7 +103,7 @@ const StockDocumentPostHeader: React.FC<StockDocumentPostHeaderProps> = ({
 
       {/* Document + year / month */}
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
-        <div className="ml-4 flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <FieldLabel className="w-22.5">Document :</FieldLabel>
           <div className="w-62.5" onKeyDown={(event) => advanceOnEnter(event)}>
             <CommonTableSelect

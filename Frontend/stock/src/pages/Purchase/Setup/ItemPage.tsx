@@ -1277,7 +1277,7 @@ const ItemPage: React.FC = () => {
                 <div
                   className="
                   flex
-                  w-36.25
+                  w-[16%]
                   items-center
                   gap-2
                   border
