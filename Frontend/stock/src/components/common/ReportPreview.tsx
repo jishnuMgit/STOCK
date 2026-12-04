@@ -261,7 +261,7 @@ const ReportPreview: React.FC<Props> = ({
           {/* File Format: what Download saves */}
           <div
             id="rdgReportFile"
-            className="relative flex items-center gap-5 border border-[#e0e5ea] bg-white px-10.5 py-2.5 md:absolute md:right-3 md:top-1/2 md:-translate-y-1/2"
+            className="relative flex items-center gap-3 border border-[#e0e5ea] bg-white pl-3 py-2.5 md:absolute md:right-3 md:top-1/2 md:-translate-y-1/2"
           >
             <span className="absolute -top-2.5 left-2.5 bg-white px-1 text-[13px] text-[#405066]">
               File Format
