@@ -1701,9 +1701,9 @@ const StockAdjustmentPage: React.FC = () => {
           {/* HEADER FORM: Branch, Entry No., Date */}
           <section className="mb-3 flex h-[30px] bg-white shrink-0 items-center justify-between gap-8">
 
-            {/* Branch */}
-            <div className="ml-4 flex min-w-0 items-center gap-2">
-              <label htmlFor="lkpBranch" className="w-22.5 shrink-0 text-right text-[14px] whitespace-nowrap text-gray-600">
+            {/* Branch: starts at the left edge of the grid */}
+            <div className="flex min-w-0 items-center gap-2">
+              <label htmlFor="lkpBranch" className="shrink-0 text-[14px] whitespace-nowrap text-gray-600">
                 Branch :
               </label>
 

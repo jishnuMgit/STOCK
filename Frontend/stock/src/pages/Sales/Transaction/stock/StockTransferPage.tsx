@@ -1825,9 +1825,9 @@ const StockTransferPage: React.FC = () => {
           {/* HEADER FORM, row 1: Branch, Entry No., Date */}
           <section className="mb-2 flex h-[30px] bg-white shrink-0 items-center justify-between gap-8">
 
-            {/* Branch (From) */}
-            <div className="ml-4 flex min-w-0 items-center gap-2">
-              <label htmlFor="lkpBranch" className="w-22.5 shrink-0 text-right text-[14px] whitespace-nowrap text-gray-600">
+            {/* Branch (From): starts at the left edge of the grid */}
+            <div className="flex min-w-0 items-center gap-2">
+              <label htmlFor="lkpBranch" className="w-22.5 shrink-0 text-[14px] whitespace-nowrap text-gray-600">
                 Branch :
               </label>
 
@@ -1927,8 +1927,8 @@ const StockTransferPage: React.FC = () => {
           <section className="mb-3 flex h-[30px] bg-white shrink-0 items-center justify-between gap-8">
 
             {/* Transfer To */}
-            <div className="ml-4 flex min-w-0 items-center gap-2">
-              <label htmlFor="lkpToBranch" className="w-22.5 shrink-0 text-right text-[14px] whitespace-nowrap text-gray-600">
+            <div className="flex min-w-0 items-center gap-2">
+              <label htmlFor="lkpToBranch" className="w-22.5 shrink-0 text-[14px] whitespace-nowrap text-gray-600">
                 Transfer To :
               </label>
 

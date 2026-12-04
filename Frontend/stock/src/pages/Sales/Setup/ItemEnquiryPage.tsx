@@ -414,7 +414,7 @@ const ItemEnquiryPage: React.FC = () => {
         {/* TITLE BAR */}
         <Header Name="Item Enquiry" />
 
-        <div className="m-3 mb-[5px] flex flex-col gap-2.5">
+        <div className="m-3 flex flex-col gap-2.5">
           {/* ITEM: the ID box and the Name box (one item, two boxes) */}
           <div className="flex items-center gap-[5px]">
             <label htmlFor="lkpItemID" className={labelClass}>
@@ -734,8 +734,8 @@ const ItemEnquiryPage: React.FC = () => {
             />
           </div>
 
-          {/* CLEAR: the next row, in the middle, 5 px under the totals */}
-          <div className="-mt-[5px] flex justify-center">
+          {/* CLEAR: the next row, in the middle */}
+          <div className="flex justify-center">
             <button
               id="btnClear"
               name="btnClear"
