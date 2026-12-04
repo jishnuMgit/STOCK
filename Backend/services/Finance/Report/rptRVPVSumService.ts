@@ -32,16 +32,11 @@ export const getDefaultBranch = async (PstrCoID: string, PstrUserID: string): Pr
 
 export type Document = { docType: string; docName: string };
 
-// the documents of the Finance module (the old objFinCommon.strModuleID, 'FIN'): dbo.filldocument gives them in their
-// position order; the Journal Voucher, the Purchase Journal and the Sales Journal (JV, PJ, SJ) are left out, as the old
-// form did: the receipts, the payments, the notes
+// the documents of this report: dbo.filldocumentrvpv gives the receipts and the payments (BR, CR, BP, CP) in their
+// position order
 export const getDocuments = async (PstrCoID: string): Promise<Document[]> => {
   const { rows } = await pool.query(
-    `
-    SELECT fdoctype, fdocname
-      FROM dbo.filldocument($1::varchar, 'FIN')
-     WHERE fdoctype NOT IN ('JV', 'PJ', 'SJ')
-    `,
+    `SELECT fdoctype, fdocname FROM dbo.filldocumentrvpv($1::varchar)`,
     [PstrCoID]
   );
 
@@ -50,16 +45,10 @@ export const getDocuments = async (PstrCoID: string): Promise<Document[]> => {
 
 export type Account = { accountId: string; accountName: string };
 
-// the head accounts (the accounts that carry transactions: dbo.isaccounthead, the old IsAccountHead), by account id
+// the Cash and Bank accounts (dbo.filllookupbcaccountname), by account id
 export const getAccounts = async (PstrCoID: string): Promise<Account[]> => {
   const { rows } = await pool.query(
-    `
-    SELECT faccountid, faccountname
-      FROM dbo.tblaccount
-     WHERE fcoid = $1
-       AND dbo.isaccounthead(fcoid, faccountid)
-     ORDER BY faccountid
-    `,
+    `SELECT faccountid, faccountname FROM dbo.filllookupbcaccountname($1::varchar) ORDER BY faccountid`,
     [PstrCoID]
   );
 
@@ -82,7 +71,7 @@ export type RVPVSumParams = {
   chkBranch: string[]; // Selected Branch: the ticked branches
   lkpDocument: string; // the document type: BR, CR, BP, CP ...
   rdgAccount: 0 | 1; // 0 One Account, 1 All Account
-  lkpAccountID: string; // One Account
+  lkpAccountID: string; // One Account: the Cash / Bank account of the voucher
   dtpFromDate: string; // yyyy-mm-dd
   dtpToDate: string; // yyyy-mm-dd
   lkpPostStatus: 0 | 1 | 2; // 0 All, 1 Posted, 2 Non Posted (the same as the other reports)
