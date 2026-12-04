@@ -268,7 +268,9 @@ const RptStockValuationPage: React.FC<RptStockValuationPageProps> = ({ onClose }
     p: () => (preview ? printStockValuationReport(preview.report) : handlePrint()),
   });
 
-  return (
+  return ( 
+  <div className="bg-white w-full h-full flex justify-center items-start">
+    <div className="w-214">
     <ReportForm
       title="Stock Valuation"
       onKeyDown={handleEnterAsTab}
@@ -316,7 +318,7 @@ const RptStockValuationPage: React.FC<RptStockValuationPageProps> = ({ onClose }
       <PostStatusFilter options={postStatusOptions} value={lkpPostStatus} onChange={setLkpPostStatus} />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

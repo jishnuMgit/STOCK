@@ -528,6 +528,8 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
   });
 
   return (
+    <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-214">
     <ReportForm
       title="Statement Of Account"
       overlay={
@@ -682,7 +684,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
           <u>C</u>lear
         </button>
       </ReportPrintRow>
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

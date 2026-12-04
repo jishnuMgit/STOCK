@@ -322,6 +322,8 @@ const RptStockAgeingPage: React.FC<RptStockAgeingPageProps> = ({ onClose }) => {
   });
 
   return (
+     <div className="bg-white w-full h-full flex justify-center items-start">
+    <div className="w-214">
     <ReportForm
       title="Stock Ageing"
       onKeyDown={handleEnterAsTab}
@@ -394,7 +396,7 @@ const RptStockAgeingPage: React.FC<RptStockAgeingPageProps> = ({ onClose }) => {
       />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

@@ -162,9 +162,9 @@ export const BranchFilter: React.FC<{
           )}
           <CustomRadio
             name="rdgBranch"
-            value="All Branch"
+            value="All Branches"
             label="All Branches"
-            checked={mode === "All Branch"}
+            checked={mode === "All Branches"}
             disabled={allDisabled}
             onChange={() => onModeChange("All Branches")}
           />
@@ -336,7 +336,7 @@ export const PairFilter: React.FC<{
   // the options of the range boxes: the ID (what the box shows) and the name beside it in the list
   const rangeOptions = options.map((o) => ({ value: o.value, label: o.firstLabel, name: o.secondLabel }));
   const rangeColumns = [
-    { key: "label", label: `${headingName} ID`, width: `${Math.max(firstWidth, 140)}px` },
+    { key: "label", label: `${headingName}  ID`, width: `${Math.max(firstWidth, 140)}px` },
     { key: "name", label: `${headingName} Name` },
   ];
   // react-select hands the filter { label, value, data }: the search finds the ID or the name
@@ -370,8 +370,8 @@ export const PairFilter: React.FC<{
             options={options}
             firstValue={value || null}
             secondValue={value || null}
-            firstHeader={`${headingName} ID`}
-            secondHeader={`${headingName} Name`}
+            firstHeader={`${headingName ==="Cost Center"?"CC":headingName } ID`}
+            secondHeader={`${headingName ==="Cost Center"?"CC":headingName } Name`}
             firstWidth={firstWidth}
             secondWidth={secondWidth}
             gap={FILTER_GAP}
@@ -411,8 +411,8 @@ export const PairFilter: React.FC<{
               }}
               columns={rangeColumns}
               width={`${firstWidth}px`}
-              menuWidth="560px"
-              menuMaxHeight="260px"
+              menuWidth="650px"
+              menuMaxHeight="355px"
               placeholder={box.label}
               filterOption={rangeFilter as never}
               menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
@@ -663,7 +663,7 @@ export const PeriodFilter: React.FC<{
   <div className="grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-center gap-x-4">
     <FilterLabel>Period :</FilterLabel>
 
-    <div className="flex min-w-0 flex-wrap items-center" style={{ gap: FILTER_GAP }}>
+    <div className="flex min-w-0 flex-nowrap items-center" style={{ gap: FILTER_GAP }}>
       <div className="w-38.5">
         <ReportDatePicker id="dtpFromDate" label="From Date" value={from} onChange={onFromChange} />
       </div>

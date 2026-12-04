@@ -73,6 +73,8 @@ const RptAgeingReceivablesPage: React.FC = () => {
   return (
     // the radio texts ("One GL Account", "Credit Balance Only") are longer than the usual 150 px label column: the whole
     // form gets a 184 px one (every panel and label ends at the same place), so all its boxes still line up
+    <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-223">
     <ReportForm title="Ageing of Receivables" labelWidth={184}>
       <BranchFilter
         mode={branchMode}
@@ -108,7 +110,7 @@ const RptAgeingReceivablesPage: React.FC = () => {
       />
 
       {/* Post Status, and the Balance type at the right end of the same row */}
-      <PostStatusFilter className="w-full" options={postStatusOptions} value={postStatus} onChange={setPostStatus}>
+      <PostStatusFilter className="w-full -mt-8" options={postStatusOptions} value={postStatus} onChange={setPostStatus}>
         <div className="ml-auto">
           <RadioPanel id="rdgBalanceType" className="h-22.5 w-[var(--filter-panel,9.5rem)]">
             <CustomRadio
@@ -136,16 +138,18 @@ const RptAgeingReceivablesPage: React.FC = () => {
         </div>
       </PostStatusFilter>
 
-      <LabelSelectFilter
+    <div className="-mt-8">
+        <LabelSelectFilter
         label="Print 0 Balance"
         id="lkpPrint0Balance"
         options={yesNoOptions}
         value={printZeroBalance}
         onChange={setPrintZeroBalance}
       />
+    </div>
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

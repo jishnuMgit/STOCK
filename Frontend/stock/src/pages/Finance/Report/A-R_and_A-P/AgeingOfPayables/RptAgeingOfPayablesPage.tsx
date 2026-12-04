@@ -54,6 +54,8 @@ const RptAgeingOfPayablesPage: React.FC = () => {
   };
 
   return (
+     <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-115">
     <ReportForm title="Ageing of Payables">
       <BranchFilter
         mode={branchMode}
@@ -84,7 +86,7 @@ const RptAgeingOfPayablesPage: React.FC = () => {
       />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 

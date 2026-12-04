@@ -314,6 +314,8 @@ const RptItemHistoryPage: React.FC<RptItemHistoryPageProps> = ({ onClose }) => {
   });
 
   return (
+       <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-214">
     <ReportForm
       title="Item History"
       onKeyDown={handleEnterAsTab}
@@ -360,7 +362,7 @@ const RptItemHistoryPage: React.FC<RptItemHistoryPageProps> = ({ onClose }) => {
       <DateFilter label="As On Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />
 
       <ReportPrintRow onPrint={handlePrint} disabled={loading || printing} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 
