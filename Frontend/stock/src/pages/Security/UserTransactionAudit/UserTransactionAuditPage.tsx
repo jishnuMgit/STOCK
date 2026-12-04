@@ -249,14 +249,7 @@ const UserTransactionAudit: React.FC = () => {
 
   return (
     <div
-      className="
-        min-h-screen
-        w-full
-        flex
-        items-center
-        justify-center
-        bg-white
-      "
+      className="pt-6 min-h-screen w-full flex items-start justify-center bg-white"
     >
       {/* ======================================================
           MAIN BOX

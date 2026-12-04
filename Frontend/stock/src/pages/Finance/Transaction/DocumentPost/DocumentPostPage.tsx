@@ -752,9 +752,10 @@ const DocumentPostPage: React.FC =
           flex
           min-h-full
           w-full
-          items-center
+          items-start
           justify-center
           bg-white
+          pt-6
         "
       >
         <div

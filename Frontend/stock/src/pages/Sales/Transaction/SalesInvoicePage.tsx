@@ -549,9 +549,9 @@ const SalesInvoice: React.FC = () => {
   );
 
   return (
-    <div className="flex h-full w-full justify-center overflow-auto bg-gray-100">
+    <div className="pt-6 flex h-full w-full justify-center overflow-auto bg-gray-100">
       {messageDialog}
-      <main className="h-fit w-full min-w-300 max-w-300 border border-gray-400 mt-5 mb-5 bg-white text-[#202020]">
+      <main className="h-fit w-full min-w-300 max-w-300 border border-gray-400 mb-5 bg-white text-[#202020]">
         <div className="flex w-full flex-col mb-2">
           {/* Header */}
           <SalesInvoiceHeader

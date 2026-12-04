@@ -918,7 +918,7 @@ const ItemPage: React.FC = () => {
         overflow-x-auto
         flex
         justify-center
-        items-center
+        items-start pt-6
         bg-white
       "
       >

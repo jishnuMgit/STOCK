@@ -486,7 +486,7 @@ const UserAudit: React.FC = () => {
     <>
     <div
       onKeyDown={handlePageKeyDown}
-      className="flex min-h-full w-full items-center justify-center bg-white"
+      className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
     >
       <div className="w-[420px] border border-slate-400 bg-white shadow-sm">
         <Header Name="User Audit" />

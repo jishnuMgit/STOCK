@@ -889,7 +889,7 @@ const SetChartOfAccount: React.FC = () => {
     `}</style>
     <div
       onKeyDown={handleEnterAsTab}
-      className="flex min-h-full w-full items-center justify-center bg-white text-slate-700"
+      className="pt-6 flex min-h-full w-full items-start justify-center bg-white text-slate-700"
     >
       {/* no overflow-hidden on the card: dropdowns must remain visible */}
       {/* 944px: the Account Name column is the one that takes the rest of the width - it was 826px, then 537px, now about 420px */}

@@ -998,7 +998,7 @@ const UserPermission: React.FC = () => {
       .app-shell-main::-webkit-scrollbar { display: none; }
     `}</style>
     <div
-      className="flex min-h-full w-full items-center justify-center bg-white"
+      className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
       onKeyDown={handlePageKeyDown}
     >
       <main className="flex w-[calc(100%-32px)] max-w-[1000px] flex-col border border-slate-400 bg-white text-[12px] text-gray-700 shadow-sm">

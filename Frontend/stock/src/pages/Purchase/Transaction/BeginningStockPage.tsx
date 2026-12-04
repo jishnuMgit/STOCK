@@ -1554,8 +1554,8 @@ const BeginningStockPage: React.FC = () => {
     // the frame: up to 1200px wide, centred on the light-gray page, 20px from the
     // top. No minimum width (like the Purchase Invoice page): with the side menu
     // open it shrinks to the space it has instead of spilling out under the menu.
-    <div className="flex min-h-full w-full justify-center bg-gray-100 px-3 pb-3">
-      <main className="mt-5 flex h-fit w-full max-w-300 flex-col overflow-hidden border border-gray-400 bg-white text-[12px] text-slate-700">
+    <div className="flex min-h-full w-full justify-center bg-gray-100 px-3 pb-3 pt-6">
+      <main className="flex h-fit w-full max-w-300 flex-col overflow-hidden border border-gray-400 bg-white text-[12px] text-slate-700">
 
         {/* TITLE BAR */}
         <Header Name="Beginning Stock" />

@@ -269,14 +269,7 @@ const ActivePeriodPage: React.FC = () => {
 
   return (
     <div
-      className="
-        flex
-        min-h-screen
-        w-full
-        items-center
-        justify-center
-        bg-white
-      "
+      className="pt-6 flex min-h-screen w-full items-start justify-center bg-white"
     >
       <div
         className="

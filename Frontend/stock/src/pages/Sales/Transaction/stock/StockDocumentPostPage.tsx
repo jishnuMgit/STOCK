@@ -326,7 +326,7 @@ const StockDocumentPostPage: React.FC = () => {
 
   return (
     <div
-      className="flex min-h-full w-full items-start justify-center bg-white px-3 py-3"
+      className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-3 pb-3"
       onKeyDown={enterAsTab}
     >
       {messageDialog}

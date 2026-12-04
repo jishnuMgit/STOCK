@@ -626,7 +626,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
             <div
                 ref={formRef}
                 onKeyDown={handleEnterAsTab}
-                className="w-full bg-white"
+                className="w-full bg-white pt-6"
             >
                 <SupplierHeader
                     txtSupplierID={txtSupplierID}

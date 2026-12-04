@@ -12,8 +12,8 @@ import {
   divisionListStyles,
   documentNoListStyles,
 } from "./CustomSelectStyle";
-import { useNavigate } from "react-router-dom";
-import CloseButton from "../../common/CloseButton";
+import Header from "../../common/Header";
+
 
 dayjs.extend(customParseFormat);
 
@@ -110,37 +110,10 @@ const MatchEnquiryHeader: React.FC<MatchHeaderProps> = ({
   renderSelect,
 }) => {
 
-  const navigate = useNavigate();
-
   return (
     <>
       {/* TITLE */}
-      <div
-        className="
-          flex
-          h-7.5
-          items-center
-          border-b
-          border-slate-300
-          bg-[#78d4a4]
-          pr-2
-        "
-      >
-        <span
-          className="
-            px-3
-            text-[17px]
-            font-semibold
-            text-slate-700
-          "
-        >
-          Match Enquiry
-        </span>
-
-        <div className="ml-auto">
-          <CloseButton onClose={() => navigate("/")} />
-        </div>
-      </div>
+      <Header Name="Match Enquiry" />
 
       {/* HEADER */}
       <div
