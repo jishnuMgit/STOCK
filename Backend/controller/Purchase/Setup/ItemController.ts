@@ -715,3 +715,46 @@ export const getItems = async (
     client.release();
   }
 };
+
+/* =========================================================
+   ITEM SEARCH LIST (the Search popup of the Item page): every
+   item of the company, ID and name. Inactive items are included,
+   so they can be opened and changed (sp_getitem leaves them out).
+========================================================= */
+
+export const getItemSearchList = async (
+  req: Request,
+  res: Response,
+): Promise<Response> => {
+  try {
+    const { PstrCoID } = req.query;
+
+    if (!PstrCoID) {
+      return res.status(400).json({
+        success: false,
+        message: "Company ID is required",
+      });
+    }
+
+    const result = await pool.query(
+      `SELECT fitemid AS "lkpItemID", fitemname AS "txtItemName"
+         FROM dbo.tblitemhd
+        WHERE fcoid = $1
+        ORDER BY fitemid`,
+      [String(PstrCoID)],
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: result.rows,
+    });
+  } catch (error: unknown) {
+    console.error("getItemSearchList error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load items",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
