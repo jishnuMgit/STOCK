@@ -47,7 +47,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   onClose,
   onSaved,
 }) => {
-  const { notify, dialog: messageDialog } = useMessageModal();
+  const { notify, dialog: messageDialog } = useMessageModal("Customer");
   const isEdit = !!customerId;
   const isDelete = isEdit && mode === "delete";
   const { confirm, dialog } = useConfirmModal();
@@ -627,7 +627,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   return (
     <>
       {messageDialog}
-      <div ref={formRef} onKeyDown={handleEnterAsTab} className="w-full bg-white pt-6">
+      <div ref={formRef} onKeyDown={handleEnterAsTab} className="w-full bg-white">
         <CustomerHeader
           txtCustomerID={txtCustomerID}
           setTxtCustomerID={setTxtCustomerID}
