@@ -29,6 +29,8 @@ interface BranchRow {
   txtItemLocation: string;
   chkInactive: boolean;
   chkAllowSaleBelowCost: boolean;
+  // added by the All Branches tick: unticking takes this row out again
+  fromAllBranches?: boolean;
 }
 
 interface SelectOption {
@@ -862,6 +864,7 @@ const ItemPage: React.FC = () => {
         txtItemLocation: "",
         chkInactive: false,
         chkAllowSaleBelowCost: false,
+        fromAllBranches: false,
       })),
     );
   };
@@ -1308,6 +1311,7 @@ const ItemPage: React.FC = () => {
                               txtItemLocation: "",
                               chkAllowSaleBelowCost: false,
                               chkInactive: false,
+                              fromAllBranches: true,
                             }));
 
                           const filledRows = [...keptRows, ...addedRows];
@@ -1336,6 +1340,24 @@ const ItemPage: React.FC = () => {
                             chkInactive: false,
                           }))
                         );
+                      } else {
+                        // a saved item: only the rows the tick added go away, the others stay with their values
+                        setRows((currentRows) => {
+                          const keptRows = currentRows.filter((row) => !row.fromAllBranches);
+
+                          const blankRows: BranchRow[] = Array.from(
+                            { length: Math.max(0, 5 - keptRows.length) },
+                            () => ({
+                              id: 0,
+                              lkpBranch: "",
+                              txtItemLocation: "",
+                              chkAllowSaleBelowCost: false,
+                              chkInactive: false,
+                            })
+                          );
+
+                          return [...keptRows, ...blankRows].map((row, index) => ({ ...row, id: index + 1 }));
+                        });
                       }
                     }}
                     className="
