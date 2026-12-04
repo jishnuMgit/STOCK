@@ -174,7 +174,7 @@ const selectStyles: StylesConfig<Option, false> = {
 
     padding: 0,
 
-    maxHeight: 180,
+    maxHeight: 266,
   }),
 
   option: (base, state) => ({

@@ -171,7 +171,7 @@ const selectStyles = {
   menuList: (base: any) => ({
     ...base,
     padding: "2px 0px",
-    maxHeight: "150px",
+    maxHeight: "270px",
   }),
 
   // ==========================================================

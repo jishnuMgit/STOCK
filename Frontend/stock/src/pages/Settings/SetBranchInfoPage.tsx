@@ -863,6 +863,7 @@ const SetBranchInfo: React.FC = () => {
                   Option: BranchDividedOption,
                   MenuList: BranchDividedMenuList,
                 }}
+                maxMenuHeight={264}
                 filterOption={filterLabelOrValue}
                 noOptionsMessage={() => "No Branch Found"}
                 isSearchable

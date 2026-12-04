@@ -126,7 +126,7 @@ const ItemDropdownMenuList = ({
   ...props
 }: MenuListProps<SelectOption, false> & { displayMode: "id" | "name" }) => {
   const HEADER_HEIGHT = 30;
-  const optionsMaxHeight = Math.max(Math.min(375, (props.maxHeight ?? 405) - HEADER_HEIGHT), 81);
+  const optionsMaxHeight = Math.max(Math.min(210, (props.maxHeight ?? 240) - HEADER_HEIGHT), 81);
 
   return (
     <components.MenuList {...props}>
@@ -305,7 +305,7 @@ const selectStyles = {
 
     padding: "3px 0",
 
-    maxHeight: "200px",
+    maxHeight: "210px",
 
     overflowY: "auto",
   }),
@@ -415,7 +415,7 @@ const tableSelectStyles: StylesConfig<SelectOption, false> = {
 
   menuList: (base) => ({
     ...base,
-    maxHeight: "180px",
+    maxHeight: "240px",
     overflowY: "auto",
   }),
 
@@ -1982,7 +1982,7 @@ const StockTransferPage: React.FC = () => {
           <main className="customer-table-scroll flex shrink-0 flex-col bg-white">
             <div
               ref={gridScroll.ref}
-              // 11 rows show (the heading and 11 rows of 28px, as the Receipt grid); a 12th row brings the scroll bar
+              // Seven rows show before the list scrolls.
               className="customer-table-scroll h-[339px] shrink-0 overflow-auto border border-[#bfe8d0]"
             >
               <table className="customer-table-scroll w-full min-w-[900px] table-fixed border-collapse border border-[#bfe8d0]">

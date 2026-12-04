@@ -844,7 +844,7 @@ const SetDocumentNo: React.FC = () => {
                     columns={BRANCH_COLUMNS}
                     width="100%"
                     menuWidth="calc(100% + 70px)"
-                    menuMaxHeight="357px" /* the header and 10 branches show without a scroll bar; with more the list scrolls */
+                    menuMaxHeight="260px" /* the header and 7 branches show without a scroll bar; with more the list scrolls */
                     filterOption={filterLabelOrValue}
                     noOptionsMessage={() => "No Branch Found"}
                     isSearchable
@@ -989,7 +989,7 @@ const SetDocumentNo: React.FC = () => {
                                   columns={[{ key: "label", label: "Document", width: "1fr" }]}
                                   width="100%"
                                   menuWidth="100%" /* the list is as wide as the box: it ends where the dropdown ends */
-                                  menuMaxHeight="262px" /* the header and 7 documents show without a scroll bar; with more documents the list scrolls */
+                                  menuMaxHeight="224px" /* 7 document rows show without a scroll bar; with more the list scrolls */
                                   noOptionsMessage={() => "No Document Found"}
                                   isSearchable
                                   menuPortalTarget={document.body}

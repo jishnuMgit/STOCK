@@ -33,7 +33,7 @@ interface CustomLinkedPairSelectProps {
   placeholder?: string;
   headerFontSize?: string;
   optionFontSize?: string;
-  // rows shown before the list scrolls (10 on every report page); the list is as high as the header plus that many rows
+  // rows shown before the list scrolls; the list is as high as the header plus that many rows
   maxVisibleRows?: number;
   // the Name box takes the rest of the row (the row is as wide as its container) instead of secondWidth: the form pages
   fluid?: boolean;
@@ -88,7 +88,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   placeholder = "",
   headerFontSize = "14px",
   optionFontSize = "14px",
-  maxVisibleRows = 10,
+  maxVisibleRows = 7,
   fluid = false,
   isDisabled = false,
   isSearchable = true,
@@ -206,10 +206,10 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
     };
   };
 
-  // the height of the open list: the sticky header + maxVisibleRows rows. A row is its text line (1.5 x the font size) + 14 px
-  // of padding, the header the same + its 1 px line, so 10 rows show without a scroll bar and the 11th starts one.
+  // The option has react-select's 38px minimum; the header and rows use the
+  // configured font sizes and vertical padding.
   const px = (size: string, fallback: number) => parseFloat(size) || fallback;
-  const rowHeight = Math.round(px(optionFontSize, 14) * 1.5) + 14;
+  const rowHeight = Math.max(38, Math.round(px(optionFontSize, 14) * 1.5) + 14);
   const headerHeight = Math.round(px(headerFontSize, 14) * 1.5) + 14 + 1;
   const listHeight = headerHeight + maxVisibleRows * rowHeight + 1;
 
@@ -287,7 +287,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
     menuList: (base) => ({
       ...base,
       padding: 0,
-      // never taller than the room react-select found (above or below), nor than the 10 rows
+      // never taller than the room react-select found (above or below), nor than the 7 rows
       maxHeight: Math.min(Number(base.maxHeight) || listHeight, listHeight),
       overflowX: "hidden",
     }),
@@ -359,6 +359,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
           noOptionsMessage={noOptionsMessage}
           menuPlacement="bottom" // always opens downward
           minMenuHeight={listHeight}
+          maxMenuHeight={listHeight}
           menuShouldScrollIntoView={false}
           menuPortalTarget={menuPortalTarget}
           menuPosition={undefined} // "absolute" in the portal: stays below the box (a "fixed" menu is flipped upward when the window has no room below)
@@ -401,6 +402,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
           noOptionsMessage={noOptionsMessage}
           menuPlacement="bottom" // always opens downward
           minMenuHeight={listHeight}
+          maxMenuHeight={listHeight}
           menuShouldScrollIntoView={false}
           menuPortalTarget={menuPortalTarget}
           menuPosition={undefined} // "absolute" in the portal: stays below the box (a "fixed" menu is flipped upward when the window has no room below)

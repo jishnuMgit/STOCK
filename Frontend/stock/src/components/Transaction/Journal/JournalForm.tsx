@@ -245,14 +245,7 @@ const JournalForm: React.FC<JournalFormProps> = ({
             gap-2
           "
         >
-          <label
-            className="
-              w-13.75
-              shrink-0
-              text-right
-              text-[14px]
-            "
-          >
+          <label className=" text-[14px] whitespace-nowrap">
             Branch :
           </label>
 
@@ -266,6 +259,8 @@ const JournalForm: React.FC<JournalFormProps> = ({
             width="250px"
             menuWidth="310px"
             controlHeight={30}
+            controlFontSize="14px"
+            headerFontSize="12px"
             // borderColor="#99a1af"
             // hoverBorderColor="#20884e"
             filterOption={filterOption}

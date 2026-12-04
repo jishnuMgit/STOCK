@@ -153,8 +153,8 @@ const userIdSelectStyles: StylesConfig<SelectOption, false> = {
   menuList: (base) => ({
     ...base,
     padding: "3px 0",
-    maxHeight: "260px", // ~8 rows visible - always leaves at least one row scrolled off so the thumb stays visible
-    overflowY: "scroll", // always show the scrollbar track, even when everything fits
+    maxHeight: "272px",
+    overflowY: "auto",
   }),
 
   option: (base, state) => ({

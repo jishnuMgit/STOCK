@@ -117,7 +117,7 @@ const companySelectStyles = {
   menuList: (base: any) => ({
     ...base,
     padding: "3px 0",
-    maxHeight: "200px",
+    maxHeight: "272px",
     overflowY: "auto",
   }),
 

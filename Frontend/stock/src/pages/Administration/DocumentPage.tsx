@@ -70,7 +70,7 @@ const selectClassNames = {
   indicatorSeparator: () => "!hidden",
   menu: () =>
     "!mt-[1px] !rounded-none !border !border-[#cfd7df] !z-[999999] !shadow-md",
-  menuList: () => "!p-0 !max-h-[180px]",
+  menuList: () => "!p-0 !max-h-[294px]",
   option: ({
     isFocused,
     isSelected,

@@ -167,7 +167,7 @@ const CompanyPage: React.FC = () => {
     menuList: (base) => ({
       ...base,
       padding: 0,
-      maxHeight: "180px",
+      maxHeight: "266px",
     }),
 
     option: (base, state) => ({

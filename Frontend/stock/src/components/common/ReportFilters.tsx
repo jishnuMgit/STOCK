@@ -280,8 +280,7 @@ export const SingleFilter: React.FC<{
             columns={[{ key: "label", label: name }]}
             width="250px"
             menuWidth="250px"
-            // the list shows up to 11 rows (header 35 px + 11 x 32 px) before it gets a scroll bar
-            menuMaxHeight="387px"
+            menuMaxHeight="260px"
             placeholder=""
             menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
             noOptionsMessage={() => `No ${name} Found`}
@@ -413,7 +412,7 @@ export const PairFilter: React.FC<{
               columns={rangeColumns}
               width={`${firstWidth}px`}
               menuWidth="560px"
-              menuMaxHeight="355px"
+              menuMaxHeight="260px"
               placeholder={box.label}
               filterOption={rangeFilter as never}
               menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}

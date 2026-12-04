@@ -170,7 +170,7 @@ const selectStyles: StylesConfig<Option, false> = {
 
     padding: 0,
 
-    maxHeight: "180px",
+    maxHeight: "266px",
 
     overflowY: "auto",
   }),

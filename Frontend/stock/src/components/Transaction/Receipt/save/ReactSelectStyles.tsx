@@ -182,7 +182,7 @@ const selectStyles = {
     padding: 0,
     overflowX: "hidden",
     overflowY: "auto",
-    maxHeight: "220px",
+    maxHeight: "210px",
     width: "100%",
     maxWidth: "100%",
     boxSizing: "border-box",
@@ -320,7 +320,7 @@ const accountDropdownStyles = {
       minWidth: "663px",
       maxWidth: "663px",
       height: "auto", // was "375px"
-      maxHeight: "375px", // upper limit; the component narrows it at runtime
+      maxHeight: "210px", // seven 30px rows; the component narrows it at runtime
       minHeight: 0,
       padding: 0,
       margin: 0,

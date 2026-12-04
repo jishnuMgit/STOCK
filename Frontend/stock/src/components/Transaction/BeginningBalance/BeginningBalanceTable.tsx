@@ -124,7 +124,7 @@ const selectStyles: StylesConfig<AccountOption, false> = {
   menuList: (base) => ({
     ...base,
     padding: 0,
-    maxHeight: 180,
+    maxHeight: 240,
   }),
 
   option: (base, state) => ({
@@ -189,7 +189,7 @@ const AccountListMenuList = ({
   nameHeader?: string;
 }) => {
   const HEADER_HEIGHT = 30;
-  const optionsMaxHeight = Math.max(Math.min(375, (props.maxHeight ?? 405) - HEADER_HEIGHT), 81);
+  const optionsMaxHeight = Math.max(Math.min(210, (props.maxHeight ?? 240) - HEADER_HEIGHT), 81);
 
   return (
     <components.MenuList {...props}>
