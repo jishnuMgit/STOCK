@@ -474,3 +474,45 @@ export const deleteItemGroup = async (
     });
   }
 };
+
+/* =========================================================
+   ITEM GROUP SEARCH LIST (the Search popup of the Item Group
+   page): every item group of the company - ID, name and
+   Stock / Non-stock.
+========================================================= */
+
+export const getItemGroupSearchList = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  try {
+    const { PstrCoID } = req.query;
+
+    if (!PstrCoID) {
+      return res.status(400).json({
+        success: false,
+        message: "Company ID is required",
+      });
+    }
+
+    const result = await pool.query(
+      `SELECT fitemgroupid AS "lkpItemGroupID", fitemgroupname AS "txtItemGroupName", fsn AS "lkpFSN"
+         FROM dbo.tblitemgroup
+        WHERE fcoid = $1
+        ORDER BY fitemgroupid`,
+      [String(PstrCoID)]
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: result.rows,
+    });
+  } catch (error: unknown) {
+    console.error("getItemGroupSearchList error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load item groups",
+    });
+  }
+};
