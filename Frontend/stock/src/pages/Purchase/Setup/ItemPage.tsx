@@ -29,6 +29,8 @@ interface BranchRow {
   txtItemLocation: string;
   chkInactive: boolean;
   chkAllowSaleBelowCost: boolean;
+  // added by the All Branches tick: unticking takes this row out again
+  fromAllBranches?: boolean;
 }
 
 interface SelectOption {
@@ -862,6 +864,7 @@ const ItemPage: React.FC = () => {
         txtItemLocation: "",
         chkInactive: false,
         chkAllowSaleBelowCost: false,
+        fromAllBranches: false,
       })),
     );
   };
@@ -1297,27 +1300,63 @@ const ItemPage: React.FC = () => {
 
                       if (checked) {
                         setRows((currentRows) => {
-                          const filledRows: BranchRow[] = branchOptions.map(
-                            (branch, index) => ({
-                              id: currentRows[index]?.id ?? index + 1,
+                          // the branches already in the grid stay as they are; only the missing ones are added
+                          const keptRows = currentRows.filter((row) => row.lkpBranch);
+
+                          const addedRows: BranchRow[] = branchOptions
+                            .filter((branch) => !keptRows.some((row) => row.lkpBranch === branch.value))
+                            .map((branch) => ({
+                              id: 0,
                               lkpBranch: branch.value,
+                              txtItemLocation: "",
+                              chkAllowSaleBelowCost: false,
+                              chkInactive: false,
+                              fromAllBranches: true,
+                            }));
+
+                          const filledRows = [...keptRows, ...addedRows];
+
+                          const blankRows: BranchRow[] = Array.from(
+                            { length: Math.max(0, currentRows.length - filledRows.length) },
+                            () => ({
+                              id: 0,
+                              lkpBranch: "",
                               txtItemLocation: "",
                               chkAllowSaleBelowCost: false,
                               chkInactive: false,
                             })
                           );
 
-                          const blankRows: BranchRow[] = currentRows
-                            .slice(branchOptions.length)
-                            .map((row) => ({
-                              ...row,
+                          return [...filledRows, ...blankRows].map((row, index) => ({ ...row, id: index + 1 }));
+                        });
+                      } else if (!hasSavedItem) {
+                        // a new item: unticking empties the grid (a saved item keeps its branches)
+                        setRows(
+                          Array.from({ length: 5 }, (_, index) => ({
+                            id: index + 1,
+                            lkpBranch: "",
+                            txtItemLocation: "",
+                            chkAllowSaleBelowCost: false,
+                            chkInactive: false,
+                          }))
+                        );
+                      } else {
+                        // a saved item: only the rows the tick added go away, the others stay with their values
+                        setRows((currentRows) => {
+                          const keptRows = currentRows.filter((row) => !row.fromAllBranches);
+
+                          const blankRows: BranchRow[] = Array.from(
+                            { length: Math.max(0, 5 - keptRows.length) },
+                            () => ({
+                              id: 0,
                               lkpBranch: "",
                               txtItemLocation: "",
                               chkAllowSaleBelowCost: false,
                               chkInactive: false,
-                            }));
+                            })
+                          );
 
-                          return [...filledRows, ...blankRows];
+                          return [...keptRows, ...blankRows].map((row, index) => ({ ...row, id: index + 1 }));
                         });
                       }
                     }}
