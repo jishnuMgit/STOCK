@@ -55,6 +55,8 @@ const RptStockValuePage: React.FC = () => {
   };
 
   return (
+      <div className="w-full h-full bg-white flex justify-center items-start">
+<div className="w-214">
     <ReportForm title="Stock Value">
       <BranchFilter
         mode={branchMode}
@@ -84,7 +86,7 @@ const RptStockValuePage: React.FC = () => {
       <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
 
       <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+    </ReportForm></div></div>
   );
 };
 
