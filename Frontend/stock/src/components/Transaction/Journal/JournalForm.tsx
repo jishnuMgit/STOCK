@@ -213,9 +213,8 @@ const JournalForm: React.FC<JournalFormProps> = ({
     <div
       className="
         px-3
-        pt-3
         mx-3
-        mt-3
+        mt-[12px]
         pb-2
       "
     >
