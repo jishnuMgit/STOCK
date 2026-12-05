@@ -3,7 +3,7 @@
 // heading, then Customer ID / Name / Address / Contact / Phone /
 // VAT No. / Credit Limit / Credit Days, coloured by account level.
 // The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
-// own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The company and the
+// own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company and the
 // heading repeat at the top of every page (this report has no branch line).
 // Opens the browser print dialog from a hidden iframe (no pop-up to block).
 import { esc, printHtmlDocument } from "../../../common/printHtml";

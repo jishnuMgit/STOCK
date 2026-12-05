@@ -118,7 +118,7 @@ export const buildChartOfAccountPdf = async (report: PrintReport): Promise<Blob>
     doc.text(`Page ${i} of ${pages}`, PAGE_W - MARGIN.right, MARGIN.top + 22 + REPORT_STYLE.pdf.titleGap, {
       align: "right",
     });
-    doc.text(`Printed : ${report.reportInfo}`, PAGE_W - MARGIN.right, h - MARGIN.bottom + 6, {
+    doc.text(`Printed By : ${report.reportInfo}`, PAGE_W - MARGIN.right, h - MARGIN.bottom + 6, {
       align: "right",
     });
   }

@@ -948,13 +948,12 @@ export const getLookups = async (ctx: Ctx, q: { brId?: unknown }) => {
   const [customers, discTypes, priceLevels, items] = await Promise.all([
     pool.query(
       `SELECT a.faccountid   AS "fAccountID",
-              a.faccountname AS "fAccountName"
-         FROM dbo.tblaccount a
-        WHERE a.fcoid = $1
-          AND (dbo.isar($1::varchar, a.faccountid) = true
-               OR dbo.iscash($1::varchar, a.faccountid) = true)
-          AND dbo.isaccounthead($1::varchar, a.faccountid) = true
-        ORDER BY a.faccountid`,
+          a.faccountname AS "fAccountName"
+     FROM dbo.tblaccount a
+    WHERE a.fcoid = $1
+      AND dbo.isar($1::varchar, a.faccountid) = true
+      AND dbo.isaccounthead($1::varchar, a.faccountid) = true
+    ORDER BY a.faccountid`,
       [ctx.coId],
     ),
     pool.query(

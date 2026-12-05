@@ -273,7 +273,7 @@ export const drawStockInfoLine = (
 
 // The stock look for a REPORT PDF (Supplier Purchase first): the company and the heading as on every report, the line under the heading
 // (the branch) 11 px, "Page x of y" on a line of its own (addStockDocumentPageNumbers) and the table from stockDocumentTable().
-// Drawn on every page, like drawReportTitle (which the old look uses); the "Printed : ..." line is drawn at the end with the page numbers.
+// Drawn on every page, like drawReportTitle (which the old look uses); the "Printed By : ..." line is drawn at the end with the page numbers.
 export const drawStockReportTitle = (
   doc: jsPDF,
   pageW: number,
@@ -314,7 +314,7 @@ export const drawStockReportTitle = (
 // where the table of a stock look report starts: the room for the "Page x of y" line is added, the info line is 25 px high
 export const stockReportTableTop = (margin: PdfMargin) => pdfTableTop(margin) + STOCK_DOCUMENT_PDF.spaceAfterHeading - 1.5;
 
-// "Page x of y" on a line of its own (under the heading, at the right) and the "Created By : ..." / "Printed : ..." line at the bottom
+// "Page x of y" on a line of its own (under the heading, at the right) and the "Created By : ..." / "Printed By : ..." line at the bottom
 // right of every page - they need the final page count, so they are added at the end.
 export const addStockDocumentPageNumbers = (
   doc: jsPDF,
@@ -374,7 +374,7 @@ export const drawReportTitle = (
 
   // the user and the time: bottom right of every page
   doc.setFontSize(size.small);
-  doc.text(`Printed : ${report.txtReportInfo}`, pageW - margin.right, doc.internal.pageSize.getHeight() - margin.bottom + 6, {
+  doc.text(`Printed By : ${report.txtReportInfo}`, pageW - margin.right, doc.internal.pageSize.getHeight() - margin.bottom + 6, {
     align: "right",
   });
 };

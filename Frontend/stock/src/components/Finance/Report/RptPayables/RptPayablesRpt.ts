@@ -3,7 +3,7 @@
 // heading, branch, columns Account ID, Account Name, Debit, Credit and a
 // "Total :" row at the end.
 // The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
-// own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The company, the heading
+// own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 // and the branch repeat at the top of every page.
 // buildHtml is used by the print preview; printPayablesReport sends the
 // report to the printer (browser print dialog, hidden iframe - no pop-up).

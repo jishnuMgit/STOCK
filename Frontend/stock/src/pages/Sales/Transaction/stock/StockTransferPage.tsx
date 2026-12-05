@@ -1,4 +1,4 @@
-import { Play } from "lucide-react";
+import { Play, X } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Select, {
   components,
@@ -853,10 +853,6 @@ const StockTransferPage: React.FC = () => {
       }
 
       setTxtUserInfo(info);
-
-      if (result.chkPosted) {
-        notify.info("This Stock Transfer is posted: it is locked.");
-      }
     } catch (error) {
       console.error("getStockTransfer error:", error);
       notify.error(
@@ -1989,13 +1985,14 @@ const StockTransferPage: React.FC = () => {
                 <colgroup>
                   <col style={{ width: "17px" }} />
                   <col style={{ width: "43px" }} />
-                  <col style={{ width: "21%" }} />
-                  <col style={{ width: "37%" }} />
-                  <col style={{ width: "6.2%" }} />
-                  <col style={{ width: "6.9%" }} />
-                  <col style={{ width: "8.9%" }} />
-                  <col style={{ width: "11.6%" }} />
-                  <col style={{ width: "14.2%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "31.2%" }} />
+                  <col style={{ width: "5.9%" }} />
+                  <col style={{ width: "6.5%" }} />
+                  <col style={{ width: "11%" }} />
+                  <col style={{ width: "12%" }} />
+                  <col style={{ width: "13.4%" }} />
+                  <col style={{ width: "22px" }} />
                 </colgroup>
 
                 <thead className="sticky top-0 z-10 bg-[#edf9f2]">
@@ -2005,10 +2002,11 @@ const StockTransferPage: React.FC = () => {
                     <th className="border border-[#bfe8d0] px-2 font-medium">Item ID</th>
                     <th className="border border-[#bfe8d0] px-2 font-medium">Item Name</th>
                     <th className="border border-[#bfe8d0] px-2 font-medium">Unit</th>
-                    <th className="border border-[#bfe8d0] px-2 text-right font-medium">Packing</th>
-                    <th className="border border-[#bfe8d0] px-2 text-right font-medium">Qty.</th>
-                    <th className="border border-[#bfe8d0] px-2 text-right font-medium">Unit Cost</th>
-                    <th className="border border-[#bfe8d0] px-2 text-right font-medium">Total Cost</th>
+                    <th className="border border-[#bfe8d0] pr-[2px] pl-2 text-right font-medium">Packing</th>
+                    <th className="border border-[#bfe8d0] pr-[2px] pl-2 text-right font-medium">Qty.</th>
+                    <th className="border border-[#bfe8d0] pr-[2px] pl-2 text-right font-medium">Unit Cost</th>
+                    <th className="border border-[#bfe8d0] pr-[2px] pl-2 text-right font-medium">Total Cost</th>
+                    <th className="border border-[#bfe8d0] p-0" />
                   </tr>
                 </thead>
 
@@ -2122,7 +2120,7 @@ const StockTransferPage: React.FC = () => {
                           name="txtPacking"
                           value={row.txtPacking}
                           readOnly
-                          className="h-[26px] w-full bg-transparent px-2 text-right outline-none"
+                          className="h-[26px] w-full bg-transparent pr-[2px] pl-2 text-right outline-none"
                         />
                       </td>
 
@@ -2143,7 +2141,7 @@ const StockTransferPage: React.FC = () => {
                           }}
                           onBlur={(event) => showQty(index, event.target.value)}
                           onKeyDown={(event) => handleQtyKeyDown(event, index)}
-                          className="number-no-spinner h-[26px] w-full bg-transparent px-2 text-right outline-none focus:bg-[#f1f8ff]"
+                          className="number-no-spinner h-[26px] w-full bg-transparent pr-[2px] pl-2 text-right outline-none focus:bg-[#f1f8ff]"
                         />
                       </td>
 
@@ -2154,42 +2152,42 @@ const StockTransferPage: React.FC = () => {
                           name="txtUnitCost"
                           value={row.txtUnitCost}
                           readOnly
-                          className="h-[26px] w-full bg-transparent px-2 text-right outline-none"
+                          className="h-[26px] w-full bg-transparent pr-[2px] pl-2 text-right outline-none"
                         />
                       </td>
 
-                      {/* TOTAL COST (with the x of the row after it) */}
+                      {/* TOTAL COST */}
                       <td className="border border-[#bfe8d0] p-0">
-                        <div className="flex items-center">
-                          <input
-                            id={`txtTotalCost-${index}`}
-                            name="txtTotalCost"
-                            value={
-                              row.txtQty !== "" || row.txtUnitCost !== ""
-                                ? formatAmount(getTotalCost(row))
-                                : ""
-                            }
-                            readOnly
-                            className="h-[26px] min-w-0 flex-1 bg-transparent px-2 text-right outline-none"
-                          />
+                        <input
+                          id={`txtTotalCost-${index}`}
+                          name="txtTotalCost"
+                          value={
+                            row.txtQty !== "" || row.txtUnitCost !== ""
+                              ? formatAmount(getTotalCost(row))
+                              : ""
+                          }
+                          readOnly
+                          className="h-[26px] w-full bg-transparent pr-[2px] pl-2 text-right outline-none"
+                        />
+                      </td>
 
-                          {/* the slot is always there so the amounts do not move when the x shows */}
-                          <span className="flex w-6 shrink-0 items-center justify-center">
-                            {row.lkpItemID && !chkPosted && (
-                              <button
-                                id={`btnRemoveRow-${index}`}
-                                name="btnRemoveRow"
-                                type="button"
-                                tabIndex={-1}
-                                title="Remove row"
-                                aria-label={`Remove row ${index + 1}`}
-                                onClick={() => handleRemoveRow(index)}
-                                className="text-[12px] leading-none text-gray-400 hover:text-red-600"
-                              >
-                                ✕
-                              </button>
-                            )}
-                          </span>
+                      {/* the x of the row, in its own small column at the end */}
+                      <td className="border border-[#bfe8d0] p-0">
+                        <div className="flex items-center justify-center">
+                          {row.lkpItemID && !chkPosted && (
+                            <button
+                              id={`btnRemoveRow-${index}`}
+                              name="btnRemoveRow"
+                              type="button"
+                              tabIndex={-1}
+                              title="Remove row"
+                              aria-label={`Remove row ${index + 1}`}
+                              onClick={() => handleRemoveRow(index)}
+                              className="inline-flex h-[23px] w-[20px] shrink-0 items-center justify-center rounded text-slate-400 hover:text-red-500"
+                            >
+                              <X size={12} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -2210,13 +2208,14 @@ const StockTransferPage: React.FC = () => {
                 <colgroup>
                   <col style={{ width: "17px" }} />
                   <col style={{ width: "43px" }} />
-                  <col style={{ width: "21%" }} />
-                  <col style={{ width: "37%" }} />
-                  <col style={{ width: "6.2%" }} />
-                  <col style={{ width: "6.2%" }} />
-                  <col style={{ width: "8.9%" }} />
-                  <col style={{ width: "11.6%" }} />
-                  <col style={{ width: "14.2%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "31.2%" }} />
+                  <col style={{ width: "5.9%" }} />
+                  <col style={{ width: "6.5%" }} />
+                  <col style={{ width: "11%" }} />
+                  <col style={{ width: "12%" }} />
+                  <col style={{ width: "13.4%" }} />
+                  <col style={{ width: "22px" }} />
                 </colgroup>
 
                 <tbody>
@@ -2260,7 +2259,7 @@ const StockTransferPage: React.FC = () => {
                         name="txtTotalQty"
                         value={formatQty(totalQty)}
                         readOnly
-                        className="h-7.5 w-full min-w-0 rounded border border-gray-300 bg-white px-2 text-right text-[14px] text-[#344054] outline-none"
+                        className="h-7.5 w-full min-w-0 rounded border border-gray-300 bg-white pr-[2px] pl-2 text-right text-[14px] text-[#344054] outline-none"
                       />
                     </td>
 
@@ -2274,9 +2273,12 @@ const StockTransferPage: React.FC = () => {
                         name="txtTotalCost"
                         value={formatAmount(total)}
                         readOnly
-                        className="h-7.5 w-full min-w-0 rounded border border-gray-300 bg-white px-2 text-right text-[14px] text-[#344054] outline-none"
+                        className="h-7.5 w-full min-w-0 rounded border border-gray-300 bg-white pr-[2px] pl-2 text-right text-[14px] text-[#344054] outline-none"
                       />
                     </td>
+
+                    {/* nothing under the x */}
+                    <td className="p-0" />
                   </tr>
                 </tbody>
               </table>

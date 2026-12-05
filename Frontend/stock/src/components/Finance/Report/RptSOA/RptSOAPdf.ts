@@ -23,7 +23,7 @@ const PAGE_H = 297;
 const MARGIN = { top: 14, right: 10, bottom: 16, left: 12 };
 
 // same column proportions as the printed page
-const COL_PCT = [11, 9, 7.5, 14, 18.5, 13, 13.5, 13.5]; // wide enough for the 14 px labels and a 6-figure amount, with the cell padding
+const COL_PCT = [11, 9, 15, 22, 14, 14.5, 14.5]; // wide enough for the 14 px labels and a 6-figure amount, with the cell padding
 
 // Arabic needs a font with Arabic letters. jsPDF cannot use the system fonts, so
 // the file public/fonts/ArabicPdf.ttf (a small DejaVu Sans subset) is fetched
@@ -76,7 +76,7 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
   COL_PCT.forEach((p, i) => {
     columnStyles[i] = {
       cellWidth: (p / 100) * usable,
-      ...(i >= 5 ? { halign: "right" as const } : {}),
+      ...(i >= 4 ? { halign: "right" as const } : {}),
     };
   });
 
@@ -88,6 +88,10 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
     }
     return y;
   };
+
+  // y of the Branch line (the heading line when there is no branch) on the first page of every statement: "Page x of y" is
+  // printed there; the other pages have it at the top right
+  const pageLabelY = new Map<number, number>();
 
   report.accounts.forEach((a, idx) => {
     if (idx > 0) doc.addPage();
@@ -103,7 +107,7 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
     doc.setFontSize(look.size.group);
     [...a.company.address, a.company.telephone]
       .filter((l) => l !== "")
-      .forEach((l) => doc.text(l, MARGIN.left, (y += 4.2)));
+      .forEach((l) => doc.text(l, MARGIN.left, (y += 5.2)));
 
     // the same header in Arabic on the right
     if (hasArabic) {
@@ -115,7 +119,7 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
       doc.setFontSize(look.size.group);
       [...a.company.addressAr, a.company.telephone]
         .filter((l) => l !== "")
-        .forEach((l) => doc.text(l, xr, (ya += 4.2), { align: "right" }));
+        .forEach((l) => doc.text(l, xr, (ya += 5.2), { align: "right" }));
       y = Math.max(y, ya);
       doc.setFont(look.font, "normal");
     }
@@ -139,11 +143,12 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
     doc.text(report.heading1, centre, (y += 8), { align: "center" });
     doc.setFont(look.font, "normal");
     doc.setFontSize(look.size.columnHead ?? look.size.pdfBody);
-    doc.text(report.heading2, centre, (y += 5), { align: "center" });
+    doc.text(report.heading2, centre, (y += 7), { align: "center" });
     if (report.branchLabel) {
       doc.setFontSize(look.size.group);
       doc.text(report.branchLabel, MARGIN.left, (y += 5));
     }
+    pageLabelY.set(doc.getCurrentPageInfo().pageNumber, y);
 
     // customer block
     autoTable(doc, {
@@ -155,16 +160,18 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
       // the same columns as the printed page: the right-hand pair starts at 62% of the width and its value ends
       // at the right edge of the Balance column
       columnStyles: {
-        0: { fontStyle: "bold", cellWidth: 0.17 * usable },
-        1: { halign: "center", cellWidth: 0.015 * usable },
-        2: { cellWidth: 0.435 * usable },
-        3: { fontStyle: "bold", cellWidth: 0.15 * usable },
-        4: { halign: "center", cellWidth: 0.015 * usable },
-        5: { halign: "right", cellWidth: 0.215 * usable },
+        // left: Customer ID / Customer Name / Division     right: Payment Terms / Credit Limit / Currency
+        // the label has no right padding and the colon sits right after it
+        0: { fontStyle: "bold", cellWidth: 24, cellPadding: { top: 0.8, bottom: 0.8, left: 0, right: 0 } },
+        1: { halign: "left", cellWidth: 3, cellPadding: { top: 0.8, bottom: 0.8, left: 0, right: 0 } },
+        2: { cellWidth: 0.62 * usable - 27 },
+        3: { fontStyle: "bold", cellWidth: 24, cellPadding: { top: 0.8, bottom: 0.8, left: 0.8, right: 0 } },
+        4: { halign: "left", cellWidth: 3, cellPadding: { top: 0.8, bottom: 0.8, left: 0, right: 0 } },
+        5: { halign: "right", cellWidth: 0.38 * usable - 27 },
       },
       body: [
-        ["Customer ID", ":", a.accountId, "Customer Name", ":", a.accountName],
-        ["Payment Terms", ":", `${a.paymentDays} DAYS`, "Credit Limit", ":", money(a.creditLimit)],
+        ["Customer ID", ":", a.accountId, "Payment Terms", ":", `${a.paymentDays} DAYS`],
+        ["Customer Name", ":", a.accountName, "Credit Limit", ":", money(a.creditLimit)],
         ["Division", ":", a.division, "Currency", ":", report.currency],
       ],
     });
@@ -186,10 +193,10 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
       ...stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX),
       columnStyles,
       head: [
-        ["Date", "Br. ID", "Type", "Doc. No.", "Description", "Debit", "Credit", "Balance"].map(
+        ["Date", "Br. ID", "Doc. No.", "Description", "Debit", "Credit", "Balance"].map(
           (t, i) => ({
             content: t,
-            styles: { halign: i >= 5 ? ("right" as const) : ("left" as const) },
+            styles: { halign: i >= 4 ? ("right" as const) : ("left" as const) },
           }),
         ),
       ],
@@ -197,7 +204,6 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
         ...a.rows.map((r) => [
           r.date,
           r.brId,
-          r.docType,
           r.docNo,
           r.description,
           blankZero(r.debit),
@@ -205,7 +211,7 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
           money(r.balance),
         ]),
         [
-          { content: "Total :", colSpan: 5, styles: { halign: "right" as const, fontStyle: "bold" as const } },
+          { content: "Total :", colSpan: 4, styles: { halign: "right" as const, fontStyle: "bold" as const } },
           { content: money(a.totalDebit), styles: { halign: "right" as const, fontStyle: "bold" as const } },
           { content: money(a.totalCredit), styles: { halign: "right" as const, fontStyle: "bold" as const } },
           { content: money(a.closing), styles: { halign: "right" as const, fontStyle: "bold" as const } },
@@ -288,9 +294,9 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
       }
     }
     doc.setFontSize(look.size.pdfBody); // 11 px
-    doc.text(`Page ${i} of ${pages}`, PAGE_W - MARGIN.right, MARGIN.top - 4, { align: "right" });
+    doc.text(`Page ${i} of ${pages}`, PAGE_W - MARGIN.right, pageLabelY.get(i) ?? MARGIN.top - 4, { align: "right" });
     doc.setFontSize(STOCK_DOCUMENT_PDF.footerSize); // "Printed : ..." in 9 px
-    doc.text(`Printed : ${report.reportInfo}`, PAGE_W - MARGIN.right, PAGE_H - MARGIN.bottom + 8, {
+    doc.text(`Printed By : ${report.reportInfo}`, PAGE_W - MARGIN.right, PAGE_H - MARGIN.bottom + 8, {
       align: "right",
     });
   }

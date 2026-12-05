@@ -183,10 +183,6 @@ const BeginningBalance: React.FC = () => {
         }
 
         setTxtUserInfo(info);
-
-        if (result.chkPosted) {
-          notify.info("This Beginning Balance is posted: it is locked.");
-        }
       } catch (error: unknown) {
         if (requestNo !== loadRequest.current) return;
 
