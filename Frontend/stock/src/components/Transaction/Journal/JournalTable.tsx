@@ -27,6 +27,9 @@ import {
 } from "../Receipt/save/ReactSelectStyles";
 
 import "../Receipt/save/commanReceipt.css";
+import CommonTableSelect, {
+  type TableSelectOption,
+} from "../../common/CommonTableSelect";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
 
 /* =========================================================
@@ -181,6 +184,41 @@ const AccountDropdownOption = ({
   );
 };
 
+const MENU_ROWS = 14;
+const HEADER_HEIGHT = 30;
+const MENU_MAX_HEIGHT = HEADER_HEIGHT + MENU_ROWS * 30;
+
+type MenuLayout = { placement: "top" | "bottom"; maxHeight: number };
+
+const DEFAULT_MENU_LAYOUT: MenuLayout = {
+  placement: "bottom",
+  maxHeight: MENU_MAX_HEIGHT,
+};
+
+/* decide whether the menu opens downward or upward from the control */
+const getMenuLayout = (inputId: string): MenuLayout => {
+  const element = document.getElementById(inputId);
+
+  if (!element) return DEFAULT_MENU_LAYOUT;
+
+  const rect = element.getBoundingClientRect();
+
+  const below = window.innerHeight - rect.bottom - 12;
+  const above = rect.top - 12;
+
+  if (below >= MENU_MAX_HEIGHT) {
+    return { placement: "bottom", maxHeight: MENU_MAX_HEIGHT };
+  }
+
+  return {
+    placement: above > below ? "top" : "bottom",
+    maxHeight: Math.max(
+      Math.min(MENU_MAX_HEIGHT, Math.max(above, below)),
+      120,
+    ),
+  };
+};
+
 interface AccountMenuListProps extends MenuListProps<AccountOption, false> {
   displayMode: "id" | "name";
 }
@@ -189,6 +227,11 @@ const AccountDropdownMenuList = ({
   displayMode,
   ...props
 }: AccountMenuListProps) => {
+  const optionsMaxHeight = Math.max(
+    (props.maxHeight ?? MENU_MAX_HEIGHT) - HEADER_HEIGHT,
+    81,
+  );
+
   return (
     <components.MenuList {...props}>
       <div className="account-dropdown-header">
@@ -205,7 +248,12 @@ const AccountDropdownMenuList = ({
         )}
       </div>
 
-      <div className="account-dropdown-options">{props.children}</div>
+      <div
+        className="account-dropdown-options"
+        style={{ maxHeight: optionsMaxHeight }}
+      >
+        {props.children}
+      </div>
     </components.MenuList>
   );
 };
@@ -252,6 +300,7 @@ const selectFilterOption = (
 
 type RowRefValue =
   | SelectInstance<AccountOption, false>
+  | SelectInstance<TableSelectOption, false>
   | SelectInstance<SelectOption, false>
   | HTMLInputElement
   | HTMLButtonElement
@@ -367,14 +416,22 @@ const JournalRow = memo(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [row.accountId, fetchDivisions]);
 
-    const divisionOptions = useMemo<SelectOption[]>(
+    const divisionOptions = useMemo<TableSelectOption[]>(
       () =>
         divisions.map((division) => ({
           value: String(division.fdivid),
           label: division.fdivname,
+          id: String(division.fdivid),
+          name: division.fdivname,
         })),
       [divisions]
     );
+
+    const [accountIdMenuLayout, setAccountIdMenuLayout] =
+      useState<MenuLayout>(DEFAULT_MENU_LAYOUT);
+
+    const [accountNameMenuLayout, setAccountNameMenuLayout] =
+      useState<MenuLayout>(DEFAULT_MENU_LAYOUT);
 
     /* SELECTED VALUES */
 
@@ -606,12 +663,16 @@ const JournalRow = memo(
           }
         >
           <Select<AccountOption, false>
+            inputId={`lkpAccountId-${row.id}`}
             ref={(instance) => setRowRef(index, "accountId", instance)}
             value={selectedAccount}
             onKeyDown={(event) =>
               handleSelectKeyDown(event, "accountId", accountIdMenuOpenRef)
             }
-            onMenuOpen={handleAccountIdMenuOpen}
+            onMenuOpen={() => {
+              setAccountIdMenuLayout(getMenuLayout(`lkpAccountId-${row.id}`));
+              handleAccountIdMenuOpen();
+            }}
             onMenuClose={handleAccountIdMenuClose}
             onChange={(option: SingleValue<AccountOption>) => {
               if (!option) {
@@ -637,7 +698,8 @@ const JournalRow = memo(
             filterOption={accountFilterOption}
             isSearchable
             isClearable={false}
-            menuPlacement="auto"
+            menuPlacement={accountIdMenuLayout.placement}
+            maxMenuHeight={accountIdMenuLayout.maxHeight}
             menuPosition="fixed"
             menuPortalTarget={document.body}
             menuShouldScrollIntoView={false}
@@ -660,12 +722,18 @@ const JournalRow = memo(
           }
         >
           <Select<AccountOption, false>
+            inputId={`lkpAccountName-${row.id}`}
             ref={(instance) => setRowRef(index, "accountName", instance)}
             value={selectedAccountName}
             onKeyDown={(event) =>
               handleSelectKeyDown(event, "accountName", accountNameMenuOpenRef)
             }
-            onMenuOpen={handleAccountNameMenuOpen}
+            onMenuOpen={() => {
+              setAccountNameMenuLayout(
+                getMenuLayout(`lkpAccountName-${row.id}`),
+              );
+              handleAccountNameMenuOpen();
+            }}
             onMenuClose={handleAccountNameMenuClose}
             onChange={(option: SingleValue<AccountOption>) => {
               if (!option) {
@@ -691,7 +759,8 @@ const JournalRow = memo(
             filterOption={accountFilterOption}
             isSearchable
             isClearable={false}
-            menuPlacement="auto"
+            menuPlacement={accountNameMenuLayout.placement}
+            maxMenuHeight={accountNameMenuLayout.maxHeight}
             menuPosition="fixed"
             menuPortalTarget={document.body}
             menuShouldScrollIntoView={false}
@@ -704,32 +773,27 @@ const JournalRow = memo(
         {/* DIVISION (enabled only when the account has divisions) */}
 
         <td className="receipt-cell">
-          <Select<SelectOption, false>
-            ref={(instance) => setRowRef(index, "division", instance)}
+          <CommonTableSelect
+            inputId={`lkpDivision-${row.id}`}
+            selectRef={(instance) => setRowRef(index, "division", instance)}
             value={selectedDivision}
-            onKeyDown={(event) =>
-              handleSelectKeyDown(event, "division", divisionMenuOpenRef)
-            }
-            onMenuOpen={handleDivisionMenuOpen}
-            onMenuClose={handleDivisionMenuClose}
-            onChange={(option: SingleValue<SelectOption>) => {
-              handleRowChange(row.id, "division", option?.value || "");
-
-              setSelectedRowId(row.id);
-            }}
             options={divisionOptions}
+            columns={[
+              { key: "id", label: "ID", width: "72px" },
+              { key: "name", label: "Division" },
+            ]}
             placeholder=""
-            styles={selectStyles}
-            components={{ DropdownIndicator: RowNormalDropdownIndicator }}
+            width="100%"
+            menuWidth="170px"
+            menuMaxHeight="260px"
+            valueKey="value"
             isSearchable
             isClearable={false}
             isDisabled={
               !row.accountId || divisionLoading || divisionOptions.length === 0
             }
             menuPlacement="auto"
-            menuPosition="fixed"
             menuPortalTarget={document.body}
-            menuShouldScrollIntoView={false}
             filterOption={selectFilterOption}
             noOptionsMessage={() => {
               if (!row.accountId) {
@@ -741,6 +805,16 @@ const JournalRow = memo(
               }
 
               return "No Division Found";
+            }}
+            onMenuOpen={handleDivisionMenuOpen}
+            onMenuClose={handleDivisionMenuClose}
+            onKeyDown={(event) =>
+              handleSelectKeyDown(event, "division", divisionMenuOpenRef)
+            }
+            onChange={(option) => {
+              handleRowChange(row.id, "division", option?.value || "");
+
+              setSelectedRowId(row.id);
             }}
           />
         </td>
@@ -860,13 +934,13 @@ const JournalRow = memo(
           {isSelected &&
             Boolean(
               row.accountId ||
-                row.accountName ||
-                row.division ||
-                row.ccId ||
-                row.debitAmount ||
-                row.creditAmount ||
-                row.match ||
-                row.description,
+              row.accountName ||
+              row.division ||
+              row.ccId ||
+              row.debitAmount ||
+              row.creditAmount ||
+              row.match ||
+              row.description,
             ) && (
               <button
                 type="button"

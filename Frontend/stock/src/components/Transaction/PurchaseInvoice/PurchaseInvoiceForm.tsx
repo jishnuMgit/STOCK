@@ -352,7 +352,7 @@ const PurchaseForm: React.FC<Props> = ({
         {/* Row 1, left: Entry No. */}
         <div
           id="purchase-middle-group"
-          className="flex min-w-0 items-center gap-3 pr-7"
+          className="flex min-w-0 items-center gap-3 pr-2"
         >
           <label htmlFor="txtDocNo" className={`${labelClass} w-23`}>
             Entry No.
@@ -370,24 +370,26 @@ const PurchaseForm: React.FC<Props> = ({
         {/* Row 1, right: Invoice Type (old width) and Date at the row end */}
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <label htmlFor="lkpType" className={`${labelClass} w-9`}>
-              Type
-            </label>
-            <div className="min-w-0 w-[26%]">
-              <CommonTableSelect
-                inputId="lkpType"
-                options={typeOptions}
-                value={pick(typeOptions, header.invoiceType)}
-                onChange={(o) => onChange("invoiceType", o?.value ?? "")}
-                columns={invoiceTypeColumns}
-                width="100%"
-                menuWidth="180px"
-                menuPortalTarget={portalTarget}
-                controlFontSize="14px"
-                headerFontSize="12px"
-                isClearable={false}
-                isSearchable={false}
-              />
+            <div className="flex items-center justify-center gap-1 ml-auto">
+              <label htmlFor="lkpType" className={`${labelClass} w-9`}>
+                Type
+              </label>
+              <div className="min-w-0 w-[70px]">
+                <CommonTableSelect
+                  inputId="lkpType"
+                  options={typeOptions}
+                  value={pick(typeOptions, header.invoiceType)}
+                  onChange={(o) => onChange("invoiceType", o?.value ?? "")}
+                  columns={invoiceTypeColumns}
+                  width="100%"
+                  menuWidth="180px"
+                  menuPortalTarget={portalTarget}
+                  controlFontSize="14px"
+                  headerFontSize="12px"
+                  isClearable={false}
+                  isSearchable={false}
+                />
+              </div>
             </div>
           </div>
 

@@ -695,7 +695,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
     }, [accountsLoading]);
 
     return (
-        <div className="px-5 pt-3 mt-2 pb-2">
+        <div className="px-5 mt-[12px] pb-2">
             {messageDialog}
             {/* =====================================================
           FIRST ROW
@@ -1391,7 +1391,14 @@ interface ReceiptRowProps {
 
 type MenuLayout = { placement: "top" | "bottom"; maxHeight: number };
 
-const DEFAULT_MENU_LAYOUT: MenuLayout = { placement: "bottom", maxHeight: 240 };
+// header (30px) + rows (30px each)
+const MENU_ROWS = 14;
+const MENU_MAX_HEIGHT = 30 + MENU_ROWS * 30;
+
+const DEFAULT_MENU_LAYOUT: MenuLayout = {
+    placement: "bottom",
+    maxHeight: MENU_MAX_HEIGHT,
+};
 
 const getMenuLayout = (inputId: string): MenuLayout => {
     const element = document.getElementById(inputId);
@@ -1404,14 +1411,17 @@ const getMenuLayout = (inputId: string): MenuLayout => {
     const above = rect.top - 12;
 
     // enough room below: open downward
-    if (below >= 240) {
-        return { placement: "bottom", maxHeight: 240 };
+    if (below >= MENU_MAX_HEIGHT) {
+        return { placement: "bottom", maxHeight: MENU_MAX_HEIGHT };
     }
 
     // not enough room below: open upward (bottom of the menu at the clicked row)
     return {
         placement: above > below ? "top" : "bottom",
-        maxHeight: Math.max(Math.min(240, Math.max(above, below)), 120),
+        maxHeight: Math.max(
+            Math.min(MENU_MAX_HEIGHT, Math.max(above, below)),
+            120,
+        ),
     };
 };
 

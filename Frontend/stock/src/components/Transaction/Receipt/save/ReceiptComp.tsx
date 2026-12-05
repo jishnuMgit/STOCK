@@ -699,7 +699,7 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
   }, [accountsLoading]);
 
   return (
-    <div className="px-5 pt-3 mt-2 pb-2">
+    <div className="px-5 mt-[12px] pb-2">
       {messageDialog}
       {/* =====================================================
           FIRST ROW
@@ -1206,9 +1206,8 @@ export const AccountDropdownMenuList = ({
 }: AccountMenuListProps) => {
   const HEADER_HEIGHT = 30;
 
-  // Seven rows of 30px show before the list scrolls (the header is 30px more)
   const optionsMaxHeight = Math.max(
-    Math.min(210, (props.maxHeight ?? 240) - HEADER_HEIGHT),
+    (props.maxHeight ?? MENU_MAX_HEIGHT) - HEADER_HEIGHT,
     81,
   );
 
@@ -1399,7 +1398,14 @@ interface ReceiptRowProps {
 type MenuLayout = { placement: "top" | "bottom"; maxHeight: number };
 
 // the header (30px) and seven rows (30px each)
-const DEFAULT_MENU_LAYOUT: MenuLayout = { placement: "bottom", maxHeight: 240 };
+
+const MENU_ROWS = 14;
+const MENU_MAX_HEIGHT = 30 + MENU_ROWS * 30;
+
+const DEFAULT_MENU_LAYOUT: MenuLayout = {
+  placement: "bottom",
+  maxHeight: MENU_MAX_HEIGHT,
+};
 
 const getMenuLayout = (inputId: string): MenuLayout => {
   const element = document.getElementById(inputId);
@@ -1411,15 +1417,16 @@ const getMenuLayout = (inputId: string): MenuLayout => {
   const below = window.innerHeight - rect.bottom - 12;
   const above = rect.top - 12;
 
-  // enough room below: open downward
-  if (below >= 240) {
-    return { placement: "bottom", maxHeight: 240 };
+  if (below >= MENU_MAX_HEIGHT) {
+    return { placement: "bottom", maxHeight: MENU_MAX_HEIGHT };
   }
 
-  // not enough room below: open upward (bottom of the menu at the clicked row)
   return {
     placement: above > below ? "top" : "bottom",
-    maxHeight: Math.max(Math.min(240, Math.max(above, below)), 120),
+    maxHeight: Math.max(
+      Math.min(MENU_MAX_HEIGHT, Math.max(above, below)),
+      120,
+    ),
   };
 };
 
@@ -2162,13 +2169,13 @@ const ReceiptRow = memo(
           {isSelected &&
             Boolean(
               row.accountId ||
-                row.accountName ||
-                row.DivID ||
-                row.CCID ||
-                row.txtDebitCredit ||
-                row.amount ||
-                row.description ||
-                row.match,
+              row.accountName ||
+              row.DivID ||
+              row.CCID ||
+              row.txtDebitCredit ||
+              row.amount ||
+              row.description ||
+              row.match,
             ) && (
               <button
                 type="button"

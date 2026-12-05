@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
@@ -94,6 +94,9 @@ const ItemPage: React.FC = () => {
   const [hasSavedItem, setHasSavedItem] = useState(false);
   // transactions already use the loaded item: its Item ID cannot be typed over (everything else can be modified)
   const [haveTrans, setHaveTrans] = useState(false);
+  // the saved item whose data is in the boxes ("" = nothing loaded): when the Item ID is changed to one that
+  // does not exist, that data is cleared
+  const loadedItemID = useRef("");
   const [txtItemName, setTxtItemName] = useState("");
   const [txtItemDescription, setTxtItemDescription] = useState("");
   const [lkpUnit, setLkpUnit] = useState("");
@@ -542,6 +545,7 @@ const ItemPage: React.FC = () => {
     const { silent = false } = options;
 
     if (!itemId) {
+      if (loadedItemID.current) clearItemData();
       if (!silent) {
         notify.warning("Item ID is required.");
       }
@@ -566,6 +570,9 @@ const ItemPage: React.FC = () => {
         setHasSavedItem(false);
         setHaveTrans(false);
 
+        // no such item: the data of the item loaded before goes (what was typed for a new item stays)
+        if (response.status === 404 && loadedItemID.current) clearItemData();
+
         if (!silent) {
           notify.error(result.message || "Item not found.");
         }
@@ -574,6 +581,7 @@ const ItemPage: React.FC = () => {
 
       setHasSavedItem(true);
       setHaveTrans(Boolean(result.haveTrans));
+      loadedItemID.current = itemId;
 
       const header = result.header;
 
@@ -832,10 +840,11 @@ const ItemPage: React.FC = () => {
     }
   };
 
-  const handleClear = () => {
+  // empty every box but the Item ID
+  const clearItemData = () => {
+    loadedItemID.current = "";
     setHasSavedItem(false);
     setHaveTrans(false);
-    setTxtItemID("");
     setTxtItemName("");
     setTxtItemDescription("");
 
@@ -867,6 +876,11 @@ const ItemPage: React.FC = () => {
         fromAllBranches: false,
       })),
     );
+  };
+
+  const handleClear = () => {
+    setTxtItemID("");
+    clearItemData();
   };
 
   // after Save / Modify: empty the page and put the cursor in the Item ID

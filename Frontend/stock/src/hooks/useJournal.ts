@@ -54,6 +54,11 @@ export interface JournalCostCenter {
     fpositionno: number;
 }
 
+export interface JournalDivision {
+    fdivid: string;
+    fdivname: string;
+}
+
 export interface JournalLookups {
     accounts: JournalAccount[];
     costCenters: JournalCostCenter[];
@@ -62,12 +67,14 @@ export interface JournalLookups {
 export interface JournalHeader {
     brId: string;
     docNo: string;
+    type: string; // journal type (S / A / SM)
     date: string; // yyyy-mm-dd
     note: string;
 }
 
 export interface JournalRow {
     accountId: string;
+    divId: string;
     ccId: string;
     description: string;
     debit: string;
@@ -76,6 +83,7 @@ export interface JournalRow {
 
 export const emptyRow = (): JournalRow => ({
     accountId: "",
+    divId: "",
     ccId: "",
     description: "",
     debit: "0.00",
@@ -94,6 +102,7 @@ export const padRows = (rows: JournalRow[], count = GRID_ROWS): JournalRow[] => 
 export const emptyHeader = (): JournalHeader => ({
     brId: "",
     docNo: "",
+    type: "",
     date: new Date().toISOString().slice(0, 10),
     note: "",
 });
@@ -101,6 +110,7 @@ export const emptyHeader = (): JournalHeader => ({
 /* ---------- API shapes ---------- */
 
 interface JournalHeaderApi {
+    fjvtype: string | null;
     fdate: string | null; // 'YYYY-MM-DD'
     fnote: string | null;
     fpost: boolean | number | null;
@@ -113,6 +123,7 @@ interface JournalHeaderApi {
 interface JournalLineApi {
     fslno: number;
     faccountid: string | null;
+    fdivid: string | null;
     fccid: string | null;
     fdebit: string | number | null;
     fcredit: string | number | null;
@@ -214,6 +225,21 @@ export const useJournal = () => {
         [],
     );
 
+    /* customer / supplier divisions of an account (same endpoint as the receipt screen) */
+    const fetchDivisions = useCallback(
+        async (accountId: string): Promise<JournalDivision[]> => {
+            if (!accountId) return [];
+            const result = await apiRequest<{
+                data: { fdivid: string; fdivname: string | null }[];
+            }>("POST", "/Receipt/getDivID", { accountId });
+            return (result.data ?? []).map((d) => ({
+                fdivid: s(d.fdivid),
+                fdivname: s(d.fdivname) || s(d.fdivid),
+            }));
+        },
+        [],
+    );
+
     /* ---------- lookups: accounts + cost centers ---------- */
 
     const fetchLookups = useCallback(async (): Promise<JournalLookups> => {
@@ -271,11 +297,13 @@ export const useJournal = () => {
                     header: {
                         brId,
                         docNo,
+                        type: s(h.fjvtype),
                         date: s(h.fdate).slice(0, 10),
                         note: s(h.fnote),
                     },
                     rows: result.lines.map((l) => ({
                         accountId: s(l.faccountid),
+                        divId: s(l.fdivid),
                         ccId: s(l.fccid),
                         description: s(l.fdescription),
                         debit: fixed(l.fdebit, 2),
@@ -301,6 +329,7 @@ export const useJournal = () => {
             const payload = {
                 lkpBranch: header.brId,
                 txtDocNo: header.docNo,
+                lkpType: header.type,
                 dtpDate: header.date,
                 strNote: header.note,
                 rows: rows
@@ -308,6 +337,7 @@ export const useJournal = () => {
                     .map((r, idx) => ({
                         txtslNo: idx + 1,
                         lkpAccountID: r.accountId,
+                        txtDivID: r.divId,
                         lkpCCID: r.ccId,
                         txtDescription: r.description,
                         txtDebit: n(r.debit),
@@ -346,6 +376,7 @@ export const useJournal = () => {
         fetchNextDocNo,
         fetchLookups,
         fetchJournal,
+        fetchDivisions,
         saveJournal,
         deleteJournal,
         postJournal,
