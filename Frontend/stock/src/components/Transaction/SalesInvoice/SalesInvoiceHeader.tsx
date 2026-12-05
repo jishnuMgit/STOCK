@@ -1,16 +1,22 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import type { SxProps, Theme } from "@mui/material/styles";
+import { Plus } from "lucide-react";
 import type {
+  CashCustomer,
   CustomerLookup,
   Option,
   ParamLookup,
   SalesHeader,
+  SaveCashCustomerPayload,
 } from "../../../hooks/useSalesInvoice";
+import SalesInvoiceMiscCust, {
+  type MiscCustomerData,
+} from "./SalesInvoiceMiscCust";
 
 import Header from "../../common/Header";
 import CommonTableSelect, { type TableSelectOption } from "../../common/CommonTableSelect";
@@ -48,6 +54,15 @@ type SalesInvoiceHeaderProps = {
   divisionLoading?: boolean;
   onDivisionChange?: (divisionId: string) => void;
 
+  /* misc (cash) customer */
+  miscMode: string; // "Yes" | "No"
+  onMiscModeChange: (mode: string) => void;
+  cashCustomers: CashCustomer[];
+  onMiscCustomerSaved: (data: MiscCustomerData) => void | Promise<void>;
+  fetchNextCashCustomerId: () => Promise<string>;
+  fetchCashCustomers: () => Promise<CashCustomer[]>;
+  saveCashCustomer: (payload: SaveCashCustomerPayload) => Promise<void>;
+
   onCustomerSelect: (customerId: string) => void;
   onDocNoBlur: () => void;
   invoiceTypes?: TypeOption[];
@@ -55,6 +70,12 @@ type SalesInvoiceHeaderProps = {
   onStockClick: () => void;
   readOnly: boolean; // posted invoice
 };
+
+const miscModeOptions: Option[] = [
+  { value: "No", label: "No" },
+  { value: "Yes", label: "Yes" },
+];
+const miscModeColumns = [{ key: "label", label: "Misc" }];
 
 const BORDER_COLOR = "#d7dee7";
 const BORDER_HOVER_COLOR = "#aebdce";
@@ -186,7 +207,7 @@ const rightLabelClass =
 // ============================================================
 // ENTER KEY ORDER
 // Invoice No -> Type -> Date -> Customer ID -> Customer Name
-// -> Division -> Address -> Phone -> Reference
+// -> Division -> Misc. Cust. -> Phone -> Reference
 // -> first row of the item table
 // ============================================================
 
@@ -197,7 +218,9 @@ const FIELD_ORDER = [
   "lkpCustomerID",
   "lkpCustomerName",
   "lkpDivision",
-  "txtAddress",
+  "lkpMiscCust",
+  "lkpMiscCustID",
+  "lkpMiscCustName",
   "txtPhone",
   "txtReference",
 ];
@@ -254,6 +277,13 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
   onDivisionChange,
   onCustomerSelect,
   onDocNoBlur,
+  miscMode,
+  onMiscModeChange,
+  cashCustomers,
+  onMiscCustomerSaved,
+  fetchNextCashCustomerId,
+  fetchCashCustomers,
+  saveCashCustomer,
   invoiceTypes = defaultInvoiceTypes,
   stock,
   onStockClick,
@@ -283,6 +313,20 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
 
     return options;
   }, [customers, header.customerId, header.customerName]);
+
+  const isMisc = miscMode === "Yes";
+
+  const miscPairOptions = useMemo<PairSelectOption[]>(
+    () =>
+      cashCustomers.map((c) => ({
+        value: c.id,
+        firstLabel: c.id,
+        secondLabel: c.name,
+      })),
+    [cashCustomers],
+  );
+
+  const [miscOpen, setMiscOpen] = useState(false);
 
   const divisionRows = useMemo(
     () => divisionOptions.map((o) => ({ ...o, divName: o.name ?? o.label })),
@@ -451,63 +495,67 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
           />
 
           {/* Type */}
-          <label
-            htmlFor="lkpType"
-            className="ml-4 mr-2 shrink-0 whitespace-nowrap text-[14px] text-[#202020]"
-          >
-            Type :
-          </label>
+          <div className="flex items-center justify-between gap-20 ml-auto">
+            <div className="flex items-center justify-center gap-1">
+              <label
+                htmlFor="lkpType"
+                className="ml-4 mr-2 shrink-0 whitespace-nowrap text-[14px] text-[#202020]"
+              >
+                Type :
+              </label>
 
-          <div className="w-22">
-            <CommonTableSelect
-              inputId="lkpType"
-              options={typeTableOptions}
-              value={invoiceTypeValue}
-              onChange={(option) =>
-                onHeaderChange({ invoiceType: option?.value ?? "" })
-              }
-              columns={typeColumns}
-              width="80%"
-              menuWidth="calc(100% + 75px)"
-              headerFontSize="14px"
-              isClearable={false}
-              isSearchable={false}
-              isDisabled={readOnly}
-              menuPortalTarget={menuPortalTarget}
-            />
-          </div>
-
-          {/* Date */}
-          <div className="ml-auto flex items-center justify-center">
-            <label
-              htmlFor="dtpDate"
-              className="ml-4 mr-2 shrink-0 whitespace-nowrap text-[14px] text-[#202020]"
-            >
-              Date :
-            </label>
-
-            <div id="dtpDateBox">
-              <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                  value={header.date ? dayjs(header.date, "YYYY-MM-DD") : null}
-                  onChange={(newValue) => {
-                    if (newValue === null) {
-                      onHeaderChange({ date: "" });
-                    } else if (newValue.isValid()) {
-                      onHeaderChange({ date: newValue.format("YYYY-MM-DD") });
-                    }
-                    // partially typed dates are ignored until valid
-                  }}
-                  format="DD-MM-YYYY"
-                  disabled={readOnly}
-                  slotProps={{
-                    textField: { id: "dtpDate" },
-                    openPickerButton: { sx: { padding: "2px", margin: 0 } },
-                    inputAdornment: { sx: { margin: 0, padding: 0 } },
-                  }}
-                  sx={datePickerSx}
+              <div className="w-22">
+                <CommonTableSelect
+                  inputId="lkpType"
+                  options={typeTableOptions}
+                  value={invoiceTypeValue}
+                  onChange={(option) =>
+                    onHeaderChange({ invoiceType: option?.value ?? "" })
+                  }
+                  columns={typeColumns}
+                  width="80%"
+                  menuWidth="calc(100% + 75px)"
+                  headerFontSize="14px"
+                  isClearable={false}
+                  isSearchable={false}
+                  isDisabled={readOnly}
+                  menuPortalTarget={menuPortalTarget}
                 />
-              </LocalizationProvider>
+              </div>
+            </div>
+
+            {/* Date */}
+            <div className="ml-auto flex items-center justify-center">
+              <label
+                htmlFor="dtpDate"
+                className="ml-4 mr-2 shrink-0 whitespace-nowrap text-[14px] text-[#202020]"
+              >
+                Date :
+              </label>
+
+              <div id="dtpDateBox">
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                  <DatePicker
+                    value={header.date ? dayjs(header.date, "YYYY-MM-DD") : null}
+                    onChange={(newValue) => {
+                      if (newValue === null) {
+                        onHeaderChange({ date: "" });
+                      } else if (newValue.isValid()) {
+                        onHeaderChange({ date: newValue.format("YYYY-MM-DD") });
+                      }
+                      // partially typed dates are ignored until valid
+                    }}
+                    format="DD-MM-YYYY"
+                    disabled={readOnly}
+                    slotProps={{
+                      textField: { id: "dtpDate" },
+                      openPickerButton: { sx: { padding: "2px", margin: 0 } },
+                      inputAdornment: { sx: { margin: 0, padding: 0 } },
+                    }}
+                    sx={datePickerSx}
+                  />
+                </LocalizationProvider>
+              </div>
             </div>
           </div>
         </div>
@@ -547,22 +595,61 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
               />
             </div>
 
-            {/* ADDRESS */}
+            {/* MISC. CUSTOMER */}
             <div className="mb-2.5 flex h-7.5 items-center gap-2">
-              <label htmlFor="txtAddress" className={labelClass}>
-                Address :
+              <label htmlFor="lkpMiscCust" className={labelClass}>
+                Misc. Cust. :
               </label>
 
-              <input
-                id="txtAddress"
-                type="text"
-                maxLength={150}
-                autoComplete="off"
-                disabled={readOnly}
-                value={header.address}
-                onChange={(e) => onHeaderChange({ address: e.target.value })}
-                className={`${inputClass} w-107.5`}
+              <div className="w-22">
+                <CommonTableSelect
+                  inputId="lkpMiscCust"
+                  options={miscModeOptions}
+                  value={
+                    miscModeOptions.find((o) => o.value === miscMode) ?? null
+                  }
+                  onChange={(option) => onMiscModeChange(option?.value ?? "No")}
+                  columns={miscModeColumns}
+                  width="100%"
+                  menuWidth="100%"
+                  showHeader={false}
+                  isClearable={false}
+                  isSearchable={false}
+                  isDisabled={readOnly}
+                  menuPortalTarget={menuPortalTarget}
+                />
+              </div>
+
+              <CustomLinkedPairSelect
+                firstInputId="lkpMiscCustID"
+                secondInputId="lkpMiscCustName"
+                options={miscPairOptions}
+                firstValue={header.miscCustId || null}
+                secondValue={header.miscCustId || null}
+                firstHeader="Cust. ID"
+                secondHeader="Cust. Name"
+                firstWidth={100}
+                secondWidth={260}
+                gap={4}
+                headerFontSize="14px"
+                isSearchable
+                isDisabled={readOnly || !isMisc}
+                menuPortalTarget={menuPortalTarget}
+                onChange={(option) =>
+                  onHeaderChange({ miscCustId: option?.value ?? "" })
+                }
               />
+
+              <button
+                id="btnAddMiscCustomer"
+                type="button"
+                aria-label="Add miscellaneous customer"
+                disabled={readOnly}
+                onClick={() => setMiscOpen(true)}
+                className="flex h-7.5 w-7.5 cursor-pointer shrink-0 items-center justify-center rounded-full bg-[#28a745] text-white hover:bg-green-700 disabled:opacity-60"
+              >
+                <Plus size={18} />
+              </button>
             </div>
 
             {/* PHONE */}
@@ -704,6 +791,18 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
           </div>
         </div>
       </div>
+
+      <SalesInvoiceMiscCust
+        open={miscOpen}
+        onClose={() => setMiscOpen(false)}
+        onSaved={(data) => {
+          onMiscModeChange("Yes"); // switch to misc mode so the new one shows
+          void onMiscCustomerSaved(data);
+        }}
+        fetchNextCashCustomerId={fetchNextCashCustomerId}
+        fetchCashCustomers={fetchCashCustomers}
+        saveCashCustomer={saveCashCustomer}
+      />
     </div>
   );
 };

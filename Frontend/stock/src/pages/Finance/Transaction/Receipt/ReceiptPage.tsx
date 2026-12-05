@@ -934,7 +934,7 @@ const ReceiptPage: React.FC = () => {
 
       if (
         field === "txtDebitCredit" &&
-        !Number.isFinite(parseFloat(row?.txtDebitCredit ?? ""))
+        !(parseFloat(row?.txtDebitCredit ?? "") > 0)
       ) {
         notify.warning("Credit Amount is required.");
         focusTableField(rowIndex, "txtDebitCredit");
@@ -1156,6 +1156,22 @@ const ReceiptPage: React.FC = () => {
         return;
       }
 
+      /* a row with an account must have a credit amount above 0 */
+      const zeroCreditIndex = rows.findIndex(
+        (row) =>
+          row.accountId &&
+          row.accountId.trim() !== "" &&
+          !(Number(row.txtDebitCredit) > 0),
+      );
+
+      if (zeroCreditIndex !== -1) {
+        notify.warning(
+          `Sl.# ${zeroCreditIndex + 1} - Credit Amount can't be 0, please enter a value.`,
+        );
+        focusTableField(zeroCreditIndex, "txtDebitCredit");
+        return;
+      }
+
       /* =====================================================
        SUBMIT CONFIRMATION
     ===================================================== */
@@ -1318,6 +1334,7 @@ const ReceiptPage: React.FC = () => {
     total,
     note,
     resetTableAndLoadNextReceiptNumber,
+    focusTableField,
   ]);
   /* =======================================================
      MODIFY RECEIPT
@@ -1392,6 +1409,22 @@ const ReceiptPage: React.FC = () => {
 
       notify.warning(validationMessage);
 
+      return;
+    }
+
+    /* a row with an account must have a credit amount above 0 */
+    const zeroCreditIndex = rows.findIndex(
+      (row) =>
+        row.accountId &&
+        row.accountId.trim() !== "" &&
+        !(Number(row.txtDebitCredit) > 0),
+    );
+
+    if (zeroCreditIndex !== -1) {
+      notify.warning(
+        `Sl.# ${zeroCreditIndex + 1} - Credit Amount can't be 0, please enter a value.`,
+      );
+      focusTableField(zeroCreditIndex, "txtDebitCredit");
       return;
     }
 
@@ -1599,6 +1632,7 @@ const ReceiptPage: React.FC = () => {
     total,
     resetTableAndLoadNextReceiptNumber,
     isPosted,
+    focusTableField,
   ]);
 
   /* =======================================================

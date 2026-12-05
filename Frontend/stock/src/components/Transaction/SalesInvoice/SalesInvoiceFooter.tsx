@@ -362,13 +362,13 @@ const SalesInvoiceFooter: React.FC<SalesInvoiceFooterProps> = ({
       ====================================================== */}
 
       <div className="absolute right-2.5 top-2 flex h-7.5 items-center gap-1.25 mr-1">
-        <input
+        {/* <input
           id="txtTotalValue1"
           type="text"
           readOnly
           value={fmt(sums.disc, 3)}
           className={`${readOnlyInputClass} w-17.5 text-right`}
-        />
+        /> */}
 
         <input
           id="txtTotalValue2"
