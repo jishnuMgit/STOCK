@@ -49,10 +49,10 @@ export type PrintReport = {
   totals: { txtStock: number };
 };
 
-// the Comp. Stock: a whole number shows without decimals (the old #,#0), a fraction up to 3
+// the Comp. Stock: always 3 decimals
 export const formatStock = (value: number) =>
   value.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
+    minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   });
 

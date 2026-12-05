@@ -58,9 +58,6 @@ const RptStockValuationPage: React.FC<RptStockValuationPageProps> = ({ onClose }
   const [branchOptions, setBranchOptions] = useState<Option[]>([]);
   const [defaultBranch, setDefaultBranch] = useState<Option | null>(null);
 
-  // Selected Branch: the ticked branches (their ids)
-  const [chkBranch, setChkBranch] = useState<string[]>([]); // chkBranch
-
   // the item groups of the company
   const [groupRows, setGroupRows] = useState<
     { lkpItemGroupID: string; txtItemGroupName: string }[]
@@ -102,12 +99,6 @@ const RptStockValuationPage: React.FC<RptStockValuationPageProps> = ({ onClose }
     loadLookups().finally(() => setLookupsLoaded(true));
   }, []);
 
-  const handleBranchTick = (branchId: string, checked: boolean) => {
-    setChkBranch((current) =>
-      checked ? [...current, branchId] : current.filter((id) => id !== branchId),
-    );
-  }; // lkpBranch
-
   const [rdgItemGroup, setRdgItemGroup] = useState("One Item Group"); // rdgItemGroup
   // one item group: the Group ID box and the Group Name box show the same choice
   const [lkpOneItemGroupID, setLkpOneItemGroupID] = useState(""); // lkpOneItemGroupID / lkpOneItemGroupName
@@ -142,11 +133,9 @@ const RptStockValuationPage: React.FC<RptStockValuationPageProps> = ({ onClose }
 
   // what the server takes: the element ids of the page, the radios as their codes
   const buildStockValuationParams = () => ({
-    rdgBranch: ({ "One Branch": 0, "Selected Branch": 1, "All Branch": 2 } as Record<string, number>)[
-      rdgBranch
-    ],
+    // the server's codes: 0 One Branch, 2 All Branches
+    rdgBranch: rdgBranch === "All Branches" ? 2 : 0,
     lkpBranch: rdgBranch === "One Branch" ? (lkpBranch?.value ?? "") : "",
-    chkBranch: rdgBranch === "Selected Branch" ? chkBranch : [],
     rdgItemGroup: rdgItemGroup === "One Item Group" ? 0 : 1,
     lkpOneItemGroupID: rdgItemGroup === "One Item Group" ? lkpOneItemGroupID : "",
     lkpPostStatus: Number(lkpPostStatus?.value ?? "1"),
@@ -164,19 +153,13 @@ const RptStockValuationPage: React.FC<RptStockValuationPageProps> = ({ onClose }
     const warn = (message: string, id: string) => {
       notify.warning(message);
 
-      // a box, or (Selected Branch) the first tick box of the list
-      const element = document.getElementById(id);
-      (element?.querySelector("input") ?? element)?.focus();
+      document.getElementById(id)?.focus();
     };
 
     const params = buildStockValuationParams();
 
     if (params.rdgBranch === 0 && !params.lkpBranch) {
       return warn("Please select 'Branch'", "lkpBranch");
-    }
-
-    if (params.rdgBranch === 1 && params.chkBranch.length === 0) {
-      return warn("Please select atleast one 'Branch'", "chkBranchList");
     }
 
     if (params.rdgItemGroup === 0 && !params.lkpOneItemGroupID) {
@@ -246,7 +229,6 @@ const RptStockValuationPage: React.FC<RptStockValuationPageProps> = ({ onClose }
   const handleClose = () => {
     setRdgBranch("One Branch");
     setLkpBranch(defaultBranch);
-    setChkBranch([]);
     setRdgItemGroup("One Item Group");
     setLkpOneItemGroupID("");
     setLkpPostStatus(postStatusOptions[1]);
@@ -291,14 +273,11 @@ const RptStockValuationPage: React.FC<RptStockValuationPageProps> = ({ onClose }
     >
       {messageDialog}
       <BranchFilter
-        withSelected
         mode={rdgBranch}
         onModeChange={setRdgBranch}
         options={branchOptions}
         value={lkpBranch}
         onChange={setLkpBranch}
-        selectedIds={chkBranch}
-        onTick={handleBranchTick}
       />
 
       <PairFilter

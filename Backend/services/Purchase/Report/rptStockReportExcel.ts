@@ -1,6 +1,6 @@
 // services/Purchase/Report/rptStockReportExcel.ts
 // The Stock report as an Excel file - the same columns as the printed report.
-//   Detailed: by item ("Item : id name"), Date / Type / Document No. / Txn.# / Unit Cost /
+//   Detailed: by item ("Item : id name"), Date / Document No. / Txn.# / Unit Cost /
 //             Qty. In / Qty. Out / Balance, and a Total row for each item.
 //   Summary:  Item ID / Item Name / Unit / Opening / Qty. In / Qty. Out / Closing, and a
 //             Total row at the end.
@@ -59,14 +59,13 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
     },
   });
 
-  const columns = detailed ? 8 : 7;
-  const last = String.fromCharCode(64 + columns); // H or G
+  const columns = 7; // both reports
+  const last = String.fromCharCode(64 + columns); // G
 
   ws.columns = detailed
     ? [
         { width: 12 }, // Date
-        { width: 8 }, // Type
-        { width: 18 }, // Document No.
+        { width: 24 }, // Document No. (type and number)
         { width: 12 }, // Txn.#
         { width: 14 }, // Unit Cost
         { width: 14 }, // Qty. In
@@ -88,10 +87,10 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
 
   // ---- column labels (row 4) ----
   const labels = detailed
-    ? ["Date", "Type", "Document No.", "Txn.#", "Unit Cost", "Qty. In", "Qty. Out", "Balance"]
+    ? ["Date", "Document No.", "Txn.#", "Unit Cost", "Qty. In", "Qty. Out", "Balance"]
     : ["Item ID", "Item Name", "Unit", "Opening", "Qty. In", "Qty. Out", "Closing"];
 
-  const rightFrom = detailed ? 5 : 4; // the number columns
+  const rightFrom = 4; // the number columns (both reports)
 
   const head = ws.getRow(4);
   head.values = labels;
@@ -129,8 +128,7 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
         for (const line of item.lines) {
           const row = ws.addRow([
             ddmmmyy(line.txtDate),
-            line.txtDocType,
-            line.txtDocNo,
+            line.txtDocTypeNo,
             line.txtTxnNo,
             line.txtUnitCost === null ? "" : line.txtUnitCost,
             line.txtQtyIn,
@@ -141,8 +139,8 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
           row.eachCell({ includeEmpty: true }, (cell, col) => {
             cell.border = thin;
             cell.alignment = { horizontal: col >= rightFrom ? "right" : "left" };
-            if (col === 5) cell.numFmt = COST_FORMAT;
-            if (col >= 6) cell.numFmt = QTY_FORMAT;
+            if (col === 4) cell.numFmt = COST_FORMAT;
+            if (col >= 5) cell.numFmt = QTY_FORMAT;
           });
         }
 
@@ -152,18 +150,17 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
           "",
           "",
           "",
-          "",
           item.txtTotalIn,
           item.txtTotalOut,
           item.txtTotalBalance,
         ]);
-        ws.mergeCells(total.number, 1, total.number, 5);
+        ws.mergeCells(total.number, 1, total.number, 4);
 
         total.eachCell({ includeEmpty: true }, (cell, col) => {
           cell.border = thin;
           cell.font = { bold: true };
           cell.alignment = { horizontal: "right" };
-          if (col >= 6) cell.numFmt = QTY_FORMAT;
+          if (col >= 5) cell.numFmt = QTY_FORMAT;
         });
       }
     }

@@ -1,7 +1,8 @@
 // RptStockValuationPdf.ts
 // The Stock Valuation report as a PDF (returned as a Blob; saveFile.ts saves it).
-//   A4 portrait. With more than one branch: "Branch : Jeddah", its items and its Total, then the next
-//   branch ...; a Grand Total row closes the report.
+//   A4 portrait, by item group: "Item Group : 01  Tiles", its items and their Total. With more than one branch:
+//   "Branch : Jeddah", its item groups and its Branch Total, then the next branch ...; a Grand Total row closes
+//   the report.
 // Column labels repeat on every page; "Page x of y" on a line of its own under the heading; the company, the heading
 // and the branch at the top of every page; "Printed By : ..." at the bottom right (the stock look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
@@ -23,6 +24,7 @@ import {
   COLUMN_WEIGHTS,
   formatAmount,
   formatStock,
+  groupsOf,
   hasBranchSections,
   type PrintReport,
 } from "./RptStockValuationRpt";
@@ -51,23 +53,23 @@ export const buildStockValuationPdf = async (report: PrintReport): Promise<Blob>
   // the heading rows (Branch, Item Group): 11 px, as the rows and the totals
   const groupStyles = { ...pdfGroupStyles(look), fontSize: look.size.pdfBody, lineWidth: 0, minCellHeight: 9, valign: "bottom" as const };
 
-  // Item ID | Item Name | Item Group | Unit | Stock | Unit Cost | Stock Value
+  // Item ID | Item Name | Unit | Stock | Unit Cost | Stock Value
   const columnStyles: Record<number, { cellWidth: number; halign?: "right" }> = Object.fromEntries(
-    COLUMN_WEIGHTS.map((w, i) => [i, { cellWidth: w * usable, ...(i >= 4 ? right : {}) }])
+    COLUMN_WEIGHTS.map((w, i) => [i, { cellWidth: w * usable, ...(i >= 3 ? right : {}) }])
   );
 
   const head: CellDef[][] = [
-    ["Item ID", "Item Name", "Item Group", "Unit", "Stock", "Unit Cost", "Stock Value"].map(
+    ["Item ID", "Item Name", "Unit", "Stock", "Unit Cost", "Stock Value"].map(
       (content, i) => ({
         content,
-        styles: { halign: i >= 4 ? ("right" as const) : ("left" as const) },
+        styles: { halign: i >= 3 ? ("right" as const) : ("left" as const) },
       })
     ),
   ];
 
   // a Total row: the label over the text columns, then the Stock and the Stock Value
   const totalRow = (label: string, stock: number, value: number): CellDef[] => [
-    { content: label, colSpan: 4, styles: { ...bold, ...right } },
+    { content: label, colSpan: 3, styles: { ...bold, ...right } },
     { content: formatStock(stock), styles: { ...bold, ...right } },
     { content: "" },
     { content: formatAmount(value), styles: { ...bold, ...right } },
@@ -75,35 +77,37 @@ export const buildStockValuationPdf = async (report: PrintReport): Promise<Blob>
 
   const body: CellDef[][] = [];
 
+  // a row of one text over the whole width ("Branch : Jeddah", "Item Group : 01   Tiles")
+  const headingRow = (content: string, fontStyle: "bold" | "normal" = "bold"): CellDef[] => [
+    { content, colSpan: 6, styles: { ...groupStyles, fontStyle } },
+  ];
+
   for (const branch of report.branches) {
     // "Branch : Jeddah"
-    if (sections) {
-      body.push([
-        {
-          content: `Branch : ${branch.txtBranchName}`,
-          colSpan: 7,
-          styles: { ...groupStyles, fontStyle: "normal" as const },
-        },
-      ]);
-    }
+    if (sections) body.push(headingRow(`Branch : ${branch.txtBranchName}`, "normal"));
 
-    branch.lines.forEach((l, index) => {
-      // under a branch line the first row has the line above it (the branch row has no lines)
-      const top = (first: boolean) => (sections && index === 0 ? sides(first) : {});
-      body.push([
-        { content: l.lkpItemID, styles: top(true) },
-        { content: l.txtItemName, styles: top(false) },
-        { content: l.txtItemGroupName, styles: top(false) },
-        { content: l.txtUnit, styles: top(false) },
-        { content: formatStock(l.txtStock), styles: { ...right, ...top(false) } },
-        { content: formatAmount(l.txtUnitCost), styles: { ...right, ...top(false) } },
-        { content: formatAmount(l.txtStockValue), styles: { ...right, ...top(false) } },
-      ]);
-    });
+    for (const group of groupsOf(branch.lines)) {
+      body.push(headingRow(`Item Group : ${group.lkpItemGroupID}   ${group.txtItemGroupName}`));
+
+      group.lines.forEach((l, index) => {
+        // the first line under the item group has the line above it (the group row has no lines)
+        const top = (first: boolean) => (index === 0 ? sides(first) : {});
+        body.push([
+          { content: l.lkpItemID, styles: top(true) },
+          { content: l.txtItemName, styles: top(false) },
+          { content: l.txtUnit, styles: top(false) },
+          { content: formatStock(l.txtStock), styles: { ...right, ...top(false) } },
+          { content: formatAmount(l.txtUnitCost), styles: { ...right, ...top(false) } },
+          { content: formatAmount(l.txtStockValue), styles: { ...right, ...top(false) } },
+        ]);
+      });
+
+      body.push(totalRow("Total :", group.totals.txtStock, group.totals.txtStockValue));
+    }
 
     // the Total of the branch
     if (sections) {
-      body.push(totalRow("Total :", branch.totals.txtStock, branch.totals.txtStockValue));
+      body.push(totalRow("Branch Total :", branch.totals.txtStock, branch.totals.txtStockValue));
     }
   }
 
