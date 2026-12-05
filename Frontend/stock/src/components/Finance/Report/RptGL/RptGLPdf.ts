@@ -2,7 +2,7 @@
 // The General Ledger as a PDF (returned as a Blob; saveFile.ts saves it): the same layout as the printed report (RptGLRpt.ts) -
 // A4 landscape, company name, heading, branch, one block per account (each on a new page) with the column labels repeated on
 // every page, a running balance and a "Total :" row. Page numbers restart for every account, like the VB report.
-// "Page x of y" on a line of its own under the heading; "Printed : ..." at the bottom right (the stock look, common/reportPdf.ts).
+// "Page x of y" on a line of its own under the heading; "Printed By : ..." at the bottom right (the stock look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
 
@@ -108,13 +108,13 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
     ranges.push({ start, end: doc.getNumberOfPages() });
   });
 
-  // "Page x of y" (restarting for every account) on a line of its own under the heading, and "Printed : ..." at the bottom right
+  // "Page x of y" (restarting for every account) on a line of its own under the heading, and "Printed By : ..." at the bottom right
   addStockDocumentPageNumbers(doc, look, {
     right: PAGE_W - margin.right,
     pageRight: PAGE_W - margin.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: margin.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: margin.bottom - 6,
-    footer: `Printed : ${report.reportInfo}`,
+    footer: `Printed By : ${report.reportInfo}`,
     ranges,
   });
 

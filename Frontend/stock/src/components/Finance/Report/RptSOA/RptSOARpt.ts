@@ -3,10 +3,10 @@
 // section per account: company, heading, period, customer block, then
 // Date / Br. ID / Doc. No. / Description / Debit / Credit / Balance,
 // Total, the ageing line (when asked), the statement note, bank details and
-// "Prepared By". "Page x / y" top right, "Printed : user  date" bottom right.
+// "Prepared By". "Page x / y" top right, "Printed By : user  date" bottom right.
 // Opens the browser print dialog from a hidden iframe (no pop-up to block).
 // The font and the sizes are the "inter" look of components/common/reportStyle.ts; the tables follow the stock look
-// (11 px text, the light thin lines, "Printed : ..." in 9 px at the bottom right).
+// (11 px text, the light thin lines, "Printed By : ..." in 9 px at the bottom right).
 import { cssStr, esc, printHtmlDocument } from "../../../common/printHtml";
 import { REPORT_STYLE, STOCK_DOCUMENT_FOOTER_SIZE, reportLook } from "../../../common/reportStyle";
 

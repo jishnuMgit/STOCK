@@ -4,7 +4,7 @@
 //   Total row. Non Moving: Item ID / Item Name / Item Group / Stock (no total) - the old rptItemMovementrpt and
 //   rptItemNonMovingrpt.
 // Column labels repeat on every page; "Page x of y" on a line of its own under the heading; the company, the heading
-// and the branch at the top of every page; "Printed : ..." at the bottom right (the stock look, common/reportPdf.ts).
+// and the branch at the top of every page; "Printed By : ..." at the bottom right (the stock look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
 
@@ -112,13 +112,13 @@ export const buildItemMovementPdf = async (report: PrintReport): Promise<Blob> =
     didDrawPage: drawTitle,
   });
 
-  // "Page x of y" on a line of its own under the heading, and "Printed : ..." at the bottom right of every page
+  // "Page x of y" on a line of its own under the heading, and "Printed By : ..." at the bottom right of every page
   addStockDocumentPageNumbers(doc, look, {
     right: pageW - margin.right,
     pageRight: pageW - margin.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: margin.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: margin.bottom - 6,
-    footer: `Printed : ${report.txtReportInfo}`,
+    footer: `Printed By : ${report.txtReportInfo}`,
   });
 
   return doc.output("blob");

@@ -2,7 +2,7 @@
 // The Customer List as a PDF (returned as a Blob; saveFile.ts saves it): the same layout as the printed report
 // (RptCustomerListRpt.ts) - A4 landscape, company name, heading, then Customer ID / Name / Address / Contact / Phone / VAT No. /
 // Credit Limit / Credit Days, coloured by account level. Column labels repeat on every page; "Page x of y" on a line of its own
-// under the heading; "Printed : ..." at the bottom right (the stock look, common/reportPdf.ts).
+// under the heading; "Printed By : ..." at the bottom right (the stock look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
 
@@ -108,13 +108,13 @@ export const buildCustomerListPdf = async (report: PrintReport): Promise<Blob> =
     didDrawPage: () => drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, "", look),
   });
 
-  // "Page x of y" on a line of its own under the heading, and "Printed : ..." at the bottom right of every page
+  // "Page x of y" on a line of its own under the heading, and "Printed By : ..." at the bottom right of every page
   addStockDocumentPageNumbers(doc, look, {
     right: PAGE_W - margin.right,
     pageRight: PAGE_W - margin.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: margin.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: margin.bottom - 6,
-    footer: `Printed : ${report.reportInfo}`,
+    footer: `Printed By : ${report.reportInfo}`,
   });
 
   return doc.output("blob");

@@ -13,16 +13,21 @@ const TH =
 const TD =
   "overflow-hidden whitespace-nowrap border-b border-slate-400 px-2 text-[11px] text-slate-700";
 
+// widths are in px; the table and the container size themselves from the sum
 const COLUMNS = [
-  { label: "Customer ID", width: "w-[6%]", align: "text-left" },
-  { label: "Customer Name", width: "w-[35%]", align: "text-left" },
-  { label: "Division", width: "w-[4%]", align: "text-center" },
-  { label: "Br. ID", width: "w-[3%]", align: "text-left" },
-  { label: "GL. Account ID", width: "w-[7%]", align: "text-left" },
-  { label: "GL Account Name", width: "w-[15%]", align: "text-left" },
-  { label: "Modify", width: "w-[4%]", align: "text-center" },
-  { label: "Delete", width: "w-[4%]", align: "text-center" },
+  { label: "Customer ID", width: 90, align: "text-left" },
+  { label: "Customer Name", width: 480, align: "text-left" },
+  { label: "Division", width: 70, align: "text-center" },
+  { label: "Br. ID", width: 60, align: "text-left" },
+  { label: "GL. Account ID", width: 110, align: "text-left" },
+  { label: "GL Account Name", width: 220, align: "text-left" },
+  { label: "Modify", width: 70, align: "text-center" },
+  { label: "Delete", width: 70, align: "text-center" },
 ];
+
+const TABLE_WIDTH = COLUMNS.reduce((sum, c) => sum + c.width, 0);
+
+const SEARCH_WIDTH = COLUMNS[0].width + COLUMNS[1].width;
 
 const MESSAGE_ROW = "h-17.5 text-center text-[12px]";
 
@@ -82,56 +87,54 @@ const CustomerList: React.FC = () => {
   // ---------------- RENDER ----------------
 
   return (
-    <div className="pt-6 mx-auto flex min-h-screen w-375 items-start justify-center bg-white px-4">
-      <div className="w-full border border-slate-300 bg-white shadow-sm">
+    <div className="pt-6 mx-auto flex min-h-screen items-start justify-center bg-white px-4">
+      <div className="w-fit border border-slate-300 bg-white shadow-sm">
         {/* TITLE */}
         <Header Name="Customer List" />
 
         {/* SEARCH + ADD */}
-        <div className="w-full px-2.5 py-3">
-          <div className="grid w-full grid-cols-[7%_50%_1fr] items-center">
-            <div className="col-span-2 w-[93%]">
-              <div className="relative w-full">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[21px] text-slate-600">
-                  ⌕
-                </span>
-                <input
-                  id="txtSearch"
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search by Customer ID, Customer Name, GL Account ID, GL Account Name"
-                  className="h-8.5 w-[94.5%] rounded-[5px] border border-slate-400 bg-white pl-10 pr-4 text-[12px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#8daac5] focus:ring-0"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center -ml-24 pl-2">
-              <button
-                id="btnAdd"
-                type="button"
-                onClick={() => setModal({})}
-                className="flex h-8.5 w-25 cursor-pointer shrink-0 items-center justify-center gap-1 rounded-sm border border-[#b7c8db] bg-[#e6f0fa] text-[12px] text-green-600 shadow-sm hover:bg-[#dceafa] focus:outline-none"
-              >
-                <span className="flex h-3.75 w-3.75 items-center justify-center rounded-full bg-green-600 text-[13px] font-bold leading-none text-white">
-                  +
-                </span>
-                <span>Add</span>
-              </button>
-            </div>
+        <div className="flex items-center gap-3 px-2.5 py-3">
+          <div className="relative" style={{ width: SEARCH_WIDTH }}>
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[21px] text-slate-600">
+              ⌕
+            </span>
+            <input
+              id="txtSearch"
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by Customer ID, Customer Name, GL Account ID, GL Account Name"
+              className="h-8.5 w-full rounded-[5px] border border-slate-400 bg-white pl-10 pr-4 text-[12px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#8daac5] focus:ring-0"
+            />
           </div>
+
+          <button
+            id="btnAdd"
+            type="button"
+            onClick={() => setModal({})}
+            className="flex h-8.5 w-25 cursor-pointer shrink-0 items-center justify-center gap-1 rounded-sm border border-[#b7c8db] bg-[#e6f0fa] text-[12px] text-green-600 shadow-sm hover:bg-[#dceafa] focus:outline-none"
+          >
+            <span className="flex h-3.75 w-3.75 items-center justify-center rounded-full bg-green-600 text-[13px] font-bold leading-none text-white">
+              +
+            </span>
+            <span>Add</span>
+          </button>
         </div>
 
         {/* TABLE */}
-        <div className="mx-auto w-[98.5%] overflow-hidden border border-slate-400">
+        <div className="mx-2.5 w-fit overflow-hidden border border-slate-400">
           <div className="customer-table-scroll max-h-[calc(100vh-180px)] overflow-x-hidden overflow-y-auto">
-            <table className="mx-auto w-full table-fixed border-collapse">
+            <table
+              className="table-fixed border-collapse"
+              style={{ width: TABLE_WIDTH }}
+            >
               <thead className="sticky top-0 z-10">
                 <tr className="h-8 bg-[#f4f8fb]">
                   {COLUMNS.map((col, i) => (
                     <th
                       key={col.label}
-                      className={`${TH} ${col.width} ${col.align} ${i < COLUMNS.length - 1 ? "border-r" : ""
+                      style={{ width: col.width }}
+                      className={`${TH} ${col.align} ${i < COLUMNS.length - 1 ? "border-r" : ""
                         }`}
                     >
                       {col.label}

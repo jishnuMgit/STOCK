@@ -164,7 +164,7 @@ export const buildBeginningBalancePdf = async (report: PrintReport): Promise<Blo
     pageRight: PAGE_W - MARGIN.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: MARGIN.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: MARGIN.bottom - 6,
-    footer: `${report.txtSavedBy ? "Created By" : "Printed"} : ${report.txtSavedBy || report.txtReportInfo}`,
+    footer: `${report.txtSavedBy ? "Created By" : "Printed By"} : ${report.txtSavedBy || report.txtReportInfo}`,
   });
 
   return doc.output("blob");

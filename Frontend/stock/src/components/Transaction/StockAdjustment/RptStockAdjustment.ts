@@ -85,18 +85,20 @@ export const buildHtml = (r: PrintReport) => {
   margin: "12mm 10mm 14mm 15mm",
   // the bottom right of every page: "Created By : <user> <time of the save>" (the print's own user and time when none is saved)
   reportInfo: cssStr(r.txtSavedBy || r.txtReportInfo),
-  infoLabel: r.txtSavedBy ? "Created By" : "Printed",
+  infoLabel: r.txtSavedBy ? "Created By" : "Printed By",
   // the stock document look (common/reportStyle.ts, STOCK_DOCUMENT_CSS): the 11 px text, the line colour and the row spaces
   stockLook: true,
+  // a quantity or an amount is never split over two lines
+  extra: "td.r { white-space: nowrap; }",
 })}
 </style>
 </head>
 <body>
 <table>
   <colgroup>
-    <col style="width:3.6%" /><col style="width:14%" /><col style="width:44.1%" />
-    <col style="width:4%" /><col style="width:6%" /><col style="width:6%" />
-    <col style="width:6%" /><col style="width:14%" />
+    <col style="width:3.6%" /><col style="width:14%" /><col style="width:35.1%" />
+    <col style="width:4%" /><col style="width:9%" /><col style="width:9%" />
+    <col style="width:9%" /><col style="width:14%" />
   </colgroup>
   <thead>
     <tr><td colspan="8" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>

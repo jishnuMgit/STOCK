@@ -1,5 +1,5 @@
 
-import { Play } from "lucide-react";
+import { Play, X } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import Select, {
   components,
@@ -775,10 +775,6 @@ const BeginningStockPage: React.FC = () => {
         }
 
         setTxtUserInfo(info);
-
-        if (documentResult.chkPosted) {
-          notify.info("This Beginning Stock is posted: it is locked.");
-        }
 
         // the document is loaded: once it is drawn the cursor goes to the first empty Item ID
         setDocLoadTick((tick) => tick + 1);
@@ -1643,11 +1639,12 @@ const BeginningStockPage: React.FC = () => {
                   <col style={{ width: "17px" }} />
                   <col style={{ width: "43px" }} />
                   <col style={{ width: "22%" }} />
-                  <col style={{ width: "40.5%" }} />
+                  <col style={{ width: "37.5%" }} />
                   <col style={{ width: "6%" }} />
-                  <col style={{ width: "9.5%" }} />
-                  <col style={{ width: "10.5%" }} />
+                  <col style={{ width: "11%" }} />
+                  <col style={{ width: "12%" }} />
                   <col style={{ width: "11.5%" }} />
+                  <col style={{ width: "22px" }} />
                 </colgroup>
 
                 <thead className="sticky top-0 z-10 bg-[#edf9f2]">
@@ -1676,6 +1673,7 @@ const BeginningStockPage: React.FC = () => {
                     <th className="border border-[#bfe8d0] px-[2px] text-right font-medium">
                       Total Cost
                     </th>
+                    <th className="border border-[#bfe8d0] p-0" />
                   </tr>
                 </thead>
 
@@ -1847,38 +1845,38 @@ const BeginningStockPage: React.FC = () => {
                         />
                       </td>
 
-                      {/* TOTAL COST (with the x of the row after it) */}
+                      {/* TOTAL COST */}
                       <td className="border border-[#bfe8d0] p-0">
-                        <div className="flex items-center">
-                          <input
-                            id={`txtTotalCost-${index}`}
-                            name="txtTotalCost"
-                            value={
-                              row.txtQty !== "" || row.txtUnitCost !== ""
-                                ? formatAmount(getTotalCost(row))
-                                : ""
-                            }
-                            readOnly
-                            className="h-[26px] min-w-0 flex-1 bg-transparent px-[2px] text-right outline-none"
-                          />
+                        <input
+                          id={`txtTotalCost-${index}`}
+                          name="txtTotalCost"
+                          value={
+                            row.txtQty !== "" || row.txtUnitCost !== ""
+                              ? formatAmount(getTotalCost(row))
+                              : ""
+                          }
+                          readOnly
+                          className="h-[26px] w-full bg-transparent px-[2px] text-right outline-none"
+                        />
+                      </td>
 
-                          {/* the slot is always there so the amounts do not move when the x shows */}
-                          <span className="flex w-6 shrink-0 items-center justify-center">
-                            {row.lkpItemID && !chkPosted && (
-                              <button
-                                id={`btnRemoveRow-${index}`}
-                                name="btnRemoveRow"
-                                type="button"
-                                tabIndex={-1}
-                                title="Remove row"
-                                aria-label={`Remove row ${index + 1}`}
-                                onClick={() => handleRemoveRow(index)}
-                                className="text-[12px] leading-none text-gray-400 hover:text-red-600"
-                              >
-                                ✕
-                              </button>
-                            )}
-                          </span>
+                      {/* the x of the row, in its own small column at the end */}
+                      <td className="border border-[#bfe8d0] p-0">
+                        <div className="flex items-center justify-center">
+                          {row.lkpItemID && !chkPosted && (
+                            <button
+                              id={`btnRemoveRow-${index}`}
+                              name="btnRemoveRow"
+                              type="button"
+                              tabIndex={-1}
+                              title="Remove row"
+                              aria-label={`Remove row ${index + 1}`}
+                              onClick={() => handleRemoveRow(index)}
+                              className="inline-flex h-[23px] w-[20px] shrink-0 items-center justify-center rounded text-slate-400 hover:text-red-500"
+                            >
+                              <X size={12} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1901,11 +1899,12 @@ const BeginningStockPage: React.FC = () => {
                   <col style={{ width: "17px" }} />
                   <col style={{ width: "43px" }} />
                   <col style={{ width: "22%" }} />
-                  <col style={{ width: "40.5%" }} />
+                  <col style={{ width: "37.5%" }} />
                   <col style={{ width: "6%" }} />
-                  <col style={{ width: "9.5%" }} />
-                  <col style={{ width: "10.5%" }} />
+                  <col style={{ width: "11%" }} />
+                  <col style={{ width: "12%" }} />
                   <col style={{ width: "11.5%" }} />
+                  <col style={{ width: "22px" }} />
                 </colgroup>
 
                 <tbody>
@@ -1963,6 +1962,9 @@ const BeginningStockPage: React.FC = () => {
                         className="h-7.5 w-full min-w-0 rounded border border-gray-300 bg-white px-[2px] text-right text-[14px] text-[#344054] outline-none"
                       />
                     </td>
+
+                    {/* nothing under the x */}
+                    <td className="p-0" />
                   </tr>
                 </tbody>
               </table>

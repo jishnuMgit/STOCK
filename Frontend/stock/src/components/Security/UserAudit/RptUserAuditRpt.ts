@@ -4,7 +4,7 @@
 // user's rows - Line / Year / Br. ID / Doc. Type / Doc. No. / Screen / Action / Audit
 // Note / Audit Date (the Line number restarts for each user).
 // The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents (Stock Transfer ...) - "Page x of y"
-// on a line of its own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The
+// on a line of its own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The
 // company and the heading repeat at the top of every page (this report has no branch line).
 // Printed through components/common/printHtml (a hidden iframe).
 import dayjs from "dayjs";
