@@ -596,8 +596,8 @@ const BeginningBalance: React.FC = () => {
   );
 
   return (
-    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-[#eeeeee] pb-5">
-      <main className="h-fit w-full min-w-[950px] max-w-[1010px] overflow-hidden bg-white border border-gray-400 pb-3 text-[#202020]">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-[#eeeeee] ">
+      <main className="h-fit w-full min-w-[950px] max-w-[1010px] overflow-hidden bg-white border border-gray-400 pb-2 text-[#202020]">
         <div className="flex h-full w-full flex-col">
           <BeginningBalanceHeader
             lkpBranch={lkpBranch}

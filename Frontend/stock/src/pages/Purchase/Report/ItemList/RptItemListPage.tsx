@@ -84,7 +84,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<ItemOption | null>(null); // lkpBranch
 
-  const [statusMode, setStatusMode] = useState("Active"); // rdgItemStatus
+  const [statusMode, setStatusMode] = useState("Active items"); // rdgItemStatus
 
   // VB Activated: All Category, All Item
   const [groupMode, setGroupMode] = useState("All Item Group"); // rdgCategory
@@ -169,7 +169,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
 
     if (groupMode !== "One Item Group" || !nextGroupId) return;
 
-    const nextGroupItems = itemsById.filter(
+    const nextGroupItems = itemsById.filter(  
       (item) => item.groupId === nextGroupId,
     );
     const hasItem = (id: string | null | undefined) =>
@@ -421,11 +421,11 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
       />
 
       {/* Status */}
-    <div className="absolute -right-8">
+    <div className="absolute -right-3">
         <FilterRow
         panel={
-          <RadioPanel id="rdgItemStatus" className="h-22.5 w-30">
-            {["Active", "Inactive", "Hide"].map((label) => (
+          <RadioPanel id="rdgItemStatus" className="h-22.5 w-35">
+            {["Active items", "Inactive items"].map((label) => (
               <CustomRadio
                 key={label}
                 name="rdgItemStatus"
@@ -459,7 +459,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         aside={
           <label
             htmlFor="chkSalesBelowCost"
-            className="flex h-7.5 cursor-pointer items-center absolute right-3 top-30 gap-2 rounded-sm border border-gray-300 bg-white px-2 text-[14px] whitespace-nowrap text-[#172b43] select-none"
+            className="flex h-7.5 cursor-pointer items-center absolute right-3 top-60 gap-2 rounded-sm border border-gray-300 bg-white px-2 text-[14px] whitespace-nowrap text-[#172b43] select-none"
           >
             <input
               id="chkSalesBelowCost"

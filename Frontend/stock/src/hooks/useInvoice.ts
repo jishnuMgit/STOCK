@@ -5,6 +5,10 @@ import { useCallback, useState } from "react";
 ========================================================= */
 
 export type InvoiceHeader = {
+  paymentTerms: string | number | readonly string[] | undefined;
+  poNo: string | number | readonly string[] | undefined;
+  proformaNo: string | number | readonly string[] | undefined;
+  refNo: string | number | readonly string[] | undefined;
   brId: string;
   docNo: string;
   date: string; // yyyy-mm-dd

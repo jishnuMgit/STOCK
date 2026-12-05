@@ -423,7 +423,7 @@ export const CustomTableSelect = ({
               key={col.key}
               className={`
                 flex min-w-0 h-full items-center
-                truncate pl-[5px] pr-[5px]
+                truncate pl-1.25 pr-1.25
                 ${getAlignment(col.align)}
                 ${index > 0 ? "border-l border-[#D5DDE5]" : ""}
               `}
@@ -462,7 +462,7 @@ export const CustomTableSelect = ({
               key={col.key}
               className={`
                 flex min-w-0 h-full items-center
-                truncate pl-[5px] pr-[5px]
+                truncate pl-1.25 pr-1.25
                 ${getAlignment(col.align)}
                 ${index > 0 ? "border-l border-[#D5DDE5]" : ""}
               `}
