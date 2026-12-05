@@ -9,7 +9,7 @@
 //       Branch : Meccah        <- the next branch ... and so on
 //   A Grand Total row (the Stock and the Stock Value) closes the report.
 //   The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
-//   own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The company, the heading
+//   own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 //   and the branch repeat at the top of every page.
 // Printed through components/common/printHtml (a hidden iframe).
 import { esc, printHtmlDocument, branchLineHtml } from "../../../common/printHtml";

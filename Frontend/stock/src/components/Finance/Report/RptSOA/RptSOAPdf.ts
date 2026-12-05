@@ -289,8 +289,8 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
     }
     doc.setFontSize(look.size.pdfBody); // 11 px
     doc.text(`Page ${i} of ${pages}`, PAGE_W - MARGIN.right, MARGIN.top - 4, { align: "right" });
-    doc.setFontSize(STOCK_DOCUMENT_PDF.footerSize); // "Printed : ..." in 9 px
-    doc.text(`Printed : ${report.reportInfo}`, PAGE_W - MARGIN.right, PAGE_H - MARGIN.bottom + 8, {
+    doc.setFontSize(STOCK_DOCUMENT_PDF.footerSize); // "Printed By : ..." in 9 px
+    doc.text(`Printed By : ${report.reportInfo}`, PAGE_W - MARGIN.right, PAGE_H - MARGIN.bottom + 8, {
       align: "right",
     });
   }

@@ -101,7 +101,7 @@ export const buildHtml = (r: PrintReport) => {
   margin: "12mm 10mm 14mm 12mm",
   // the bottom right of every page: "Created By : <user> <time of the save>" (the print's own user and time when none is saved)
   reportInfo: cssStr(r.txtSavedBy || r.txtReportInfo),
-  infoLabel: r.txtSavedBy ? "Created By" : "Printed",
+  infoLabel: r.txtSavedBy ? "Created By" : "Printed By",
   // the stock document look (common/reportStyle.ts, STOCK_DOCUMENT_CSS): the 11 px text, the line colour and the row spaces
   stockLook: true,
   extra: `

@@ -4,7 +4,7 @@
 // purchase, stock ...), the transactions (Date, Type, Document No., Account ID,
 // Qty. In, Qty. Out, Unit Cost, Unit Price) and a "Total :" row.
 // The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
-// own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The company, the heading
+// own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 // and the branch repeat at the top of every page.
 // buildHtml is used by the print preview; printItemHistoryReport sends the
 // report to the printer (browser print dialog, hidden iframe - no pop-up).
@@ -41,7 +41,7 @@ export type PrintReport = {
   coName: string;
   heading: string;
   branch: string;
-  reportInfo: string; // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page, "Printed : ..."
+  reportInfo: string; // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page, "Printed By : ..."
   groups: HistoryGroup[];
 };
 

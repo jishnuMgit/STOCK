@@ -5,7 +5,7 @@
 //   Non Moving          Item ID / Item Name / Item Group / Stock (no total)
 //   Moved Qty. and Stock show whole numbers (the old #,#0), Moved Value 2 decimals (the old n2).
 //   The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
-//   own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The company, the heading
+//   own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 //   and the branch repeat at the top of every page.
 // Printed through components/common/printHtml (a hidden iframe).
 import { esc, printHtmlDocument, branchLineHtml } from "../../../common/printHtml";

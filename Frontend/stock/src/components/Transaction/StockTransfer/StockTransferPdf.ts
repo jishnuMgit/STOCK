@@ -46,8 +46,8 @@ export const buildStockTransferPdf = async (report: PrintReport): Promise<Blob> 
   const slW = 10; // the Line column holds 4 digits (8888) with 0.8 mm of space on each side
   const idW = 38;
   const unitW = 16;
-  const qtyW = 24;
-  const unitCostW = 28;
+  const qtyW = 27; // as in the Beginning Stock PDF
+  const unitCostW = 30;
   const costW = 34;
   const columnStyles = {
     0: { cellWidth: slW },
@@ -148,7 +148,7 @@ export const buildStockTransferPdf = async (report: PrintReport): Promise<Blob> 
     pageRight: PAGE_W - MARGIN.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: MARGIN.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: MARGIN.bottom - 6,
-    footer: `${report.txtSavedBy ? "Created By" : "Printed"} : ${report.txtSavedBy || report.txtReportInfo}`,
+    footer: `${report.txtSavedBy ? "Created By" : "Printed By"} : ${report.txtSavedBy || report.txtReportInfo}`,
   });
 
   return doc.output("blob");

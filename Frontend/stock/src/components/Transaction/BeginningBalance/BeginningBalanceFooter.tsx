@@ -111,7 +111,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
           value={txtCreditTotal}
           readOnly
           tabIndex={-1}
-          className={`${inputClass} ml-[4px] w-[151px] pr-[22px] text-right`}
+          className={`${inputClass} mr-[22px] ml-[4px] w-[129px] pr-[2px] text-right`}
         />
       </div>
 
