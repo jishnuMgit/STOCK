@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
@@ -91,6 +91,9 @@ const CostCenterPage: React.FC = () => {
   // saved cost centers that transactions already use (true) or not (false)
   const [usedIds, setUsedIds] = useState<Record<string, boolean>>({});
 
+  // the box and value already warned about as "already exists"
+  const warnedDuplicate = useRef("");
+
   // bumped after a save / clear so the grid loads again from the database
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -177,6 +180,9 @@ const CostCenterPage: React.FC = () => {
   // ============================================================
 
   const updateRow = (index: number, changes: Partial<CostCenterRow>) => {
+    // the box changed: an already used ID / name is warned about again
+    warnedDuplicate.current = "";
+
     setRows((previousRows) => {
       const updatedRows = [...previousRows];
 
@@ -276,9 +282,18 @@ const CostCenterPage: React.FC = () => {
   // ============================================================
   // LEAVING A BOX (the old grdvCostCenter_ValidateRow)
   //  - an emptied box of a saved cost center goes back to what it was
-  //  - an id or a name already in the grid: "... already exists" and the
-  //    box goes back to what it was
+  //  - an id or a name already in the grid: a message that names it; what was
+  //    typed stays in the box and Save refuses it until it is changed
   // ============================================================
+
+  // is the ID / name of this row also in another row (capitals do not matter)
+  const isDuplicate = (index: number, column: "txtCCID" | "txtCCName") => {
+    const value = displayRows[index][column].trim().toLowerCase();
+    return value !== "" && displayRows.some((other, i) => i !== index && other[column].trim().toLowerCase() === value);
+  };
+
+  const duplicateMessage = (column: "txtCCID" | "txtCCName", value: string) =>
+    `${column === "txtCCID" ? "Cost Center ID" : "Cost Center Name"} '${value}' already exists`;
 
   const handleBlur = (index: number, column: "txtCCID" | "txtCCName") => {
     const row = displayRows[index];
@@ -299,19 +314,12 @@ const CostCenterPage: React.FC = () => {
       return;
     }
 
-    const alreadyThere = displayRows.some(
-      (other, otherIndex) =>
-        otherIndex !== index &&
-        other[column].trim().toLowerCase() === value.toLowerCase(),
-    );
+    const warned = `${index}|${column}|${value}`;
 
-    if (alreadyThere) {
-      notify.warning(
-        column === "txtCCID"
-          ? "'Cost Center ID' already exists"
-          : "'Cost Center Name' already exists",
-      );
-      updateRow(index, { [column]: original });
+    // the message shows once, so the user can still click Clear or another box
+    if (isDuplicate(index, column) && warnedDuplicate.current !== warned) {
+      warnedDuplicate.current = warned;
+      notify.warning(duplicateMessage(column, value));
       focusCell(column, index);
     }
   };
@@ -469,6 +477,7 @@ const CostCenterPage: React.FC = () => {
   const canSaveOrModify = hasSaved ? perms.modify : perms.save;
 
   const handleClear = () => {
+    warnedDuplicate.current = "";
     setSelectedRow(0);
     setReloadKey((key) => key + 1);
     focusCell("txtCCID", 0);
@@ -495,6 +504,19 @@ const CostCenterPage: React.FC = () => {
       if (id === "" || name === "") {
         notify.warning("Cost Center ID and Cost Center Name are both required");
         focusCell(id === "" ? "txtCCID" : "txtCCName", i);
+        return;
+      }
+
+      // a new or changed ID / name that another row also has
+      const saved = row.txtOriginalCCID === null ? undefined : loaded[row.txtOriginalCCID];
+      const repeated = (["txtCCID", "txtCCName"] as const).find((column) => {
+        const typed = column === "txtCCID" ? id : name;
+        const before = column === "txtCCID" ? row.txtOriginalCCID : saved?.name;
+        return typed !== before && isDuplicate(i, column);
+      });
+      if (repeated) {
+        notify.warning(duplicateMessage(repeated, row[repeated].trim()));
+        focusCell(repeated, i);
         return;
       }
 

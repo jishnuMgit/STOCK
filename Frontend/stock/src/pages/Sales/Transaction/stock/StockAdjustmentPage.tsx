@@ -1,4 +1,4 @@
-import { Play } from "lucide-react";
+import { Play, X } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Select, {
   components,
@@ -672,10 +672,6 @@ const StockAdjustmentPage: React.FC = () => {
       }
 
       setTxtUserInfo(info);
-
-      if (result.chkPosted) {
-        notify.info("This Stock Adjustment is posted: it is locked.");
-      }
     } catch (error) {
       console.error("getStockAdjustment error:", error);
       notify.error(
@@ -1826,10 +1822,10 @@ const StockAdjustmentPage: React.FC = () => {
                     <th className="border border-[#bfe8d0] px-2 font-medium">Item ID</th>
                     <th className="border border-[#bfe8d0] px-2 font-medium">Item Name</th>
                     <th className="border border-[#bfe8d0] px-2 font-medium">Unit</th>
-                    <th className="border border-[#bfe8d0] px-2 text-right font-medium">Qty. In</th>
-                    <th className="border border-[#bfe8d0] px-2 text-right font-medium">Qty. Out</th>
-                    <th className="border border-[#bfe8d0] px-2 text-right font-medium">Unit Cost</th>
-                    <th className="border border-[#bfe8d0] px-2 text-right font-medium">Total Cost</th>
+                    <th className="border border-[#bfe8d0] pr-[2px] pl-2 text-right font-medium">Qty. In</th>
+                    <th className="border border-[#bfe8d0] pr-[2px] pl-2 text-right font-medium">Qty. Out</th>
+                    <th className="border border-[#bfe8d0] pr-[2px] pl-2 text-right font-medium">Unit Cost</th>
+                    <th className="border border-[#bfe8d0] pr-[22px] pl-2 text-right font-medium">Total Cost</th>
                   </tr>
                 </thead>
 
@@ -1945,7 +1941,7 @@ const StockAdjustmentPage: React.FC = () => {
                           onFocus={selectOnFocus}
                           onBlur={(event) => showQtyIn(index, event.target.value)}
                           onKeyDown={(event) => handleQtyKeyDown(event, index)}
-                          className="number-no-spinner h-[26px] w-full bg-transparent px-2 text-right outline-none focus:bg-[#f1f8ff]"
+                          className="number-no-spinner h-[26px] w-full bg-transparent pr-[2px] pl-2 text-right outline-none focus:bg-[#f1f8ff]"
                         />
                       </td>
 
@@ -1963,7 +1959,7 @@ const StockAdjustmentPage: React.FC = () => {
                           onFocus={selectOnFocus}
                           onBlur={(event) => showQtyOut(index, event.target.value)}
                           onKeyDown={(event) => handleQtyKeyDown(event, index)}
-                          className="number-no-spinner h-[26px] w-full bg-transparent px-2 text-right outline-none focus:bg-[#f1f8ff]"
+                          className="number-no-spinner h-[26px] w-full bg-transparent pr-[2px] pl-2 text-right outline-none focus:bg-[#f1f8ff]"
                         />
                       </td>
 
@@ -1974,11 +1970,11 @@ const StockAdjustmentPage: React.FC = () => {
                           name="txtUnitCost"
                           value={row.txtUnitCost}
                           readOnly
-                          className="h-[26px] w-full bg-transparent px-2 text-right outline-none"
+                          className="h-[26px] w-full bg-transparent pr-[2px] pl-2 text-right outline-none"
                         />
                       </td>
 
-                      {/* TOTAL COST: (Qty. In - Qty. Out) x Unit Cost (with the x of the row after it) */}
+                      {/* TOTAL COST: (Qty. In - Qty. Out) x Unit Cost (the x of the row at the right end) */}
                       <td className="border border-[#bfe8d0] p-0">
                         <div className="flex items-center">
                           <input
@@ -1990,11 +1986,11 @@ const StockAdjustmentPage: React.FC = () => {
                                 : ""
                             }
                             readOnly
-                            className="h-[26px] min-w-0 flex-1 bg-transparent px-2 text-right outline-none"
+                            className="h-[26px] min-w-0 flex-1 bg-transparent pr-[2px] pl-2 text-right outline-none"
                           />
 
                           {/* the slot is always there so the amounts do not move when the x shows */}
-                          <span className="flex w-6 shrink-0 items-center justify-center">
+                          <span className="flex w-5 shrink-0 items-center justify-center">
                             {row.lkpItemID && !chkPosted && (
                               <button
                                 id={`btnRemoveRow-${index}`}
@@ -2004,9 +2000,9 @@ const StockAdjustmentPage: React.FC = () => {
                                 title="Remove row"
                                 aria-label={`Remove row ${index + 1}`}
                                 onClick={() => handleRemoveRow(index)}
-                                className="text-[12px] leading-none text-gray-400 hover:text-red-600"
+                                className="inline-flex h-[23px] w-[20px] shrink-0 items-center justify-center rounded text-slate-400 hover:text-red-500"
                               >
-                                ✕
+                                <X size={12} />
                               </button>
                             )}
                           </span>
@@ -2077,7 +2073,7 @@ const StockAdjustmentPage: React.FC = () => {
                         name="txtTotalQtyIn"
                         value={formatQty(totalQtyIn)}
                         readOnly
-                        className="h-7.5 w-full min-w-0 rounded border border-gray-300 bg-white px-2 text-right text-[14px] text-[#344054] outline-none"
+                        className="h-7.5 w-full min-w-0 rounded border border-gray-300 bg-white pr-[2px] pl-2 text-right text-[14px] text-[#344054] outline-none"
                       />
                     </td>
 
@@ -2088,7 +2084,7 @@ const StockAdjustmentPage: React.FC = () => {
                         name="txtTotalQtyOut"
                         value={formatQty(totalQtyOut)}
                         readOnly
-                        className="h-7.5 w-full min-w-0 rounded border border-gray-300 bg-white px-2 text-right text-[14px] text-[#344054] outline-none"
+                        className="h-7.5 w-full min-w-0 rounded border border-gray-300 bg-white pr-[2px] pl-2 text-right text-[14px] text-[#344054] outline-none"
                       />
                     </td>
 
@@ -2102,7 +2098,7 @@ const StockAdjustmentPage: React.FC = () => {
                         name="txtTotalCost"
                         value={formatAmount(total)}
                         readOnly
-                        className="h-7.5 w-full min-w-0 rounded border border-gray-300 bg-white px-2 text-right text-[14px] text-[#344054] outline-none"
+                        className="h-7.5 w-full min-w-0 rounded border border-gray-300 bg-white pr-[22px] pl-2 text-right text-[14px] text-[#344054] outline-none"
                       />
                     </td>
                   </tr>
