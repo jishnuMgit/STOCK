@@ -9,6 +9,7 @@ import type {
    ReceiptPrintRow,
 } from "../../../../types/receiptypes";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import CloseButton from "../../../common/CloseButton";
 
 const FIRST_PAGE_ROWS = 7;
 const NEXT_PAGE_ROWS = 13;
@@ -481,7 +482,16 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
         }}
       >
         {/* the shared title bar of every Print Preview: its X closes the screen */}
-        <Header Name="Print Preview" />
+      
+        <header className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] pr-2">
+              <h1 data-message-title className="ml-[10px] text-[17px] font-semibold">
+                Print Preview
+              </h1>
+        
+              <div className="ml-auto">
+                <CloseButton onClose={() =>onClose() } />
+              </div>
+            </header>
       <iframe
         ref={frameRef}
         title="receipt-preview"
