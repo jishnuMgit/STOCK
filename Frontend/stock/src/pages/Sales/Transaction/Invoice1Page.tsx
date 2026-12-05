@@ -16,6 +16,7 @@ import {
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import selectComponents from "../../../components/common/selectComponents";
+import Header from "../../../components/common/Header";
 
 dayjs.extend(customParseFormat);
 
@@ -75,21 +76,21 @@ const cleanNumber = (v: string) => {
 
 /* ---------- styles ---------- */
 
-const inputCls = " w-full input-style";
+const inputCls = " w-full input-style ";
 const labelCls =
-  "text-slate-600 md:pr-1 md:text-right text-[14px] whitespace-nowrap ";
+  "text-black md:pr-1 md:text-right text-[14px] whitespace-nowrap ";
 
 /* line grid: Line # | Description | Excl. | VAT % | VAT Amt | Incl. */
 const COLS = "grid-cols-[44px_minmax(0,1fr)_120px_84px_120px_120px]";
 const cellCls = "border-r border-b boder-2 border-[#B7ECD0]";
 const numInputCls =
-  "h-full w-full bg-transparent px-2 text-right text-[12px] outline-none focus:bg-[#d9f3e6]";
+  "h-full w-full bg-transparent px-2 text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
 
 const btnCls = `btn-style font-bold`;
 const btnPrimaryCls = `btn-style font-bold`;
 
 const totalCellCls =
-  "flex h-6.5 items-center justify-end border border-[#B7ECD0] bg-white px-2 font-semibold text-slate-800";
+  "flex h-[30px] rounded-md items-center justify-end border border-[#B7ECD0] bg-white px-2 font-semibold text-slate-800";
 
 /* ---------- date picker (MUI) ---------- */
 
@@ -275,7 +276,7 @@ const Dropdown: React.FC<DropdownProps> = ({
         showNameInMenu && meta.context === "menu" ? (
           <span className="flex gap-3">
             <span className="w-24 shrink-0 font-medium">{o.label}</span>
-            <span className="truncate text-slate-600">{o.name}</span>
+            <span className="truncate text-black">{o.name}</span>
           </span>
         ) : (
           o.label
@@ -332,18 +333,18 @@ const Invoice1Page: React.FC = () => {
     const coId = getCoId();
     if (!coId) return;
 
-    let Closeled = false;
+    let Clearled = false;
 
     fetchCustomers(coId)
       .then((list) => {
-        if (!Closeled) setCustomers(list);
+        if (!Clearled) setCustomers(list);
       })
       .catch(() => {
-        if (!Closeled) setCustomers([]);
+        if (!Clearled) setCustomers([]);
       });
 
     return () => {
-      Closeled = true;
+      Clearled = true;
     };
   }, [fetchCustomers]);
 
@@ -376,16 +377,16 @@ const Invoice1Page: React.FC = () => {
   }, [fetchDefaultBranch, fetchNextDocNo]);
 
   useEffect(() => {
-    let Closeled = false;
+    let Clearled = false;
 
     getDefaults().then((d) => {
-      if (d && !Closeled) {
+      if (d && !Clearled) {
         setHeader((prev) => ({ ...prev, brId: d.brId, docNo: d.docNo }));
       }
     });
 
     return () => {
-      Closeled = true;
+      Clearled = true;
     };
   }, [getDefaults]);
 
@@ -531,18 +532,14 @@ const Invoice1Page: React.FC = () => {
           {messageDialog}
 
           {/* title bar */}
-          <div className="flex h-8 w-full shrink-0 items-center border-b border-[#B7ECD0] bg-[#78d4a4]">
-            <h1 className="ml-4 text-[17px] font-semibold text-slate-700">
-              Invoice
-            </h1>
-          </div>
+          <Header Name="Invoice"/>
 
           {/*
             Header form: one grid, so every label and field sits on the same
             column lines in all three rows.
               cols: label | left field | label | field | label | field
           */}
-          <section className="grid grid-cols-1 items-center gap-x-2 gap-y-2 bg-white px-4 py-3 md:grid-cols-[84px_minmax(0,1fr)_132px_150px_56px_150px]">
+          <section className="grid grid-cols-1 items-center gap-x-2 gap-y-2 bg-white px-4 py-3 md:grid-cols-[84px_minmax(0,1fr)_132px_190px_90px_165px]">
             {/* row 1 */}
             <label htmlFor="cmbBranch" className={labelCls}>
               Branch :
@@ -557,16 +554,19 @@ const Invoice1Page: React.FC = () => {
               />
             </div>
 
-            <label htmlFor="txtDocNo" className={labelCls}>
+            <label htmlFor="txtDocNo" className={`${labelCls}  `}>
               Invoice No. :
             </label>
-            <input
+            <div className="w-40">
+  <input
               id="txtDocNo"
               className={inputCls}
               value={header.docNo}
               onChange={(e) => handleHeaderChange("docNo", e.target.value)}
               onBlur={handleDocNoBlur}
             />
+            </div>
+          
 
             <label htmlFor="dtpDate" className={labelCls}>
               Date :
@@ -588,7 +588,7 @@ const Invoice1Page: React.FC = () => {
                   value={header.customerId}
                   options={customerIdOptions}
                   onChange={(v) => handleHeaderChange("customerId", v)}
-                  placeholder="ID"
+                  // placeholder="ID"
                   clearable
                   menuWidth={575}
                   showNameInMenu
@@ -600,7 +600,7 @@ const Invoice1Page: React.FC = () => {
                   value={header.customerId}
                   options={customerNameOptions}
                   onChange={(v) => handleHeaderChange("customerId", v)}
-                  placeholder="Customer name"
+                  // placeholder="Customer name"
                   clearable
                   menuWidth={575}
                 />
@@ -610,22 +610,26 @@ const Invoice1Page: React.FC = () => {
             <label htmlFor="txtProformaNo" className={`${labelCls} -ml-10`}>
               Proforma Invoice No. :
             </label>
-            <input
+            <div className="w-40">
+<input
               id="txtProformaNo"
               className={inputCls}
               value={header.proformaNo}
               onChange={(e) => handleHeaderChange("proformaNo", e.target.value)}
             />
+            </div>
 
             <label htmlFor="txtPoNo" className={labelCls}>
               P.O. No. :
             </label>
-            <input
+            <div className="w-40">
+<input
               id="txtPoNo"
               className={inputCls}
               value={header.poNo}
               onChange={(e) => handleHeaderChange("poNo", e.target.value)}
             />
+            </div>
 
             {/* row 3 */}
             <label htmlFor="txtRefNo" className={labelCls}>
@@ -643,7 +647,8 @@ const Invoice1Page: React.FC = () => {
             <label htmlFor="txtPaymentTerms" className={labelCls}>
               Payment Terms :
             </label>
-            <input
+           <div className="w-114">
+ <input
               id="txtPaymentTerms"
               className={`${inputCls} md:col-span-3`}
               value={header.paymentTerms}
@@ -651,6 +656,7 @@ const Invoice1Page: React.FC = () => {
                 handleHeaderChange("paymentTerms", e.target.value)
               }
             />
+           </div>
           </section>
 
           {/* line grid (no inner scroll: it grows with the lines) */}
@@ -658,7 +664,7 @@ const Invoice1Page: React.FC = () => {
             <section className="overflow-x-auto bg-white">
               <div className="min-w-205">
                 <div
-                  className={`grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-medium text-slate-700`}
+                  className={`grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-semibold text-slate-700`}
                 >
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-center">
                     Line
@@ -666,9 +672,9 @@ const Invoice1Page: React.FC = () => {
                   <div className="border-r border-[#B7ECD0] px-2 py-2">
                     Description
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-1 py-1.5 text-center leading-tight">
+                  <div className="border-r border-[#B7ECD0]  py-2 text-center leading-tight">
                     Inv. Amt.
-                    <br />
+                    
                     Excl. VAT
                   </div>
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-center">
@@ -677,9 +683,9 @@ const Invoice1Page: React.FC = () => {
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-center">
                     VAT Amt.
                   </div>
-                  <div className="px-1 py-1.5 text-center leading-tight">
+                  <div className="text-center  py-2 leading-tight">
                     Inv. Amt.
-                    <br />
+                    
                     Incl. VAT
                   </div>
                 </div>
@@ -696,16 +702,7 @@ const Invoice1Page: React.FC = () => {
                       >
                         {isEntered(row) ? (
                           <>
-                            <span className="group-hover:hidden">{i + 1}</span>
-                            <button
-                              type="button"
-                              title="Remove line"
-                              aria-label={`Remove line ${i + 1}`}
-                              onClick={() => handleRowDelete(i)}
-                              className="hidden h-5 w-5 items-center justify-center rounded text-[15px] leading-none text-red-600 hover:bg-red-50 group-hover:flex"
-                            >
-                              ×
-                            </button>
+                            <span className="">{i + 1}</span>
                           </>
                         ) : null}
                       </div>
@@ -720,7 +717,7 @@ const Invoice1Page: React.FC = () => {
                             handleRowChange(i, { description: e.target.value })
                           }
                           onBlur={() => handleAddRowIfLast(i)}
-                          className="block h-full w-full resize-none overflow-y-auto bg-transparent px-2 py-1 text-[12px] leading-4.5 outline-none focus:bg-[#d9f3e6]"
+                          className="block h-full w-full resize-none overflow-y-auto bg-transparent px-2 py-1 text-[14px] leading-4.5 outline-none focus:bg-[#d9f3e6]"
                         />
                       </div>
 
@@ -797,7 +794,7 @@ const Invoice1Page: React.FC = () => {
             <div className="flex items-center gap-2">
               <label
                 htmlFor="txtNote"
-                className="w-14 text-right text-slate-600"
+                className="w-14 text-right text-black text-[14px]"
               >
                 Note :
               </label>
@@ -842,7 +839,7 @@ const Invoice1Page: React.FC = () => {
                <span className=" text-[#9810FA] ">P</span>rint
               </button>
               <button type="button" className={btnCls} onClick={handleClear}>
-                Close
+                Clear
               </button>
             </div>
           </footer>
