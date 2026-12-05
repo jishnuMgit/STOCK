@@ -10,6 +10,7 @@ import SalesInvoiceHeader from "../../../components/Transaction/SalesInvoice/Sal
 import SalesInvoiceTable from "../../../components/Transaction/SalesInvoice/SalesInvoiceTable";
 import SalesInvoiceFooter from "../../../components/Transaction/SalesInvoice/SalesInvoiceFooter";
 import useSalesInvoice, {
+  type CashCustomer,
   emptyHeader,
   emptyRow,
   type InvoiceTypeOption,
@@ -114,6 +115,9 @@ const SalesInvoice: React.FC = () => {
     lookups,
     getLookups,
     getServerDate,
+    fetchCashCustomers,
+    fetchNextCashCustomerId,
+    saveCashCustomer,
     getNextDocNo,
     fetchInvoiceTypes,
     calcTotals,
@@ -136,6 +140,8 @@ const SalesInvoice: React.FC = () => {
   const [mode, setMode] = useState<"S" | "M">("S");
   const [originalSlNos, setOriginalSlNos] = useState<number[]>([]);
   const [posted, setPosted] = useState(false);
+  const [miscMode, setMiscMode] = useState("No"); // "Yes" | "No"
+  const [cashCustomers, setCashCustomers] = useState<CashCustomer[]>([]);
   const [userInfo, setUserInfo] = useState<SalesUserInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [invoiceTypes, setInvoiceTypes] = useState<InvoiceTypeOption[]>([]);
@@ -164,6 +170,18 @@ const SalesInvoice: React.FC = () => {
   useEffect(() => {
     if (error) notify.error(error);
   }, [error]);
+
+  const reloadCashCustomers = useCallback(async () => {
+    try {
+      setCashCustomers(await fetchCashCustomers());
+    } catch {
+      setCashCustomers([]);
+    }
+  }, [fetchCashCustomers]);
+
+  useEffect(() => {
+    void reloadCashCustomers();
+  }, [reloadCashCustomers]);
 
   // invoice types (R / C) from the server
   useEffect(() => {
@@ -198,6 +216,7 @@ const SalesInvoice: React.FC = () => {
       setMode("S");
       setOriginalSlNos([]);
       setPosted(false);
+      setMiscMode("No");
       setUserInfo(null);
       clearDivisions(); // new
       return fresh;
@@ -319,6 +338,23 @@ const SalesInvoice: React.FC = () => {
   const handleHeaderChange = (patch: Partial<SalesHeader>) =>
     setHeader((h) => ({ ...h, ...patch }));
 
+  /* Misc. Cust. Yes/No: misc replaces the normal customer, so clear the other */
+  const handleMiscModeChange = (mode: string) => {
+    setMiscMode(mode);
+    if (mode === "Yes") {
+      clearDivisions();
+      handleHeaderChange({
+        customerId: "",
+        customerName: "",
+        divId: "",
+        address: "",
+        phone: "",
+      });
+    } else {
+      handleHeaderChange({ miscCustId: "" });
+    }
+  };
+
   const handleCustomerSelect = async (id: string) => {
     const c = lookups.customers.find((x) => x.id === id);
     if (!c) return;
@@ -356,6 +392,7 @@ const SalesInvoice: React.FC = () => {
       ...r.totals,
     });
     setMode("M");
+    setMiscMode(r.header.miscCustId ? "Yes" : "No");
     setOriginalSlNos(r.originalSlNos);
     setPosted(r.posted);
     setUserInfo(r.userInfo);
@@ -415,6 +452,11 @@ const SalesInvoice: React.FC = () => {
     if (busy) return;
     const h = headerRef.current;
     const year = yearFor(h.date);
+
+    if (miscMode === "Yes" && !h.miscCustId) {
+      notify.error("Please select 'Misc. Customer'");
+      return;
+    }
 
     setBusy(true);
 
@@ -566,6 +608,16 @@ const SalesInvoice: React.FC = () => {
             priceLevels={lookups.priceLevels}
             onCustomerSelect={handleCustomerSelect}
             onDocNoBlur={handleDocNoBlur}
+            miscMode={miscMode}
+            onMiscModeChange={handleMiscModeChange}
+            cashCustomers={cashCustomers}
+            onMiscCustomerSaved={async (data) => {
+              await reloadCashCustomers();
+              handleHeaderChange({ miscCustId: data.miscCustId });
+            }}
+            fetchNextCashCustomerId={fetchNextCashCustomerId}
+            fetchCashCustomers={fetchCashCustomers}
+            saveCashCustomer={saveCashCustomer}
             invoiceTypes={invoiceTypes.length ? invoiceTypes : undefined}
             readOnly={posted}
             stock={stock}

@@ -80,6 +80,7 @@ export interface SalesHeader {
   dateH: string; // hijri, computed by the UI
   customerId: string;
   customerName: string;
+  miscCustId: string; // misc (cash) customer, "" when not used
   divId: string;
   address: string;
   phone: string;
@@ -149,6 +150,7 @@ interface InvoiceHeaderApi {
   faccountid: string | null;
   faccountname: string | null;
   fdivid: string | null;
+  fmisccsaccountid: string | null;
   faddress1: string | null;
   fphone: string | null;
   fcustomerref: string | null;
@@ -167,6 +169,19 @@ interface InvoiceHeaderApi {
   fcuserdate: string | null;
   fmuserid: string | null;
   fmuserdate: string | null;
+}
+
+export interface CashCustomer {
+  id: string;
+  name: string;
+  vatNo: string;
+}
+
+export interface SaveCashCustomerPayload {
+  mode: "S" | "M";
+  cashCustomerId: string;
+  cashCustomerName: string;
+  vatNo: string;
 }
 
 export interface InvoiceTypeOption {
@@ -259,6 +274,7 @@ export const emptyHeader = (): SalesHeader => ({
   dateH: "",
   customerId: "",
   customerName: "",
+  miscCustId: "",
   divId: "",
   address: "",
   phone: "",
@@ -553,6 +569,39 @@ const useSalesInvoice = () => {
   );
 
   /* ======================================================
+     MISC. (CASH) CUSTOMER
+  ====================================================== */
+  const fetchCashCustomers = useCallback(async (): Promise<CashCustomer[]> => {
+    const result = await request<{
+      data: {
+        fcashcustomerid: string;
+        fcashcustomername: string | null;
+        fvatno: string | null;
+      }[];
+    }>("GET", `${SALES_INVOICE_API}/cash-customer`);
+    return result.data.map((r) => ({
+      id: r.fcashcustomerid,
+      name: s(r.fcashcustomername),
+      vatNo: s(r.fvatno),
+    }));
+  }, []);
+
+  const fetchNextCashCustomerId = useCallback(async (): Promise<string> => {
+    const result = await request<{ data: { id: string } }>(
+      "GET",
+      `${SALES_INVOICE_API}/cash-customer/next-id`,
+    );
+    return s(result.data.id);
+  }, []);
+
+  const saveCashCustomer = useCallback(
+    async (payload: SaveCashCustomerPayload): Promise<void> => {
+      await request("POST", `${SALES_INVOICE_API}/cash-customer`, payload);
+    },
+    [],
+  );
+
+  /* ======================================================
      NEXT INVOICE NO.
   ====================================================== */
   const getNextDocNo = useCallback(
@@ -671,8 +720,10 @@ const useSalesInvoice = () => {
             // the server sends a plain 'YYYY-MM-DD' string (no timezone shift)
             date: s(h.fdate).slice(0, 10),
             dateH: s(h.fdate_h),
-            customerId: s(h.faccountid),
-            customerName: s(h.faccountname),
+            // a misc invoice is posted to the cash account: show the misc customer instead
+            customerId: h.fmisccsaccountid ? "" : s(h.faccountid),
+            customerName: h.fmisccsaccountid ? "" : s(h.faccountname),
+            miscCustId: s(h.fmisccsaccountid),
             divId: s(h.fdivid),
             address: s(h.faddress1),
             phone: s(h.fphone),
@@ -808,6 +859,7 @@ const useSalesInvoice = () => {
         dateH: header.dateH,
         customerId: header.customerId,
         customerName: header.customerName,
+        miscCustId: header.miscCustId || undefined,
         divId: header.divId,
         address: header.address,
         phone: header.phone,
@@ -885,6 +937,10 @@ const useSalesInvoice = () => {
     fetchInvoiceTypes,
     getLookups,
     getServerDate,
+    // misc (cash) customer
+    fetchCashCustomers,
+    fetchNextCashCustomerId,
+    saveCashCustomer,
     // division
     divisionOptions,
     divisionLoading,
