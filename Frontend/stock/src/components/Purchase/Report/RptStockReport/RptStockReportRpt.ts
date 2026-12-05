@@ -14,7 +14,7 @@
 // Printed through components/common/printHtml (a hidden iframe).
 import dayjs from "dayjs";
 
-import { esc, printHtmlDocument, branchLineHtml } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { REPORT_STYLE, reportPrintCss } from "../../../common/reportStyle";
 
 // ---- what the server sends (names = the server's response keys) ----
@@ -135,7 +135,7 @@ const detailItemHtml = (item: DetailItem) => `<tr><td colspan="8" class="item">I
 // "Branch : Jeddah" and its items (the heading only when the report holds more than one branch)
 const detailBranchHtml = (b: DetailBranch, sections: boolean) => `${
   sections
-    ? `<tr><td colspan="8" class="branch">Branch&nbsp; : &nbsp;<b>${esc(b.txtBranchName)}</b></td></tr>
+    ? `<tr><td colspan="8" class="branch">Branch&nbsp; : &nbsp;${esc(b.txtBranchName)}</td></tr>
     `
     : ""
 }${b.items.map(detailItemHtml).join("\n    ")}`;
@@ -150,7 +150,7 @@ const detailedHtml = (r: PrintReport) => `<table>
     <tr><td colspan="8" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
     <tr><td colspan="8" class="head" style="border:0">${esc(r.txtHeading)}</td></tr>
     <tr><td colspan="8" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="8" class="sub"  style="border:0">${branchLineHtml(r.txtBranch)}</td></tr>
+    <tr><td colspan="8" class="sub"  style="border:0">${esc(r.txtBranch)}</td></tr>
     <tr>
       <th>Date</th><th>Type</th><th>Document No.</th><th>Txn.#</th>
       <th class="r">Unit Cost</th><th class="r">Qty. In</th><th class="r">Qty. Out</th><th class="r">Balance</th>
@@ -169,7 +169,7 @@ const detailedHtml = (r: PrintReport) => `<table>
 // branch)
 const summaryBranchHtml = (b: SummaryBranch, sections: boolean) => `${
   sections
-    ? `<tr><td colspan="7" class="branch">Branch&nbsp; : &nbsp;<b>${esc(b.txtBranchName)}</b></td></tr>
+    ? `<tr><td colspan="7" class="branch">Branch&nbsp; : &nbsp;${esc(b.txtBranchName)}</td></tr>
     `
     : ""
 }${b.lines
@@ -211,7 +211,7 @@ const summaryHtml = (r: PrintReport) => {
     <tr><td colspan="7" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
     <tr><td colspan="7" class="head" style="border:0">${esc(r.txtHeading)}</td></tr>
     <tr><td colspan="7" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="7" class="sub"  style="border:0">${branchLineHtml(r.txtBranch)}</td></tr>
+    <tr><td colspan="7" class="sub"  style="border:0">${esc(r.txtBranch)}</td></tr>
     <tr>
       <th>Item ID</th><th>Item Name</th><th>Unit</th>
       <th class="r">Opening</th><th class="r">Qty. In</th><th class="r">Qty. Out</th><th class="r">Closing</th>
@@ -248,7 +248,8 @@ export const buildHtml = (r: PrintReport) => {
   marginLeft: detailed ? "22.9mm" : "25.4mm",
   groupSelector: "td.item, td.branch",
   extra: `
-  td.item, td.branch { font-size: 11px; } /* the branch and the item lines are 11 px too, as the rows and the totals */`,
+  td.item, td.branch { font-size: 11px; } /* the branch and the item lines are 11 px too, as the rows and the totals */
+  td.branch { font-weight: 400; } /* the Branch line is not bold */`,
 })}
 </style>
 </head>

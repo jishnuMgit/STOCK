@@ -41,11 +41,12 @@ export const buildStockAdjustmentPdf = async (report: PrintReport): Promise<Blob
 
   // Line | Item ID | Item Name (the rest) | Unit | Qty. In | Qty. Out | Unit Cost | Total Cost
   const slW = 10; // the Line column holds 4 digits (8888) with 0.8 mm of space on each side
-  const idW = 38;
+  // Item ID (and so Item Name, the rest) as wide as in the Stock Transfer PDF
+  const idW = 41;
   const unitW = 16;
-  const qtyW = 27; // as in the Beginning Stock PDF
-  const unitCostW = 30;
-  const costW = 34;
+  const qtyW = 22;
+  const unitCostW = 25;
+  const costW = 28;
   const columnStyles = {
     0: { cellWidth: slW },
     1: { cellWidth: idW },

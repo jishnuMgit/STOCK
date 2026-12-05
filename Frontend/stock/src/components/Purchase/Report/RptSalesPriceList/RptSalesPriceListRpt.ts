@@ -6,7 +6,7 @@
 //   and the branch repeat at the top of every page.
 // buildHtml is used by the print preview; printSalesPriceListReport sends the report to the printer (browser print dialog,
 // hidden iframe - no pop-up).
-import { branchLineHtml, esc, printHtmlDocument } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 export type PriceItem = {
@@ -75,7 +75,7 @@ export const buildHtml = (r: PriceListReport) => `<!doctype html>
     <tr><td colspan="5" class="co"   style="border:0">${esc(r.coName)}</td></tr>
     <tr><td colspan="5" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="5" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="5" class="sub"  style="border:0">${branchLineHtml(r.branch)}</td></tr>
+    <tr><td colspan="5" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
     <tr>
       <th>Item ID</th><th>Item Name</th><th>Unit</th>
       <th class="r">Unit Cost</th><th class="r">Unit Price</th>

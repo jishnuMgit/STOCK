@@ -37,6 +37,13 @@ export const moduleListKeys: KeyMap = {
   fmodulename: "txtModuleName",
 };
 
+// Set Receivable Ageing Period grid
+export const ageingPeriodGridKeys: KeyMap = {
+  frptcolumnid: "txtRptColumnID",
+  ffrom: "txtFrom",
+  fto: "txtTo",
+};
+
 export const documentListKeys: KeyMap = {
   fdoctype: "lkpDocument",
   fdocname: "txtDocumentName",
@@ -557,6 +564,7 @@ export const administrationYearGridKeys: KeyMap = {
 export const administrationDocumentGridKeys: KeyMap = {
   fdoctype: "txtDocType",
   fdocname: "txtDocName",
+  fzatca: "chkZatca",
   ftobepost: "chkToBePost",
   fpositionno: "txtPositionNo",
 };

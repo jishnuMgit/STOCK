@@ -5,7 +5,7 @@ import { resolveServerDate } from "../common/DateTimeService.js";
 /* =========================================================
    ADMINISTRATION > DOCUMENT - calls dbo.sp_pagedocument (the port of the old
    SP_frmDocument). The grid is the documents (document types) of a module of the
-   logged-in company: type, name, "to be post" and position. Add, change (the type
+   logged-in company: type, name, "ZATCA", "to be post" and position. Add, change (the type
    too) and delete, in ONE transaction. The module list is dbo.fillmodule, the
    same function Set Document No. uses.
 ========================================================= */
@@ -15,6 +15,7 @@ export type AdministrationDocumentRow = {
   fdoctype: string;
   fdocname: string | null;
   fpositionno: number | null;
+  fzatca: boolean | null;
   ftobepost: boolean | null;
 };
 
@@ -24,6 +25,7 @@ export type AdministrationDocumentRowPayload = {
   txtDocType: string;
   txtOriginalDocType?: string | null;
   txtDocName: string;
+  chkZatca?: boolean;
   chkToBePost?: boolean;
   txtPositionNo?: string | number | null;
   chkSaved?: boolean;
@@ -145,7 +147,8 @@ export async function saveAdministrationDocumentService(data: {
       docName: string | null,
       toBePost: boolean,
       position: number,
-      originalDocType: string | null
+      originalDocType: string | null,
+      zatca: boolean = false
     ) =>
       client.query(
         `
@@ -159,7 +162,8 @@ export async function saveAdministrationDocumentService(data: {
           p_intposition          => $7::smallint,
           p_stroriginal_doctype  => $8::varchar,
           p_pstruserid           => $9::varchar,
-          p_dtpserverdate        => $10::timestamp
+          p_dtpserverdate        => $10::timestamp,
+          p_blnzatca             => $11::boolean
         )
         `,
         [
@@ -173,6 +177,7 @@ export async function saveAdministrationDocumentService(data: {
           originalDocType,
           data.PstrUserID,
           serverDate,
+          zatca,
         ]
       );
 
@@ -197,6 +202,7 @@ export async function saveAdministrationDocumentService(data: {
     for (const row of data.rows) {
       const txtDocType = String(row.txtDocType).trim();
       const txtDocName = String(row.txtDocName).trim();
+      const chkZatca = row.chkZatca === true;
       const chkToBePost = row.chkToBePost === true;
       const txtPositionNo = toPositionNo(row.txtPositionNo);
 
@@ -231,6 +237,12 @@ export async function saveAdministrationDocumentService(data: {
           );
         }
 
+        if ((before.fzatca ?? false) !== chkZatca) {
+          changes.push(
+            `ZATCA changed from ${before.fzatca ? "Yes" : "No"} to ${chkZatca ? "Yes" : "No"}`
+          );
+        }
+
         if ((before.ftobepost ?? false) !== chkToBePost) {
           changes.push(
             `To Be Post changed from ${before.ftobepost ? "Yes" : "No"} to ${chkToBePost ? "Yes" : "No"}`
@@ -248,7 +260,7 @@ export async function saveAdministrationDocumentService(data: {
 
         note = `Document ${txtDocType} : ${changes.join("; ")}`;
       } else {
-        note = `Document ${txtDocType} (${txtDocName}) added, To Be Post ${chkToBePost ? "Yes" : "No"}, Position No. ${txtPositionNo}`;
+        note = `Document ${txtDocType} (${txtDocName}) added, ZATCA ${chkZatca ? "Yes" : "No"}, To Be Post ${chkToBePost ? "Yes" : "No"}, Position No. ${txtPositionNo}`;
       }
 
       await call(
@@ -257,7 +269,8 @@ export async function saveAdministrationDocumentService(data: {
         txtDocName,
         chkToBePost,
         txtPositionNo,
-        before?.fdoctype ?? null
+        before?.fdoctype ?? null,
+        chkZatca
       );
 
       done.push({ mode, txtDocType, note });

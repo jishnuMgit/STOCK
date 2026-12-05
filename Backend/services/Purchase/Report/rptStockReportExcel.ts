@@ -84,7 +84,7 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
       ];
 
   // ---- company / heading / branch + report info (rows 1-3): the same on every report ----
-  addReportTitle(ws, report, report.txtBranch, columns, undefined);
+  addReportTitle(ws, report, report.txtBranch, columns, undefined, undefined, false);
 
   // ---- column labels (row 4) ----
   const labels = detailed
@@ -108,7 +108,7 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
   const addBranchRow = (name: string) => {
     const row = ws.addRow([`Branch : ${name}`]);
     ws.mergeCells(row.number, 1, row.number, columns);
-    row.getCell(1).font = levelFont("group", true);
+    row.getCell(1).font = levelFont("group", false);
     row.getCell(1).alignment = { horizontal: "left" };
   };
 

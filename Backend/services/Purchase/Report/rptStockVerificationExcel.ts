@@ -48,7 +48,7 @@ export const buildStockVerificationWorkbook = async (
   ];
 
   // ---- company / heading / branch + report info (rows 1-3): the same on every report ----
-  addReportTitle(ws, report, report.txtBranch, 5, undefined);
+  addReportTitle(ws, report, report.txtBranch, 5, undefined, undefined, false);
 
   // ---- column labels (row 4) ----
   const head = ws.getRow(4);
@@ -82,7 +82,7 @@ export const buildStockVerificationWorkbook = async (
     if (sections) {
       const branchRow = ws.addRow([`Branch : ${branch.txtBranchName}`]);
       ws.mergeCells(branchRow.number, 1, branchRow.number, COLUMNS);
-      branchRow.getCell(1).font = levelFont("group", true);
+      branchRow.getCell(1).font = levelFont("group", false);
       branchRow.getCell(1).alignment = { horizontal: "left" };
     }
 

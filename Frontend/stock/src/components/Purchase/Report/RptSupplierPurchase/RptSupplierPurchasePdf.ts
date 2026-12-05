@@ -70,7 +70,7 @@ const draw = (
   );
 
   // company / heading / branch + report info - drawn on every page
-  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, branch, look);
+  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, branch, look, false);
 
   const options = {
     theme: "plain" as const,

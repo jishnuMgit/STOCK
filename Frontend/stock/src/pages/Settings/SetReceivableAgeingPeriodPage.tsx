@@ -1,235 +1,517 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Header from "../../components/common/Header";
-import Select from "react-select";
-import selectComponents from "../../components/sharecomponents/selectComponents";
-type Option = { value: string; label: string };
+import CommonTableSelect, {
+  type TableSelectOption,
+} from "../../components/common/CommonTableSelect";
+import TransactionActions from "../../components/common/TransactionActions";
+import { useEnterAsTab } from "../../hooks/useEnterAsTab";
+import { useGridCellFocus } from "../../hooks/useGridCellFocus";
+import { useCtrlShortcuts } from "../../hooks/useCtrlShortcuts";
+import { useButtonPermissions } from "../../hooks/useButtonPermissions";
+import { useMessageModal } from "../../hooks/useMessageModal";
+import { tryGetServerDate } from "../../utils/serverDate";
 
-type AgeingRange = { from: string; to: string };
+// Set Receivable Ageing Period (port of the old frmAgeingPeriod): the age groups the ageing reports cut their
+// amounts / stock by, for a Module and an Ageing Mode. Only To is typed; From is filled from the row above
+// (Month: the same number, Days: the next one). The last row ends with To = 0 ("and older").
 
-type AgeingMode = "DAYS" | "MONTH";
+type AgeingRow = { txtFrom: string; txtTo: string };
 
-/* Replace these with data from your API */
-const moduleOptions: Option[] = [
-  { value: "FINANCE", label: "Finance" },
-  { value: "INVENTORY", label: "Inventory" },
-  { value: "SALES", label: "Sales" },
+const API = `${import.meta.env.VITE_API_URL}/SetReceivableAgeingPeriod`;
+
+// dbo.tblmenu fmenuid of this screen
+const MENU_ID = "9104";
+
+const GRID_ROWS = 12;
+const MIN_ROWS = 5;
+const MAX_VALUE = 32767; // the columns are smallint
+
+// the two modes are fixed, as on the old form; the values are the ones saved in tblageingperiod.fageingmode
+const AGEING_MODE_OPTIONS: TableSelectOption[] = [
+  { value: "Month", label: "Month" },
+  { value: "Days", label: "Days" },
 ];
+const DEFAULT_MODE = "Month";
 
-const ageingModeOptions: Option[] = [
-  { value: "DAYS", label: "Days" },
-  { value: "MONTH", label: "Month" },
-];
+const blankRows = (count: number = GRID_ROWS): AgeingRow[] =>
+  Array.from({ length: count }, () => ({ txtFrom: "", txtTo: "" }));
 
+const isBlank = (row: AgeingRow) => row.txtFrom === "" && row.txtTo === "";
 
-/* Default ranges for each mode. A "To" of 0 on the last row means "and above". */
-const defaultRanges = (): Record<AgeingMode, AgeingRange[]> => ({
-  DAYS: [
-    { from: "0", to: "30" },
-    { from: "31", to: "60" },
-    { from: "61", to: "90" },
-    { from: "91", to: "120" },
-    { from: "121", to: "180" },
-    { from: "181", to: "0" },
-  ],
-  MONTH: [
-    { from: "0", to: "3" },
-    { from: "3", to: "6" },
-    { from: "6", to: "9" },
-    { from: "9", to: "12" },
-    { from: "12", to: "24" },
-    { from: "24", to: "0" },
-  ],
+// the rows up to the last one that has something in it
+const filledRows = (rows: AgeingRow[]) => {
+  let count = rows.length;
+  while (count > 0 && isBlank(rows[count - 1])) count -= 1;
+  return rows.slice(0, count);
+};
+
+const signatureOf = (rows: AgeingRow[]) =>
+  rows.map((row) => `${row.txtFrom}-${row.txtTo}`).join("|");
+
+// From of the row below a row that ends at `to`; "" when the list ends there (no To, or 0)
+const nextFrom = (to: string, mode: string) => {
+  if (to === "" || Number(to) === 0) return "";
+  return String(Math.min(mode === "Days" ? Number(to) + 1 : Number(to), MAX_VALUE));
+};
+
+// From of every row from `start` on, filled again from the row above
+const refillFrom = (rows: AgeingRow[], start: number, mode: string) => {
+  for (let i = start; i < rows.length; i += 1) {
+    const from = i === 0 ? (rows[0].txtTo === "" ? "" : "0") : nextFrom(rows[i - 1].txtTo, mode);
+
+    if (from !== "") rows[i] = { ...rows[i], txtFrom: from };
+    else if (rows[i].txtTo === "") rows[i] = { ...rows[i], txtFrom: "" };
+  }
+
+  return rows;
+};
+
+const getSession = () => ({
+  PstrCoID: localStorage.getItem("PstrCoID") ?? "",
+  PstrUserID: localStorage.getItem("PstrUserID") ?? "",
 });
 
-const selectClassNames = {
-  control: ({
-    isFocused,
-    isDisabled,
-  }: {
-    isFocused: boolean;
-    isDisabled: boolean;
-  }) => `
-    !min-h-[25px] !h-[30px] !rounded-[4px] !border !shadow-none !text-[13px]
-    hover:!border-[#aab8c5]
-    ${isDisabled ? "!bg-[#f6f8fa]" : "!bg-white"}
-    ${isFocused ? "!border-[#B7ECD0]" : "!border-[#fffff]"}
-  `,
-  valueContainer: () => "!h-[23px] !py-0 !px-[5px] !overflow-hidden",
-  singleValue: () => "!m-0 !text-[13px] !text-[#24364d]",
-  placeholder: () => "!m-0 !text-[13px] !text-[#7a8794]",
-  input: () => "!m-0 !p-0 !text-[13px] !text-[#24364d]",
-  indicatorsContainer: () => "!h-[23px]",
-  dropdownIndicator: () => "!p-[3px] !text-[#657486]",
-  indicatorSeparator: () => "!hidden",
-  clearIndicator: () => "!p-[3px]",
-  menu: () =>
-    "!mt-[1px] !rounded-none !border !border-[#B7ECD0] !z-[999999] !shadow-md",
-  menuList: () => "!p-0 !max-h-[266px]",
-  option: ({
-    isFocused,
-    isSelected,
-  }: {
-    isFocused: boolean;
-    isSelected: boolean;
-  }) => `
-    !cursor-pointer !px-[6px] !py-[5px] !text-[13px] !text-[#24364d]
-    ${isSelected ? "!bg-[#e7f7ed]" : isFocused ? "!bg-[#f2faf5]" : "!bg-white"}
-  `,
-};
+const cellInputClass =
+  "h-[28px] w-full min-w-0 bg-transparent pr-[2px] pl-2 text-right text-[14px] text-[#24364d] outline-none";
 
-const selectProps = {
-  isSearchable: false,
-  isClearable: false,
-  placeholder: "",
-  classNames: selectClassNames,
-  menuPosition: "fixed" as const,
-  menuPortalTarget: typeof document !== "undefined" ? document.body : undefined,
-};
+const headerCellClass = "h-7 border border-[#B7ECD0] font-semibold";
 
-const FieldLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="flex h-7.5 items-center justify-end  bg-[#fafbfc]  text-[14px] text-[#405066]">
+const FieldLabel: React.FC<{ htmlFor: string; children: React.ReactNode }> = ({
+  htmlFor,
+  children,
+}) => (
+  <label
+    htmlFor={htmlFor}
+    className="flex h-7.5 items-center justify-end text-[14px] text-[#405066]"
+  >
     {children}
-  </div>
+  </label>
 );
 
-const cellInputClass =
-  "h-[28px] w-full bg-transparent px-2 text-right text-[14px] text-[#24364d] outline-none focus:bg-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+const SetReceivableAgeingPeriod: React.FC = () => {
+  const { PstrCoID, PstrUserID } = getSession();
 
-type SetReceivableAgeingPeriodProps = {
-  onClose?: () => void;
-};
+  const perms = useButtonPermissions(MENU_ID);
+  const handleEnterAsTab = useEnterAsTab();
+  const { cellFocusClass, selectOnFocus } = useGridCellFocus();
+  const { notify, dialog: messageDialog } = useMessageModal("Set Receivable Ageing Period");
 
-const SetReceivableAgeingPeriod: React.FC<SetReceivableAgeingPeriodProps> = ({
-  onClose,
-}) => {
-  const [moduleName, setModuleName] = useState<Option | null>(
-    moduleOptions[0],
-  ); // lkpModule
-  const [ageingMode, setAgeingMode] = useState<Option | null>(
-    ageingModeOptions[0],
-  ); // lkpAgeingMode
-
-  // each mode keeps its own ranges so switching does not lose edits
-  const [ranges, setRanges] = useState(defaultRanges);
+  const [moduleOptions, setModuleOptions] = useState<TableSelectOption[]>([]);
+  const [lkpModule, setLkpModule] = useState("");
+  const [lkpAgeingMode, setLkpAgeingMode] = useState(DEFAULT_MODE);
+  const [rows, setRows] = useState<AgeingRow[]>(() => blankRows());
   const [activeRow, setActiveRow] = useState(0);
-  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const mode = (ageingMode?.value ?? "DAYS") as AgeingMode;
-  const unit = mode === "DAYS" ? "Days" : "Month";
-  const rows = ranges[mode];
+  // what is saved for the Module + Ageing Mode on the screen ("key" tells which ones were loaded)
+  const [saved, setSaved] = useState({ key: "", count: 0, signature: "", numbered: true });
 
-  const updateCell = (index: number, field: "from" | "to", value: string) => {
-    // digits only
-    if (!/^\d*$/.test(value)) return;
-    setError("");
-    setRanges((prev) => ({
-      ...prev,
-      [mode]: prev[mode].map((row, i) =>
-        i === index ? { ...row, [field]: value } : row,
-      ),
-    }));
-  };
+  // nothing is drawn before the first load, so the page does not blink from empty to filled
+  const [firstLoadDone, setFirstLoadDone] = useState(false);
+  // bumped by Save / Clear so the rows are read again
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const validate = (): string => {
-    for (let i = 0; i < rows.length; i += 1) {
-      const from = parseInt(rows[i].from, 10);
-      const to = parseInt(rows[i].to, 10);
-      if (Number.isNaN(from) || Number.isNaN(to)) {
-        return `Row ${i + 1}: enter both From and To.`;
+  // the value already warned about, so a message shows once
+  const warned = useRef("");
+
+  const currentKey = `${lkpModule}|${lkpAgeingMode}`;
+  const loaded = lkpModule !== "" && saved.key === currentKey;
+  const canSave = loaded && (saved.count > 0 ? perms.modify : perms.save);
+
+  // ============================================================
+  // LOAD
+  // ============================================================
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadModules = async () => {
+      try {
+        const response = await fetch(`${API}/getModuleList?PstrCoID=${encodeURIComponent(PstrCoID)}`);
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Failed to load module list");
+        }
+        if (cancelled) return;
+
+        const options = (result.data as { lkpModule: string; txtModuleName: string }[]).map((m) => ({
+          value: m.lkpModule,
+          label: m.txtModuleName,
+        }));
+
+        setModuleOptions(options);
+
+        if (options.length > 0) setLkpModule(options[0].value);
+        else setFirstLoadDone(true);
+      } catch (error: unknown) {
+        if (cancelled) return;
+        notify.error(error instanceof Error ? error.message : "Failed to load module list");
+        setFirstLoadDone(true);
       }
-      const isLast = i === rows.length - 1;
-      if (!(isLast && to === 0) && to < from) {
-        return `Row ${i + 1}: To ${unit} must not be less than From ${unit}.`;
-      }
-    }
-    return "";
-  };
+    };
 
-  const handleSave = () => {
-    const message = validate();
-    setError(message);
-    if (message) return;
-    console.log({
-      module: moduleName,
-      ageingMode: mode,
-      periods: rows.map((row) => ({
-        from: parseInt(row.from, 10),
-        to: parseInt(row.to, 10),
-      })),
+    loadModules();
+    return () => {
+      cancelled = true;
+    };
+  }, [PstrCoID, notify]);
+
+  useEffect(() => {
+    if (lkpModule === "") return;
+
+    let cancelled = false;
+
+    const loadRows = async () => {
+      warned.current = "";
+      setActiveRow(0);
+
+      try {
+        const params = new URLSearchParams({ PstrCoID, lkpModule, lkpAgeingMode });
+        const response = await fetch(`${API}/getAgeingPeriodList?${params}`);
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Failed to load ageing periods");
+        }
+        if (cancelled) return;
+
+        const list = result.data as {
+          txtRptColumnID: number;
+          txtFrom: number | null;
+          txtTo: number | null;
+        }[];
+
+        const next = blankRows(Math.max(GRID_ROWS, list.length));
+        list.forEach((row, index) => {
+          next[index] = {
+            txtFrom: row.txtFrom == null ? "" : String(row.txtFrom),
+            txtTo: row.txtTo == null ? "" : String(row.txtTo),
+          };
+        });
+
+        // the row below the last saved one starts where that one ends (nothing after a To of 0)
+        if (list.length > 0 && list.length < next.length) {
+          next[list.length].txtFrom = nextFrom(next[list.length - 1].txtTo, lkpAgeingMode);
+        }
+
+        setRows(next);
+        setSaved({
+          key: `${lkpModule}|${lkpAgeingMode}`,
+          count: list.length,
+          signature: signatureOf(next.slice(0, list.length)),
+          numbered: list.every((row, index) => Number(row.txtRptColumnID) === index + 1),
+        });
+      } catch (error: unknown) {
+        if (cancelled) return;
+        setRows(blankRows());
+        setSaved({ key: "", count: 0, signature: "", numbered: true });
+        notify.error(error instanceof Error ? error.message : "Failed to load ageing periods");
+      } finally {
+        if (!cancelled) setFirstLoadDone(true);
+      }
+    };
+
+    loadRows();
+    return () => {
+      cancelled = true;
+    };
+  }, [PstrCoID, lkpModule, lkpAgeingMode, reloadKey, notify]);
+
+  // the cursor starts in Module
+  useEffect(() => {
+    if (firstLoadDone) document.getElementById("lkpModule")?.focus();
+  }, [firstLoadDone]);
+
+  // ============================================================
+  // THE GRID
+  // ============================================================
+
+  const focusTo = (index: number) => {
+    if (index < 0 || index >= rows.length) return;
+
+    requestAnimationFrame(() => {
+      document.getElementById(`txtTo-${index}`)?.focus();
+      setActiveRow(index);
     });
   };
 
-  const handleClose = () => {
-    setModuleName(moduleOptions[0]);
-    setAgeingMode(ageingModeOptions[0]);
-    setRanges(defaultRanges());
-    setActiveRow(0);
-    setError("");
-    onClose?.();
+  const focusSaveButton = () => document.getElementById("btnSave")?.focus();
+
+  // a row can be typed in once the row above gives it a From
+  const canType = (index: number) =>
+    index === 0 || !isBlank(rows[index]) || nextFrom(rows[index - 1].txtTo, lkpAgeingMode) !== "";
+
+  const updateTo = (index: number, value: string) => {
+    if (!/^\d{0,5}$/.test(value) || Number(value) > MAX_VALUE) return;
+
+    warned.current = "";
+
+    setRows((previous) => {
+      const next = [...previous];
+      next[index] = { ...next[index], txtTo: value };
+
+      // this row's own From (row 1 starts at 0), then the From of the row below
+      if (index === 0) {
+        next[0] = { ...next[0], txtFrom: value === "" ? "" : "0" };
+      } else if (next[index].txtFrom === "") {
+        next[index] = { ...next[index], txtFrom: nextFrom(next[index - 1].txtTo, lkpAgeingMode) };
+      }
+
+      if (index + 1 < next.length) {
+        const from = nextFrom(value, lkpAgeingMode);
+
+        if (from !== "") next[index + 1] = { ...next[index + 1], txtFrom: from };
+        else if (next[index + 1].txtTo === "") next[index + 1] = { ...next[index + 1], txtFrom: "" };
+      }
+
+      return next;
+    });
   };
 
+  const greaterThanMessage = (from: string) =>
+    Number(from) === 0
+      ? `${lkpAgeingMode} must be greater than  0`
+      : `'${lkpAgeingMode}' must be greater than  ${from}`;
+
+  // leaving a To box (the old grdvAgeingPeriod_ValidatingEditor): what was typed stays, Save refuses it
+  const handleBlurTo = (index: number) => {
+    const row = rows[index];
+    if (row.txtTo === "") return;
+
+    const to = Number(row.txtTo);
+
+    // 0 ends the list, from the 5th row on
+    if (to === 0 && index >= MIN_ROWS - 1) return;
+    if (to > Number(row.txtFrom || 0)) return;
+
+    const key = `${index}|${row.txtTo}`;
+    if (warned.current === key) return;
+
+    warned.current = key;
+    notify.warning(greaterThanMessage(row.txtFrom || "0"));
+    focusTo(index);
+  };
+
+  // the old Delete key: the row goes and the rows below move up (saved when Save is pressed)
+  const removeRow = (index: number) => {
+    if (!loaded || isBlank(rows[index])) return;
+
+    if (index < saved.count && !perms.delete) {
+      notify.warning("You don't have the permission to delete");
+      return;
+    }
+
+    warned.current = "";
+
+    setRows((previous) => {
+      const next = [...previous.slice(0, index), ...previous.slice(index + 1), ...blankRows(1)];
+      return refillFrom(next, index, lkpAgeingMode);
+    });
+    focusTo(index);
+  };
+
+  const handleCellKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, index: number) => {
+    if ((event.key === "Enter" && event.currentTarget.value === "") || event.key === "Escape") {
+      event.preventDefault();
+      focusSaveButton();
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      focusTo(index + 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      focusTo(index - 1);
+    } else if (event.key === "Delete" && event.ctrlKey) {
+      event.preventDefault();
+      removeRow(index);
+    }
+  };
+
+  // ============================================================
+  // SAVE / CLEAR
+  // ============================================================
+
+  const handleSave = async () => {
+    if (!canSave || saving) return;
+
+    const list = filledRows(rows);
+
+    const refuse = (message: string, index: number) => {
+      warned.current = `${index}|${rows[index]?.txtTo}`;
+      notify.warning(message);
+      focusTo(index);
+    };
+
+    // the rules of the old ValidateMe
+    if (list.length < MIN_ROWS) {
+      refuse("Please input minimum 5 rows", Math.max(list.length - 1, 0));
+      return;
+    }
+
+    if (list[list.length - 1].txtTo !== "0") {
+      refuse("Last row (Ageing Period) must end with '0'", list.length - 1);
+      return;
+    }
+
+    const wrong = list.findIndex(
+      (row, index) =>
+        index < list.length - 1 &&
+        (row.txtFrom === "" || row.txtTo === "" || Number(row.txtTo) <= Number(row.txtFrom)),
+    );
+
+    if (wrong >= 0) {
+      refuse(greaterThanMessage(list[wrong].txtFrom || "0"), wrong);
+      return;
+    }
+
+    if (saved.numbered && signatureOf(list) === saved.signature) {
+      notify.info("There are no changes to save.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      // the time of the save: the database server's clock, written on every row
+      const dtpServerDate = await tryGetServerDate();
+
+      const response = await fetch(`${API}/saveAgeingPeriodList`, {
+        method: "POST",
+        credentials: "include", // the server checks the session and the rights
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          PstrCoID,
+          lkpModule,
+          lkpAgeingMode,
+          PstrUserID,
+          dtpServerDate,
+          rows: list.map((row, index) => ({
+            txtRptColumnID: index + 1,
+            txtFrom: Number(row.txtFrom || 0),
+            txtTo: Number(row.txtTo),
+          })),
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        notify.error(result.message || "Not saved, try again");
+        return;
+      }
+
+      notify.success(result.message);
+      setReloadKey((key) => key + 1);
+      document.getElementById("lkpAgeingMode")?.focus();
+    } catch {
+      notify.error("Not saved, try again");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleClear = () => {
+    warned.current = "";
+    setLkpModule(moduleOptions[0]?.value ?? "");
+    setLkpAgeingMode(DEFAULT_MODE);
+    setReloadKey((key) => key + 1);
+    document.getElementById("lkpModule")?.focus();
+  };
+
+  // Ctrl+S -> Save, Ctrl+D -> delete the selected row
+  useCtrlShortcuts({
+    s: () => void handleSave(),
+    d: () => removeRow(activeRow),
+  });
+
+  // Enter on a button presses it; anywhere else it moves to the next box
+  const handlePageKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement;
+
+    if (event.key === "Enter" && target.tagName === "BUTTON") {
+      event.preventDefault();
+      target.click();
+      return;
+    }
+
+    handleEnterAsTab(event);
+  };
+
+  if (!firstLoadDone) {
+    return (
+      <>
+        <div className="min-h-full w-full bg-white" />
+        {messageDialog}
+      </>
+    );
+  }
+
+  const optionOf = (options: TableSelectOption[], value: string) =>
+    options.find((option) => option.value === value) ?? null;
+
   return (
-    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4">
-      <div className="min-h-fit w-120 min-w-120 max-w-full bg-white p-0">
-        <main className="w-full overflow-hidden border border-gray-400 bg-white">
+    <>
+      <div
+        onKeyDown={handlePageKeyDown}
+        className="flex min-h-full w-full items-start justify-center bg-white px-4 pb-4 pt-6"
+      >
+        <div className="w-120 min-w-120 max-w-full border border-gray-400 bg-white">
           <Header Name="Set Receivable Ageing Period" />
 
-          <section className="px-3.5 pb-3 pt-3">
+          <div className="px-3.5 pb-3 pt-3">
             {/* Filters */}
             <div className="grid grid-cols-[100px_1fr] items-center gap-x-4 gap-y-3">
-              <FieldLabel>Module :</FieldLabel>
-              <div className="w-62.5">
-                <Select
-                  inputId="lkpModule"
-                  instanceId="lkpModule"
-                  options={moduleOptions}
-                  components={selectComponents}
-                  value={moduleName}
-                  onChange={setModuleName}
-                  {...selectProps}
-                />
-              </div>
+              <FieldLabel htmlFor="lkpModule">Module :</FieldLabel>
+              <CommonTableSelect
+                inputId="lkpModule"
+                options={moduleOptions}
+                value={optionOf(moduleOptions, lkpModule)}
+                onChange={(option) => setLkpModule(option?.value ?? "")}
+                columns={[{ key: "label", label: "Module", width: "1fr" }]}
+                width="250px"
+                menuWidth="250px"
+                isSearchable={false}
+                controlHeight={30}
+                menuPortalTarget={document.body}
+                showHeader={false}
+                noOptionsMessage={() => "No Module Found"}
+              />
 
-              <FieldLabel>Ageing Mode :</FieldLabel>
-              <div className="w-35">
-                <Select
-                  inputId="lkpAgeingMode"
-                  instanceId="lkpAgeingMode"
-                  options={ageingModeOptions}
-                  components={selectComponents}
-                  value={ageingMode}
-                  onChange={(option) => {
-                    setAgeingMode(option);
-                    setActiveRow(0);
-                    setError("");
-                  }}
-                  {...selectProps}
-                />
-              </div>
+              <FieldLabel htmlFor="lkpAgeingMode">Ageing Mode :</FieldLabel>
+              <CommonTableSelect
+                inputId="lkpAgeingMode"
+                options={AGEING_MODE_OPTIONS}
+                value={optionOf(AGEING_MODE_OPTIONS, lkpAgeingMode)}
+                onChange={(option) => setLkpAgeingMode(option?.value ?? DEFAULT_MODE)}
+                columns={[{ key: "label", label: "Ageing Mode", width: "1fr" }]}
+                width="140px"
+                menuWidth="140px"
+                isSearchable={false}
+                controlHeight={30}
+                menuPortalTarget={document.body}
+                showHeader={false}
+              />
             </div>
 
             {/* Grid */}
-            <div className="mt-3 h-51.25 overflow-auto border border-[#B7ECD0] bg-white">
+            <div className="mt-3 border border-[#B7ECD0] bg-white">
               <table className="w-full table-fixed border-collapse text-[14px] text-[#24364d]">
                 <colgroup>
-                  <col className="w-5.5" />
+                  <col style={{ width: "22px" }} />
                   <col />
                   <col />
                 </colgroup>
-                <thead className="sticky top-0 z-0">
+                <thead>
                   <tr className="bg-[#EEFBF4] text-[#405066]">
-                    <th className="h-7 border border-[#B7ECD0]" />
-                    <th className="h-7 border border-[#B7ECD0] px-2 text-right font-semibold">
-                      From {unit}
-                    </th>
-                    <th className="h-7 border border-[#B7ECD0] px-2 text-right font-semibold">
-                      To {unit}
-                    </th>
+                    <th className={headerCellClass} />
+                    <th className={`${headerCellClass} pr-[2px] pl-2 text-right`}>From {lkpAgeingMode}</th>
+                    <th className={`${headerCellClass} pr-[2px] pl-2 text-right`}>To {lkpAgeingMode}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row, index) => {
                     const active = index === activeRow;
+
                     return (
                       <tr
                         key={index}
@@ -239,30 +521,40 @@ const SetReceivableAgeingPeriod: React.FC<SetReceivableAgeingPeriodProps> = ({
                         <td className="h-[28px] border border-[#B7ECD0] bg-[#fafbfc] text-center text-[8px] text-[#405066]">
                           {active ? "▶" : ""}
                         </td>
+
+                        {/* From is never typed */}
                         <td className="border border-[#B7ECD0] p-0">
                           <input
-                            aria-label={`From ${unit}, row ${index + 1}`}
-                            inputMode="numeric"
-                            value={row.from}
-                            onFocus={() => setActiveRow(index)}
-                            onChange={(event) =>
-                              updateCell(index, "from", event.target.value)
-                            }
+                            id={`txtFrom-${index}`}
+                            name="txtFrom"
+                            aria-label={`From ${lkpAgeingMode}, row ${index + 1}`}
+                            value={row.txtFrom}
+                            readOnly
+                            tabIndex={-1}
                             className={cellInputClass}
                           />
                         </td>
-                        <td className="border border-[#B7ECD0] p-0">
+
+                        <td className={`border border-[#B7ECD0] p-0 ${cellFocusClass}`}>
                           <input
-                            aria-label={`To ${unit}, row ${index + 1}`}
+                            id={`txtTo-${index}`}
+                            name="txtTo"
+                            aria-label={`To ${lkpAgeingMode}, row ${index + 1}`}
                             inputMode="numeric"
-                            value={row.to}
-                            onFocus={() => setActiveRow(index)}
-                            onChange={(event) =>
-                              updateCell(index, "to", event.target.value)
-                            }
+                            autoComplete="off"
+                            value={row.txtTo}
+                            readOnly={!loaded || !canType(index)}
+                            onFocus={(event) => {
+                              selectOnFocus(event);
+                              setActiveRow(index);
+                            }}
+                            onBlur={() => handleBlurTo(index)}
+                            onChange={(event) => updateTo(index, event.target.value)}
+                            onKeyDown={(event) => handleCellKeyDown(event, index)}
                             className={cellInputClass}
                           />
                         </td>
+
                       </tr>
                     );
                   })}
@@ -270,35 +562,25 @@ const SetReceivableAgeingPeriod: React.FC<SetReceivableAgeingPeriodProps> = ({
               </table>
             </div>
 
-            {error && (
-              <p role="alert" className="mt-2 text-[14px] text-[#c0392b]">
-                {error}
-              </p>
-            )}
-
-            {/* Actions */}
-            <div className="mt-6 flex justify-center gap-3">
-              <button
-                id="btnSave"
-                type="button"
-                onClick={handleSave}
-                className="btn-style"
-              >
-                <u>S</u>ave
-              </button>
-              <button
-                id="btnClose"
-                type="button"
-                onClick={handleClose}
-                className="btn-style"
-              >
-                <u>C</u>lose
-              </button>
-            </div>
-          </section>
-        </main>
+            <TransactionActions
+              className="mt-4 flex justify-center gap-3"
+              actions={[
+                {
+                  id: "btnSave",
+                  label: "Save",
+                  underlineIndex: 0,
+                  onClick: handleSave,
+                  disabled: !canSave || saving,
+                },
+                { id: "btnClear", label: "Clear", onClick: handleClear },
+              ]}
+            />
+          </div>
+        </div>
       </div>
-    </div>
+
+      {messageDialog}
+    </>
   );
 };
 

@@ -42,7 +42,7 @@ export const buildItemPurchaseWorkbook = async (report: ItemPurchaseReport): Pro
   ];
 
   // ---- company / heading / branch + report info (rows 1-3): the same on every report ----
-  addReportTitle(ws, report, report.txtBranch, 7, undefined);
+  addReportTitle(ws, report, report.txtBranch, 7, undefined, undefined, false);
 
   // ---- column labels (row 4) ----
   const head = ws.getRow(4);

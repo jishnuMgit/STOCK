@@ -91,10 +91,11 @@ export const buildHtml = (r: PrintReport) => {
 </head>
 <body>
 <table>
+  <!-- Item ID and Item Name as wide as in the Stock Transfer print -->
   <colgroup>
-    <col style="width:3.6%" /><col style="width:14%" /><col style="width:38.1%" />
-    <col style="width:4%" /><col style="width:9%" /><col style="width:9%" />
-    <col style="width:14%" />
+    <col style="width:3.6%" /><col style="width:15%" /><col style="width:39.4%" />
+    <col style="width:6%" /><col style="width:11.5%" /><col style="width:13%" />
+    <col style="width:11.5%" />
   </colgroup>
   <thead>
     <tr><td colspan="7" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>

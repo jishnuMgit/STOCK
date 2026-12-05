@@ -9,7 +9,7 @@
 // buildHtml is used by the print preview; printItemHistoryReport sends the
 // report to the printer (browser print dialog, hidden iframe - no pop-up).
 // The formatters are shared with the PDF file.
-import { branchLineHtml, esc, printHtmlDocument } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 export type HistoryRow = {
@@ -82,6 +82,8 @@ const cell = (v: string) => `<div>${esc(v)}</div>`;
 const vcell = (v: string) => `<div><b>${esc(v)}</b></div>`;
 // the value of the right-hand pair: bold and right aligned, so it ends at the right edge of the Unit Price column
 const rcell = (v: string) => `<div class="rv"><b>${esc(v)}</b></div>`;
+// a date value of the right-hand pair: right aligned, not bold (the left one is a plain cell)
+const rdate = (v: string) => `<div class="rv">${esc(v)}</div>`;
 const colon = `<div class="c">:</div>`;
 
 const headerBlock = (g: HistoryGroup) => `
@@ -91,10 +93,10 @@ const headerBlock = (g: HistoryGroup) => `
   </div>
   <div class="g" style="grid-template-columns:${COLS_PAIR}">
     ${cell("Supplier")}${colon}${vcell(g.supplier)}
-    ${cell("Last Sale Date")}${colon}${rcell(dmy(g.lastSaleDate, true))}
+    ${cell("Last Sale Date")}${colon}${rdate(dmy(g.lastSaleDate, true))}
   </div>
   <div class="g" style="grid-template-columns:${COLS_PAIR}">
-    ${cell("Last Purchase Date")}${colon}${vcell(dmy(g.lastPurDate, true))}
+    ${cell("Last Purchase Date")}${colon}${cell(dmy(g.lastPurDate, true))}
     ${cell("Last Sale Unit Price")}${colon}${rcell(fixed(g.lastSaleUnitPrice, 2))}
   </div>
   <div class="g" style="grid-template-columns:${COLS_PAIR}">
@@ -175,7 +177,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     <tr><td colspan="8" class="co"   style="border:0">${esc(r.coName)}</td></tr>
     <tr><td colspan="8" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="8" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="8" class="sub"  style="border:0">${branchLineHtml(r.branch)}</td></tr>
+    <tr><td colspan="8" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
   </thead>
   <tbody>
     ${r.groups.map(groupHtml).join("\n")}

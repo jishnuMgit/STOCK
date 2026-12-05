@@ -14,7 +14,7 @@
 // to the printer (browser print dialog, hidden iframe - no pop-up to block).
 // COLS is shared with the PDF file so both have the same columns.
 
-import { branchLineHtml, esc, printHtmlDocument } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 export type Variant = "branch" | "status" | "allBranch";
@@ -142,7 +142,7 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="${cols.length}" class="co"   style="border:0">${esc(r.coName)}</td></tr>
     <tr><td colspan="${cols.length}" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="${cols.length}" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="${cols.length}" class="sub"  style="border:0">${branchLineHtml(r.branch)}</td></tr>
+    <tr><td colspan="${cols.length}" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
     <tr>${cols
       .map((c) => `<th${c.right ? ' class="r"' : ""}>${esc(c.label)}</th>`)
       .join("")}</tr>
