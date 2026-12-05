@@ -81,7 +81,7 @@ export const buildSalesPriceListPdf = async (report: PriceListReport): Promise<B
   }
 
   // company / heading / branch - drawn on every page
-  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look);
+  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false);
 
   autoTable(doc, {
     theme: "plain",

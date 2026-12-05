@@ -46,7 +46,7 @@ export const buildItemMovementWorkbook = async (report: ItemMovementReport): Pro
     : [{ width: 22 }, { width: 38 }, { width: 22 }, { width: 14 }, { width: 16 }, { width: 14 }];
 
   // ---- company / heading / branch + report info (rows 1-3): the same on every report ----
-  addReportTitle(ws, report, report.txtBranch, columnCount, 2);
+  addReportTitle(ws, report, report.txtBranch, columnCount, 2, undefined, false);
 
   // ---- column labels (row 4) ----
   const head = ws.getRow(4);

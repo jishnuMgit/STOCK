@@ -14,7 +14,7 @@
 //   own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 //   and the branch repeat at the top of every page.
 // Printed through components/common/printHtml (a hidden iframe).
-import { esc, printHtmlDocument, branchLineHtml } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 // ---- what the server sends (names = the server's response keys) ----
@@ -83,7 +83,7 @@ const groupHtml = (g: StockVerificationGroup) => `<tr><td colspan="5" class="gro
 
 const branchHtml = (b: StockVerificationBranch, sections: boolean) => `${
   sections
-    ? `<tr><td colspan="5" class="branch">Branch&nbsp; : &nbsp;<b>${esc(b.txtBranchName)}</b></td></tr>
+    ? `<tr><td colspan="5" class="branch">Branch&nbsp; : &nbsp;${esc(b.txtBranchName)}</td></tr>
     `
     : ""
 }${b.groups.map(groupHtml).join("\n    ")}${
@@ -107,7 +107,8 @@ export const buildHtml = (r: PrintReport) => {
 <title>Stock Verification</title>
 <style>${reportPrintCss({ reportInfo: r.txtReportInfo, look: "inter", stockLook: true, orientation: "portrait", marginLeft: "20mm", groupSelector: "td.branch, td.group",
   extra: `
-  td.branch, td.group { font-size: 11px; } /* the heading lines are 11 px too, as the rows and the totals */` })}
+  td.branch, td.group { font-size: 11px; } /* the heading lines are 11 px too, as the rows and the totals */
+  td.branch { font-weight: 400; } /* the Branch line is not bold */` })}
 </style>
 </head>
 <body>
@@ -119,7 +120,7 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="5" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
     <tr><td colspan="5" class="head" style="border:0">${esc(r.txtHeading)}</td></tr>
     <tr><td colspan="5" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="5" class="sub"  style="border:0">${branchLineHtml(r.txtBranch)}</td></tr>
+    <tr><td colspan="5" class="sub"  style="border:0">${esc(r.txtBranch)}</td></tr>
     <tr>
       <th>Item ID</th><th>Item Name</th><th>Unit</th>
       <th class="r">Comp. Stock</th><th class="r">Phys. Stock</th>

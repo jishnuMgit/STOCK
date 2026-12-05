@@ -82,7 +82,7 @@ export const buildStockValuationPdf = async (report: PrintReport): Promise<Blob>
         {
           content: `Branch : ${branch.txtBranchName}`,
           colSpan: 7,
-          styles: groupStyles,
+          styles: { ...groupStyles, fontStyle: "normal" as const },
         },
       ]);
     }
@@ -110,7 +110,7 @@ export const buildStockValuationPdf = async (report: PrintReport): Promise<Blob>
   body.push(totalRow("Grand Total :", report.totals.txtStock, report.totals.txtStockValue));
 
   // company / heading / branch + report info - drawn on every page
-  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look);
+  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look, false);
 
   autoTable(doc, {
     theme: "plain",

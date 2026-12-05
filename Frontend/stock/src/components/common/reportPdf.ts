@@ -280,7 +280,9 @@ export const drawStockReportTitle = (
   margin: PdfMargin,
   report: { txtCoName: string; txtHeading: string },
   branch: string,
-  look: PdfLook = CLASSIC
+  look: PdfLook = CLASSIC,
+  // false: a report that shows the branch name in normal weight
+  boldBranch: boolean = true
 ) => {
   const gap = REPORT_STYLE.pdf.titleGap; // the gap between the company name and the heading
 
@@ -295,9 +297,9 @@ export const drawStockReportTitle = (
 
   doc.setFontSize(STOCK_DOCUMENT_PDF.infoSize);
   if (branch) {
-    // "Branch : Jeddah" - the name in bold
+    // "Branch : Jeddah" - the name in bold (unless the report asks for normal weight)
     const y = margin.top + 22 + STOCK_DOCUMENT_PDF.spaceAfterHeading + gap;
-    const i = branch.indexOf(" : ");
+    const i = boldBranch ? branch.indexOf(" : ") : -1;
 
     if (i < 0) {
       doc.text(branch, margin.left, y);

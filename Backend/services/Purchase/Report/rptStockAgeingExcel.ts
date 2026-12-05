@@ -55,7 +55,7 @@ export const buildStockAgeingWorkbook = async (report: StockAgeingReport): Promi
   ];
 
   // ---- company / heading / branch + report info (rows 1-3): the same on every report ----
-  addReportTitle(ws, report, report.txtBranch, 11, 3);
+  addReportTitle(ws, report, report.txtBranch, 11, 3, undefined, false);
 
   // ---- column labels (row 4) ----
   const head = ws.getRow(4);

@@ -64,11 +64,11 @@ export const buildStockVerificationPdf = async (report: PrintReport): Promise<Bl
   ];
 
   // a row of one text over the whole width ("Branch : Jeddah", "Item Group : 01   Tiles")
-  const headingRow = (content: string): CellDef[] => [
+  const headingRow = (content: string, fontStyle: "bold" | "normal" = "bold"): CellDef[] => [
     {
       content,
       colSpan: 5,
-      styles: groupStyles,
+      styles: { ...groupStyles, fontStyle },
     },
   ];
 
@@ -82,7 +82,7 @@ export const buildStockVerificationPdf = async (report: PrintReport): Promise<Bl
   const body: CellDef[][] = [];
 
   for (const branch of report.branches) {
-    if (sections) body.push(headingRow(`Branch : ${branch.txtBranchName}`));
+    if (sections) body.push(headingRow(`Branch : ${branch.txtBranchName}`, "normal"));
 
     for (const group of branch.groups) {
       body.push(headingRow(`Item Group : ${group.lkpItemGroupID}   ${group.txtItemGroupName}`));
@@ -108,7 +108,7 @@ export const buildStockVerificationPdf = async (report: PrintReport): Promise<Bl
   body.push(totalRow("Grand Total :", report.totals.txtStock));
 
   // company / heading / branch + report info - drawn on every page
-  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look);
+  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look, false);
 
   autoTable(doc, {
     theme: "plain",

@@ -1561,7 +1561,7 @@ const BeginningStockPage: React.FC = () => {
         <div className="pt-3 pb-6 px-3 flex min-h-0 flex-1 flex-col ">
 
           {/* HEADER FORM */}
-          <section className="mb-3 flex h-[30px] bg-white shrink-0 items-center justify-between gap-8">
+          <section className="mb-2 flex h-[30px] bg-white shrink-0 items-center justify-between gap-8">
 
             {/* Branch: starts at the left edge of the grid, as the Branch of the Purchase Invoice */}
             <div className="flex min-w-0 items-center gap-2">
@@ -1638,12 +1638,12 @@ const BeginningStockPage: React.FC = () => {
                 <colgroup>
                   <col style={{ width: "17px" }} />
                   <col style={{ width: "43px" }} />
-                  <col style={{ width: "22%" }} />
-                  <col style={{ width: "37.5%" }} />
-                  <col style={{ width: "6%" }} />
-                  <col style={{ width: "11%" }} />
-                  <col style={{ width: "12%" }} />
-                  <col style={{ width: "11.5%" }} />
+                  <col style={{ width: "220px" }} />
+                  <col style={{ width: "auto" }} />
+                  <col style={{ width: "50px" }} />
+                  <col style={{ width: "112px" }} />
+                  <col style={{ width: "124px" }} />
+                  <col style={{ width: "118px" }} />
                   <col style={{ width: "22px" }} />
                 </colgroup>
 
@@ -1898,17 +1898,17 @@ const BeginningStockPage: React.FC = () => {
                 <colgroup>
                   <col style={{ width: "17px" }} />
                   <col style={{ width: "43px" }} />
-                  <col style={{ width: "22%" }} />
-                  <col style={{ width: "37.5%" }} />
-                  <col style={{ width: "6%" }} />
-                  <col style={{ width: "11%" }} />
-                  <col style={{ width: "12%" }} />
-                  <col style={{ width: "11.5%" }} />
+                  <col style={{ width: "220px" }} />
+                  <col style={{ width: "auto" }} />
+                  <col style={{ width: "50px" }} />
+                  <col style={{ width: "112px" }} />
+                  <col style={{ width: "124px" }} />
+                  <col style={{ width: "118px" }} />
                   <col style={{ width: "22px" }} />
                 </colgroup>
 
                 <tbody>
-                  <tr className="h-[60px]">
+                  <tr className="h-[42px]">
                     {/* NOTE (under the first four columns) */}
                     <td colSpan={4} className="p-0 pr-3">
                       <div className="flex items-center gap-3">

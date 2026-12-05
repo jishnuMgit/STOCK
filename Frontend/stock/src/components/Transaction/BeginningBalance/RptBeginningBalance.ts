@@ -123,8 +123,8 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="5" class="pagerow" style="border:0"></td></tr>
     <tr><td colspan="5" class="info" style="border:0"><div style="display:flex;justify-content:space-between">
       <!-- Branch at the left, Date at the right end -->
-      <span>Branch : <b>${esc(r.txtBranchName)}</b></span>
-      <span class="date">Date : <b>${esc(formatDate(r.dtpDate))}</b></span>
+      <span>Branch : ${esc(r.txtBranchName)}</span>
+      <span class="date">Date : ${esc(formatDate(r.dtpDate))}</span>
     </div></td></tr>
     <tr>
       <th>Account ID</th><th>Account Name</th><th>C.C. ID</th>
