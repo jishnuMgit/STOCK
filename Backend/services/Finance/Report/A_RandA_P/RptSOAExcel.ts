@@ -64,19 +64,18 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
   });
 
   ws.columns = [
-    { width: 14 }, // Date
+    { width: 16 }, // Date   (also the left label column of the info block)
     { width: 8 }, //  Br. ID
-    { width: 8 }, //  Type
     { width: 18 }, // Doc. No.
     { width: 46 }, // Description
-    { width: 16 }, // Debit
+    { width: 17 }, // Debit  (also the right label column of the info block)
     { width: 16 }, // Credit
     { width: 16 }, // Balance
   ];
 
   const merged = (text: string, font: Partial<ExcelJS.Font>, align: "center" | "right" | "left") => {
     const r = ws.addRow([text]);
-    ws.mergeCells(r.number, 1, r.number, 8);
+    ws.mergeCells(r.number, 1, r.number, 7);
     r.getCell(1).font = font;
     r.getCell(1).alignment = { horizontal: align };
     return r;
@@ -94,18 +93,19 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
 
     // header: English on the left, Arabic on the right (like the VB header)
     const pair = (left: string, right: string, font: Partial<ExcelJS.Font>) => {
-      const r = ws.addRow([left, "", "", "", "", right]);
-      ws.mergeCells(r.number, 1, r.number, 4); // English
-      ws.mergeCells(r.number, 6, r.number, 8); // Arabic (column E is for the logo)
+      const r = ws.addRow([left, "", "", "", right]);
+      ws.mergeCells(r.number, 1, r.number, 3); // English
+      ws.mergeCells(r.number, 5, r.number, 7); // Arabic (column D is for the logo)
       r.getCell(1).font = font;
-      r.getCell(6).font = font;
+      r.getCell(5).font = font;
       r.getCell(1).alignment = { horizontal: "left" };
-      r.getCell(6).alignment = { horizontal: "right", readingOrder: "rtl" };
+      r.getCell(5).alignment = { horizontal: "right", readingOrder: "rtl" };
+      return r;
     };
     pair(a.company.name || report.coName, a.company.nameAr, levelFont("company", true));
     const rows = Math.max(a.company.address.length, a.company.addressAr.length);
     for (let i = 0; i < rows; i++) {
-      pair(a.company.address[i] ?? "", a.company.addressAr[i] ?? "", levelFont("group", false));
+      pair(a.company.address[i] ?? "", a.company.addressAr[i] ?? "", levelFont("group", false)).height = 17; // a little space between the address lines
     }
     if (a.company.telephone) pair(a.company.telephone, a.company.telephone, levelFont("group", false));
 
@@ -114,45 +114,49 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
       const rowsHigh = Math.max(ws.rowCount - headerRow0, 5);
       const scale = Math.min(200 / logo.w, (rowsHigh * ROW_PX - 6) / logo.h);
       ws.addImage(logoId, {
-        tl: { col: 4.15, row: headerRow0 + 0.1 },
+        tl: { col: 3.15, row: headerRow0 + 0.1 },
         ext: { width: logo.w * scale, height: logo.h * scale },
       });
     }
     merged(report.heading1, levelFont("heading", true), "center");
+    ws.addRow([]).height = 6; // small gap between the two headings
     merged(report.heading2, levelFont("columnHead", false), "center");
     if (report.branchLabel) merged(report.branchLabel, levelFont("group", false), "left");
     ws.addRow([]);
 
-    // the right-hand pair starts at the Debit column (F), like the printed page, and its value ends at the right edge of
-    // the Balance column (G:H merged, right aligned)
+    // left block : Customer ID / Customer Name / Division    (label in A, value in B:E)
+    // right block: Payment Terms / Credit Limit / Currency   (label in F, value in G:H, right aligned)
+    // the colon is part of the label text, so there is no gap before it
     const info = (l1: string, v1: string | number, l2: string, v2: string | number) => {
-      const r = ws.addRow([l1, v1, "", "", "", `${l2} :`, v2]);
-      ws.mergeCells(r.number, 7, r.number, 8);
+      const r = ws.addRow([`${l1} :`, v1, "", "", `${l2} :`, v2]);
+      ws.mergeCells(r.number, 2, r.number, 4); // left value
+      ws.mergeCells(r.number, 6, r.number, 7); // right value
       r.getCell(1).font = levelFont("group", true);
       r.getCell(2).font = levelFont("group", false);
-      r.getCell(6).font = levelFont("group", true);
-      r.getCell(7).font = levelFont("group", false);
-      r.getCell(6).alignment = { horizontal: "left" };
-      r.getCell(7).alignment = { horizontal: "right" };
+      r.getCell(5).font = levelFont("group", true);
+      r.getCell(6).font = levelFont("group", false);
+      r.getCell(1).alignment = { horizontal: "left" };
+      r.getCell(2).alignment = { horizontal: "left" };
+      r.getCell(5).alignment = { horizontal: "left" };
+      r.getCell(6).alignment = { horizontal: "right" };
       return r;
     };
-    info("Customer ID", a.accountId, "Customer Name", a.accountName);
-    info("Payment Terms", `${a.paymentDays} DAYS`, "Credit Limit", a.creditLimit).getCell(7).numFmt = MONEY;
+    info("Customer ID", a.accountId, "Payment Terms", `${a.paymentDays} DAYS`);
+    info("Customer Name", a.accountName, "Credit Limit", a.creditLimit).getCell(6).numFmt = MONEY;
     info("Division", a.division, "Currency", report.currency);
     ws.addRow([]);
 
-    const head = ws.addRow(["Date", "Br. ID", "Type", "Doc. No.", "Description", "Debit", "Credit", "Balance"]);
+    const head = ws.addRow(["Date", "Br. ID", "Doc. No.", "Description", "Debit", "Credit", "Balance"]);
     head.eachCell((cell, col) => {
       cell.font = levelFont("columnHead", true);
       cell.border = thin;
-      cell.alignment = { horizontal: col >= 6 ? "right" : "left" };
+      cell.alignment = { horizontal: col >= 5 ? "right" : "left" };
     });
 
     for (const r of a.rows) {
       const row = ws.addRow([
         r.date,
         r.brId,
-        r.docType,
         r.docNo,
         r.description,
         r.debit || null,
@@ -162,32 +166,32 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
       row.eachCell({ includeEmpty: true }, (cell, col) => {
         cell.border = thin;
         cell.alignment = {
-          horizontal: col >= 6 ? "right" : "left",
+          horizontal: col >= 5 ? "right" : "left",
           vertical: "middle",
-          wrapText: col === 5,
+          wrapText: col === 4,
         };
       });
-      [6, 7, 8].forEach((c) => (row.getCell(c).numFmt = MONEY));
+      [5, 6, 7].forEach((c) => (row.getCell(c).numFmt = MONEY));
     }
 
-    const tot = ws.addRow(["", "", "", "", "Total :", a.totalDebit, a.totalCredit, a.closing]);
+    const tot = ws.addRow(["", "", "", "Total :", a.totalDebit, a.totalCredit, a.closing]);
     tot.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.font = { bold: true };
       cell.border = thin;
-      cell.alignment = { horizontal: col >= 5 ? "right" : "left" };
+      cell.alignment = { horizontal: col >= 4 ? "right" : "left" };
     });
-    [6, 7, 8].forEach((c) => (tot.getCell(c).numFmt = MONEY));
+    [5, 6, 7].forEach((c) => (tot.getCell(c).numFmt = MONEY));
 
     if (a.ageing) {
       ws.addRow([]);
-      const h = ws.addRow(["", ...report.ageingHeadings, "Total"]);
+      const h = ws.addRow([...report.ageingHeadings, "Total"]);
       h.eachCell({ includeEmpty: false }, (cell) => {
         cell.font = levelFont("columnHead", true);
         cell.border = thin;
         cell.alignment = { horizontal: "right" };
       });
-      const v = ws.addRow(["", ...a.ageing.buckets, a.ageing.total]);
-      for (let c = 2; c <= 8; c++) {
+      const v = ws.addRow([...a.ageing.buckets, a.ageing.total]);
+      for (let c = 1; c <= 7; c++) {
         v.getCell(c).numFmt = MONEY;
         v.getCell(c).border = thin;
       }

@@ -328,7 +328,7 @@ export const getReportData = async (
       date: r.fdoctype === "OP" ? "" : str(r.fedate),
       brId: str(r.fbrid),
       docType: str(r.fdoctype),
-      docNo: str(r.fdocno),
+      docNo: str(r.fdoctypeno), // Doc. No. = fdoctypeno
       description: str(r.fdescription),
       debit,
       credit,

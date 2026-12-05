@@ -1,7 +1,7 @@
 // RptSOARpt.ts
 // The printed Statement Of Account (port of rptSOARpt / rptSOAAgeRpt): A4 PORTRAIT, one
 // section per account: company, heading, period, customer block, then
-// Date / Br. ID / Type / Doc. No. / Description / Debit / Credit / Balance,
+// Date / Br. ID / Doc. No. / Description / Debit / Credit / Balance,
 // Total, the ageing line (when asked), the statement note, bank details and
 // "Prepared By". "Page x / y" top right, "Printed By : user  date" bottom right.
 // Opens the browser print dialog from a hidden iframe (no pop-up to block).
@@ -101,12 +101,12 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
 
   <table class="info">
     <colgroup>
-      <col style="width:17%" /><col style="width:1.5%" /><col style="width:43.5%" />
-      <col style="width:15%" /><col style="width:1.5%" /><col style="width:21.5%" />
+      <col style="width:92px" /><col style="width:10px" /><col />
+      <col style="width:92px" /><col style="width:10px" /><col style="width:22%" />
     </colgroup>
     <tr><td class="k">Customer ID</td><td class="c">:</td><td>${esc(a.accountId)}</td>
-        <td class="k">Customer Name</td><td class="c">:</td><td class="v">${esc(a.accountName)}</td></tr>
-    <tr><td class="k">Payment Terms</td><td class="c">:</td><td>${esc(a.paymentDays)} DAYS</td>
+        <td class="k">Payment Terms</td><td class="c">:</td><td class="v">${esc(a.paymentDays)} DAYS</td></tr>
+    <tr><td class="k">Customer Name</td><td class="c">:</td><td>${esc(a.accountName)}</td>
         <td class="k">Credit Limit</td><td class="c">:</td><td class="v">${esc(money(a.creditLimit))}</td></tr>
     <tr><td class="k">Division</td><td class="c">:</td><td>${esc(a.division)}</td>
         <td class="k">Currency</td><td class="c">:</td><td class="v">${esc(r.currency)}</td></tr>
@@ -114,13 +114,13 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
 
   <table class="grid">
     <colgroup>
-      <col style="width:11%" /><col style="width:9%" /><col style="width:7.5%" />
-      <col style="width:14%" /><col style="width:18.5%" />
-      <col style="width:13%" /><col style="width:13.5%" /><col style="width:13.5%" />
+      <col style="width:11%" /><col style="width:9%" />
+      <col style="width:15%" /><col style="width:22%" />
+      <col style="width:14%" /><col style="width:14.5%" /><col style="width:14.5%" />
     </colgroup>
     <thead>
       <tr>
-        <th>Date</th><th>Br. ID</th><th>Type</th><th>Doc. No.</th><th>Description</th>
+        <th>Date</th><th>Br. ID</th><th>Doc. No.</th><th>Description</th>
         <th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th>
       </tr>
     </thead>
@@ -128,7 +128,7 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
       ${a.rows
         .map(
           (row) => `<tr>
-        <td>${esc(row.date)}</td><td>${esc(row.brId)}</td><td>${esc(row.docType)}</td>
+        <td>${esc(row.date)}</td><td>${esc(row.brId)}</td>
         <td>${esc(row.docNo)}</td><td>${esc(row.description)}</td>
         <td class="r">${esc(blankZero(row.debit))}</td>
         <td class="r">${esc(blankZero(row.credit))}</td>
@@ -137,7 +137,7 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
         )
         .join("\n")}
       <tr class="tot">
-        <td colspan="5" class="r">Total :</td>
+        <td colspan="4" class="r">Total :</td>
         <td class="r">${esc(money(a.totalDebit))}</td>
         <td class="r">${esc(money(a.totalCredit))}</td>
         <td class="r">${esc(money(a.closing))}</td>
@@ -196,13 +196,13 @@ export const buildHtml = (r: PrintReport) => {
          -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .acc { page-break-after: always; }
   .hdr { margin-bottom: 6px; }
-  .hl, .hr { width: 40%; vertical-align: top; font-size: 11px; line-height: 1.35; }
+  .hl, .hr { width: 40%; vertical-align: top; font-size: 11px; line-height: 1.7; }  /* a little space between the address lines */
   .hl { text-align: left; } .hr { text-align: right; }
   .hc { width: 20%; text-align: center; vertical-align: top; }
   .logo { max-width: 154px; max-height: 140px; }
   .foot { display: block; width: 100%; height: 80px; margin-top: 10px; }
   .coname { font-size: ${size.company}pt; font-weight: bold; }
-  .h1   { font-size: ${size.heading}pt; font-weight: bold; text-align: center; margin-top: 8px; }
+  .h1   { font-size: ${size.heading}pt; font-weight: bold; text-align: center; margin-top: 8px; margin-bottom: 4px; }
   .h2   { font-size: 11px; text-align: center; margin-bottom: 6px; }
   .br   { margin-bottom: 4px; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -211,8 +211,9 @@ export const buildHtml = (r: PrintReport) => {
   /* the columns of the block follow the grid below: the right-hand pair starts at 62% of the width (room for a long customer name) and its value ends at the right edge of the Balance column */
   .info { margin-bottom: 8px; }
   .info td { padding: 1px 4px; vertical-align: top; overflow-wrap: anywhere; }
-  .info .k { font-weight: bold; }
-  .info .c { text-align: center; padding: 1px 0; }
+  .info .k { font-weight: bold; padding-right: 0; }          /* fixed label width: the colon sits right after the label */
+  .info tr td:first-child { padding-left: 0; }               /* lines up with the Branch line above */
+  .info .c { text-align: left; padding: 1px 0; }
   .info .v { text-align: right; }
   th { border: 1px solid ${lineColor}; height: ${REPORT_STYLE.html.rowHeight}px; font-size: 11px;
        padding: 0 ${REPORT_STYLE.html.cellPaddingX}px; font-weight: normal; text-align: left; }

@@ -397,13 +397,47 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
     }
   };
 
-  // Print in the preview: the browser print dialog (printer)
-  const handlePreviewPrint = () => {
+  // Prints a PDF blob: a hidden frame shows it and opens the print dialog (when the browser does not allow that, the PDF
+  // opens in a new tab)
+  const printPdfBlob = (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
+    const cleanup = () => {
+      frame.remove();
+      URL.revokeObjectURL(url);
+    };
+    frame.onload = () => {
+      window.setTimeout(() => {
+        try {
+          frame.contentWindow?.focus();
+          frame.contentWindow?.print();
+        } catch {
+          window.open(url, "_blank");
+          return; // the new tab needs the file: not removed
+        }
+        window.setTimeout(cleanup, 120000);
+      }, 400);
+    };
+    frame.src = url;
+    document.body.appendChild(frame);
+  };
+
+  // Print in the preview: the same PDF as Download (so "Page x of y" is on the Branch line, as in the preview); if the PDF
+  // cannot be made, the browser print of the HTML page is the fallback
+  const handlePreviewPrint = async () => {
     if (!preview || printing) return;
+    setPrinting(true);
     try {
-      printSoaReport(preview.report);
+      printPdfBlob(await buildSoaPdf(preview.report));
     } catch {
-      notify.error("Could not open the print view");
+      try {
+        printSoaReport(preview.report);
+      } catch {
+        notify.error("Could not open the print view");
+      }
+    } finally {
+      setPrinting(false);
     }
   };
 
@@ -446,7 +480,10 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
   const pageLabelScript =
     "<script>(function(){var p=document.querySelector('.preview-page');" +
     "var e=document.querySelector('.acc .br')||document.querySelector('.acc .h2');if(!p||!e)return;" +
-    "p.style.top=(e.getBoundingClientRect().top+window.scrollY)+'px';p.style.visibility='visible';})();</script>";
+    "function place(){p.style.top=(e.getBoundingClientRect().top+window.scrollY)+'px';p.style.visibility='visible';}" +
+    // measured again when the logo / footer images and the fonts have loaded (they move the Branch line down) and on resize
+    "place();window.addEventListener('load',place);window.addEventListener('resize',place);" +
+    "if(document.fonts&&document.fonts.ready)document.fonts.ready.then(place);})();</script>";
 
   const previewHtml = useMemo(() => {
     if (!preview) return "";
