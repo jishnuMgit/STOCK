@@ -83,6 +83,8 @@ const rlcell = (v: string) => `<div class="l rl">${esc(v)}</div>`;
 const vcell = (v: string) => `<div class="v"><b>${esc(v)}</b></div>`;
 // the value of the right-hand grid: bold and right aligned, so it ends at the right edge of the Unit Price column
 const rcell = (v: string) => `<div class="rv"><b>${esc(v)}</b></div>`;
+// a date value of the right-hand pair: right aligned, not bold (the left one is a plain cell)
+const rdate = (v: string) => `<div class="rv">${esc(v)}</div>`;
 const colon = `<div class="c">:</div>`;
 const blankRow = `<div class="blank"></div>`; // an empty line of the right-hand grid
 
@@ -95,12 +97,31 @@ const headerBlock = (g: HistoryGroup) => `
     ${lcell("Last Purchase Unit Price")}${colon}${vcell(fixed(g.lastPurUnitPrice, 4))}
     ${lcell("Last Purchase Unit Cost")}${colon}${vcell(fixed(g.lastPurUnitCost, 4))}
   </div>
+<<<<<<< HEAD
   <div class="hr">
     ${blankRow}
     ${rlcell("Last Sale Date")}${colon}${rcell(dmy(g.lastSaleDate, true))}
     ${rlcell("Last Sale Unit Price")}${colon}${rcell(fixed(g.lastSaleUnitPrice, 2))}
     ${rlcell("Current Stock")}${colon}${rcell(fixed(g.stock, 3))}
     ${blankRow}
+=======
+  <div class="g" style="grid-template-columns:${COLS_PAIR}">
+    ${cell("Supplier")}${colon}${vcell(g.supplier)}
+    ${cell("Last Sale Date")}${colon}${rdate(dmy(g.lastSaleDate, true))}
+  </div>
+  <div class="g" style="grid-template-columns:${COLS_PAIR}">
+    ${cell("Last Purchase Date")}${colon}${cell(dmy(g.lastPurDate, true))}
+    ${cell("Last Sale Unit Price")}${colon}${rcell(fixed(g.lastSaleUnitPrice, 2))}
+  </div>
+  <div class="g" style="grid-template-columns:${COLS_PAIR}">
+    ${cell("Last Purchase Unit Price")}${colon}${vcell(fixed(g.lastPurUnitPrice, 4))}
+    ${cell("Current Stock")}${colon}${rcell(whole(g.stock))}
+  </div>
+  
+  <div class="g" style="grid-template-columns:${COLS_PAIR}">
+    ${cell("Last Purchase Unit Cost")}${colon}${vcell(fixed(g.lastPurUnitCost, 4))}
+    <div></div><div></div><div></div>
+>>>>>>> 80b8975b8a5b0b89f1581c9104b0698197351b88
   </div>
 </div>`;
 
@@ -171,10 +192,17 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     <col style="width:16.5%" />  <!-- Unit Price -->
   </colgroup>
   <thead>
+<<<<<<< HEAD
     <tr><td colspan="7" class="co"   style="border:0">${esc(r.coName)}</td></tr>
     <tr><td colspan="7" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="7" class="pagerow" style="border:0"></td></tr>
     <tr><td colspan="7" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
+=======
+    <tr><td colspan="8" class="co"   style="border:0">${esc(r.coName)}</td></tr>
+    <tr><td colspan="8" class="head" style="border:0">${esc(r.heading)}</td></tr>
+    <tr><td colspan="8" class="pagerow" style="border:0"></td></tr>
+    <tr><td colspan="8" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
+>>>>>>> 80b8975b8a5b0b89f1581c9104b0698197351b88
   </thead>
   <tbody>
     ${r.groups.map(groupHtml).join("\n")}

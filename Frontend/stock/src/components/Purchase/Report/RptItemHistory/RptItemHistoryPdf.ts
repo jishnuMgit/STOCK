@@ -70,21 +70,34 @@ const drawHeaderBlock = (doc: jsPDF, look: PdfLook, margin: PdfMargin, usable: n
   let line = 0;
   const baseline = () => y + line * LINE_H + LINE_H * 0.72;
 
-  // the values are in bold, as the values of the stock documents
+  // the values are in bold, as the values of the stock documents (the dates are not)
   const bold = (on: boolean) => doc.setFont(look.font, on ? "bold" : "normal");
 
+<<<<<<< HEAD
   const left = (label: string, value: string) => {
     doc.text(label, x(X.label), baseline());
     doc.text(":", colonLeft, baseline());
     bold(true);
     doc.text(value, valueLeft, baseline());
+=======
+  const left = (label: string, value: string, valueX = X.value, boldValue = true) => {
+    doc.text(label, x(X.label), baseline());
+    doc.text(":", x(X.colon), baseline(), { align: "center" });
+    bold(boldValue);
+    doc.text(value, x(valueX), baseline());
+>>>>>>> 80b8975b8a5b0b89f1581c9104b0698197351b88
     bold(false);
   };
 
-  const right = (label: string, value: string) => {
+  const right = (label: string, value: string, boldValue = true) => {
     doc.text(label, x(X.rightLabel), baseline());
+<<<<<<< HEAD
     doc.text(":", colonRight, baseline());
     bold(true);
+=======
+    doc.text(":", x(X.rightColon), baseline(), { align: "center" });
+    bold(boldValue);
+>>>>>>> 80b8975b8a5b0b89f1581c9104b0698197351b88
     doc.text(value, x(X.rightValueEnd), baseline(), { align: "right" });
     bold(false);
   };
@@ -93,11 +106,16 @@ const drawHeaderBlock = (doc: jsPDF, look: PdfLook, margin: PdfMargin, usable: n
   left("Item", g.itemId);
 
   line = 1;
+<<<<<<< HEAD
   left("Item Name", g.itemName);
   right("Last Sale Date", dmy(g.lastSaleDate, true));
+=======
+  left("Supplier", g.supplier);
+  right("Last Sale Date", dmy(g.lastSaleDate, true), false);
+>>>>>>> 80b8975b8a5b0b89f1581c9104b0698197351b88
 
   line = 2;
-  left("Last Purchase Date", dmy(g.lastPurDate, true));
+  left("Last Purchase Date", dmy(g.lastPurDate, true), X.value, false);
   right("Last Sale Unit Price", fixed(g.lastSaleUnitPrice, 2));
 
   line = 3;
@@ -142,6 +160,7 @@ export const buildItemHistoryPdf = async (report: PrintReport): Promise<Blob> =>
     if (titled.has(page)) return;
     titled.add(page);
 
+<<<<<<< HEAD
     // the branch line is drawn by the shared title code: while it runs, the text of the branch (the value, or the whole
     // line) is written in the normal weight, so the branch value is not bold. The company and the heading are not touched.
     const branchValue = report.branch.replace(/^[^:]*:/, "").trim();
@@ -164,6 +183,9 @@ export const buildItemHistoryPdf = async (report: PrintReport): Promise<Blob> =>
     } finally {
       doc.text = original;
     }
+=======
+    drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false);
+>>>>>>> 80b8975b8a5b0b89f1581c9104b0698197351b88
   };
 
   const columnStyles: Record<number, { cellWidth: number }> = {};

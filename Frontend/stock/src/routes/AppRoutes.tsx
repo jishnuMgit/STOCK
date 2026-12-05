@@ -110,6 +110,7 @@ import RptZatcaDocumentStatus from "../pages/ZATCA/Transaction/RptZatcaDocumentS
 import SetZATCADocumentPath from "../pages/ZATCA/Setup/SetZATCADocumentPathPage";
 import SupplierList from "../pages/Finance/Setup/Supplier/SupplierList";
 import SupplierPage from "../pages/Finance/Setup/Supplier/SupplierPage";
+import Invoice1Page from "../pages/Sales/Transaction/Invoice1Page";
 
 const Login = lazy(() => import("../pages/Auth/LoginPage"));
 const ReceiptPage = lazy(
@@ -576,6 +577,7 @@ const AppRoutes = () => {
           />
           <Route path="/dev/matchpage" element={<MatchingPage />} />
           <Route path="/dev/unmatchpage" element={<UnMatchPage />} />
+          <Route path="/dev/InvoicePage" element={<Invoice1Page/>}/>
 
           {/* <Route path="/dev/MatchEnquiryPage" element={<MatchEnquiryPage />} /> */}
 

@@ -718,7 +718,7 @@ export const getItems = async (
 
 /* =========================================================
    ITEM SEARCH LIST (the Search popup of the Item page): every
-   item of the company, ID and name. Inactive items are included,
+   item of the company, ID, name and Item Group. Inactive items are included,
    so they can be opened and changed (sp_getitem leaves them out).
 ========================================================= */
 
@@ -737,7 +737,7 @@ export const getItemSearchList = async (
     }
 
     const result = await pool.query(
-      `SELECT fitemid AS "lkpItemID", fitemname AS "txtItemName"
+      `SELECT fitemid AS "lkpItemID", fitemname AS "txtItemName", fitemgroupid AS "lkpItemGroupID"
          FROM dbo.tblitemhd
         WHERE fcoid = $1
         ORDER BY fitemid`,

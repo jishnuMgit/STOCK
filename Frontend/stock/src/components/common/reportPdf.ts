@@ -273,14 +273,16 @@ export const drawStockInfoLine = (
 
 // The stock look for a REPORT PDF (Supplier Purchase first): the company and the heading as on every report, the line under the heading
 // (the branch) 11 px, "Page x of y" on a line of its own (addStockDocumentPageNumbers) and the table from stockDocumentTable().
-// Drawn on every page, like drawReportTitle (which the old look uses); the "Printed : ..." line is drawn at the end with the page numbers.
+// Drawn on every page, like drawReportTitle (which the old look uses); the "Printed By : ..." line is drawn at the end with the page numbers.
 export const drawStockReportTitle = (
   doc: jsPDF,
   pageW: number,
   margin: PdfMargin,
   report: { txtCoName: string; txtHeading: string },
   branch: string,
-  look: PdfLook = CLASSIC
+  look: PdfLook = CLASSIC,
+  // false: a report that shows the branch name in normal weight
+  boldBranch: boolean = true
 ) => {
   const gap = REPORT_STYLE.pdf.titleGap; // the gap between the company name and the heading
 
@@ -295,9 +297,9 @@ export const drawStockReportTitle = (
 
   doc.setFontSize(STOCK_DOCUMENT_PDF.infoSize);
   if (branch) {
-    // "Branch : Jeddah" - the name in bold
+    // "Branch : Jeddah" - the name in bold (unless the report asks for normal weight)
     const y = margin.top + 22 + STOCK_DOCUMENT_PDF.spaceAfterHeading + gap;
-    const i = branch.indexOf(" : ");
+    const i = boldBranch ? branch.indexOf(" : ") : -1;
 
     if (i < 0) {
       doc.text(branch, margin.left, y);
@@ -314,7 +316,7 @@ export const drawStockReportTitle = (
 // where the table of a stock look report starts: the room for the "Page x of y" line is added, the info line is 25 px high
 export const stockReportTableTop = (margin: PdfMargin) => pdfTableTop(margin) + STOCK_DOCUMENT_PDF.spaceAfterHeading - 1.5;
 
-// "Page x of y" on a line of its own (under the heading, at the right) and the "Created By : ..." / "Printed : ..." line at the bottom
+// "Page x of y" on a line of its own (under the heading, at the right) and the "Created By : ..." / "Printed By : ..." line at the bottom
 // right of every page - they need the final page count, so they are added at the end.
 export const addStockDocumentPageNumbers = (
   doc: jsPDF,
@@ -374,7 +376,7 @@ export const drawReportTitle = (
 
   // the user and the time: bottom right of every page
   doc.setFontSize(size.small);
-  doc.text(`Printed : ${report.txtReportInfo}`, pageW - margin.right, doc.internal.pageSize.getHeight() - margin.bottom + 6, {
+  doc.text(`Printed By : ${report.txtReportInfo}`, pageW - margin.right, doc.internal.pageSize.getHeight() - margin.bottom + 6, {
     align: "right",
   });
 };

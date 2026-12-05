@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Play } from "lucide-react";
+import { Play, X } from "lucide-react";
 import Select, {
   components,
   type DropdownIndicatorProps,
@@ -310,7 +310,7 @@ const ccComponents = {
 // ============================================================
 
 const numberInputClass =
-  "h-[30px] w-full border-0 bg-transparent px-2 text-right text-[12px] text-[#202020] outline-none focus:bg-blue-50";
+  "h-[30px] w-full border-0 bg-transparent pr-[2px] pl-2 text-right text-[12px] text-[#202020] outline-none focus:bg-blue-50";
 
 // ============================================================
 // TABLE
@@ -555,7 +555,7 @@ const BeginningBalanceTable: React.FC<Props> = ({
       className="
         mx-[16px]
         flex
-        h-[376px]
+        max-h-[376px]
         min-h-0
         flex-col
         overflow-hidden
@@ -600,9 +600,13 @@ const BeginningBalanceTable: React.FC<Props> = ({
 
             <col style={{ width: "130px" }} />
 
-            {/* Credit (and the x of the row) */}
+            {/* Credit */}
 
-            <col style={{ width: "154px" }} />
+            <col style={{ width: "132px" }} />
+
+            {/* the x of the row */}
+
+            <col style={{ width: "22px" }} />
           </colgroup>
 
           {/* ==================================================
@@ -696,9 +700,10 @@ const BeginningBalanceTable: React.FC<Props> = ({
                   border
                   border-[#bdebd4]
                   bg-[#effcf5]
-                  px-2
+                  pr-[2px]
+                  pl-2
                   py-0
-                  text-center
+                  text-right
                   font-medium
                   text-[#344054]
                 "
@@ -716,15 +721,28 @@ const BeginningBalanceTable: React.FC<Props> = ({
                   border
                   border-[#bdebd4]
                   bg-[#effcf5]
-                  px-2
+                  pr-[2px]
+                  pl-2
                   py-0
-                  text-center
+                  text-right
                   font-medium
                   text-[#344054]
                 "
               >
                 Credit
               </th>
+
+              <th
+                className="
+                  sticky
+                  top-0
+                  z-20
+                  border
+                  border-[#bdebd4]
+                  bg-[#effcf5]
+                  p-0
+                "
+              />
             </tr>
           </thead>
 
@@ -995,37 +1013,35 @@ const BeginningBalanceTable: React.FC<Props> = ({
                     h-7 border border-[#bdebd4] p-0 ${cellFocusClass}
                   `}
                 >
-                  <div className="flex items-center">
-                    <div className="min-w-0 flex-1">
-                      {renderNumberInput(
-                        index,
-                        "txtCredit",
-                        "txtCredit",
-                        "Credit",
-                      )}
-                    </div>
+                  {renderNumberInput(
+                    index,
+                    "txtCredit",
+                    "txtCredit",
+                    "Credit",
+                  )}
+                </td>
 
-                    {/* the slot is always there so the amounts do not move when the x shows */}
-                    <span className="flex w-6 shrink-0 items-center justify-center">
-                      {activeRow === index &&
-                        !disabled &&
-                        !isEmptyRow(row) && (
-                          <button
-                            id={`btnRemoveRow-${index}`}
-                            name="btnRemoveRow"
-                            type="button"
-                            tabIndex={-1}
-                            title="Remove row"
-                            aria-label={`Remove row ${index + 1}`}
-                            onClick={() =>
-                              onRemoveRow(index)
-                            }
-                            className="text-[12px] leading-none text-gray-400 hover:text-red-600"
-                          >
-                            ✕
-                          </button>
-                        )}
-                    </span>
+                {/* the x of the row, in its own small column at the end */}
+                <td className="h-7 border border-[#bdebd4] p-0">
+                  <div className="flex items-center justify-center">
+                    {activeRow === index &&
+                      !disabled &&
+                      !isEmptyRow(row) && (
+                        <button
+                          id={`btnRemoveRow-${index}`}
+                          name="btnRemoveRow"
+                          type="button"
+                          tabIndex={-1}
+                          title="Remove row"
+                          aria-label={`Remove row ${index + 1}`}
+                          onClick={() =>
+                            onRemoveRow(index)
+                          }
+                          className="inline-flex h-[23px] w-[20px] shrink-0 items-center justify-center rounded text-slate-400 hover:text-red-500"
+                        >
+                          <X size={12} />
+                        </button>
+                      )}
                   </div>
                 </td>
               </tr>

@@ -38,8 +38,9 @@
 --   next branch ...). The rows come ordered by branch id, then item (the backend puts the branches in
 --   the order of the Branch screen).
 --
--- Detailed result columns: fbrid, fitemid, fitemname, fdate, fdoctype, fdocno, ftxnno, funitcost,
---   fqtyin, fqtyout. The first row of every item is its opening stock: fdoctype 'OP', no date,
+-- Detailed result columns: fbrid, fitemid, fitemname, fdate, fdoctype, fdocno, fdoctypeno, ftxnno,
+--   funitcost, fqtyin, fqtyout. fdoctypeno is tblstocktrans.fdoctypeno (empty on some rows: the
+--   backend then makes it from fdoctype and fdocno). The first row of every item is its opening stock: fdoctype 'OP', no date,
 --   no document - the net of everything dated BEFORE the from date, shown as a Qty. In when it
 --   is positive and as a Qty. Out when it is negative. The running balance is made by the
 --   backend, in the order the rows come.
@@ -103,6 +104,7 @@ BEGIN
                        a.fdate,
                        a.fdoctype,
                        a.fdocno,
+                       a.fdoctypeno,
                        a.fslno,
                        NULLIF(a.fpostingno, '')::bigint AS ftxnno,
                        a.funitcost,
@@ -126,6 +128,7 @@ BEGIN
                        NULL::timestamp        AS fdate,
                        'OP'::varchar          AS fdoctype,
                        NULL::varchar          AS fdocno,
+                       NULL::varchar          AS fdoctypeno,
                        0::smallint            AS fslno,
                        NULL::bigint           AS ftxnno,
                        NULL::numeric          AS funitcost,
@@ -139,7 +142,7 @@ BEGIN
                 UNION ALL
 
                 -- the movements of the period
-                SELECT fbrid, fitemid, fdate, fdoctype, fdocno, fslno, ftxnno, funitcost,
+                SELECT fbrid, fitemid, fdate, fdoctype, fdocno, fdoctypeno, fslno, ftxnno, funitcost,
                        fqtyin, fqtyout, 1
                   FROM base
                  WHERE fdate >= p_strfromdate
@@ -151,6 +154,7 @@ BEGIN
                    l.fdate,
                    l.fdoctype,
                    l.fdocno,
+                   l.fdoctypeno,
                    l.ftxnno,
                    l.funitcost,
                    l.fqtyin,

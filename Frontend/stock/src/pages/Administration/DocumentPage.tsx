@@ -31,6 +31,7 @@ type DocRow = {
   key: number;
   txtDocType: string;
   txtDocName: string;
+  chkZatca: boolean;
   chkToBePost: boolean;
   txtPositionNo: string;
   // the row came from the server: a change of it is an update
@@ -39,13 +40,14 @@ type DocRow = {
   original: {
     txtDocType: string;
     txtDocName: string;
+    chkZatca: boolean;
     chkToBePost: boolean;
     txtPositionNo: string;
   } | null;
 };
 
 
-type Field = "txtDocType" | "txtDocName" | "chkToBePost" | "txtPositionNo";
+type Field = "txtDocType" | "txtDocName" | "chkZatca" | "chkToBePost" | "txtPositionNo";
 
 /* react-select selects: the Module list is "Module | ID" with the divider */
 const selectClassNames = {
@@ -101,6 +103,7 @@ const emptyRow = (): DocRow => ({
   key: nextKey(),
   txtDocType: "",
   txtDocName: "",
+  chkZatca: false,
   chkToBePost: false,
   txtPositionNo: "",
   chkSaved: false,
@@ -108,7 +111,7 @@ const emptyRow = (): DocRow => ({
 });
 
 const isEmptyRow = (row: DocRow) =>
-  !row.txtDocType && !row.txtDocName && !row.txtPositionNo && !row.chkToBePost;
+  !row.txtDocType && !row.txtDocName && !row.txtPositionNo && !row.chkZatca && !row.chkToBePost;
 
 /** keeps one empty row at the end and at least MIN_ROWS rows in total */
 const padRows = (rows: DocRow[]): DocRow[] => {
@@ -120,13 +123,14 @@ const padRows = (rows: DocRow[]): DocRow[] => {
   return result;
 };
 
-// a new row with something typed, or a saved row whose ID, name, To Be Post or
+// a new row with something typed, or a saved row whose ID, name, ZATCA, To Be Post or
 // position changed
 const isChanged = (row: DocRow) =>
   row.chkSaved
     ? row.original !== null &&
       (row.txtDocType.trim() !== row.original.txtDocType ||
         row.txtDocName.trim() !== row.original.txtDocName ||
+        row.chkZatca !== row.original.chkZatca ||
         row.chkToBePost !== row.original.chkToBePost ||
         row.txtPositionNo.trim() !== row.original.txtPositionNo)
     : !isEmptyRow(row);
@@ -232,10 +236,12 @@ const DocumentPage: React.FC = () => {
           (row: {
             txtDocType: string;
             txtDocName: string | null;
+            chkZatca: boolean | null;
             chkToBePost: boolean | null;
             txtPositionNo: number | string | null;
           }) => {
             const txtDocName = row.txtDocName ?? "";
+            const chkZatca = row.chkZatca === true;
             const chkToBePost = row.chkToBePost === true;
             const txtPositionNo =
               row.txtPositionNo === null || row.txtPositionNo === undefined
@@ -246,12 +252,14 @@ const DocumentPage: React.FC = () => {
               key: nextKey(),
               txtDocType: row.txtDocType,
               txtDocName,
+              chkZatca,
               chkToBePost,
               txtPositionNo,
               chkSaved: true,
               original: {
                 txtDocType: row.txtDocType,
                 txtDocName,
+                chkZatca,
                 chkToBePost,
                 txtPositionNo,
               },
@@ -318,6 +326,7 @@ const DocumentPage: React.FC = () => {
     const order: Field[] = [
       "txtDocType",
       "txtDocName",
+      "chkZatca",
       "chkToBePost",
       "txtPositionNo",
     ];
@@ -425,6 +434,7 @@ const DocumentPage: React.FC = () => {
             // the ID the saved row had when it was loaded (it may be changed now)
             txtOriginalDocType: row.original?.txtDocType ?? null,
             txtDocName: row.txtDocName.trim(),
+            chkZatca: row.chkZatca,
             chkToBePost: row.chkToBePost,
             txtPositionNo: row.txtPositionNo.trim(),
             chkSaved: row.chkSaved,
@@ -553,7 +563,7 @@ const DocumentPage: React.FC = () => {
 
   return (
     <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4">
-      <div className="min-h-fit w-150 max-w-full bg-white p-0">
+      <div className="min-h-fit w-170 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-gray-400 bg-white">
           <Header Name="Document" />
 
@@ -617,6 +627,7 @@ const DocumentPage: React.FC = () => {
                   <col className="w-5.5" />
                   <col className="w-20" />
                   <col />
+                  <col className="w-20" />
                   <col className="w-24" />
                   <col className="w-27" />
                 </colgroup>
@@ -628,6 +639,9 @@ const DocumentPage: React.FC = () => {
                     </th>
                     <th className="h-[34px] border border-[#BFE8D0] pl-[2px] pr-2 text-left font-normal">
                       Document
+                    </th>
+                    <th className="h-[34px] whitespace-nowrap border border-[#BFE8D0] px-2 text-center font-normal">
+                      ZATCA
                     </th>
                     <th className="h-[34px] whitespace-nowrap border border-[#BFE8D0] px-2 text-center font-normal">
                       To Be Post
@@ -701,6 +715,25 @@ const DocumentPage: React.FC = () => {
                               handleCellKeyDown(event, index, "txtDocName")
                             }
                             className={cellInputClass}
+                          />
+                        </td>
+                        <td
+                          className={`border border-[#BFE8D0] ${cellFocusClass} text-center ${changed ? "bg-[#fff6d6]" : ""}`}
+                        >
+                          <input
+                            id={`chkZatca-${index}`}
+                            name="chkZatca"
+                            aria-label="ZATCA"
+                            type="checkbox"
+                            checked={row.chkZatca}
+                            onFocus={() => setSelectedKey(row.key)}
+                            onChange={(event) =>
+                              updateCell(row.key, "chkZatca", event.target.checked)
+                            }
+                            onKeyDown={(event) =>
+                              handleCellKeyDown(event, index, "chkZatca")
+                            }
+                            className="h-4 w-4 align-middle accent-[#64d96e]"
                           />
                         </td>
                         <td

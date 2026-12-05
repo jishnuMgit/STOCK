@@ -4,7 +4,7 @@
 //   The line is coloured by the account level (1 red, 2 green, 3 blue, the rest black); the name is indented by the
 //   spaces the server put in front of it (Print A/c Group).
 // Column labels repeat on every page; "Page x of y" on a line of its own under the heading; the company, the heading and the
-// branch / cost center at the top of every page; "Printed : ..." at the bottom right (the stock look, common/reportPdf.ts).
+// branch / cost center at the top of every page; "Printed By : ..." at the bottom right (the stock look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
 
@@ -154,7 +154,7 @@ const buildMonthPdf = async (report: MonthReport): Promise<Blob> => {
     pageRight: 297 - m.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: m.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: m.bottom - 6,
-    footer: `Printed : ${report.txtReportInfo}`,
+    footer: `Printed By : ${report.txtReportInfo}`,
   });
 
   return doc.output("blob");
@@ -255,7 +255,7 @@ const buildPeriodPdf = async (report: PeriodReport): Promise<Blob> => {
     pageRight: pageW - margin.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: margin.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: margin.bottom - 6,
-    footer: `Printed : ${report.txtReportInfo}`,
+    footer: `Printed By : ${report.txtReportInfo}`,
   });
 
   return doc.output("blob");

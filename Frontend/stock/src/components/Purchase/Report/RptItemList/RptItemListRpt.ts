@@ -8,13 +8,13 @@
 //   "allBranch" all branches - A4 portrait:
 //               Item ID, Item Name, Unit, Packing
 // The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
-// own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The company, the heading
+// own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 // and the branch repeat at the top of every page.
 // buildHtml is used by the print preview; printItemListReport sends the report
 // to the printer (browser print dialog, hidden iframe - no pop-up to block).
 // COLS is shared with the PDF file so both have the same columns.
 
-import { branchLineHtml, esc, printHtmlDocument } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 export type Variant = "branch" | "status" | "allBranch";
@@ -37,7 +37,7 @@ export type PrintReport = {
   coName: string;
   heading: string;
   branch: string;
-  reportInfo: string; // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page, "Printed : ..."
+  reportInfo: string; // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page, "Printed By : ..."
   rows: ItemRow[];
 };
 
@@ -142,7 +142,7 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="${cols.length}" class="co"   style="border:0">${esc(r.coName)}</td></tr>
     <tr><td colspan="${cols.length}" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="${cols.length}" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="${cols.length}" class="sub"  style="border:0">${branchLineHtml(r.branch)}</td></tr>
+    <tr><td colspan="${cols.length}" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
     <tr>${cols
       .map((c) => `<th${c.right ? ' class="r"' : ""}>${esc(c.label)}</th>`)
       .join("")}</tr>

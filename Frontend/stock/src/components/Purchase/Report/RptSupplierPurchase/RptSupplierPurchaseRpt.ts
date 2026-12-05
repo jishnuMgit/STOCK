@@ -13,10 +13,10 @@
 //       Total Cost - one line per item, then Total :, Disc. Amt. and the Note
 //
 //   The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
-//   own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The company and the
+//   own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company and the
 //   heading repeat at the top of every page.
 // Printed through components/common/printHtml (a hidden iframe).
-import { esc, printHtmlDocument, branchLineHtml } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 // ---- what the server sends (names = the server's response keys) ----
@@ -155,7 +155,7 @@ const summaryHtml = (r: SummaryReport) => `<table>
     <tr><td colspan="4" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
     <tr><td colspan="4" class="head" style="border:0">${esc(r.txtHeading)}</td></tr>
     <tr><td colspan="4" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="4" class="sub"  style="border:0">${branchLineHtml(r.txtBranch)}</td></tr>
+    <tr><td colspan="4" class="sub"  style="border:0">${esc(r.txtBranch)}</td></tr>
     <tr>
       <th>Date</th><th>Type</th><th>Document No.</th>
       <th class="r">Amount</th>
@@ -183,7 +183,7 @@ const detailLineHtml = (l: SupplierPurchaseDetailLine) => `<tr>
 
 const documentHtml = (d: SupplierPurchaseDocument, piLabel: string) => `<tr class="gap"><td colspan="8"></td></tr>
     <tr class="info">
-      <td colspan="3">Branch : <b>${esc(d.txtBranchName)}</b></td>
+      <td colspan="3">Branch : ${esc(d.txtBranchName)}</td>
       <td colspan="4" class="entry">Entry No. : <b>${esc(d.txtDocNo)}</b></td>
       <td class="date">Date : <b>${esc(d.txtDate)}</b></td>
     </tr>

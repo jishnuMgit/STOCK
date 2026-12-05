@@ -104,7 +104,9 @@ export const addReportTitle = (
   branch: string,
   columns: number,
   branchColumns: number = Math.floor(columns / 2),
-  look: ReportLook = "classic"
+  look: ReportLook = "classic",
+  // false: a report that shows the branch name in normal weight
+  boldBranch: boolean = true
 ) => {
   const size = lookSize(look);
   const last = columnLetter(columns);
@@ -122,7 +124,7 @@ export const addReportTitle = (
 
   ws.mergeCells(`A3:${last}3`);
   // "Branch : Jeddah" with the name in bold, as in the print and the PDF
-  const colon = branch.indexOf(" : ");
+  const colon = boldBranch ? branch.indexOf(" : ") : -1;
   ws.getCell("A3").value =
     colon < 0
       ? branch
@@ -139,9 +141,9 @@ export const addReportTitle = (
   setPrintedFooter(ws, report.txtReportInfo, look);
 };
 
-// The report info ("<user>  dd/mm/yyyy hh:mm") at the bottom right of every printed page: "Printed : ..." in the page footer
-// label: "Printed" (the default) or "Created By" (the stock documents: the user and the time of the first save)
-export const setPrintedFooter = (ws: ExcelJS.Worksheet, info: string, look: ReportLook = "classic", label = "Printed") => {
+// The report info ("<user>  dd/mm/yyyy hh:mm") at the bottom right of every printed page: "Printed By : ..." in the page footer
+// label: "Printed By" (the default) or "Created By" (the stock documents: the user and the time of the first save)
+export const setPrintedFooter = (ws: ExcelJS.Worksheet, info: string, look: ReportLook = "classic", label = "Printed By") => {
   const fontName = lookFont(look);
   const size = lookSize(look).small;
   // in a header / footer text an "&" has to be written twice

@@ -81,7 +81,7 @@ export const buildBeginningBalanceWorkbook = async (
   const labelled = (label: string, value: string): ExcelJS.CellRichTextValue => ({
     richText: [
       { text: `${label} : `, font: levelFont("body", false) },
-      { text: value, font: levelFont("body", true) },
+      { text: value, font: levelFont("body", false) },
     ],
   });
 

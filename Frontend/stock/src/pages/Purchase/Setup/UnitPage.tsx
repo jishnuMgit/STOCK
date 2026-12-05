@@ -650,7 +650,7 @@ const UnitPage: React.FC = () => {
         onKeyDown={handlePageKeyDown}
         className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4"
       >
-        <div className="w-full max-w-[530px] border border-slate-400 bg-white shadow-sm">
+        <div className="w-full max-w-100 border border-slate-400 bg-white shadow-sm">
           {/* ====================================================
             TITLE
         ==================================================== */}

@@ -90,18 +90,22 @@ export const buildHtml = (r: PrintReport) => {
   cellPaddingX: 0,
   // the bottom right of every page: "Created By : <user> <time of the save>" (the print's own user and time when none is saved)
   reportInfo: cssStr(r.txtSavedBy || r.txtReportInfo),
-  infoLabel: r.txtSavedBy ? "Created By" : "Printed",
+  infoLabel: r.txtSavedBy ? "Created By" : "Printed By",
   // the stock document look (common/reportStyle.ts, STOCK_DOCUMENT_CSS): the 11 px text, the line colour and the row spaces
   stockLook: true,
+  // a quantity or an amount is never split over two lines
+  // th.u: the "Unit" label starts where the units under it start
+  extra: "td.r { white-space: nowrap; } th.u { padding: 0 4px; }",
 })}
 </style>
 </head>
 <body>
 <table>
+  <!-- the same shares as the columns of the screen (the PDF follows them too) -->
   <colgroup>
-    <col style="width:3.6%" /><col style="width:14%" /><col style="width:44.1%" />
-    <col style="width:4%" /><col style="width:6%" /><col style="width:6%" />
-    <col style="width:14%" />
+    <col style="width:3.6%" /><col style="width:15%" /><col style="width:39.4%" />
+    <col style="width:6%" /><col style="width:11.5%" /><col style="width:13%" />
+    <col style="width:11.5%" />
   </colgroup>
   <thead>
     <tr><td colspan="7" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
@@ -109,13 +113,13 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="7" class="pagerow" style="border:0"></td></tr>
     <tr><td colspan="7" class="info" style="border:0;height:20px"><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline">
       <!-- Branch at the left, Entry No. in the middle, Date at the right end - then Transfer To at the left, under Branch, in the next row -->
-      <span>Branch : <b>${esc(r.txtBranchName)}</b></span>
+      <span>Branch : ${esc(r.txtBranchName)}</span>
       <span class="entry">Entry No. : <b>${esc(r.txtDocNo)}</b></span>
-      <span class="date">Date : <b>${esc(formatDate(r.dtpDate))}</b></span>
+      <span class="date">Date : ${esc(formatDate(r.dtpDate))}</span>
     </div></td></tr>
-    <tr><td colspan="7" class="info" style="border:0"><div style="display:block;text-align:${TRANSFER_TO_SIDE}">Transfer To : <b>${esc(r.txtToBranchName)}</b></div></td></tr>
+    <tr><td colspan="7" class="info" style="border:0;height:30px"><div style="display:block;margin-top:5px;text-align:${TRANSFER_TO_SIDE}">Transfer To : ${esc(r.txtToBranchName)}</div></td></tr>
     <tr>
-      <th>Line</th><th>Item ID</th><th>Item Name</th><th>Unit</th>
+      <th>Line</th><th>Item ID</th><th>Item Name</th><th class="u">Unit</th>
       <th class="r">Qty.</th><th class="r">Unit Cost</th><th class="r">Total Cost</th>
     </tr>
   </thead>

@@ -1756,35 +1756,32 @@ const PaymentPage: React.FC = () => {
 
       </div>
 
-        {/* TOTAL */}
+        {/* BOTTOM FORM (Description + Total, Note) */}
 
-        <div
-          className="mt-2.5 mr-16.5 ml-auto flex w-55 items-center gap-2 text-[13px]
-          "
-        >
-          <label className="whitespace-nowrap text-[14px]">Total :</label>
-
-          <input
-            id="txtTotCreditAmt"
-            value={total.toFixed(2)}
-            readOnly
-            className="ml-1 h-7.5 w-25 rounded border border-gray-300 px-2 text-right outline-none text-[#344054]"
+        <div className="px-3">
+          <PaymentBottomForm
+            description={description}
+            setDescription={handleDescriptionChange}
+            note={note}
+            setNote={setNote}
+            noteRef={noteRef}
+            descriptionRef={descriptionRef}
+            onNoteEnter={handleNoteEnter}
+            onDescriptionEnter={handleDescriptionEnter}
+            onDescriptionClear={handleClearDescriptionRow}
+            total={
+              <>
+                <label className="whitespace-nowrap text-[14px]">Total :</label>
+                <input
+                  id="txtTotCreditAmt"
+                  value={total.toFixed(2)}
+                  readOnly
+                  className="ml-1 h-7.5 w-[90px] rounded border border-gray-300 px-2 text-right text-[14px] outline-none text-[#344054]"
+                />
+              </>
+            }
           />
         </div>
-
-        {/* BOTTOM FORM */}
-
-        <PaymentBottomForm
-          description={description}
-          setDescription={handleDescriptionChange}
-          note={note}
-          setNote={setNote}
-          noteRef={noteRef}
-          descriptionRef={descriptionRef}
-          onNoteEnter={handleNoteEnter}
-          onDescriptionEnter={handleDescriptionEnter}
-          onDescriptionClear={handleClearDescriptionRow}
-        />
 
         {/* ACTIONS
             TODO: Print is a placeholder until /Payment/print exists. */}

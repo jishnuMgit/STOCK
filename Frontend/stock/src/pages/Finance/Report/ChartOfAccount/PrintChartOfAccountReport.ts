@@ -41,7 +41,7 @@ export const buildHtml = (r: PrintReport) => {
     size: A4;
     margin: 12mm 10mm 14mm 12mm;
     @top-right    { content: "Page " counter(page) " of " counter(pages); font: ${size.small}pt ${font}; }
-    @bottom-right { content: "Printed : ${cssStr(r.reportInfo)}"; font: ${size.small}pt ${font}; }
+    @bottom-right { content: "Printed By : ${cssStr(r.reportInfo)}"; font: ${size.small}pt ${font}; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: ${size.body}pt ${font}; color: #000;

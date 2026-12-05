@@ -2,11 +2,11 @@
 // The printed Sales Price List report (the old rptPriceListRpt), A4 portrait: the items grouped by item group.
 //   Item ID / Item Name / Unit / Unit Cost / Unit Price, under "Item Group : 01   Tiles" lines.
 //   The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
-//   own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The company, the heading
+//   own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 //   and the branch repeat at the top of every page.
 // buildHtml is used by the print preview; printSalesPriceListReport sends the report to the printer (browser print dialog,
 // hidden iframe - no pop-up).
-import { branchLineHtml, esc, printHtmlDocument } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 export type PriceItem = {
@@ -27,7 +27,7 @@ export type PriceListReport = {
   coName: string;
   heading: string;
   branch: string;
-  reportInfo: string; // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page, "Printed : ..."
+  reportInfo: string; // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page, "Printed By : ..."
   groups: PriceGroup[];
 };
 
@@ -75,7 +75,7 @@ export const buildHtml = (r: PriceListReport) => `<!doctype html>
     <tr><td colspan="5" class="co"   style="border:0">${esc(r.coName)}</td></tr>
     <tr><td colspan="5" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="5" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="5" class="sub"  style="border:0">${branchLineHtml(r.branch)}</td></tr>
+    <tr><td colspan="5" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
     <tr>
       <th>Item ID</th><th>Item Name</th><th>Unit</th>
       <th class="r">Unit Cost</th><th class="r">Unit Price</th>

@@ -41,8 +41,9 @@ type Props<T> = {
   // and columns[0] / columns[1] are the ID and the Name. The window keeps room at the right for the Name box's list (its ID column
   // hangs past the box), and on a smaller screen the boxes get narrower so that the lists stay inside the window
   pair?: { idWidth: number; nameListIdWidth: number };
-  // a second row under the dropdown that narrows its list: "All" or one of the options, compared with the field `key` of the rows
-  filter?: { label: string; key: keyof T & string; options: { value: string; label: string }[] };
+  // a second row under the dropdown that narrows its list: "All" or one of the options, compared with the field `key` of the rows.
+  // inline (with `pair` only): the same choice in the row of the two boxes, at their right
+  filter?: { label: string; key: keyof T & string; options: { value: string; label: string }[]; inline?: boolean; width?: string };
   // the width of the label column (default 90 px)
   labelWidth?: number;
   columns: SearchColumn<T>[];
@@ -110,6 +111,34 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
     }
   };
 
+  // the box of the second choice (under the dropdown, or at its right with filter.inline)
+  const filterSelect = (boxWidth: string) => (
+        <CommonTableSelect
+          listLook="receipt"
+          inputId="lkpSearchPopupFilter"
+          options={filterOptions}
+          value={filterOptions.find((option) => option.value === filterValue) ?? null}
+          onChange={(option) => {
+            setFilterValue(option?.value ?? "");
+            selectRef.current?.focus();
+          }}
+          columns={[{ key: "label", label: filter?.label ?? "" }]}
+          width={boxWidth}
+          menuWidth={boxWidth}
+          isSearchable={false}
+          menuPortalTarget={document.body}
+          onMenuOpen={() => {
+            menuOpenRef.current = true;
+          }}
+          onMenuClose={() => {
+            menuOpenRef.current = false;
+          }}
+        />
+  );
+
+  // the second choice sits in the row of the two boxes
+  const inlineFilter = pair && filter?.inline ? filter : undefined;
+
   return createPortal(
     <div
       className="fixed inset-0 z-[10000] flex items-start justify-center bg-black/40 p-3 pt-[18vh]"
@@ -141,7 +170,9 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
             </label>
 
             {pair ? (
-              <div className="min-w-0" style={{ maxWidth: width, marginRight: pair.nameListIdWidth + 5 }}>
+              <div className="flex min-w-0 items-center">
+              {/* without a box at the right, the same room is kept empty for the Name box's list */}
+              <div className="min-w-0 flex-1" style={{ maxWidth: width, marginRight: inlineFilter ? 0 : pair.nameListIdWidth + 5 }}>
                 <CustomLinkedPairSelect
                   listLook="receipt"
                   firstInputId="lkpSearchPopup"
@@ -168,6 +199,15 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
                     menuOpenRef.current = false;
                   }}
                 />
+              </div>
+              {inlineFilter && (
+                <>
+                  <label htmlFor="lkpSearchPopupFilter" className="shrink-0 whitespace-nowrap px-3 text-[14px] text-gray-600">
+                    {inlineFilter.label} :
+                  </label>
+                  <div className="shrink-0">{filterSelect(inlineFilter.width ?? "170px")}</div>
+                </>
+              )}
               </div>
             ) : (
             <CommonTableSelect
@@ -200,33 +240,13 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
             )}
           </div>
 
-          {filter && (
+          {filter && !inlineFilter && (
             <div className="mt-2 grid items-center" style={{ gridTemplateColumns: `${labelWidth}px minmax(0,1fr)` }}>
               <label htmlFor="lkpSearchPopupFilter" className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600">
                 {filter.label} :
               </label>
 
-              <CommonTableSelect
-                listLook="receipt"
-                inputId="lkpSearchPopupFilter"
-                options={filterOptions}
-                value={filterOptions.find((option) => option.value === filterValue) ?? null}
-                onChange={(option) => {
-                  setFilterValue(option?.value ?? "");
-                  selectRef.current?.focus();
-                }}
-                columns={[{ key: "label", label: filter.label }]}
-                width={`${pair?.idWidth ?? 190}px`}
-                menuWidth={`${pair?.idWidth ?? 190}px`}
-                isSearchable={false}
-                menuPortalTarget={document.body}
-                onMenuOpen={() => {
-                  menuOpenRef.current = true;
-                }}
-                onMenuClose={() => {
-                  menuOpenRef.current = false;
-                }}
-              />
+              {filterSelect(`${pair?.idWidth ?? 190}px`)}
             </div>
           )}
         </div>

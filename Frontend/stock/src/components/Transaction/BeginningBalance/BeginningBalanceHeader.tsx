@@ -195,7 +195,7 @@ const BeginningBalanceHeader: React.FC<Props> = ({
           HEADER FORM
       ====================================================== */}
 
-      <div className="h-18.75 w-full px-5 pt-5.5">
+      <div className="h-15 w-full px-5 pt-3">
         <div className="relative h-full w-full">
 
           {/* ==================================================
@@ -269,7 +269,7 @@ const BeginningBalanceHeader: React.FC<Props> = ({
 
           <div className="absolute right-0 top-0 flex h-7.5 items-center">
 
-            <div className="flex items-center gap-2 -mr-2">
+            <div className="flex items-center gap-2 -mr-1">
 
               <label
                 className="

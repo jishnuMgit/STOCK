@@ -38,13 +38,14 @@ export const buildBeginningStockPdf = async (report: PrintReport): Promise<Blob>
   const SPACE_AFTER_HEADING = 3;
   const tableTop = MARGIN.top + 30 + SPACE_AFTER_HEADING + REPORT_STYLE.pdf.titleGap + REPORT_STYLE.pdf.tableGap - 4.5; // 4.5 mm: the info line is 25 px high, as in the preview
 
-  // Line | Item ID | Item Name (the rest) | Unit | Qty. | Unit Cost | Total Cost - the same widths as Stock Transfer
+  // Line | Item ID | Item Name (the rest) | Unit | Qty. | Unit Cost | Total Cost
   const slW = 10; // the Line column holds 4 digits (8888) with 0.8 mm of space on each side
-  const idW = 38;
+  // Item ID (and so Item Name, the rest) as wide as in the Stock Transfer PDF
+  const idW = 41;
   const unitW = 16;
-  const qtyW = 24;
-  const unitCostW = 28;
-  const costW = 34;
+  const qtyW = 31;
+  const unitCostW = 35;
+  const costW = 31;
   const columnStyles = {
     0: { cellWidth: slW },
     1: { cellWidth: idW },
@@ -135,7 +136,7 @@ export const buildBeginningStockPdf = async (report: PrintReport): Promise<Blob>
     pageRight: PAGE_W - MARGIN.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: MARGIN.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: MARGIN.bottom - 6,
-    footer: `${report.txtSavedBy ? "Created By" : "Printed"} : ${report.txtSavedBy || report.txtReportInfo}`,
+    footer: `${report.txtSavedBy ? "Created By" : "Printed By"} : ${report.txtSavedBy || report.txtReportInfo}`,
   });
 
   return doc.output("blob");

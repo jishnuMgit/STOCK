@@ -4,7 +4,7 @@
 //   branch one section per branch ("Branch : Jeddah", its item groups, its Total). The Phys. Stock column is
 //   empty: it is for the counters.
 // Column labels repeat on every page; "Page x of y" on a line of its own under the heading; the company, the heading
-// and the branch at the top of every page; "Printed : ..." at the bottom right (the stock look, common/reportPdf.ts).
+// and the branch at the top of every page; "Printed By : ..." at the bottom right (the stock look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
 
@@ -64,11 +64,11 @@ export const buildStockVerificationPdf = async (report: PrintReport): Promise<Bl
   ];
 
   // a row of one text over the whole width ("Branch : Jeddah", "Item Group : 01   Tiles")
-  const headingRow = (content: string): CellDef[] => [
+  const headingRow = (content: string, fontStyle: "bold" | "normal" = "bold"): CellDef[] => [
     {
       content,
       colSpan: 5,
-      styles: groupStyles,
+      styles: { ...groupStyles, fontStyle },
     },
   ];
 
@@ -82,7 +82,7 @@ export const buildStockVerificationPdf = async (report: PrintReport): Promise<Bl
   const body: CellDef[][] = [];
 
   for (const branch of report.branches) {
-    if (sections) body.push(headingRow(`Branch : ${branch.txtBranchName}`));
+    if (sections) body.push(headingRow(`Branch : ${branch.txtBranchName}`, "normal"));
 
     for (const group of branch.groups) {
       body.push(headingRow(`Item Group : ${group.lkpItemGroupID}   ${group.txtItemGroupName}`));
@@ -108,7 +108,7 @@ export const buildStockVerificationPdf = async (report: PrintReport): Promise<Bl
   body.push(totalRow("Grand Total :", report.totals.txtStock));
 
   // company / heading / branch + report info - drawn on every page
-  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look);
+  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look, false);
 
   autoTable(doc, {
     theme: "plain",
@@ -130,13 +130,13 @@ export const buildStockVerificationPdf = async (report: PrintReport): Promise<Bl
     didDrawPage: drawTitle,
   });
 
-  // "Page x of y" on a line of its own under the heading, and "Printed : ..." at the bottom right of every page
+  // "Page x of y" on a line of its own under the heading, and "Printed By : ..." at the bottom right of every page
   addStockDocumentPageNumbers(doc, look, {
     right: pageW - margin.right,
     pageRight: pageW - margin.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: margin.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: margin.bottom - 6,
-    footer: `Printed : ${report.txtReportInfo}`,
+    footer: `Printed By : ${report.txtReportInfo}`,
   });
 
   return doc.output("blob");

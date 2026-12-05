@@ -25,15 +25,16 @@ export const cssStr = (v: unknown) =>
     .replace(/</g, "\\3C ")
     .replace(/[\r\n]+/g, " ");
 
-// The Print Preview shows the page on screen, and a browser draws the @page margin boxes ("Page x / y", "Printed : ...")
+// The Print Preview shows the page on screen, and a browser draws the @page margin boxes ("Page x / y", "Printed By : ...")
 // only when it prints. So the preview shows the user and the time itself: this returns the preview's extra CSS and the
-// line "Printed : ..." (bottom right, in the font of the page's own margin box), taken from the page's @bottom-right rule.
-// Put the style before </head> and the line before </body>; a page without a "Printed" rule gets nothing.
+// line "Printed By : ..." (bottom right, in the font of the page's own margin box), taken from the page's @bottom-right rule.
+// The line stays at the BOTTOM of the preview window (where the PDF and the printed page have it), also under a short report.
+// Put the style before </head> and the line before </body>; a page without a "Printed By" rule gets nothing.
 export const previewPrintedLine = (html: string): { css: string; line: string } => {
   const rule = /@bottom-right\s*\{\s*content:\s*"([A-Za-z ]+) : ((?:[^"\\]|\\.)*)";\s*font:\s*([^;}]+);/.exec(html);
   if (!rule) return { css: "", line: "" };
 
-  // the word before the info: "Printed", or "Created By" on a document that shows who saved it
+  // the word before the info: "Printed By", or "Created By" on a document that shows who saved it
   const label = rule[1];
 
   // undo cssStr(): \3C = "<", \" = ", \\ = \
@@ -42,7 +43,7 @@ export const previewPrintedLine = (html: string): { css: string; line: string } 
     .replace(/\\(["\\])/g, "$1");
 
   return {
-    css: `.preview-printed{text-align:right;margin:16px 0 8px;font:${rule[3]};color:#000}`,
+    css: `body{padding-bottom:28px}.preview-printed{position:fixed;right:0;bottom:0;margin:0;padding:4px 20px;background:#fff;z-index:2;text-align:right;font:${rule[3]};color:#000}`,
     line: `<div class="preview-printed">${esc(label)} : ${esc(text)}</div>`,
   };
 };

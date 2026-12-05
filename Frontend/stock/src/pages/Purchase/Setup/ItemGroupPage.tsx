@@ -736,14 +736,14 @@ const ItemGroupPage: React.FC = () => {
         <SearchPopup
           title="Item Group - Search"
           label="Item Group"
-          labelWidth={140}
-          // the boxes of the Sales Price List: Item Group ID 190 px, 5 px, Item Group Name 380 px
+          labelWidth={110}
+          // Item Group ID 150 px (as on the form), 5 px, Item Group Name 420 px (S/N beside them: 150 px, as on the form)
           width="575px"
-          pair={{ idWidth: 190, nameListIdWidth: 190 }}
-          // the second row: All, Stock or Non-stock
-          filter={{ label: "Stock / Non-stock", key: "lkpFSN", options: snOptions }}
-          // the label (140), the two boxes (575), the room the Name box's list needs past them (190 + 5) and the sides
-          popupWidth="936px"
+          pair={{ idWidth: 150, nameListIdWidth: 190 }}
+          // in the same row: All, Stock or Non-stock
+          filter={{ label: "S/N", inline: true, width: "150px", key: "lkpFSN", options: snOptions }}
+          // the label (110), the two boxes (575), the S/N label and box (210, also the room for the Name box's list) and the sides
+          popupWidth="921px"
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
           columns={[

@@ -6,10 +6,10 @@
 //   An item is one row: its stock is added up over all the branches asked for (as the old report did).
 //   The Stock and the age columns show whole numbers (the old #,#0), the Unit Cost 4 decimals.
 //   The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
-//   own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The company, the heading
+//   own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 //   and the branch repeat at the top of every page.
 // Printed through components/common/printHtml (a hidden iframe).
-import { esc, printHtmlDocument, branchLineHtml } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 // ---- what the server sends (names = the server's response keys) ----
@@ -86,7 +86,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     <tr><td colspan="${COLUMN_COUNT}" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
     <tr><td colspan="${COLUMN_COUNT}" class="head" style="border:0">${esc(r.txtHeading)}</td></tr>
     <tr><td colspan="${COLUMN_COUNT}" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="${COLUMN_COUNT}" class="sub"  style="border:0">${branchLineHtml(r.txtBranch)}</td></tr>
+    <tr><td colspan="${COLUMN_COUNT}" class="sub"  style="border:0">${esc(r.txtBranch)}</td></tr>
     <tr>
       <th>Item ID</th><th>Item Name</th><th>Item Group</th><th>Unit</th>
       <th class="r">Stock</th><th class="r">Unit Cost</th>

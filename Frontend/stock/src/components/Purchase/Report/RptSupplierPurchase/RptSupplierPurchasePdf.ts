@@ -70,7 +70,7 @@ const draw = (
   );
 
   // company / heading / branch + report info - drawn on every page
-  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, branch, look);
+  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, branch, look, false);
 
   const options = {
     theme: "plain" as const,
@@ -91,13 +91,13 @@ const draw = (
     autoTable(doc, { ...options, body, didDrawPage: drawTitle });
   }
 
-  // "Page x of y" on a line of its own under the heading, and "Printed : ..." at the bottom right of every page
+  // "Page x of y" on a line of its own under the heading, and "Printed By : ..." at the bottom right of every page
   addStockDocumentPageNumbers(doc, look, {
     right: pageW - margin.right,
     pageRight: pageW - margin.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: margin.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: margin.bottom - 6,
-    footer: `Printed : ${report.txtReportInfo}`,
+    footer: `Printed By : ${report.txtReportInfo}`,
   });
 };
 

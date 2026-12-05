@@ -934,7 +934,7 @@ const ReceiptPage: React.FC = () => {
 
       if (
         field === "txtDebitCredit" &&
-        !Number.isFinite(parseFloat(row?.txtDebitCredit ?? ""))
+        !(parseFloat(row?.txtDebitCredit ?? "") > 0)
       ) {
         notify.warning("Credit Amount is required.");
         focusTableField(rowIndex, "txtDebitCredit");
@@ -1156,6 +1156,22 @@ const ReceiptPage: React.FC = () => {
         return;
       }
 
+      /* a row with an account must have a credit amount above 0 */
+      const zeroCreditIndex = rows.findIndex(
+        (row) =>
+          row.accountId &&
+          row.accountId.trim() !== "" &&
+          !(Number(row.txtDebitCredit) > 0),
+      );
+
+      if (zeroCreditIndex !== -1) {
+        notify.warning(
+          `Sl.# ${zeroCreditIndex + 1} - Credit Amount can't be 0, please enter a value.`,
+        );
+        focusTableField(zeroCreditIndex, "txtDebitCredit");
+        return;
+      }
+
       /* =====================================================
        SUBMIT CONFIRMATION
     ===================================================== */
@@ -1318,6 +1334,7 @@ const ReceiptPage: React.FC = () => {
     total,
     note,
     resetTableAndLoadNextReceiptNumber,
+    focusTableField,
   ]);
   /* =======================================================
      MODIFY RECEIPT
@@ -1392,6 +1409,22 @@ const ReceiptPage: React.FC = () => {
 
       notify.warning(validationMessage);
 
+      return;
+    }
+
+    /* a row with an account must have a credit amount above 0 */
+    const zeroCreditIndex = rows.findIndex(
+      (row) =>
+        row.accountId &&
+        row.accountId.trim() !== "" &&
+        !(Number(row.txtDebitCredit) > 0),
+    );
+
+    if (zeroCreditIndex !== -1) {
+      notify.warning(
+        `Sl.# ${zeroCreditIndex + 1} - Credit Amount can't be 0, please enter a value.`,
+      );
+      focusTableField(zeroCreditIndex, "txtDebitCredit");
       return;
     }
 
@@ -1599,6 +1632,7 @@ const ReceiptPage: React.FC = () => {
     total,
     resetTableAndLoadNextReceiptNumber,
     isPosted,
+    focusTableField,
   ]);
 
   /* =======================================================
@@ -2026,58 +2060,40 @@ const ReceiptPage: React.FC = () => {
             TABLE
         ================================================= */}
 
-       <div className="px-3">
-         <ReceiptTable
-          ref={receiptTableRef}
-          url={`${import.meta.env.BASE_URL}/Receipt/getDivID`}
-          rows={rows}
-          handleRowChange={handleRowChange}
-          onFieldEnter={handleTableEnter}
-          onTableEscape={handleTableEscape}
-          onClearRow={handleClearRow}
-          onSortRows={handleSortRows}
-          accountOptions={accountOptions}
-          accountSortByIdOptions={accountSortByIdOptions}
-          onRowSelect={(id, row) => {
-            const rowIndex = rows.findIndex((item) => item.id === id);
+        <div className="px-3">
+          <ReceiptTable
+            ref={receiptTableRef}
+            url={`${import.meta.env.BASE_URL}/Receipt/getDivID`}
+            rows={rows}
+            handleRowChange={handleRowChange}
+            onFieldEnter={handleTableEnter}
+            onTableEscape={handleTableEscape}
+            onClearRow={handleClearRow}
+            onSortRows={handleSortRows}
+            accountOptions={accountOptions}
+            accountSortByIdOptions={accountSortByIdOptions}
+            onRowSelect={(id, row) => {
+              const rowIndex = rows.findIndex((item) => item.id === id);
 
-            if (rowIndex === -1) {
-              return;
-            }
-
-            setActiveDescriptionRow(rowIndex);
-
-            setDescription((currentDescription) => {
-              // If this row already has its own description,
-              // display that description.
-              if (row.description?.trim()) {
-                return row.description;
+              if (rowIndex === -1) {
+                return;
               }
 
-              // If the new row has no description yet,
-              // keep the previous description visible.
-              return currentDescription;
-            });
-          }}
-          costCenters={costCenters}
-        />
-       </div>
+              setActiveDescriptionRow(rowIndex);
 
-        {/* =================================================
-            TOTAL
-        ================================================= */}
+              setDescription((currentDescription) => {
+                // If this row already has its own description,
+                // display that description.
+                if (row.description?.trim()) {
+                  return row.description;
+                }
 
-        <div
-          className="mt-2.5 mr-16.5 ml-auto flex w-55 items-center gap-2 text-[13px]
-          "
-        >
-          <label className="whitespace-nowrap text-[14px]">Total :</label>
-
-          <input
-            id="txtTotCreditAmt"
-            value={total.toFixed(2)}
-            readOnly
-            className="ml-1 h-7.5 w-25 rounded border border-gray-300 px-2 text-right outline-none text-[#344054]"
+                // If the new row has no description yet,
+                // keep the previous description visible.
+                return currentDescription;
+              });
+            }}
+            costCenters={costCenters}
           />
         </div>
 
@@ -2085,17 +2101,31 @@ const ReceiptPage: React.FC = () => {
             BOTTOM FORM
         ================================================= */}
 
-        <ReceiptBottomForm
-          description={description}
-          setDescription={handleDescriptionChange}
-          note={note}
-          setNote={setNote}
-          noteRef={noteRef}
-          descriptionRef={descriptionRef}
-          onNoteEnter={handleNoteEnter}
-          onDescriptionEnter={handleDescriptionEnter}
-          onDescriptionClear={handleClearDescriptionRow}
-        />
+        <div className="px-3">
+          <ReceiptBottomForm
+            description={description}
+            setDescription={handleDescriptionChange}
+            note={note}
+            setNote={setNote}
+            noteRef={noteRef}
+            descriptionRef={descriptionRef}
+            onNoteEnter={handleNoteEnter}
+            onDescriptionEnter={handleDescriptionEnter}
+            onDescriptionClear={handleClearDescriptionRow}
+            total={
+              <>
+                <label className="whitespace-nowrap text-[14px]">Total :</label>
+
+                <input
+                  id="txtTotCreditAmt"
+                  value={total.toFixed(2)}
+                  readOnly
+                  className="ml-1 h-7.5 w-[90px] rounded border border-gray-300 px-2 text-right text-[14px] outline-none text-[#344054]"
+                />
+              </>
+            }
+          />
+        </div>
 
         {/* =================================================
             ACTIONS

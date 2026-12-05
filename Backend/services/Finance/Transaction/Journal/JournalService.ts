@@ -18,11 +18,13 @@ export interface JournalRow {
     txtDebit?: number | string | null;
     txtCredit?: number | string | null;
     txtDescription?: string | null;
+    txtDivID?: string | null;
 }
 
 export interface JournalData {
     lkpBranch: string;
     txtDocNo: string;
+    lkpType?: string | null;
     dtpDate: string;
     strNote?: string | null;
     rows?: JournalRow[];
@@ -52,6 +54,8 @@ interface JournalProcedureParams {
     lkpAccountID?: string | null;
     lkpCCID?: string | null;
     txtDescription?: string | null;
+    strDivID?: string | null;
+    strJvType?: string | null;
     numDebit?: number;
     numCredit?: number;
     pstrUserID: string;
@@ -151,6 +155,8 @@ async function callJournalProcedure(
         lkpAccountID = null,
         lkpCCID = null,
         txtDescription = null,
+        strDivID = null,
+        strJvType = null,
         numDebit = 0,
         numCredit = 0,
         pstrUserID,
@@ -181,7 +187,9 @@ async function callJournalProcedure(
       $15::numeric,
       $16::varchar,
       $17::varchar,
-      $18::varchar
+      $18::varchar,
+      $19::varchar,
+      $20::varchar
     )
   `;
 
@@ -204,6 +212,8 @@ async function callJournalProcedure(
         pstrUserID, // $16
         strCreatedUserID, // $17
         strCreatedUserDate, // $18
+        strDivID, // $19
+        strJvType, // $20
     ]);
 }
 
@@ -218,7 +228,7 @@ async function fetchHeader(
 ): Promise<DbRow | null> {
     const result = await client.query(
         `SELECT DISTINCT
-        to_char(fdate, 'YYYY-MM-DD') AS fdate, fnote, fpost,
+        to_char(fdate, 'YYYY-MM-DD') AS fdate, fnote, fpost, fjvtype,
         fcuserid, fcuserdate,
         fmuserid, fmuserdate
        FROM dbo.tblfintrans
@@ -239,7 +249,7 @@ async function fetchLines(
     { lkpBranch, txtDocNo }: JournalKey,
 ): Promise<DbRow[]> {
     const result = await client.query(
-        `SELECT fslno, faccountid, fccid, fdebit, fcredit, fdescription
+        `SELECT fslno, faccountid, fdivid, fccid, fdebit, fcredit, fdescription
        FROM dbo.tblfintrans
       WHERE fcoid = $1
         AND fyear = $2
@@ -304,6 +314,12 @@ function validateJournal(data: JournalData): {
             );
         }
 
+        if (isEmpty(row.txtDescription)) {
+            throw new JournalError(
+                `Sl.# : ${slNo} - Please input 'Description'`,
+            );
+        }
+
         totalDebit += debit;
         totalCredit += credit;
     });
@@ -362,6 +378,10 @@ async function insertLines(
             lkpCCID: row.lkpCCID || "",
 
             txtDescription: row.txtDescription || "",
+
+            strDivID: row.txtDivID || null,
+
+            strJvType: data.lkpType || null,
 
             numDebit: toNumber(row.txtDebit),
 

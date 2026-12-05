@@ -320,7 +320,7 @@ const RptStockReportPage: React.FC = () => {
   const groupRadioDisabled = rdgByItem !== "By Group";
 
   return (
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full min-h-full bg-white flex justify-center items-start">
 <div className="w-214">
     <ReportForm
       title="Stock"

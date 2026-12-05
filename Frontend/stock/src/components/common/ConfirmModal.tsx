@@ -117,7 +117,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
           {message}
         </p>
 
-        <div className="mb-3 flex justify-center gap-[12px]">
+        <div className="mb-3 flex justify-center gap-3">
           <button
             type="button"
             id="btnConfirmYes"
