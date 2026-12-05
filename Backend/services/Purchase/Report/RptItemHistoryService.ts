@@ -212,7 +212,7 @@ export const getItemHistory = async (p: {
       g.rows.push({
         date: dateStr(r.fdate),
         docType: text(r.fdoctype),
-        docNo: text(r.fdocno),
+        docNo: text(r.fdoctypeno), // Doc. No. = fdoctypeno
         accountId: text(r.faccountid),
         qtyIn: num(r.fqtyin),
         qtyOut: num(r.fqtyout),

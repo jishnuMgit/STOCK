@@ -6,8 +6,9 @@
 // bottom right of every page (the stock look, common/reportPdf.ts).
 //
 // The header block of an item is laid out exactly like the printed page (RptItemHistoryRpt.ts): label | colon |
-// value, the colons in a column of their own, the right-hand pair starting at the Unit Cost column and its value
-// ending at the right edge of the Unit Price column. The font and the sizes come from the shared look.
+// value, the labels at the left edge of the table, the colon right after the longest label of its side, the right-hand
+// pair starting at the Unit Cost column and its value ending at the right edge of the Unit Price column. The font and
+// the sizes come from the shared look.
 // Needs:  npm i jspdf jspdf-autotable
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
@@ -33,21 +34,21 @@ import {
 } from "./RptItemHistoryRpt";
 
 // same column proportions as the printed page
-const COL_PCT = [11.6, 9.9, 17, 12.5, 10.4, 9.9, 13.2, 15.5]; // Document No. wide enough for its 14 px label
+const COL_PCT = [12, 15.5, 14.5, 12.5, 12.5, 16.5, 16.5]; // Date, Document No., Account ID, Qty. In, Qty. Out, Unit Cost, Unit Price
 
 const PAGE_W = 210; // A4 portrait, mm
 const PAGE_H = 297;
 
 // ---- the header block of an item: the same positions as the printed page (percent of the table width) ----
 const X = {
-  label: 0, // the left-hand label
-  colon: 26.33, // the colon (centred in its own narrow column)
-  value: 26.92, // the left-hand value
-  itemName: 48.98, // the item name, after the item id
-  rightLabel: 71.3, // the right-hand label: the Unit Cost column starts here
-  rightColon: 89.0,
+  label: 0, // the left-hand label: the left edge of the table
+  rightLabel: 67, // the right-hand label: the Unit Cost column starts here
   rightValueEnd: 100, // the right-hand value ends at the right edge of the Unit Price column
 };
+const COLON_GAP = 0.8; // between the longest label and its colon, mm
+const VALUE_GAP_PCT = 2; // between the colon and the value: 2% of the table width
+const LEFT_LABELS = ["Item", "Item Name", "Last Purchase Date", "Last Purchase Unit Price", "Last Purchase Unit Cost"];
+const RIGHT_LABELS = ["Last Sale Date", "Last Sale Unit Price", "Current Stock"];
 const LINE_H = 5.3; // the height of one line of the block, mm
 const BLOCK_LINES = 5;
 const BLOCK_GAP = 1.6; // between the block and the column labels
@@ -60,47 +61,48 @@ const drawHeaderBlock = (doc: jsPDF, look: PdfLook, margin: PdfMargin, usable: n
   doc.setFont(look.font, "normal");
   doc.setFontSize(look.size.pdfBody);
 
+  // the colon follows the longest label of its side closely (the labels are measured in the normal weight)
+  const widest = (labels: string[]) => Math.max(...labels.map((t) => doc.getTextWidth(t)));
+  const colonLeft = x(X.label) + widest(LEFT_LABELS) + COLON_GAP;
+  const valueLeft = colonLeft + doc.getTextWidth(":") + (VALUE_GAP_PCT / 100) * usable;
+  const colonRight = x(X.rightLabel) + widest(RIGHT_LABELS) + COLON_GAP;
+
   let line = 0;
   const baseline = () => y + line * LINE_H + LINE_H * 0.72;
 
-  // the values are in bold, as the values of the stock documents (the dates are not)
+  // the values are in bold, as the values of the stock documents
   const bold = (on: boolean) => doc.setFont(look.font, on ? "bold" : "normal");
 
-  const left = (label: string, value: string, valueX = X.value, boldValue = true) => {
+  const left = (label: string, value: string, boldValue = true) => {
     doc.text(label, x(X.label), baseline());
-    doc.text(":", x(X.colon), baseline(), { align: "center" });
+    doc.text(":", colonLeft, baseline());
     bold(boldValue);
-    doc.text(value, x(valueX), baseline());
+    doc.text(value, valueLeft, baseline());
     bold(false);
   };
 
   const right = (label: string, value: string, boldValue = true) => {
     doc.text(label, x(X.rightLabel), baseline());
-    doc.text(":", x(X.rightColon), baseline(), { align: "center" });
+    doc.text(":", colonRight, baseline());
     bold(boldValue);
     doc.text(value, x(X.rightValueEnd), baseline(), { align: "right" });
     bold(false);
   };
 
-  // Item : 2001   AC Compressor
-  doc.text("Item", x(X.label), baseline());
-  doc.text(":", x(X.colon), baseline(), { align: "center" });
-  bold(true);
-  doc.text(g.itemId, x(X.value), baseline());
-  bold(false);
-  doc.text(g.itemName, x(X.itemName), baseline());
+  line = 0;
+  left("Item", g.itemId);
 
   line = 1;
-  left("Supplier", g.supplier);
+  left("Item Name", g.itemName);
   right("Last Sale Date", dmy(g.lastSaleDate, true), false);
 
   line = 2;
-  left("Last Purchase Date", dmy(g.lastPurDate, true), X.value, false);
+  left("Last Purchase Date", dmy(g.lastPurDate, true), false);
   right("Last Sale Unit Price", fixed(g.lastSaleUnitPrice, 2));
 
   line = 3;
   left("Last Purchase Unit Price", fixed(g.lastPurUnitPrice, 4));
-  right("Current Stock", whole(g.stock));
+  right("Current Stock", fixed(g.stock, 3));
 
   line = 4;
   left("Last Purchase Unit Cost", fixed(g.lastPurUnitCost, 4));
@@ -110,12 +112,12 @@ const drawHeaderBlock = (doc: jsPDF, look: PdfLook, margin: PdfMargin, usable: n
 
 // the column labels of an item: a row with its own lines (the top, the right and the bottom - and the left on the first column)
 const labelsRow = (look: PdfLook): CellDef[] =>
-  ["Date", "Type", "Document No.", "Account ID", "Qty. In", "Qty. Out", "Unit Cost", "Unit Price"].map(
+  ["Date", "Document No.", "Account ID", "Qty. In", "Qty. Out", "Unit Cost", "Unit Price"].map(
     (t, i) => ({
       content: t,
       styles: {
         fontSize: look.size.pdfBody, // the column labels are 11 px, the same as the rows
-        halign: i >= 4 ? ("right" as const) : ("left" as const),
+        halign: i >= 3 ? ("right" as const) : ("left" as const),
         lineWidth: {
           top: STOCK_DOCUMENT_PDF.lineWidth,
           right: STOCK_DOCUMENT_PDF.lineWidth,
@@ -140,7 +142,28 @@ export const buildItemHistoryPdf = async (report: PrintReport): Promise<Blob> =>
     if (titled.has(page)) return;
     titled.add(page);
 
-    drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false);
+    // the branch line is drawn by the shared title code: while it runs, the text of the branch (the value, or the whole
+    // line) is written in the normal weight, so the branch value is not bold. The company and the heading are not touched.
+    const branchValue = report.branch.replace(/^[^:]*:/, "").trim();
+    const notBold = new Set([report.branch.trim(), branchValue].filter((t) => t !== ""));
+    const original = doc.text;
+    const draw = original as unknown as (...a: unknown[]) => jsPDF;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (doc as any).text = function (this: jsPDF, text: any, ...args: any[]) {
+      if (typeof text === "string" && notBold.has(text.trim())) {
+        const font = doc.getFont();
+        doc.setFont(font.fontName, "normal");
+        const result = draw.call(doc, text, ...args);
+        doc.setFont(font.fontName, font.fontStyle);
+        return result;
+      }
+      return draw.call(doc, text, ...args);
+    };
+    try {
+      drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look);
+    } finally {
+      doc.text = original;
+    }
   };
 
   const columnStyles: Record<number, { cellWidth: number }> = {};
@@ -170,7 +193,6 @@ export const buildItemHistoryPdf = async (report: PrintReport): Promise<Blob> =>
       const right = { halign: "right" as const };
       body.push([
         { content: dmy(r.date, false) },
-        { content: r.docType },
         { content: r.docNo },
         { content: r.accountId },
         { content: whole(r.qtyIn), styles: right },
@@ -185,7 +207,7 @@ export const buildItemHistoryPdf = async (report: PrintReport): Promise<Blob> =>
       Number(g.rows.reduce((t, r) => t + (pick(r) ?? 0), 0).toFixed(4));
     const tot = { halign: "right" as const, fontStyle: "bold" as const };
     body.push([
-      { content: "Total :", colSpan: 4, styles: tot },
+      { content: "Total :", colSpan: 3, styles: tot },
       { content: raw(sum((r) => r.qtyIn)), styles: tot },
       { content: raw(sum((r) => r.qtyOut)), styles: tot },
       { content: "" },
