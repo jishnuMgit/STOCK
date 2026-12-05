@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import Header from "../../../common/Header";
 import logo from "./global-network.png";
 import { saveFile } from "../../../../pages/Finance/Report/ChartOfAccount/saveFile";
 
@@ -484,7 +483,7 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
         {/* the shared title bar of every Print Preview: its X closes the screen */}
       
         <header className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] pr-2">
-              <h1 data-message-title className="ml-[10px] text-[17px] font-semibold">
+              <h1 data-message-title className="ml-2.5 text-[17px] font-semibold">
                 Print Preview
               </h1>
         

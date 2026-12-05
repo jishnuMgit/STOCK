@@ -159,14 +159,14 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             style={{ gridTemplateColumns: gridColumns }}
           >
             <span
-              className="min-w-0 truncate pl-[5px] pr-[5px] py-1.75"
+              className="min-w-0 truncate pl-1.25 pr-1.25 py-1.75"
               style={{ gridColumn: 1 }}
             >
               {reverse ? props.data.secondLabel : props.data.firstLabel}
             </span>
             {/* Divider sits at the start of the second column (column 3) */}
             <span
-              className={`min-w-0 truncate border-l pl-[5px] pr-[5px] py-1.75 ${receipt ? "border-[#EEEEEE]" : "border-[#E5E7EB]"}`}
+              className={`min-w-0 truncate border-l pl-1.25 pr-1.25 py-1.75 ${receipt ? "border-[#EEEEEE]" : "border-[#E5E7EB]"}`}
               style={{ gridColumn: secondColumn }}
             >
               {reverse ? props.data.firstLabel : props.data.secondLabel}
@@ -188,13 +188,13 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             }}
           >
             <span
-              className="min-w-0 truncate pl-[5px] pr-[5px] py-1.75"
+              className="min-w-0 truncate pl-1.25 pr-1.25 py-1.75"
               style={{ gridColumn: 1 }}
             >
               {firstColumnLabel}
             </span>
             <span
-              className={`min-w-0 truncate border-l pl-[5px] pr-[5px] py-1.75 ${receipt ? "border-[#CCCCCC]" : "border-[#CBD5E1]"}`}
+              className={`min-w-0 truncate border-l pl-1.25 pr-1.25 py-1.75 ${receipt ? "border-[#CCCCCC]" : "border-[#CBD5E1]"}`}
               style={{ gridColumn: secondColumn }}
             >
               {secondColumnLabel}

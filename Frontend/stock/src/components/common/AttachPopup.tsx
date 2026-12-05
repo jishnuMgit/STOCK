@@ -468,7 +468,7 @@ const AttachPopup: React.FC<AttachPopupProps> = ({
         <div className="fixed inset-0 z-9999 flex items-center justify-center bg-black/40 p-4">
             <div className="max-h-full w-262 max-w-full overflow-auto border border-gray-400 bg-white shadow-xl">
                 <header className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] pr-2">
-                    <h1 className="ml-[10px] text-[17px] font-semibold">
+                    <h1 className="ml-2.5 text-[17px] font-semibold">
                         {headerName}
                     </h1>
 
@@ -639,7 +639,7 @@ const AttachPopup: React.FC<AttachPopupProps> = ({
                         <div className="flex h-9.5 shrink-0 items-center justify-between bg-[#78d4a4] px-3">
                             <h2
                                 id="attach-preview-title"
-                                className="truncate text-[14px] font-semibold text-[#24364d] ml-[10px]"
+                                className="truncate text-[14px] font-semibold text-[#24364d] ml-2.5"
                             >
                                 Preview - {previewRow.fileName}
                             </h2>
@@ -680,7 +680,7 @@ const AttachPopup: React.FC<AttachPopupProps> = ({
                                             Showing the first 1 MB of this text file.
                                         </p>
                                     )}
-                                    <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words border border-[#B7ECD0] bg-white p-3 text-left text-sm">
+                                    <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap wrap-break-word border border-[#B7ECD0] bg-white p-3 text-left text-sm">
                                         {previewContent.text}
                                     </pre>
                                 </div>
