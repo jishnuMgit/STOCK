@@ -2,7 +2,7 @@
 // The Sales Price List as a PDF (returned as a Blob; saveFile.ts saves it): A4 portrait, the same layout as the printed report
 // (RptSalesPriceListRpt.ts) - the items grouped by item group.
 // Column labels repeat on every page; "Page x of y" on a line of its own under the heading; the company, the heading and the
-// branch at the top of every page; "Printed : ..." at the bottom right (the stock look, common/reportPdf.ts).
+// branch at the top of every page; "Printed By : ..." at the bottom right (the stock look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
 
@@ -98,13 +98,13 @@ export const buildSalesPriceListPdf = async (report: PriceListReport): Promise<B
     didDrawPage: drawTitle,
   });
 
-  // "Page x of y" on a line of its own under the heading, and "Printed : ..." at the bottom right of every page
+  // "Page x of y" on a line of its own under the heading, and "Printed By : ..." at the bottom right of every page
   addStockDocumentPageNumbers(doc, look, {
     right: pageW - margin.right,
     pageRight: pageW - margin.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: margin.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: margin.bottom - 6,
-    footer: `Printed : ${report.reportInfo}`,
+    footer: `Printed By : ${report.reportInfo}`,
   });
 
   return doc.output("blob");

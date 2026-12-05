@@ -25,15 +25,15 @@ export const cssStr = (v: unknown) =>
     .replace(/</g, "\\3C ")
     .replace(/[\r\n]+/g, " ");
 
-// The Print Preview shows the page on screen, and a browser draws the @page margin boxes ("Page x / y", "Printed : ...")
+// The Print Preview shows the page on screen, and a browser draws the @page margin boxes ("Page x / y", "Printed By : ...")
 // only when it prints. So the preview shows the user and the time itself: this returns the preview's extra CSS and the
-// line "Printed : ..." (bottom right, in the font of the page's own margin box), taken from the page's @bottom-right rule.
-// Put the style before </head> and the line before </body>; a page without a "Printed" rule gets nothing.
+// line "Printed By : ..." (bottom right, in the font of the page's own margin box), taken from the page's @bottom-right rule.
+// Put the style before </head> and the line before </body>; a page without a "Printed By" rule gets nothing.
 export const previewPrintedLine = (html: string): { css: string; line: string } => {
   const rule = /@bottom-right\s*\{\s*content:\s*"([A-Za-z ]+) : ((?:[^"\\]|\\.)*)";\s*font:\s*([^;}]+);/.exec(html);
   if (!rule) return { css: "", line: "" };
 
-  // the word before the info: "Printed", or "Created By" on a document that shows who saved it
+  // the word before the info: "Printed By", or "Created By" on a document that shows who saved it
   const label = rule[1];
 
   // undo cssStr(): \3C = "<", \" = ", \\ = \

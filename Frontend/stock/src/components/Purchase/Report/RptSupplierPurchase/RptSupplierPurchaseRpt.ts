@@ -13,7 +13,7 @@
 //       Total Cost - one line per item, then Total :, Disc. Amt. and the Note
 //
 //   The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
-//   own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The company and the
+//   own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company and the
 //   heading repeat at the top of every page.
 // Printed through components/common/printHtml (a hidden iframe).
 import { esc, printHtmlDocument, branchLineHtml } from "../../../common/printHtml";

@@ -6,7 +6,7 @@
 //       Date / Type / Document No. / P.I. No. / Qty. / Unit Price / Supplier, one line per purchase (PI) or return (PR)
 //       Total :                                <- the Qty of the item (a return is minus)
 //   The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
-//   own under the heading, the 11 px text, the light thin lines, "Printed : ..." at the bottom right (9 px). The company, the heading
+//   own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 //   and the branch repeat at the top of every page.
 // Printed through components/common/printHtml (a hidden iframe).
 import { esc, printHtmlDocument, branchLineHtml } from "../../../common/printHtml";

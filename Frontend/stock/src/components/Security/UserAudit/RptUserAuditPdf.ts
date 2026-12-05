@@ -2,7 +2,7 @@
 // The User Audit report as a PDF (returned as a Blob; saveFile.ts saves it): the same layout as the printed report
 // (RptUserAuditRpt.ts) - A4 landscape, company name, the period heading, then by user "User ID : X" and that user's rows
 // (Line / Year / Br. ID / Doc. Type / Doc. No. / Screen / Action / Audit Note / Audit Date). Column labels repeat on every page;
-// "Page x of y" on a line of its own under the heading; "Printed : ..." at the bottom right (the stock look, common/reportPdf.ts).
+// "Page x of y" on a line of its own under the heading; "Printed By : ..." at the bottom right (the stock look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
 
@@ -99,13 +99,13 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
       drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.txtCompanyName, txtHeading: periodHeading(report) }, "", look),
   });
 
-  // "Page x of y" on a line of its own under the heading, and "Printed : ..." at the bottom right of every page
+  // "Page x of y" on a line of its own under the heading, and "Printed By : ..." at the bottom right of every page
   addStockDocumentPageNumbers(doc, look, {
     right: PAGE_W - margin.right,
     pageRight: PAGE_W - margin.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: margin.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: margin.bottom - 6,
-    footer: `Printed : ${report.txtReportInfo}`,
+    footer: `Printed By : ${report.txtReportInfo}`,
   });
 
   return doc.output("blob");

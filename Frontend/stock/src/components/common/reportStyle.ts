@@ -148,7 +148,7 @@ type PrintCssOptions = {
   marginLeft: string;
   // the cells that are a block heading ("Item : ...", "Branch : ..."): a CSS selector list, e.g. "td.group"
   groupSelector: string;
-  // the report info ("<user>  dd/mm/yyyy hh:mm"): printed as  "Printed : ..."  at the bottom right of every page
+  // the report info ("<user>  dd/mm/yyyy hh:mm"): printed as  "Printed By : ..."  at the bottom right of every page
   reportInfo?: string;
   // the stock look for a report (see STOCK_REPORT_CSS): the same design as the stock documents. The HTML then has a row
   // <td class="pagerow"> under the heading and no report info beside the branch.
@@ -160,7 +160,7 @@ type PrintCssOptions = {
 // THE STOCK LOOK FOR A REPORT - the same design as a stock document (STOCK_DOCUMENT_CSS): ask for it with
 // reportPrintCss({ stockLook: true, ... }). The text under the heading (td.sub, and the lines of a document header tr.info) is 11 px,
 // the column headings are 11 px, the table lines are a whole 1 px in a light colour, a cell has 4 px at the sides, and "Page x of y"
-// has a line of its own (td.pagerow) under the heading. "Page x of y" is 11 px and "Printed : ..." 9 px.
+// has a line of its own (td.pagerow) under the heading. "Page x of y" is 11 px and "Printed By : ..." 9 px.
 export const STOCK_REPORT_CSS = `.sub { font-size: 11px; height: 25px; } /* the height is the space between the Branch line and the table */
   td.sub, td.pagerow, tr.info td { padding: 0; }
   tr.info td { font-size: 11px; }
@@ -194,7 +194,7 @@ export const reportPrintCss = ({ look = "classic", orientation, marginLeft, grou
     size: A4 ${orientation};
     margin: 12.7mm 10mm 12.7mm ${marginLeft};
     @top-right { content: "Page " counter(page) " of " counter(pages); font: ${stockLook ? "11px" : `${size.small}pt`} ${font}; }
-    ${reportInfo ? `@bottom-right { content: "Printed : ${cssStr(reportInfo)}"; font: ${stockLook ? STOCK_DOCUMENT_FOOTER_SIZE : `${size.small}pt`} ${font}; }` : ""}
+    ${reportInfo ? `@bottom-right { content: "Printed By : ${cssStr(reportInfo)}"; font: ${stockLook ? STOCK_DOCUMENT_FOOTER_SIZE : `${size.small}pt`} ${font}; }` : ""}
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: ${size.body}pt ${font}; color: #000;
@@ -257,9 +257,9 @@ type DocumentPrintCssOptions = {
   reportInfo: string;
   // the space left and right inside a cell, in pixels
   cellPaddingX?: number;
-  // the word before the report info at the bottom right: "Printed" (default) or e.g. "Created By"
+  // the word before the report info at the bottom right: "Printed By" (default) or e.g. "Created By"
   infoLabel?: string;
-  // the size of "Page x of y" and "Printed : ..." as a CSS length, e.g. "11px" (default: the look's small size, 8pt)
+  // the size of "Page x of y" and "Printed By : ..." as a CSS length, e.g. "11px" (default: the look's small size, 8pt)
   smallSize?: string;
   // the stock document look (see STOCK_DOCUMENT_CSS): its rules are added, and "Page x of y" / the bottom line are 11 px
   stockLook?: boolean;
@@ -278,7 +278,7 @@ export const documentPrintCss = ({
   reportInfo,
   cellPaddingX: cellPaddingXOption,
   smallSize: smallSizeOption,
-  infoLabel = "Printed",
+  infoLabel = "Printed By",
   stockLook = false,
   extra = "",
 }: DocumentPrintCssOptions) => {
