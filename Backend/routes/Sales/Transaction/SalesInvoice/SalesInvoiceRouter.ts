@@ -3,6 +3,9 @@ import express from "express";
 import { authenticate } from "../../../../middleware/authMiddleware.js";
 import {
   calcSalesInvoice,
+  getCashCustomers,
+  getNextCashCustomerId,
+  saveCashCustomer,
   deleteSalesInvoice,
   getSalesInvoice,
   getSalesInvoiceLookups,
@@ -39,5 +42,10 @@ router.get("/invoice-types", getSalesInvoiceTypes);
 
 // combos: customers, discount types, price levels, items
 router.get("/lookups", getSalesInvoiceLookups);
+
+// misc (cash) customer
+router.get("/cash-customer", getCashCustomers);
+router.get("/cash-customer/next-id", getNextCashCustomerId);
+router.post("/cash-customer", saveCashCustomer);
 
 export default router;

@@ -7,8 +7,8 @@ import {
   type StylesConfig,
 } from "react-select";
 import selectComponents from "../../sharecomponents/selectComponents";
-import type { ItemLookup, SalesRow } from "../../../hooks/useSalesInvoice"; // adjust path to your hook
-import { useConfirmModal } from "../../../hooks/useConfirmModal"; // adjust path
+import type { ItemLookup, SalesRow } from "../../../hooks/useSalesInvoice"; 
+import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import SingleSelect, {
   SingleSelectMenuColumns,
 } from "../../common/SingleSelect";
@@ -437,21 +437,23 @@ const SalesInvoiceTable: React.FC<SalesInvoiceTableProps> = ({
     field: EditableNumberField,
     value: string,
   ) => {
-    if (value !== "" && !/^\d*\.?\d*$/.test(value)) {
+    // Qty allows 3 decimals, the money fields 2
+    const pattern = field === "qty" ? /^\d*\.?\d{0,3}$/ : /^\d*\.?\d*$/;
+    if (value !== "" && !pattern.test(value)) {
       return;
     }
 
     onRowsChange(patchRow(index, { [field]: value }), false);
   };
 
-  const formatNumber = (value: string): string => {
+  const formatNumber = (value: string, decimals = 2): string => {
     if (value.trim() === "") {
       return "";
     }
 
     const number = Number(value);
 
-    return Number.isFinite(number) ? number.toFixed(2) : "";
+    return Number.isFinite(number) ? number.toFixed(decimals) : "";
   };
 
   // format on blur, then ask the server to recalculate
@@ -459,9 +461,11 @@ const SalesInvoiceTable: React.FC<SalesInvoiceTableProps> = ({
     const value = rows[index][field];
 
     const next =
-      field === "qty" || value === ""
+      value === ""
         ? rows
-        : patchRow(index, { [field]: formatNumber(value) });
+        : patchRow(index, {
+            [field]: formatNumber(value, field === "qty" ? 3 : 2),
+          });
 
     onRowsChange(next, true);
   };
@@ -592,29 +596,10 @@ const SalesInvoiceTable: React.FC<SalesInvoiceTableProps> = ({
     <>
       <section
         id="sales-invoice-table"
-        className="
-          mx-2.75
-          mb-0
-          mt-6
-          flex
-          h-fit
-          min-h-0
-          flex-col
-          overflow-hidden
-          border
-          border-[#dce5ef]
-        "
+        className="mx-2.75 mb-0 mt-2 flex h-fit min-h-0 flex-col overflow-hidden border border-[#dce5ef]"
       >
         <div className="customer-table-scroll min-h-0 max-h-85 flex-1 overflow-auto">
-          <table
-            className="
-              w-full
-              min-w-225
-              table-fixed
-              border-collapse
-              text-[11px]
-            "
-          >
+          <table className="w-full min-w-225 table-fixed border-collapse text-[11px]">
             {/* ==================================================
                 COLUMN WIDTHS
             ================================================== */}

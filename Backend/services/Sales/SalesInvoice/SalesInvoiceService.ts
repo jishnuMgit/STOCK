@@ -46,6 +46,8 @@ export interface SaveInput extends DocKeyInput {
   date: string;
   dateH?: string;
   customerId: string;
+  /** misc (cash) customer; when set the invoice posts to the branch's cash customer account */
+  miscCustId?: string;
   customerName?: string;
   divId?: string;
   address?: string;
@@ -375,6 +377,7 @@ export const getSalesInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
         t.fcsaccountid AS faccountid,
         a.faccountname,
         t.fdivid,
+        t.fmisccsaccountid,
         t.faddress1,
         t.fphone,
         t.freference AS fcustomerref,
@@ -520,8 +523,9 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
     docNo,
     date,
     dateH,
-    customerId,
-    customerName,
+    customerId: inputCustomerId,
+    miscCustId,
+    customerName: inputCustomerName,
     divId,
     address,
     phone,
@@ -539,7 +543,36 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
   if (mode === "M" && !Array.isArray(originalSlNos))
     throw new ServiceError(400, "originalSlNos is required for modify");
 
-  const { dType, validLines, totals: t } = validateInvoice(input);
+  /* misc customer: a selected customer stays the account; with no customer
+     the invoice posts to the branch's cash customer account */
+  const miscId = (miscCustId ?? "").trim();
+  let customerId = inputCustomerId;
+  let customerName = inputCustomerName;
+  if (miscId) {
+    const misc = await pool.query(
+      `SELECT m.fmisccsaccountname,
+              dbo.getcashsalesaccountid($1::varchar, $2::varchar) AS cashaccountid
+         FROM dbo.tblaccountmisccs m
+        WHERE m.fcoid = $1 AND m.fmisccsaccountid = $3 AND m.fcs = 'C'`,
+      [coId, brId, miscId],
+    );
+    if (misc.rows.length === 0)
+      throw new ServiceError(400, "Misc. Customer not found");
+    if (!customerId) {
+      customerId = misc.rows[0].cashaccountid ?? "";
+      if (!customerId)
+        throw new ServiceError(
+          400,
+          "Cash customer account is not configured for this branch",
+        );
+      customerName = misc.rows[0].fmisccsaccountname ?? "";
+    }
+  }
+
+  const { dType, validLines, totals: t } = validateInvoice({
+    ...input,
+    customerId,
+  });
 
   return withTransaction(async (client) => {
     // finvdatetime is written by sp_pagesi; on modify the original is read
@@ -692,6 +725,15 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
         strdnno: l.dnNo ?? null,
       });
     }
+
+    /* misc customer link. sp_pagesi does not store it.
+       Must run AFTER the S loop: modify deletes and re-inserts every line row. */
+    await client.query(
+      `UPDATE dbo.tblstocktrans
+          SET fmisccs = $6, fmisccsaccountid = $7
+        WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5`,
+      [...docKey, miscId !== "", miscId || null],
+    );
 
     if (mode === "M" && origCreator) {
       await client.query(
@@ -980,5 +1022,68 @@ export const getLookups = async (ctx: Ctx, q: { brId?: unknown }) => {
     discTypes: discTypes.rows,
     priceLevels: priceLevels.rows,
     items: items.rows,
+  };
+};
+
+/* =========================================================
+   MISC. (CASH) CUSTOMER  (mirror of the purchase cash supplier)
+   ========================================================= */
+export const getCashCustomers = async (ctx: Ctx) => {
+  const { coId } = requireAuth(ctx);
+  const result = await pool.query(
+    `SELECT fmisccsaccountid   AS fcashcustomerid,
+            fmisccsaccountname AS fcashcustomername,
+            fmisccsvatno       AS fvatno
+       FROM dbo.tblaccountmisccs
+      WHERE fcoid = $1
+        AND fcs = 'C'
+      ORDER BY fmisccsaccountid`,
+    [coId],
+  );
+  return result.rows;
+};
+
+export const getNextCashCustomerId = async (ctx: Ctx) => {
+  const { coId } = requireAuth(ctx);
+  const result = await pool.query(
+    `SELECT dbo.getcashcustomerid($1::varchar) AS id`,
+    [coId],
+  );
+  return { id: result.rows[0]?.id ?? "" };
+};
+
+export const saveCashCustomer = async (
+  ctx: Ctx,
+  input: {
+    mode?: string;
+    cashCustomerId?: string;
+    cashCustomerName?: string;
+    vatNo?: string;
+  },
+) => {
+  const { coId, userId } = requireAuth(ctx);
+  const bad = (m: string) => new ServiceError(400, m);
+
+  const mode = input.mode;
+  const id = (input.cashCustomerId ?? "").trim();
+  const name = (input.cashCustomerName ?? "").trim();
+  if (mode !== "S" && mode !== "M") throw bad("mode must be 'S' or 'M'");
+  if (!id) throw bad("Please input 'Cash Customer ID'");
+  if (!name) throw bad("Please input 'Cash Customer Name'");
+
+  const vat = (input.vatNo ?? "").trim();
+  if (vat && vat.length < 15) throw bad("'VAT No.' Should be 15 digits width");
+
+  // one call: tblcashcustomer + tblaccountmisccs (fcs = 'C') are saved together
+  await pool.query(
+    `CALL dbo.sp_pagecashcustomer(
+       strmode => $1, gstrcoid => $2, strcashcustomerid => $3,
+       strcashcustomername => $4, strvatno => $5, gstruserid => $6)`,
+    [mode, coId, id, name.toUpperCase(), vat, userId],
+  );
+
+  return {
+    message: mode === "S" ? "Saved" : "Modified",
+    data: { cashCustomerId: id },
   };
 };

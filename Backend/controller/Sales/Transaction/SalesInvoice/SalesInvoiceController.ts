@@ -172,3 +172,44 @@ export const getSalesInvoiceLookups = async (
     return fail(res, e, "getSalesInvoiceLookups", "Failed to fetch lookups");
   }
 };
+
+export const getCashCustomers = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const data = await svc.getCashCustomers(ctxOf(req));
+    return res.status(200).json({ success: true, data });
+  } catch (e) {
+    return fail(res, e, "getCashCustomers", "Failed to fetch cash customers");
+  }
+};
+
+export const getNextCashCustomerId = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const data = await svc.getNextCashCustomerId(ctxOf(req));
+    return res.status(200).json({ success: true, data });
+  } catch (e) {
+    return fail(
+      res,
+      e,
+      "getNextCashCustomerId",
+      "Failed to get next customer id",
+    );
+  }
+};
+
+export const saveCashCustomer = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const { message, data } = await svc.saveCashCustomer(ctxOf(req), req.body);
+    return res.status(200).json({ success: true, message, data });
+  } catch (e) {
+    return fail(res, e, "saveCashCustomer", "Not saved, try again");
+  }
+};

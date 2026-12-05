@@ -30,6 +30,7 @@ import {
   JOURNAL_ATTACH_BASE,
   type Branch,
   type JournalType,
+  type JournalDivision,
 } from "../../../../hooks/useJournal";
 
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
@@ -86,6 +87,7 @@ const round2 = (value: number): number =>
 const tableFieldOrder: TableField[] = [
   "accountId",
   "accountName",
+  "division", // only when the account has divisions
   "debitAmount",
   "creditAmount",
 ];
@@ -101,6 +103,7 @@ const JournalPage: React.FC = () => {
     fetchJournalTypes,
     fetchNextDocNo,
     fetchLookups,
+    fetchDivisions: fetchDivisionsApi,
     fetchJournal,
     saveJournal,
     postJournal,
@@ -148,6 +151,21 @@ const JournalPage: React.FC = () => {
   const [typeList, setTypeList] = useState<JournalType[]>([]);
   const [accountOptions, setAccountOptions] = useState<AccountData[]>([]);
   const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
+
+  /* divisions per account, loaded once (the table and the checks share it) */
+  const divisionCache = useRef(new Map<string, JournalDivision[]>());
+
+  const fetchDivisions = useCallback(
+    async (accountId: string): Promise<JournalDivision[]> => {
+      const cached = divisionCache.current.get(accountId);
+      if (cached) return cached;
+
+      const list = await fetchDivisionsApi(accountId);
+      divisionCache.current.set(accountId, list);
+      return list;
+    },
+    [fetchDivisionsApi],
+  );
 
   const defaultBranchRef = useRef("");
   const defaultTypeRef = useRef("");
@@ -211,14 +229,21 @@ const JournalPage: React.FC = () => {
           ? types
           : [{ value: "JV", label: "Journal" }];
 
-        defaultTypeRef.current = journalTypes[0].value;
+        // the "Standard" type is the default
+        const defaultType =
+          journalTypes.find(
+            (item) =>
+              item.value === "S" || item.label.trim().toLowerCase() === "standard",
+          ) ?? journalTypes[0];
+
+        defaultTypeRef.current = defaultType.value;
 
         setTypeList(journalTypes);
 
         setType((current) =>
           journalTypes.some((item) => item.value === current)
             ? current
-            : journalTypes[0].value,
+            : defaultType.value,
         );
 
         setAccountOptions(lookups.accounts);
@@ -247,7 +272,7 @@ const JournalPage: React.FC = () => {
     setIsExisting(false);
     setIsPosted(false);
 
-    if (!branch || !type) {
+    if (!branch) {
       setJournalNo("");
       return;
     }
@@ -283,7 +308,7 @@ const JournalPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [branch, type, docNoRefresh, fetchNextDocNo]);
+  }, [branch, docNoRefresh, fetchNextDocNo]);
 
   /* =======================================================
      BRANCH / TYPE SELECT OPTIONS
@@ -361,7 +386,7 @@ const JournalPage: React.FC = () => {
         accountId: line.accountId,
         accountName: account?.faccountname ?? "",
         fgcs: account?.fgcs ?? "",
-        division: "",
+        division: line.divId,
         ccId: line.ccId,
         debitAmount: Number(line.debit) ? line.debit : "",
         creditAmount: Number(line.credit) ? line.credit : "",
@@ -371,6 +396,7 @@ const JournalPage: React.FC = () => {
     });
 
     setRows([...loaded, ...createRows().slice(loaded.length)]);
+    if (result.header.type) setType(result.header.type);
     setJournalDate(fromIsoDate(result.header.date));
     setNote(result.header.note);
     setIsExisting(true);
@@ -421,7 +447,30 @@ const JournalPage: React.FC = () => {
   ======================================================= */
 
   const handleTableEnter = useCallback(
-    (rowIndex: number, field: TableField) => {
+    async (rowIndex: number, field: TableField) => {
+      const row = rows[rowIndex];
+
+      /* DIVISION is mandatory when the account has divisions */
+      if (field === "division" && row?.accountId && !row.division) {
+        notify.warning("Please select 'Division'");
+        focusTableField(rowIndex, "division");
+        return;
+      }
+
+      /* ACCOUNT -> DIVISION (only for accounts that have divisions) */
+      if (field === "accountName" && row?.accountId) {
+        try {
+          const divisions = await fetchDivisions(row.accountId);
+
+          if (divisions.length > 0) {
+            focusTableField(rowIndex, "division");
+            return;
+          }
+        } catch {
+          /* no divisions available: carry on */
+        }
+      }
+
       /* CREDIT AMOUNT / VIEW -> DESCRIPTION (of this row) */
       if (field === "creditAmount" || field === "view") {
         setActiveDescriptionRow(rowIndex);
@@ -456,7 +505,7 @@ const JournalPage: React.FC = () => {
         focusTableField(rowIndex + 1, "accountId");
       }
     },
-    [focusTableField, rows.length],
+    [focusTableField, rows, fetchDivisions],
   );
 
   /* =======================================================
@@ -496,7 +545,30 @@ const JournalPage: React.FC = () => {
         return;
       }
 
+      /* DESCRIPTION is mandatory for a row that has an account */
+      const current = rows[activeDescriptionRow];
+
+      if (current?.accountId && !(current.description ?? "").trim()) {
+        notify.warning("Please input 'Description'");
+        return;
+      }
+
       const nextRow = activeDescriptionRow + 1;
+
+      /* keep the description: the next empty row starts with it */
+      if (
+        nextRow < rows.length &&
+        (current?.description ?? "").trim() &&
+        !(rows[nextRow].description ?? "").trim()
+      ) {
+        setRows((currentRows) =>
+          currentRows.map((row, index) =>
+            index === nextRow
+              ? { ...row, description: current.description }
+              : row,
+          ),
+        );
+      }
 
       /* LAST ROW -> NOTE */
 
@@ -512,7 +584,7 @@ const JournalPage: React.FC = () => {
 
       focusTableField(nextRow, "accountId");
     },
-    [activeDescriptionRow, focusTableField, focusNote, rows.length],
+    [activeDescriptionRow, focusTableField, focusNote, rows],
   );
 
   const handleRowFocus = useCallback((rowIndex: number) => {
@@ -587,6 +659,10 @@ const JournalPage: React.FC = () => {
       if (debit !== 0 && credit !== 0) {
         return `Sl.# : ${index + 1} - Please input either 'Debit' or 'Credit'`;
       }
+
+      if (!(filledRows[index].description ?? "").trim()) {
+        return `Sl.# : ${index + 1} - Please input 'Description'`;
+      }
     }
 
     if (round2(debitTotal) !== round2(creditTotal)) {
@@ -629,8 +705,41 @@ const JournalPage: React.FC = () => {
     const message = validateJournal();
 
     if (message) {
-      notify.success(message);
+      notify.warning(message);
+
+      /* a missing description: show that row's (empty) description and put the cursor there */
+      if (message.includes("'Description'")) {
+        const missing = rows.findIndex(
+          (row) => row.accountId.trim() !== "" && !(row.description ?? "").trim(),
+        );
+
+        if (missing !== -1) {
+          setActiveDescriptionRow(missing);
+
+          requestAnimationFrame(() => descriptionRef.current?.focus());
+        }
+      }
+
       return;
+    }
+
+    /* every row whose account has divisions needs a division */
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index];
+
+      if (!row.accountId.trim() || row.division) continue;
+
+      try {
+        const divisions = await fetchDivisions(row.accountId);
+
+        if (divisions.length > 0) {
+          notify.warning(`Sl.# : ${index + 1} - Please select 'Division'`);
+          focusTableField(index, "division");
+          return;
+        }
+      } catch {
+        /* divisions could not be loaded: the server decides */
+      }
     }
 
     try {
@@ -642,12 +751,14 @@ const JournalPage: React.FC = () => {
         header: {
           brId: branch,
           docNo: journalNo,
+          type,
           date: toIsoDate(journalDate),
           note,
         },
 
         rows: rows.map((row) => ({
           accountId: row.accountId,
+          divId: row.division,
           ccId: row.ccId,
           description: row.description || "",
           debit: row.debitAmount || "0",
@@ -670,10 +781,13 @@ const JournalPage: React.FC = () => {
     saveJournal,
     branch,
     journalNo,
+    type,
     journalDate,
     note,
     rows,
     clearForm,
+    fetchDivisions,
+    focusTableField,
   ]);
 
   /* =======================================================
@@ -835,6 +949,7 @@ const JournalPage: React.FC = () => {
             onRowFocus={handleRowFocus}
             accountOptions={accountOptions}
             costCenters={costCenters}
+            fetchDivisions={fetchDivisions}
           />
         </div>
 
