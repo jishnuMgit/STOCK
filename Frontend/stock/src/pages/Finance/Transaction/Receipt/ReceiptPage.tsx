@@ -2026,7 +2026,8 @@ const ReceiptPage: React.FC = () => {
             TABLE
         ================================================= */}
 
-        <ReceiptTable
+       <div className="px-3">
+         <ReceiptTable
           ref={receiptTableRef}
           url={`${import.meta.env.BASE_URL}/Receipt/getDivID`}
           rows={rows}
@@ -2060,6 +2061,7 @@ const ReceiptPage: React.FC = () => {
           }}
           costCenters={costCenters}
         />
+       </div>
 
         {/* =================================================
             TOTAL
