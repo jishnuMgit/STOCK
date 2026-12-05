@@ -69,18 +69,18 @@ export const buildStockReportPdf = async (report: PrintReport): Promise<Blob> =>
   let columnStyles: Record<number, { cellWidth: number; halign?: "right" }>;
 
   if (detailed) {
-    // Date | Type | Document No. | Txn.# | Unit Cost | Qty. In | Qty. Out | Balance (the old weights)
-    const weights = [0.136, 0.072, 0.175, 0.107, 0.121, 0.13, 0.13, 0.129]; // the Document No. label (14 px) needs room
+    // Date | Document No. | Txn.# | Unit Cost | Qty. In | Qty. Out | Balance
+    const weights = [0.136, 0.247, 0.107, 0.121, 0.13, 0.13, 0.129]; // (they add up to exactly 1)
 
     columnStyles = Object.fromEntries(
-      weights.map((w, i) => [i, { cellWidth: w * usable, ...(i >= 4 ? right : {}) }])
+      weights.map((w, i) => [i, { cellWidth: w * usable, ...(i >= 3 ? right : {}) }])
     );
 
     head = [
-      ["Date", "Type", "Document No.", "Txn.#", "Unit Cost", "Qty. In", "Qty. Out", "Balance"].map(
+      ["Date", "Document No.", "Txn.#", "Unit Cost", "Qty. In", "Qty. Out", "Balance"].map(
         (content, i) => ({
           content,
-          styles: { halign: i >= 4 ? ("right" as const) : ("left" as const) },
+          styles: { halign: i >= 3 ? ("right" as const) : ("left" as const) },
         })
       ),
     ];
@@ -89,12 +89,12 @@ export const buildStockReportPdf = async (report: PrintReport): Promise<Blob> =>
       b.items.map((item) => ({ branch: b, item }))
     )) {
       // "Branch : Jeddah" before the first item of each branch
-      if (sections && item === branch.items[0]) body.push(branchRow(branch.txtBranchName, 8));
+      if (sections && item === branch.items[0]) body.push(branchRow(branch.txtBranchName, 7));
 
       body.push([
         {
           content: `Item : ${item.lkpItemID}   ${item.txtItemName}`,
-          colSpan: 8,
+          colSpan: 7,
           styles: groupStyles,
         },
       ]);
@@ -104,8 +104,7 @@ export const buildStockReportPdf = async (report: PrintReport): Promise<Blob> =>
         const top = (first: boolean) => (index === 0 ? sides(first) : {});
         body.push([
           { content: formatDate(l.txtDate), styles: top(true) },
-          { content: l.txtDocType, styles: top(false) },
-          { content: l.txtDocNo, styles: top(false) },
+          { content: l.txtDocTypeNo, styles: top(false) },
           { content: l.txtTxnNo, styles: top(false) },
           { content: formatCost(l.txtUnitCost), styles: { ...right, ...top(false) } },
           { content: formatQty(l.txtQtyIn), styles: { ...right, ...top(false) } },
@@ -115,7 +114,7 @@ export const buildStockReportPdf = async (report: PrintReport): Promise<Blob> =>
       });
 
       body.push([
-        { content: "Total :", colSpan: 5, styles: { ...bold, ...right } },
+        { content: "Total :", colSpan: 4, styles: { ...bold, ...right } },
         { content: formatQty(item.txtTotalIn), styles: { ...bold, ...right } },
         { content: formatQty(item.txtTotalOut), styles: { ...bold, ...right } },
         { content: formatQty(item.txtTotalBalance), styles: { ...bold, ...right } },

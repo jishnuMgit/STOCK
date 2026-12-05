@@ -159,7 +159,7 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
 
   // what the server takes: the element ids of the page, the radios and the lists as their codes
   const buildRVPVSumParams = () => ({
-    rdgBranch: { "One Branch": 0, "Selected Branch": 1, "All Branch": 2 }[rdgBranch] ?? 0,
+    rdgBranch: { "One Branch": 0, "Selected Branch": 1, "All Branches": 2 }[rdgBranch] ?? 0,
     lkpBranch: rdgBranch === "One Branch" ? (lkpBranch?.value ?? "") : "",
     chkBranch: rdgBranch === "Selected Branch" ? chkBranch : [],
     lkpDocument: lkpDocument?.value ?? "",

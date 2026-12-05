@@ -26,8 +26,7 @@ export type StockReportParams = {
 // ---- Detailed: grouped by item, with the running balance ------------------
 export type DetailLine = {
   txtDate: string | null; // yyyy-mm-dd, null for the opening row
-  txtDocType: string;
-  txtDocNo: string;
+  txtDocTypeNo: string; // the type and the number as one text, e.g. "SI JD-2600022"
   txtTxnNo: string; // posting number, "" when not posted
   txtUnitCost: number | null;
   txtQtyIn: number;
@@ -312,8 +311,10 @@ export const getDetailed = async (p: StockReportParams): Promise<DetailBranch[]>
 
     item.lines.push({
       txtDate: ymd(r.fdate),
-      txtDocType: text(r.fdoctype),
-      txtDocNo: text(r.fdocno),
+      // fdoctypeno is not filled by every screen (and an older sp_rptstock does not return
+      // it): then it is made from the type and the number. The opening row shows its type, OP.
+      txtDocTypeNo:
+        text(r.fdoctypeno) || [text(r.fdoctype), text(r.fdocno)].filter(Boolean).join(" "),
       txtTxnNo: r.ftxnno === null || r.ftxnno === undefined ? "" : text(r.ftxnno),
       txtUnitCost: r.funitcost === null || r.funitcost === undefined ? null : num(r.funitcost),
       txtQtyIn: qtyIn,

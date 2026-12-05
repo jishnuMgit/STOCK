@@ -39,7 +39,7 @@ export const buildStockTransferPdf = async (report: PrintReport): Promise<Blob> 
   // SPACE_AFTER_HEADING: the room under "Stock Transfer" for the line of "Page x of y" (the Branch line and the table move down with it)
   const SPACE_AFTER_HEADING = 3;
   // the second info line (Transfer To) is this far under the first, and the table starts this much lower
-  const SECOND_LINE = 5.5;
+  const SECOND_LINE = 7;
   const tableTop = MARGIN.top + 30 + SPACE_AFTER_HEADING + REPORT_STYLE.pdf.titleGap + REPORT_STYLE.pdf.tableGap - 4.5 + SECOND_LINE; // 4.5 mm: the info line is 30 px high (the common one is 32 px), as in the preview
 
   // Line | Item ID | Item Name (the rest) | Unit | Qty. | Unit Cost | Total Cost

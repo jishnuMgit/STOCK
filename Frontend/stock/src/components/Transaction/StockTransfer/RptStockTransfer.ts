@@ -117,7 +117,7 @@ export const buildHtml = (r: PrintReport) => {
       <span class="entry">Entry No. : <b>${esc(r.txtDocNo)}</b></span>
       <span class="date">Date : ${esc(formatDate(r.dtpDate))}</span>
     </div></td></tr>
-    <tr><td colspan="7" class="info" style="border:0"><div style="display:block;text-align:${TRANSFER_TO_SIDE}">Transfer To : ${esc(r.txtToBranchName)}</div></td></tr>
+    <tr><td colspan="7" class="info" style="border:0;height:30px"><div style="display:block;margin-top:5px;text-align:${TRANSFER_TO_SIDE}">Transfer To : ${esc(r.txtToBranchName)}</div></td></tr>
     <tr>
       <th>Line</th><th>Item ID</th><th>Item Name</th><th class="u">Unit</th>
       <th class="r">Qty.</th><th class="r">Unit Cost</th><th class="r">Total Cost</th>

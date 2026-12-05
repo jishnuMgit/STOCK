@@ -1,8 +1,8 @@
 // RptStockReportRpt.ts
 // The printed Stock report (the old rptStockDetRpt and rptStockSumRpt).
 //
-//   Detailed - A4 portrait, by item: "Item : id name", then Date / Type / Document No. /
-//              Txn.# / Unit Cost / Qty. In / Qty. Out / Balance (a running balance that starts
+//   Detailed - A4 portrait, by item: "Item : id name", then Date / Document No. (type and
+//              number) / Txn.# / Unit Cost / Qty. In / Qty. Out / Balance (a running balance that starts
 //              again for each item; the first row of an item is its opening stock, type OP),
 //              and a Total row for the item (the In and Out and the final balance).
 //   Summary  - A4 landscape, one row per item: Item ID / Item Name / Unit / Opening / Qty. In /
@@ -21,8 +21,7 @@ import { REPORT_STYLE, reportPrintCss } from "../../../common/reportStyle";
 
 export type DetailLine = {
   txtDate: string | null;
-  txtDocType: string;
-  txtDocNo: string;
+  txtDocTypeNo: string;
   txtTxnNo: string;
   txtUnitCost: number | null;
   txtQtyIn: number;
@@ -110,13 +109,12 @@ export const COLORS = {
    DETAILED
 ========================================================= */
 
-const detailItemHtml = (item: DetailItem) => `<tr><td colspan="8" class="item">Item&nbsp; : &nbsp;<b>${esc(item.lkpItemID)}</b>&nbsp;&nbsp;${esc(item.txtItemName)}</td></tr>
+const detailItemHtml = (item: DetailItem) => `<tr><td colspan="7" class="item">Item&nbsp; : &nbsp;<b>${esc(item.lkpItemID)}</b>&nbsp;&nbsp;${esc(item.txtItemName)}</td></tr>
     ${item.lines
       .map(
         (l, index) => `<tr${index === 0 ? ' class="first"' : ""}>
       <td>${esc(formatDate(l.txtDate))}</td>
-      <td>${esc(l.txtDocType)}</td>
-      <td>${esc(l.txtDocNo)}</td>
+      <td>${esc(l.txtDocTypeNo)}</td>
       <td>${esc(l.txtTxnNo)}</td>
       <td class="r">${formatCost(l.txtUnitCost)}</td>
       <td class="r">${formatQty(l.txtQtyIn)}</td>
@@ -126,7 +124,7 @@ const detailItemHtml = (item: DetailItem) => `<tr><td colspan="8" class="item">I
       )
       .join("\n    ")}
     <tr class="tot">
-      <td colspan="5" class="r"><b>Total :</b></td>
+      <td colspan="4" class="r"><b>Total :</b></td>
       <td class="r"><b>${formatQty(item.txtTotalIn)}</b></td>
       <td class="r"><b>${formatQty(item.txtTotalOut)}</b></td>
       <td class="r"><b>${formatQty(item.txtTotalBalance)}</b></td>
@@ -135,24 +133,24 @@ const detailItemHtml = (item: DetailItem) => `<tr><td colspan="8" class="item">I
 // "Branch : Jeddah" and its items (the heading only when the report holds more than one branch)
 const detailBranchHtml = (b: DetailBranch, sections: boolean) => `${
   sections
-    ? `<tr><td colspan="8" class="branch">Branch&nbsp; : &nbsp;${esc(b.txtBranchName)}</td></tr>
+    ? `<tr><td colspan="7" class="branch">Branch&nbsp; : &nbsp;${esc(b.txtBranchName)}</td></tr>
     `
     : ""
 }${b.items.map(detailItemHtml).join("\n    ")}`;
 
 const detailedHtml = (r: PrintReport) => `<table>
   <colgroup>
-    <col style="width:13.6%" /><col style="width:7.2%" /><col style="width:17.5%" />
-    <col style="width:10.7%" /><col style="width:12.1%" /><col style="width:13%" />
-    <col style="width:13%" /><col style="width:12.9%" />
+    <col style="width:13.6%" /><col style="width:24.7%" /><col style="width:10.7%" />
+    <col style="width:12.1%" /><col style="width:13%" /><col style="width:13%" />
+    <col style="width:12.9%" />
   </colgroup>
   <thead>
-    <tr><td colspan="8" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
-    <tr><td colspan="8" class="head" style="border:0">${esc(r.txtHeading)}</td></tr>
-    <tr><td colspan="8" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="8" class="sub"  style="border:0">${esc(r.txtBranch)}</td></tr>
+    <tr><td colspan="7" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
+    <tr><td colspan="7" class="head" style="border:0">${esc(r.txtHeading)}</td></tr>
+    <tr><td colspan="7" class="pagerow" style="border:0"></td></tr>
+    <tr><td colspan="7" class="sub"  style="border:0">${esc(r.txtBranch)}</td></tr>
     <tr>
-      <th>Date</th><th>Type</th><th>Document No.</th><th>Txn.#</th>
+      <th>Date</th><th>Document No.</th><th>Txn.#</th>
       <th class="r">Unit Cost</th><th class="r">Qty. In</th><th class="r">Qty. Out</th><th class="r">Balance</th>
     </tr>
   </thead>

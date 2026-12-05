@@ -20,8 +20,8 @@ export type StockVerificationReport = {
   totals: { txtStock: number };
 };
 
-// the Comp. Stock shows whole numbers without decimals and a fraction up to 3 decimals
-const QTY_FORMAT = "#,##0.###";
+// both stock columns show 3 decimals (Phys. Stock is empty: a count typed in takes the same format)
+const QTY_FORMAT = "#,##0.000";
 
 const COLUMNS = 5;
 
@@ -71,7 +71,7 @@ export const buildStockVerificationWorkbook = async (
       cell.border = thin;
       cell.font = { bold: true };
       cell.alignment = { horizontal: "right" };
-      if (col === 4) cell.numFmt = QTY_FORMAT;
+      if (col >= 4) cell.numFmt = QTY_FORMAT;
     });
   };
 
@@ -100,7 +100,7 @@ export const buildStockVerificationWorkbook = async (
         row.eachCell({ includeEmpty: true }, (cell, col) => {
           cell.border = thin;
           cell.alignment = { horizontal: col >= 4 ? "right" : "left" };
-          if (col === 4) cell.numFmt = QTY_FORMAT;
+          if (col >= 4) cell.numFmt = QTY_FORMAT;
         });
       }
 
