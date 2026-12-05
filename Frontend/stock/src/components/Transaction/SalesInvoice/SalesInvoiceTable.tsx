@@ -7,8 +7,8 @@ import {
   type StylesConfig,
 } from "react-select";
 import selectComponents from "../../sharecomponents/selectComponents";
-import type { ItemLookup, SalesRow } from "../../../hooks/useSalesInvoice"; // adjust path to your hook
-import { useConfirmModal } from "../../../hooks/useConfirmModal"; // adjust path
+import type { ItemLookup, SalesRow } from "../../../hooks/useSalesInvoice"; 
+import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import SingleSelect, {
   SingleSelectMenuColumns,
 } from "../../common/SingleSelect";
