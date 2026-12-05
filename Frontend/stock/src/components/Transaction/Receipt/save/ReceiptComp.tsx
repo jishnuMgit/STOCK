@@ -699,7 +699,7 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
   }, [accountsLoading]);
 
   return (
-    <div className="px-5 pt-3 mt-2 pb-2">
+    <div className="px-5 mt-[12px] pb-2">
       {messageDialog}
       {/* =====================================================
           FIRST ROW
