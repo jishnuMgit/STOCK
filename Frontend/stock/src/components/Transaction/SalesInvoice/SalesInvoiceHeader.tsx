@@ -451,63 +451,67 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
           />
 
           {/* Type */}
-          <label
-            htmlFor="lkpType"
-            className="ml-4 mr-2 shrink-0 whitespace-nowrap text-[14px] text-[#202020]"
-          >
-            Type :
-          </label>
+          <div className="flex items-center justify-between gap-20 ml-auto">
+            <div className="flex items-center justify-center gap-1">
+              <label
+                htmlFor="lkpType"
+                className="ml-4 mr-2 shrink-0 whitespace-nowrap text-[14px] text-[#202020]"
+              >
+                Type :
+              </label>
 
-          <div className="w-22">
-            <CommonTableSelect
-              inputId="lkpType"
-              options={typeTableOptions}
-              value={invoiceTypeValue}
-              onChange={(option) =>
-                onHeaderChange({ invoiceType: option?.value ?? "" })
-              }
-              columns={typeColumns}
-              width="80%"
-              menuWidth="calc(100% + 75px)"
-              headerFontSize="14px"
-              isClearable={false}
-              isSearchable={false}
-              isDisabled={readOnly}
-              menuPortalTarget={menuPortalTarget}
-            />
-          </div>
-
-          {/* Date */}
-          <div className="ml-auto flex items-center justify-center">
-            <label
-              htmlFor="dtpDate"
-              className="ml-4 mr-2 shrink-0 whitespace-nowrap text-[14px] text-[#202020]"
-            >
-              Date :
-            </label>
-
-            <div id="dtpDateBox">
-              <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                  value={header.date ? dayjs(header.date, "YYYY-MM-DD") : null}
-                  onChange={(newValue) => {
-                    if (newValue === null) {
-                      onHeaderChange({ date: "" });
-                    } else if (newValue.isValid()) {
-                      onHeaderChange({ date: newValue.format("YYYY-MM-DD") });
-                    }
-                    // partially typed dates are ignored until valid
-                  }}
-                  format="DD-MM-YYYY"
-                  disabled={readOnly}
-                  slotProps={{
-                    textField: { id: "dtpDate" },
-                    openPickerButton: { sx: { padding: "2px", margin: 0 } },
-                    inputAdornment: { sx: { margin: 0, padding: 0 } },
-                  }}
-                  sx={datePickerSx}
+              <div className="w-22">
+                <CommonTableSelect
+                  inputId="lkpType"
+                  options={typeTableOptions}
+                  value={invoiceTypeValue}
+                  onChange={(option) =>
+                    onHeaderChange({ invoiceType: option?.value ?? "" })
+                  }
+                  columns={typeColumns}
+                  width="80%"
+                  menuWidth="calc(100% + 75px)"
+                  headerFontSize="14px"
+                  isClearable={false}
+                  isSearchable={false}
+                  isDisabled={readOnly}
+                  menuPortalTarget={menuPortalTarget}
                 />
-              </LocalizationProvider>
+              </div>
+            </div>
+
+            {/* Date */}
+            <div className="ml-auto flex items-center justify-center">
+              <label
+                htmlFor="dtpDate"
+                className="ml-4 mr-2 shrink-0 whitespace-nowrap text-[14px] text-[#202020]"
+              >
+                Date :
+              </label>
+
+              <div id="dtpDateBox">
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                  <DatePicker
+                    value={header.date ? dayjs(header.date, "YYYY-MM-DD") : null}
+                    onChange={(newValue) => {
+                      if (newValue === null) {
+                        onHeaderChange({ date: "" });
+                      } else if (newValue.isValid()) {
+                        onHeaderChange({ date: newValue.format("YYYY-MM-DD") });
+                      }
+                      // partially typed dates are ignored until valid
+                    }}
+                    format="DD-MM-YYYY"
+                    disabled={readOnly}
+                    slotProps={{
+                      textField: { id: "dtpDate" },
+                      openPickerButton: { sx: { padding: "2px", margin: 0 } },
+                      inputAdornment: { sx: { margin: 0, padding: 0 } },
+                    }}
+                    sx={datePickerSx}
+                  />
+                </LocalizationProvider>
+              </div>
             </div>
           </div>
         </div>

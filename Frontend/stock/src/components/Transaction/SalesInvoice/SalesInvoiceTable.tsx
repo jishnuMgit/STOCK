@@ -595,7 +595,7 @@ const SalesInvoiceTable: React.FC<SalesInvoiceTableProps> = ({
         className="
           mx-2.75
           mb-0
-          mt-6
+          mt-2
           flex
           h-fit
           min-h-0
