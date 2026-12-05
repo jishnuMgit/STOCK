@@ -2520,7 +2520,23 @@ interface ReceiptBottomFormProps {
   setNote: (value: string) => void;
   noteRef: React.RefObject<HTMLTextAreaElement | null>;
   onNoteEnter: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+
+  /* Total label + box, shown on the Description row (right side) */
+  total?: React.ReactNode;
 }
+
+/*
+ * Footer grid - mirrors the table's <colgroup> so the inputs line up
+ * with the table columns:
+ *
+ *   Line(38) | Account ID(105) | Account Name(auto) | Div(75) | CC(75) |
+ *   Credit(100) | Match+View+Delete(148)
+ *
+ * Description / Note start under "Account Name" and end where
+ * "Match" starts. The label sits in the Line + Account ID area and
+ * Total sits in the Match/View area on the Description row.
+ */
+const FOOTER_GRID_COLUMNS = "38px 105px 1fr 75px 75px 100px 148px";
 
 export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
   description,
@@ -2532,89 +2548,108 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
   setNote,
   noteRef,
   onNoteEnter,
+  total,
 }) => {
   return (
-    <div className="-mt-4 ml-10 w-[76%]">
-      <div className="mb-2 flex w-[81%] items-center gap-2">
-        <label className="w-24.5 shrink-0 text-right text-[14px]">
-          Description :
-        </label>
+    <div
+      className="mt-2 grid w-full items-start gap-y-2"
+      style={{ gridTemplateColumns: FOOTER_GRID_COLUMNS }}
+    >
+      {/* ================= DESCRIPTION ================= */}
 
-        <input
-          maxLength={250}
-          id="txtDescription"
-          ref={descriptionRef}
-          type="text"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Delete" && event.ctrlKey) {
-              event.preventDefault();
-              event.stopPropagation();
+      <label
+        className="flex h-7.5 items-center justify-end pr-2 text-[14px]"
+        style={{ gridColumn: "1 / span 2" }}
+      >
+        Description :
+      </label>
 
-              onDescriptionClear();
+      <input
+        maxLength={250}
+        id="txtDescription"
+        ref={descriptionRef}
+        type="text"
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Delete" && event.ctrlKey) {
+            event.preventDefault();
+            event.stopPropagation();
 
-              return;
-            }
+            onDescriptionClear();
 
-            if (event.key === "Enter") {
-              event.preventDefault();
-              event.stopPropagation();
-            }
+            return;
+          }
 
-            onDescriptionEnter(event);
-          }}
-          className="
-            h-7.5
-            w-full
-            flex-1
-            rounded
-            border
-            border-gray-300
-            pl-[2px]
-            pr-2
-            text-[14px]
-            outline-none
-            focus:border-[#9fdfbc]
-            focus:ring-1
-            focus:ring-[#9fdfbc]
-            text-[#344054]
-          "
-        />
+          if (event.key === "Enter") {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+
+          onDescriptionEnter(event);
+        }}
+        style={{ gridColumn: "3 / span 4" }}
+        className="
+          h-7.5
+          w-full
+          rounded
+          border
+          border-gray-300
+          pl-[2px]
+          pr-2
+          text-[14px]
+          outline-none
+          focus:border-[#9fdfbc]
+          focus:ring-1
+          focus:ring-[#9fdfbc]
+          text-[#344054]
+        "
+      />
+
+      {/* ================= TOTAL (same row as Description) ================= */}
+
+      <div
+        className="flex min-w-0 items-center justify-end pl-2"
+        style={{ gridColumn: "7" }}
+      >
+        {total}
       </div>
 
-      <div className="flex w-[90%] items-start gap-2 ml-4">
-        <label className="w-20.5 shrink-0 pt-1 text-right text-[14px]">
-          Note :
-        </label>
+      {/* ================= NOTE ================= */}
 
-        <textarea
-          maxLength={800}
-          id="txtNote"
-          ref={noteRef}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-          onKeyDown={onNoteEnter}
-          className="
-            h-10.75
-            w-full
-            flex-1
-            resize-y
-            rounded
-            border
-            border-gray-300
-            py-2
-            pl-[2px]
-            pr-2
-            text-[14px]
-            outline-none
-            focus:border-[#9fdfbc]
-            focus:ring-1
-            focus:ring-[#9fdfbc]
-            text-[#344054]
-          "
-        />
-      </div>
+      <label
+        className="flex items-start justify-end pr-2 pt-1 text-[14px]"
+        style={{ gridColumn: "1 / span 2" }}
+      >
+        Note :
+      </label>
+
+      <textarea
+        maxLength={800}
+        id="txtNote"
+        ref={noteRef}
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        onKeyDown={onNoteEnter}
+        style={{ gridColumn: "3 / span 4" }}
+        className="
+          h-10.75
+          w-full
+          resize-y
+          rounded
+          border
+          border-gray-300
+          py-2
+          pl-[2px]
+          pr-2
+          text-[14px]
+          outline-none
+          focus:border-[#9fdfbc]
+          focus:ring-1
+          focus:ring-[#9fdfbc]
+          text-[#344054]
+        "
+      />
     </div>
   );
 };
