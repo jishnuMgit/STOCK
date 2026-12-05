@@ -61,7 +61,7 @@ const UNIT_COLUMNS = [{ key: "label", label: "Unit", width: "1fr" }];
 // the two rows with three fields (Unit / Packing / CBM and Supplier Item ID / Reorder Level / Reorder Qty): the same
 // columns, so the second and third fields sit one above the other, the third ending where Item Name ends
 const ROW_OF_THREE =
-  "mb-2 grid grid-cols-[130px_minmax(155px,1fr)_120px_minmax(0,130px)_120px_minmax(0,130px)] items-center gap-[5px]";
+  "mb-2 grid grid-cols-[130px_minmax(140px,1fr)_120px_minmax(0,105px)_120px_minmax(0,105px)] items-center gap-[5px]";
 
 /* =========================================================
    ITEM PAGE
@@ -644,7 +644,7 @@ const ItemPage: React.FC = () => {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [searchRows, setSearchRows] = useState<{ lkpItemID: string; txtItemName: string }[]>([]);
+  const [searchRows, setSearchRows] = useState<{ lkpItemID: string; txtItemName: string; lkpItemGroupID: string | null }[]>([]);
 
   const handleFind = async () => {
     const PstrCoID = localStorage.getItem("PstrCoID");
@@ -1083,21 +1083,24 @@ const ItemPage: React.FC = () => {
                   Unit<span className="inline-block w-[10px] text-center text-red-500">*</span>:
                 </label>
 
-                <CommonTableSelect
-                  listLook="receipt"
-                  inputId="lkpUnit"
-                  options={unitOptions}
-                  value={
-                    unitOptions.find((option) => option.value === lkpUnit) || null
-                  }
-                  onChange={(option) => setLkpUnit(option?.value || "")}
-                  columns={UNIT_COLUMNS}
-                  width="155px"
-                  menuWidth="155px"
-                  controlHeight={30}
-                  showHeader={false}
-                  placeholder=""
-                />
+                {/* as wide as the box, so the list ends where the box ends */}
+                <div className="w-35">
+                  <CommonTableSelect
+                    listLook="receipt"
+                    inputId="lkpUnit"
+                    options={unitOptions}
+                    value={
+                      unitOptions.find((option) => option.value === lkpUnit) || null
+                    }
+                    onChange={(option) => setLkpUnit(option?.value || "")}
+                    columns={UNIT_COLUMNS}
+                    width="140px"
+                    menuWidth="140px"
+                    controlHeight={30}
+                    showHeader={false}
+                    placeholder=""
+                  />
+                </div>
 
                 <label htmlFor="txtPacking" className={labelClass}>
                   Packing<span className="inline-block w-[10px]"></span>:
@@ -1684,10 +1687,17 @@ const ItemPage: React.FC = () => {
           label="Item"
           // two boxes, as the item boxes of the Sales Invoice: 665 px together, the Item ID box 200 px; the ID box's list is as
           // wide as the two, the Name box's list has a 185 px Item ID column past its box
-          width="665px"
-          pair={{ idWidth: 200, nameListIdWidth: 185 }}
-          // the two boxes (665) and the room for the Name box's list (185 + 5), the label and the sides
-          popupWidth="971px"
+          width="620px"
+          pair={{ idWidth: 180, nameListIdWidth: 185 }}
+          // the label (90), the two boxes (620), the Item Group label and box (270, also the room for the Name box's list) and the sides
+          popupWidth="1020px"
+          // in the same row: only the items of the chosen Item Group are listed ("All" = every item)
+          filter={{
+            label: "Item Group",
+            inline: true,
+            key: "lkpItemGroupID",
+            options: itemGroupList.map((group) => ({ value: group.lkpItemGroupID, label: group.lkpItemGroupID })),
+          }}
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
           columns={[

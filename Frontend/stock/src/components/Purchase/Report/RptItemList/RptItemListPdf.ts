@@ -105,7 +105,7 @@ export const buildItemListPdf = async (report: PrintReport): Promise<Blob> => {
     ],
     body,
     // company / heading / branch - drawn on every page
-    didDrawPage: () => drawStockReportTitle(doc, pageW, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look),
+    didDrawPage: () => drawStockReportTitle(doc, pageW, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false),
   });
 
   // "Page x of y" on a line of its own under the heading, and "Printed By : ..." at the bottom right of every page

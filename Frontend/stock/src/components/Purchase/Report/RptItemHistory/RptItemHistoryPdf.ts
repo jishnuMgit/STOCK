@@ -63,21 +63,21 @@ const drawHeaderBlock = (doc: jsPDF, look: PdfLook, margin: PdfMargin, usable: n
   let line = 0;
   const baseline = () => y + line * LINE_H + LINE_H * 0.72;
 
-  // the values are in bold, as the values of the stock documents
+  // the values are in bold, as the values of the stock documents (the dates are not)
   const bold = (on: boolean) => doc.setFont(look.font, on ? "bold" : "normal");
 
-  const left = (label: string, value: string, valueX = X.value) => {
+  const left = (label: string, value: string, valueX = X.value, boldValue = true) => {
     doc.text(label, x(X.label), baseline());
     doc.text(":", x(X.colon), baseline(), { align: "center" });
-    bold(true);
+    bold(boldValue);
     doc.text(value, x(valueX), baseline());
     bold(false);
   };
 
-  const right = (label: string, value: string) => {
+  const right = (label: string, value: string, boldValue = true) => {
     doc.text(label, x(X.rightLabel), baseline());
     doc.text(":", x(X.rightColon), baseline(), { align: "center" });
-    bold(true);
+    bold(boldValue);
     doc.text(value, x(X.rightValueEnd), baseline(), { align: "right" });
     bold(false);
   };
@@ -92,10 +92,10 @@ const drawHeaderBlock = (doc: jsPDF, look: PdfLook, margin: PdfMargin, usable: n
 
   line = 1;
   left("Supplier", g.supplier);
-  right("Last Sale Date", dmy(g.lastSaleDate, true));
+  right("Last Sale Date", dmy(g.lastSaleDate, true), false);
 
   line = 2;
-  left("Last Purchase Date", dmy(g.lastPurDate, true));
+  left("Last Purchase Date", dmy(g.lastPurDate, true), X.value, false);
   right("Last Sale Unit Price", fixed(g.lastSaleUnitPrice, 2));
 
   line = 3;
@@ -140,7 +140,7 @@ export const buildItemHistoryPdf = async (report: PrintReport): Promise<Blob> =>
     if (titled.has(page)) return;
     titled.add(page);
 
-    drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look);
+    drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false);
   };
 
   const columnStyles: Record<number, { cellWidth: number }> = {};

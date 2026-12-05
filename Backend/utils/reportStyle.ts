@@ -104,7 +104,9 @@ export const addReportTitle = (
   branch: string,
   columns: number,
   branchColumns: number = Math.floor(columns / 2),
-  look: ReportLook = "classic"
+  look: ReportLook = "classic",
+  // false: a report that shows the branch name in normal weight
+  boldBranch: boolean = true
 ) => {
   const size = lookSize(look);
   const last = columnLetter(columns);
@@ -122,7 +124,7 @@ export const addReportTitle = (
 
   ws.mergeCells(`A3:${last}3`);
   // "Branch : Jeddah" with the name in bold, as in the print and the PDF
-  const colon = branch.indexOf(" : ");
+  const colon = boldBranch ? branch.indexOf(" : ") : -1;
   ws.getCell("A3").value =
     colon < 0
       ? branch

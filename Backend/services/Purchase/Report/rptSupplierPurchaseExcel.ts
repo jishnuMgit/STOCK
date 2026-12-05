@@ -63,7 +63,7 @@ const buildSummary = (wb: ExcelJS.Workbook, report: SupplierPurchaseSummaryRepor
 
   ws.columns = [{ width: 14 }, { width: 10 }, { width: 22 }, { width: 18 }];
 
-  addReportTitle(ws, report, report.txtBranch, 4, undefined);
+  addReportTitle(ws, report, report.txtBranch, 4, undefined, undefined, false);
 
   const head = ws.getRow(4);
   head.values = ["Date", "Type", "Document No.", "Amount"];

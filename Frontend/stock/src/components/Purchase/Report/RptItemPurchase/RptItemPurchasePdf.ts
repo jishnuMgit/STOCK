@@ -106,7 +106,7 @@ export const buildItemPurchasePdf = async (report: PrintReport): Promise<Blob> =
   }
 
   // company / heading / branch + report info - drawn on every page
-  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look);
+  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look, false);
 
   autoTable(doc, {
     theme: "plain",

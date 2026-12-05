@@ -95,10 +95,11 @@ export const buildHtml = (r: PrintReport) => {
 </head>
 <body>
 <table>
+  <!-- Item ID and Item Name as wide as in the Stock Transfer print -->
   <colgroup>
-    <col style="width:3.6%" /><col style="width:14%" /><col style="width:35.1%" />
-    <col style="width:4%" /><col style="width:9%" /><col style="width:9%" />
-    <col style="width:9%" /><col style="width:14%" />
+    <col style="width:3.6%" /><col style="width:15%" /><col style="width:39.4%" />
+    <col style="width:6%" /><col style="width:8.5%" /><col style="width:8.5%" />
+    <col style="width:9%" /><col style="width:10%" />
   </colgroup>
   <thead>
     <tr><td colspan="8" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
@@ -106,9 +107,9 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="8" class="pagerow" style="border:0"></td></tr>
     <tr><td colspan="8" class="info" style="border:0"><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline">
       <!-- Branch at the left, Entry No. in the middle, Date at the right end -->
-      <span>Branch : <b>${esc(r.txtBranchName)}</b></span>
+      <span>Branch : ${esc(r.txtBranchName)}</span>
       <span class="entry">Entry No. : <b>${esc(r.txtDocNo)}</b></span>
-      <span class="date">Date : <b>${esc(formatDate(r.dtpDate))}</b></span>
+      <span class="date">Date : ${esc(formatDate(r.dtpDate))}</span>
     </div></td></tr>
     <tr>
       <th>Line</th><th>Item ID</th><th>Item Name</th><th>Unit</th>

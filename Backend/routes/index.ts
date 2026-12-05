@@ -15,6 +15,7 @@ import SetPostingAccountRouter from "./SettingRoutes/SetPostingAccountRouter.js"
 import SetChartOfAccountRouter from "./SettingRoutes/SetChartOfAccountRouter.js";
 import SetDefaultBranchRouter from "./SettingRoutes/SetDefaultBranchRouter.js";
 import SetActivePeriodRouter from "./SettingRoutes/SetActivePeriodRouter.js";
+import SetReceivableAgeingPeriodRouter from "./SettingRoutes/SetReceivableAgeingPeriodRouter.js";
 import customerRouter from "./CustomerRoute.js";
 import menuRoutes from "./MenuRoute.js";
 import ItemRouter from "./Purchase/Setup/ItemRouter.js";
@@ -96,6 +97,7 @@ router.use("/PostingAccount", SetPostingAccountRouter);
 router.use("/SetChartOfAccount", SetChartOfAccountRouter);
 router.use("/DefaultBranch", SetDefaultBranchRouter);
 router.use("/ActivePeriod", SetActivePeriodRouter);
+router.use("/SetReceivableAgeingPeriod", SetReceivableAgeingPeriodRouter);
 router.use("/menu", menuRoutes);
 router.use("/Item", ItemRouter);
 router.use("/ItemGroup", ItemGroupRouter);
