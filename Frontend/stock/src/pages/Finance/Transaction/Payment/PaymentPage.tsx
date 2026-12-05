@@ -1720,7 +1720,8 @@ const PaymentPage: React.FC = () => {
 
         {/* TABLE */}
 
-        <PaymentTable
+      <div className="px-3">
+          <PaymentTable
           ref={paymentTableRef}
           url={`${import.meta.env.VITE_API_URL}/Payment/getDivID`}
           rows={rows}
@@ -1752,6 +1753,8 @@ const PaymentPage: React.FC = () => {
           }}
           costCenters={costCenters}
         />
+
+      </div>
 
         {/* TOTAL */}
 
