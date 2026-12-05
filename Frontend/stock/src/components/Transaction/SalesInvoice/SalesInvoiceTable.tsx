@@ -592,29 +592,10 @@ const SalesInvoiceTable: React.FC<SalesInvoiceTableProps> = ({
     <>
       <section
         id="sales-invoice-table"
-        className="
-          mx-2.75
-          mb-0
-          mt-2
-          flex
-          h-fit
-          min-h-0
-          flex-col
-          overflow-hidden
-          border
-          border-[#dce5ef]
-        "
+        className="mx-2.75 mb-0 mt-2 flex h-fit min-h-0 flex-col overflow-hidden border border-[#dce5ef]"
       >
         <div className="customer-table-scroll min-h-0 max-h-85 flex-1 overflow-auto">
-          <table
-            className="
-              w-full
-              min-w-225
-              table-fixed
-              border-collapse
-              text-[11px]
-            "
-          >
+          <table className="w-full min-w-225 table-fixed border-collapse text-[11px]">
             {/* ==================================================
                 COLUMN WIDTHS
             ================================================== */}
