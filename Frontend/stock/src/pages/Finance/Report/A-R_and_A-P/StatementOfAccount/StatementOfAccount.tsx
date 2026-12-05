@@ -997,8 +997,8 @@ const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
           display: grid;
 
           grid-template-columns:
-            104px
-            13px
+            80px
+            10px
             1fr;
 
           align-items: center;
@@ -1011,7 +1011,7 @@ const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
         }
 
         .soa-colon {
-          text-align: center;
+          text-align: left;
           color: #34434e;
         }
 
