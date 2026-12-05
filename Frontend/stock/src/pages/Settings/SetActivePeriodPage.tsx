@@ -53,6 +53,13 @@ const SetActivePeriodPage: React.FC = () => {
   // bumped by Clear / a save so the page loads again from the database
   const [reloadKey, setReloadKey] = useState(0);
 
+  // The page is shown only when the first load is complete: before, the table appeared empty first and its rows filled in
+  // after it - a blink on every opening (the same as on Set Document No.)
+  const [firstLoadDone, setFirstLoadDone] = useState(false);
+
+  // after a load the cursor goes to the first From Date, once its row is on the screen
+  const focusFirstDateRef = useRef(false);
+
   // ============================================================
   // LOAD THE BRANCHES WITH THEIR ACTIVE PERIOD
   // ============================================================
@@ -98,20 +105,27 @@ const SetActivePeriodPage: React.FC = () => {
         setRows(loaded);
 
         // the cursor goes to the first From Date
-        window.setTimeout(() => {
-          document.getElementById("dtpFromDate-0")?.focus();
-          setSelectedRow(0);
-        }, 0);
+        focusFirstDateRef.current = true;
+        setSelectedRow(0);
       } catch (error) {
         console.error("loadActivePeriodPage error:", error);
         notify.error(
           `Set Active Period load error: ${error instanceof Error ? error.message : String(error)}`,
         );
+      } finally {
+        setFirstLoadDone(true);
       }
     };
 
     loadPage();
   }, [reloadKey]);
+
+  useEffect(() => {
+    if (!firstLoadDone || !focusFirstDateRef.current) return;
+
+    focusFirstDateRef.current = false;
+    document.getElementById("dtpFromDate-0")?.focus();
+  }, [firstLoadDone, rows]);
 
   // ============================================================
   // UPDATE ONE CELL
@@ -275,6 +289,16 @@ const SetActivePeriodPage: React.FC = () => {
   // ============================================================
   // RENDER
   // ============================================================
+
+  // nothing is drawn until the first load is complete (see firstLoadDone)
+  if (!firstLoadDone) {
+    return (
+      <>
+        <div className="min-h-full w-full bg-white" />
+        {messageDialog}
+      </>
+    );
+  }
 
   return (
     <div

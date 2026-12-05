@@ -99,7 +99,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
           value={txtDebitTotal}
           readOnly
           tabIndex={-1}
-          className={`${inputClass} w-[124px] text-right`}
+          className={`${inputClass} w-[129px] pr-[2px] text-right`}
         />
 
         {/* Credit Total */}
@@ -111,7 +111,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
           value={txtCreditTotal}
           readOnly
           tabIndex={-1}
-          className={`${inputClass} ml-[6px] w-[154px] text-right`}
+          className={`${inputClass} ml-[4px] w-[151px] pr-[22px] text-right`}
         />
       </div>
 
