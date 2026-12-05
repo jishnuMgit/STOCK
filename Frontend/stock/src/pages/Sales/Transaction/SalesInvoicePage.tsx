@@ -338,21 +338,10 @@ const SalesInvoice: React.FC = () => {
   const handleHeaderChange = (patch: Partial<SalesHeader>) =>
     setHeader((h) => ({ ...h, ...patch }));
 
-  /* Misc. Cust. Yes/No: misc replaces the normal customer, so clear the other */
+  /* Misc. Cust. Yes/No: the selected customer is kept; No clears the misc one */
   const handleMiscModeChange = (mode: string) => {
     setMiscMode(mode);
-    if (mode === "Yes") {
-      clearDivisions();
-      handleHeaderChange({
-        customerId: "",
-        customerName: "",
-        divId: "",
-        address: "",
-        phone: "",
-      });
-    } else {
-      handleHeaderChange({ miscCustId: "" });
-    }
+    if (mode !== "Yes") handleHeaderChange({ miscCustId: "" });
   };
 
   const handleCustomerSelect = async (id: string) => {

@@ -720,9 +720,8 @@ const useSalesInvoice = () => {
             // the server sends a plain 'YYYY-MM-DD' string (no timezone shift)
             date: s(h.fdate).slice(0, 10),
             dateH: s(h.fdate_h),
-            // a misc invoice is posted to the cash account: show the misc customer instead
-            customerId: h.fmisccsaccountid ? "" : s(h.faccountid),
-            customerName: h.fmisccsaccountid ? "" : s(h.faccountname),
+            customerId: s(h.faccountid),
+            customerName: s(h.faccountname),
             miscCustId: s(h.fmisccsaccountid),
             divId: s(h.fdivid),
             address: s(h.faddress1),
@@ -739,7 +738,7 @@ const useSalesInvoice = () => {
             itemId: s(l.fitemid),
             unit: s(l.funit),
             priceLevel: s(l.fpricelevel),
-            qty: s(l.fqtyout),
+            qty: fixed(l.fqtyout, 3),
             unitPrice: fixed(l.funitprice, 2),
             itemDiscAmt: fixed(l.fitemdiscamt, 2),
             netUnitPrice: fixed(l.fnetunitprice, 2),

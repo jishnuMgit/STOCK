@@ -437,21 +437,23 @@ const SalesInvoiceTable: React.FC<SalesInvoiceTableProps> = ({
     field: EditableNumberField,
     value: string,
   ) => {
-    if (value !== "" && !/^\d*\.?\d*$/.test(value)) {
+    // Qty allows 3 decimals, the money fields 2
+    const pattern = field === "qty" ? /^\d*\.?\d{0,3}$/ : /^\d*\.?\d*$/;
+    if (value !== "" && !pattern.test(value)) {
       return;
     }
 
     onRowsChange(patchRow(index, { [field]: value }), false);
   };
 
-  const formatNumber = (value: string): string => {
+  const formatNumber = (value: string, decimals = 2): string => {
     if (value.trim() === "") {
       return "";
     }
 
     const number = Number(value);
 
-    return Number.isFinite(number) ? number.toFixed(2) : "";
+    return Number.isFinite(number) ? number.toFixed(decimals) : "";
   };
 
   // format on blur, then ask the server to recalculate
@@ -459,9 +461,11 @@ const SalesInvoiceTable: React.FC<SalesInvoiceTableProps> = ({
     const value = rows[index][field];
 
     const next =
-      field === "qty" || value === ""
+      value === ""
         ? rows
-        : patchRow(index, { [field]: formatNumber(value) });
+        : patchRow(index, {
+            [field]: formatNumber(value, field === "qty" ? 3 : 2),
+          });
 
     onRowsChange(next, true);
   };

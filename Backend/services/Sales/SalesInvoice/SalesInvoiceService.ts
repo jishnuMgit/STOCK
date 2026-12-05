@@ -543,7 +543,8 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
   if (mode === "M" && !Array.isArray(originalSlNos))
     throw new ServiceError(400, "originalSlNos is required for modify");
 
-  /* misc customer -> the invoice posts to the branch's cash customer account */
+  /* misc customer: a selected customer stays the account; with no customer
+     the invoice posts to the branch's cash customer account */
   const miscId = (miscCustId ?? "").trim();
   let customerId = inputCustomerId;
   let customerName = inputCustomerName;
@@ -557,13 +558,15 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
     );
     if (misc.rows.length === 0)
       throw new ServiceError(400, "Misc. Customer not found");
-    customerId = misc.rows[0].cashaccountid ?? "";
-    if (!customerId)
-      throw new ServiceError(
-        400,
-        "Cash customer account is not configured for this branch",
-      );
-    customerName = misc.rows[0].fmisccsaccountname ?? "";
+    if (!customerId) {
+      customerId = misc.rows[0].cashaccountid ?? "";
+      if (!customerId)
+        throw new ServiceError(
+          400,
+          "Cash customer account is not configured for this branch",
+        );
+      customerName = misc.rows[0].fmisccsaccountname ?? "";
+    }
   }
 
   const { dType, validLines, totals: t } = validateInvoice({

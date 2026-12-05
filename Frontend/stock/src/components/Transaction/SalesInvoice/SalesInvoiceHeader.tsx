@@ -587,7 +587,7 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
                 gap={4}
                 headerFontSize="14px"
                 isSearchable
-                isDisabled={readOnly || isMisc}
+                isDisabled={readOnly}
                 menuPortalTarget={menuPortalTarget}
                 onChange={(option) => {
                   if (option) onCustomerSelect(option.value);
