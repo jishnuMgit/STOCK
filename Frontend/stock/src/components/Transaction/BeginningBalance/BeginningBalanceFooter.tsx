@@ -91,6 +91,10 @@ const BeginningBalanceFooter: React.FC<Props> = ({
         "
       >
         {/* Debit Total */}
+        <label className="  mr-[8px]
+            whitespace-nowrap
+            text-[13px]
+            text-[#505050]" htmlFor="">Total :</label>
 
         <input
           id="txtDebitTotal"
@@ -150,7 +154,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
           tabIndex={-1}
           className={`
             h-7.5
-            w-[154px]
+            w-[130px]
             rounded
             border
             border-gray-300
@@ -159,7 +163,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
             text-right
             text-[14px]
             outline-none
-            ${chkDifferent ? "text-red-600" : "text-[#202020]"}
+            ${chkDifferent ? "text-red-600" : "text-red-600"}
           `}
         />
       </div>

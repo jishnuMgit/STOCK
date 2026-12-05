@@ -269,7 +269,7 @@ const BeginningBalanceHeader: React.FC<Props> = ({
 
           <div className="absolute right-0 top-0 flex h-7.5 items-center">
 
-            <div className="flex items-center gap-2 -mr-2">
+            <div className="flex items-center gap-2 -mr-1">
 
               <label
                 className="
