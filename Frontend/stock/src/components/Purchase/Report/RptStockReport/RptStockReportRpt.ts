@@ -86,6 +86,13 @@ export const formatQty = (value: number) =>
     maximumFractionDigits: 3,
   });
 
+// the Balance (and the Opening and the Closing of the Summary): always 3 decimals
+export const formatBalance = (value: number) =>
+  value.toLocaleString("en-US", {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  });
+
 // Unit Cost with 4 decimals (the old #,#0.0000); blank for the opening row
 export const formatCost = (value: number | null) =>
   value === null
@@ -119,7 +126,7 @@ const detailItemHtml = (item: DetailItem) => `<tr><td colspan="7" class="item">I
       <td class="r">${formatCost(l.txtUnitCost)}</td>
       <td class="r">${formatQty(l.txtQtyIn)}</td>
       <td class="r">${formatQty(l.txtQtyOut)}</td>
-      <td class="r">${formatQty(l.txtBalance)}</td>
+      <td class="r">${formatBalance(l.txtBalance)}</td>
     </tr>`
       )
       .join("\n    ")}
@@ -127,7 +134,7 @@ const detailItemHtml = (item: DetailItem) => `<tr><td colspan="7" class="item">I
       <td colspan="4" class="r"><b>Total :</b></td>
       <td class="r"><b>${formatQty(item.txtTotalIn)}</b></td>
       <td class="r"><b>${formatQty(item.txtTotalOut)}</b></td>
-      <td class="r"><b>${formatQty(item.txtTotalBalance)}</b></td>
+      <td class="r"><b>${formatBalance(item.txtTotalBalance)}</b></td>
     </tr>`;
 
 // "Branch : Jeddah" and its items (the heading only when the report holds more than one branch)
@@ -140,9 +147,9 @@ const detailBranchHtml = (b: DetailBranch, sections: boolean) => `${
 
 const detailedHtml = (r: PrintReport) => `<table>
   <colgroup>
-    <col style="width:13.6%" /><col style="width:24.7%" /><col style="width:10.7%" />
+    <col style="width:13.6%" /><col style="width:22.6%" /><col style="width:10.7%" />
     <col style="width:12.1%" /><col style="width:13%" /><col style="width:13%" />
-    <col style="width:12.9%" />
+    <col style="width:15%" />
   </colgroup>
   <thead>
     <tr><td colspan="7" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
@@ -176,10 +183,10 @@ const summaryBranchHtml = (b: SummaryBranch, sections: boolean) => `${
       <td>${esc(l.lkpItemID)}</td>
       <td>${esc(l.txtItemName)}</td>
       <td>${esc(l.txtUnit)}</td>
-      <td class="r">${formatQty(l.txtQtyOpening)}</td>
+      <td class="r">${formatBalance(l.txtQtyOpening)}</td>
       <td class="r">${formatQty(l.txtQtyIn)}</td>
       <td class="r">${formatQty(l.txtQtyOut)}</td>
-      <td class="r">${formatQty(l.txtQtyClosing)}</td>
+      <td class="r">${formatBalance(l.txtQtyClosing)}</td>
     </tr>`
   )
   .join("\n    ")}${
@@ -187,10 +194,10 @@ const summaryBranchHtml = (b: SummaryBranch, sections: boolean) => `${
     ? `
     <tr class="tot">
       <td colspan="3" class="r"><b>Total :</b></td>
-      <td class="r"><b>${formatQty(b.totals.txtQtyOpening)}</b></td>
+      <td class="r"><b>${formatBalance(b.totals.txtQtyOpening)}</b></td>
       <td class="r"><b>${formatQty(b.totals.txtQtyIn)}</b></td>
       <td class="r"><b>${formatQty(b.totals.txtQtyOut)}</b></td>
-      <td class="r"><b>${formatQty(b.totals.txtQtyClosing)}</b></td>
+      <td class="r"><b>${formatBalance(b.totals.txtQtyClosing)}</b></td>
     </tr>`
     : ""
 }`;
@@ -201,9 +208,9 @@ const summaryHtml = (r: PrintReport) => {
 
   return `<table>
   <colgroup>
-    <col style="width:17.4%" /><col style="width:39.5%" /><col style="width:4.8%" />
+    <col style="width:17.4%" /><col style="width:36.9%" /><col style="width:4.8%" />
     <col style="width:10.5%" /><col style="width:9.3%" /><col style="width:9.3%" />
-    <col style="width:9.3%" />
+    <col style="width:11.8%" />
   </colgroup>
   <thead>
     <tr><td colspan="7" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
@@ -219,10 +226,10 @@ const summaryHtml = (r: PrintReport) => {
     ${r.summary.branches.map((b) => summaryBranchHtml(b, sections)).join("\n    ")}
     <tr class="tot">
       <td colspan="3" class="r"><b>${sections ? "Grand Total :" : "Total :"}</b></td>
-      <td class="r"><b>${formatQty(t.txtQtyOpening)}</b></td>
+      <td class="r"><b>${formatBalance(t.txtQtyOpening)}</b></td>
       <td class="r"><b>${formatQty(t.txtQtyIn)}</b></td>
       <td class="r"><b>${formatQty(t.txtQtyOut)}</b></td>
-      <td class="r"><b>${formatQty(t.txtQtyClosing)}</b></td>
+      <td class="r"><b>${formatBalance(t.txtQtyClosing)}</b></td>
     </tr>
   </tbody>
 </table>`;
