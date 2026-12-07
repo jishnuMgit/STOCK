@@ -56,7 +56,7 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
 
                 {/* starts at Account Name, ends at Div.ID */}
                 <input
-                    maxLength={250}
+                    maxLength={60}
                     id="txtDescription"
                     ref={descriptionRef}
                     type="text"
@@ -97,16 +97,7 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
                           "
                 />
 
-                {/* "Total" label sits under Div.ID / CC.ID */}
-                <div className=" flex justify-end px-1">
-                    <input
-                        value="Total"
-                        readOnly
-                        className="h-7 w-14 rounded border border-gray-300 px-2 text-center text-xs outline-none"
-                    />
-                </div>
-
-                {/* "Total" label sits under CC.ID */}
+                {/* Total label under CC.ID */}
                 <div className="px-1">
                     <input
                         value="Total"
@@ -115,13 +106,14 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
                     />
                 </div>
 
+                {/* under Debit Amt. */}
+                <div className="px-1">
+                    <input value={debitTotal.toFixed(2)} readOnly className={readOnlyInput} />
+                </div>
+
                 {/* under Credit Amt. */}
                 <div className="px-1">
-                    <input
-                        value={creditTotal.toFixed(2)}
-                        readOnly
-                        className={readOnlyInput}
-                    />
+                    <input value={creditTotal.toFixed(2)} readOnly className={readOnlyInput} />
                 </div>
 
                 {/* under Match / View */}
@@ -150,23 +142,23 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
                     onChange={(event) => setNote(event.target.value)}
                     onKeyDown={onNoteEnter}
                     className="
-            h-10.75
-            w-207
-            max-w-full
-            resize-y
-            rounded
-            border
-            border-gray-300
-            py-2
-            pl-0.5
-            pr-2
-            text-[14px]
-            outline-none
-            focus:border-[#9fdfbc]
-            focus:ring-1
-            focus:ring-[#9fdfbc]
-            text-[#344054]
-          "
+             h-10.75
+          w-full
+          resize-y
+          rounded
+          border
+          border-gray-300
+          pt-0
+          pb-2
+          pl-[2px]
+          pr-2
+          text-[14px]
+          outline-none
+          focus:border-[#9fdfbc]
+          focus:ring-1
+          focus:ring-[#9fdfbc]
+          text-[#344054]
+        "
                 />
             </div>
         </div>

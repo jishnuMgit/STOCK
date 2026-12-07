@@ -2563,7 +2563,7 @@ export const PaymentBottomForm: React.FC<PaymentBottomFormProps> = ({
             </label>
 
             <input
-                maxLength={250}
+                maxLength={60}
                 id="txtDescription"
                 ref={descriptionRef}
                 type="text"
@@ -2589,7 +2589,7 @@ export const PaymentBottomForm: React.FC<PaymentBottomFormProps> = ({
             />
 
             <div
-                className="flex min-w-0 items-center justify-end"
+                className="flex min-w-0 items-center justify-end [&_input]:w-26"
                 style={{ gridColumn: "5 / span 2" }}
             >
                 {total}
