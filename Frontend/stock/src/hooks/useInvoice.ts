@@ -48,6 +48,10 @@ export const DEFAULT_VAT = "15.00";
 const today = () => new Date().toISOString().slice(0, 10);
 
 export const emptyHeader = (): InvoiceHeader => ({
+  paymentTerms: "",
+  poNo: "",
+  proformaNo: "",
+  refNo: "",
   brId: "",
   docNo: "",
   date: today(),
@@ -56,6 +60,10 @@ export const emptyHeader = (): InvoiceHeader => ({
   reference: "",
   invoiceTo: "",
   note: "",
+  paymentTerms: "",
+  poNo: "",
+  proformaNo: "",
+  refNo: "",
 });
 
 export const emptyRow = (): InvoiceRow => ({

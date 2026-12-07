@@ -110,7 +110,7 @@ const LIST_ID_WIDTH = 65;
 const DOCUMENT_BOX_WIDTH = 220;
 
 const documentColumns = [
-  { key: "label", label: "Document Type", width: "1fr" },
+  { key: "label", label: "Document", width: "1fr" },
   { key: "id", label: "ID", width: `${LIST_ID_WIDTH}px`, align: "right" as const },
 ];
 

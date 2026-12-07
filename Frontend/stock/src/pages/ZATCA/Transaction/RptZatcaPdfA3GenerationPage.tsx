@@ -29,7 +29,7 @@ const API_DATE_FORMAT = "DD/MM/YYYY";
 const TODAY = dayjs().format(DATE_FORMAT);
 
 const documentColumns = [
-  { key: "label", label: "Document Type", width: "1fr" },
+  { key: "label", label: "Document", width: "1fr" },
   { key: "id", label: "ID", width: "65px", align: "right" as const },
 ];
 
