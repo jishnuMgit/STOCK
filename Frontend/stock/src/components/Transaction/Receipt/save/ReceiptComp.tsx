@@ -2571,7 +2571,7 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
       </label>
 
       <input
-        maxLength={250}
+        maxLength={60}
         id="txtDescription"
         ref={descriptionRef}
         type="text"
@@ -2594,7 +2594,7 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
 
           onDescriptionEnter(event);
         }}
-        style={{ gridColumn: "3 / span 4" }}
+        style={{ gridColumn: "3 / span 2" }}
         className="
           h-7.5
           w-full
@@ -2612,11 +2612,11 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
         "
       />
 
-      {/* ================= TOTAL (same row as Description) ================= */}
+      {/* ================= TOTAL (ends under Credit Amt.) ================= */}
 
       <div
-        className="flex min-w-0 items-center justify-end pl-2"
-        style={{ gridColumn: "7" }}
+        className="flex min-w-0 items-center justify-end [&_input]:w-26"
+        style={{ gridColumn: "5 / span 2" }}
       >
         {total}
       </div>
@@ -2645,7 +2645,8 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
           rounded
           border
           border-gray-300
-          py-2
+          pt-0
+          pb-2
           pl-[2px]
           pr-2
           text-[14px]

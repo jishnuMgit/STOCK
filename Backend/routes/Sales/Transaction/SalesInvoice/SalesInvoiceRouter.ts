@@ -12,6 +12,7 @@ import {
   getSalesInvoiceTypes,
   getSalesItemStock,
   getSalesItemStockDetails,
+  getSalesItemUnitPrice,
   postSalesInvoice,
   saveSalesInvoice,
 } from "../../../../controller/Sales/Transaction/SalesInvoice/SalesInvoiceController.js";
@@ -27,6 +28,7 @@ router.post("/", saveSalesInvoice);
 router.delete("/", deleteSalesInvoice);
 router.get("/item-stock", getSalesItemStock);
 router.get("/item-stock-details", getSalesItemStockDetails);
+router.get("/getItemUnitPrice", getSalesItemUnitPrice);
 
 // post
 router.post("/post", postSalesInvoice);
