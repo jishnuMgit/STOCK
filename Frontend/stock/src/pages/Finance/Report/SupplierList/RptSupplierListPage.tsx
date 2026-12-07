@@ -1,308 +1,204 @@
-
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Header from "../../../../components/common/Header";
+import ReportPreview from "../../../../components/common/ReportPreview";
+import {
+  buildHtml,
+  printSupplierListReport,
+  type PrintReport,
+} from "../../../../components/Finance/Report/RptSupplierList/RptSupplierListRpt";
+import { buildSupplierListPdf } from "../../../../components/Finance/Report/RptSupplierList/RptSupplierListPdf";
+import { useMessageModal } from "../../../../hooks/useMessageModal";
 
-type AccountNode = {
-  id: string;
-  name: string;
-  children?: AccountNode[];
-};
+const API = `${import.meta.env.VITE_API_URL}/RptSupplierList`;
 
-const accountTree: AccountNode[] = [
-  {
-    id: "1",
-    name: "PAYABLES WH-RIYADH",
-    children: [
-      { id: "1-1", name: "SUPPLIER 1" },
-      { id: "1-2", name: "SUPPLIER 2" },
-    ],
-  },
-  {
-    id: "2",
-    name: "PAYABLES OFFICE",
-    children: [
-      { id: "2-1", name: "SUPPLIER 3" },
-      { id: "2-2", name: "SUPPLIER 4" },
-    ],
-  },
-  {
-    id: "3",
-    name: "ADVANCE CUSTOMERS (DEFERRED REVENUE)",
-    children: [
-      { id: "3-1", name: "SUPPLIER 5" },
-      { id: "3-2", name: "SUPPLIER 6" },
-    ],
-  },
-];
-const leavesOf = (node: AccountNode): string[] =>
-  node.children && node.children.length > 0
-    ? node.children.map((child) => child.id)
-    : [node.id];
+// Sends the login cookie, and the company / user kept at sign-in as a stopgap
+// (the server uses its session first and only falls back to these).
+const apiFetch = (url: string, init: RequestInit = {}) => {
+  const coId = localStorage.getItem("PstrCoID") ?? "";
+  const userId = localStorage.getItem("PstrUserID") ?? "";
+  const sep = url.includes("?") ? "&" : "?";
 
-const allLeafIds = (): string[] => accountTree.flatMap(leavesOf);
-
-type TreeCheckboxProps = {
-  id: string;
-  label: string;
-  checked: boolean;
-  onChange: () => void;
-};
-
-const TreeCheckbox: React.FC<TreeCheckboxProps> = ({
-  id,
-  label,
-  checked,
-  onChange,
-}) => {
-  const ref = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (ref.current) {
-      // Never show the indeterminate dash.
-      ref.current.indeterminate = false;
-    }
-  }, [checked]);
-
-  return (
-    <input
-      ref={ref}
-      id={id}
-      type="checkbox"
-      aria-label={label}
-      checked={checked}
-      onChange={onChange}
-      className="
-        account-checkbox
-        h-4 w-4 shrink-0 cursor-pointer
-        appearance-none rounded-xs
-        border border-[#9aa8b5]
-        bg-white
-        checked:border-[#64d96e]
-        checked:bg-[#64d96e] focus-visible:outline-2
-        focus-visible:outline-offset-2
-        focus-visible:outline-[#64d96e]
-      "
-    />
+  return fetch(
+    `${url}${sep}coId=${encodeURIComponent(coId)}&userId=${encodeURIComponent(userId)}`,
+    { credentials: "include", ...init },
   );
 };
 
-const RptSupplierListPage: React.FC = () => {
-  const [checked, setChecked] = useState<Set<string>>(
-    () => new Set(allLeafIds()),
-  );
+type Format = 1 | 2; // 1 = strMode "S" (selected columns), 2 = strMode "A" (all data)
 
-const [expanded, setExpanded] = useState<Set<string>>(
-  () => new Set(accountTree.map((node) => node.id)),
-);
+type RptSupplierListPageProps = { onClose?: () => void };
 
-  const [selectedId, setSelectedId] = useState<string | null>(
-    accountTree[0]?.id ?? null,
-  );
+const RptSupplierListPage: React.FC<RptSupplierListPageProps> = ({ onClose }) => {
+  const { notify, dialog: messageDialog } = useMessageModal();
+  const [format, setFormat] = useState<Format>(1);
+  const [printing, setPrinting] = useState(false);
 
-  const toggleExpand = (id: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
+  // print preview: shown after Print
+  const [preview, setPreview] = useState<{
+    report: PrintReport;
+    fileBase: string;
+    format: Format;
+  } | null>(null);
 
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-
-      return next;
+  // gets the .xlsx made by the server (null after an error message)
+  const fetchExcel = async (fmt: Format): Promise<Blob | null> => {
+    const res = await apiFetch(`${API}/excel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ format: fmt }),
     });
+
+    if (!res.ok) {
+      let message = "Could not create the Excel file";
+      try {
+        const data = await res.json();
+        message = data.message || message;
+      } catch {
+        message =
+          res.status === 404
+            ? "Excel is not available: the /excel route was not found (404)"
+            : `Could not create the Excel file (error ${res.status})`;
+      }
+      notify.error(message);
+      return null;
+    }
+    return res.blob();
   };
 
-  const toggleNode = (node: AccountNode) => {
-    const leaves = leavesOf(node);
+  const handlePrint = async () => {
+    if (printing || preview) return;
 
-    setChecked((prev) => {
-      const next = new Set(prev);
-      const allChecked = leaves.every((leaf) => next.has(leaf));
-
-      leaves.forEach((leaf) => {
-        if (allChecked) {
-          next.delete(leaf);
-        } else {
-          next.add(leaf);
-        }
+    setPrinting(true);
+    try {
+      const res = await apiFetch(`${API}/print`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ format }),
       });
 
-      return next;
-    });
+      // read the body as text first: a missing route (404) or a crash answers with HTML, not JSON
+      const text = await res.text();
+      let data: any = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+
+      if (!data) {
+        notify.error(
+          res.status === 404
+            ? "Supplier List route not found (404): register /api/RptSupplierList in the server"
+            : `The server did not return a report (error ${res.status})`,
+        );
+        return;
+      }
+
+      if (!res.ok || !data.success) {
+        notify.error(data.message || `Could not prepare the report (error ${res.status})`);
+        return;
+      }
+      setPreview({ report: data.report, fileBase: data.fileBase, format });
+    } catch (error) {
+      // the request itself failed: the server is not running, or the API address is wrong
+      console.error("Supplier List print error:", error);
+      notify.error(`Could not reach the server (${API})`);
+    } finally {
+      setPrinting(false);
+    }
   };
 
-  const nodeState = (node: AccountNode) => {
-    const leaves = leavesOf(node);
-    const count = leaves.filter((leaf) => checked.has(leaf)).length;
+  const handleClose = () => {
+    setPreview(null);
+    if (onClose) onClose();
+    else window.history.back();
+  };
 
-    return {
-      // A parent is checked when at least one child is checked.
-      checked: count > 0,
+  // Alt+P prints, Alt+C closes. Re-attached every render so it sees the latest state.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (preview) {
+        if (event.key === "Escape") setPreview(null);
+        return;
+      }
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+
+      if (event.code === "KeyP") {
+        event.preventDefault();
+        handlePrint();
+      } else if (event.code === "KeyC") {
+        event.preventDefault();
+        handleClose();
+      }
     };
-  };
 
-  const handlePrint = () => {
-    const selected = accountTree
-      .map((root) => {
-        const children = (root.children ?? [])
-          .filter((child) => checked.has(child.id))
-          .map((child) => ({
-            id: child.id,
-            name: child.name,
-          }));
-
-        if (children.length === 0 && !checked.has(root.id)) {
-          return null;
-        }
-
-        return {
-          id: root.id,
-          name: root.name,
-          children,
-        };
-      })
-      .filter(Boolean);
-
-    console.log(selected);
-  };
-
-  const renderRow = (node: AccountNode, level: 1 | 2) => {
-    const hasChildren =
-      !!node.children && node.children.length > 0;
-
-    const isExpanded = expanded.has(node.id);
-    const selected = selectedId === node.id;
-    const state = nodeState(node);
-
-    return (
-      <tr
-        key={node.id}
-        onClick={() => setSelectedId(node.id)}
-        className={selected ? "bg-[#f2faf5]" : "bg-white"}
-      >
-        <td className="h-7 border border-[#e0e5ea] bg-[#fafbfc] text-center text-[8px] text-[#405066]">
-          {selected ? "▶" : ""}
-        </td>
-
-        <td
-          className={`border border-[#e0e5ea] p-0 ${
-            selected ? "bg-[#e7f7ed]" : ""
-          }`}
-        >
-          <div
-            className="flex h-7 items-center gap-2 pr-2"
-            style={{
-              // Child indentation increased by 10px.
-              paddingLeft: level === 1 ? 8 : 44,
-            }}
-          >
-            {level === 1 ? (
-              <button
-                type="button"
-                aria-label={isExpanded ? "Collapse" : "Expand"}
-                aria-expanded={
-                  hasChildren ? isExpanded : undefined
-                }
-                disabled={!hasChildren}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  toggleExpand(node.id);
-                }}
-                className={`flex h-4 w-4 shrink-0 items-center justify-center text-[8px] text-[#657486] transition-transform ${
-                  isExpanded ? "rotate-90" : ""
-                } ${
-                  hasChildren
-                    ? "cursor-pointer"
-                    : "invisible"
-                }`}
-              >
-                ▶
-              </button>
-            ) : null}
-
-            <TreeCheckbox
-              id={`chk-${node.id}`}
-              label={node.name}
-              checked={state.checked}
-              onChange={() => toggleNode(node)}
-            />
-
-            <label
-              htmlFor={`chk-${node.id}`}
-              onClick={(event) => event.stopPropagation()}
-              className="cursor-pointer select-none text-[12px] text-[#24364d]"
-            >
-              {node.name}
-            </label>
-          </div>
-        </td>
-      </tr>
-    );
-  };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   return (
     <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4">
+      {messageDialog}
       <div className="min-h-fit w-150 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-[#d5dce2] bg-white">
           <Header Name="Supplier List" />
 
-          <section id="trlSupplierList" className="px-3.5 pb-6 pt-3">
-            <div className="h-105 overflow-auto border border-[#cfd7df] bg-white">
-              <table className="w-full table-fixed border-collapse text-[12px] text-[#24364d]">
-                <colgroup>
-                  <col className="w-5.5" />
-                  <col />
-                </colgroup>
+          <section id="trlSupplier" className="px-3.5 pb-6 pt-3">
+            {/* rdgFormat */}
+            <fieldset
+              className="mb-4 flex justify-center gap-8 border-0 p-0"
+              disabled={printing}
+            >
+              <legend className="sr-only">Format</legend>
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="rdgFormat"
+                  value="1"
+                  checked={format === 1}
+                  onChange={() => setFormat(1)}
+                />
+                Format 1
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="rdgFormat"
+                  value="2"
+                  checked={format === 2}
+                  onChange={() => setFormat(2)}
+                />
+                Format 2
+              </label>
+            </fieldset>
 
-                <thead className="sticky top-0 z-10">
-                  <tr className="bg-[#fafbfc] text-[#405066]">
-                    <th className="h-7 border border-[#e0e5ea]" />
-                    <th className="h-7 border border-[#e0e5ea] px-2 text-left font-normal">
-                      Supplier Name
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {accountTree.map((root) => (
-                    <React.Fragment key={root.id}>
-                      {renderRow(root, 1)}
-
-                      {expanded.has(root.id) &&
-                        root.children?.map((child) =>
-                          renderRow(child, 2),
-                        )}
-                    </React.Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mt-6 flex justify-center gap-3">
+            <div className="flex justify-center gap-3">
               <button
                 id="btnPrint"
                 type="button"
                 onClick={handlePrint}
-                className="btn-style"
+                disabled={printing}
+                title="Alt+P"
+                className="btn-style disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <u>P</u>rint
               </button>
-
             </div>
           </section>
         </main>
       </div>
 
-      {/* Draw a white checkmark on checked boxes. */}
-      <style>{`
-        .account-checkbox:checked {
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-          background-repeat: no-repeat;
-          background-position: center;
-          background-size: 12px 12px;
-        }
-      `}</style>
+      {preview && (
+        <ReportPreview
+          showClose={false}
+          html={buildHtml(preview.report)}
+          fileBase={preview.fileBase}
+          onPrint={() => printSupplierListReport(preview.report)}
+          buildPdf={() => buildSupplierListPdf(preview.report)}
+          fetchExcel={() => fetchExcel(preview.format)}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </div>
   );
 };
