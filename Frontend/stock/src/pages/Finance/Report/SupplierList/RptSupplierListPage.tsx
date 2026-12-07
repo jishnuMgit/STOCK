@@ -26,6 +26,13 @@ const apiFetch = (url: string, init: RequestInit = {}) => {
 
 type Format = 1 | 2; // 1 = strMode "S" (selected columns), 2 = strMode "A" (all data)
 
+type PrintResponse = {
+  success: boolean;
+  message?: string;
+  report: PrintReport;
+  fileBase: string;
+};
+
 type RptSupplierListPageProps = { onClose?: () => void };
 
 const RptSupplierListPage: React.FC<RptSupplierListPageProps> = ({ onClose }) => {
@@ -78,9 +85,9 @@ const RptSupplierListPage: React.FC<RptSupplierListPageProps> = ({ onClose }) =>
 
       // read the body as text first: a missing route (404) or a crash answers with HTML, not JSON
       const text = await res.text();
-      let data: any = null;
+      let data: PrintResponse | null = null;
       try {
-        data = JSON.parse(text);
+        data = JSON.parse(text) as PrintResponse;
       } catch {
         data = null;
       }
