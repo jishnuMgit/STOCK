@@ -578,10 +578,10 @@ const Invoice1Page: React.FC = () => {
             />
 
             {/* row 2 */}
-            <label htmlFor="lkpCustomerID" className={labelCls}>
+            <label htmlFor="lkpCustomerID" className={`${labelCls} md:col-start-1 md:row-start-2`}>
               Customer :
             </label>
-            <div className="flex min-w-0 gap-1">
+            <div className="flex min-w-0 gap-1 md:col-start-2 md:row-start-2">
               <div className="w-30 shrink-0">
                 <Dropdown
                   inputId="lkpCustomerID"
@@ -607,56 +607,30 @@ const Invoice1Page: React.FC = () => {
               </div>
             </div>
 
-            <label htmlFor="txtProformaNo" className={`${labelCls} -ml-10`}>
-              Proforma Invoice No. :
+            <label htmlFor="txtReference" className={`${labelCls} md:col-start-1 md:row-start-3`}>
+              Reference :
             </label>
-            <div className="w-40">
-<input
-              id="txtProformaNo"
-              className={inputCls}
-              value={header.proformaNo}
-              onChange={(e) => handleHeaderChange("proformaNo", e.target.value)}
-            />
-            </div>
-
-            <label htmlFor="txtPoNo" className={labelCls}>
-              P.O. No. :
-            </label>
-            <div className="w-40">
-<input
-              id="txtPoNo"
-              className={inputCls}
-              value={header.poNo}
-              onChange={(e) => handleHeaderChange("poNo", e.target.value)}
-            />
-            </div>
-
-            {/* row 3 */}
-            <label htmlFor="txtRefNo" className={labelCls}>
-              Ref. No. :
-            </label>
-            <div className="w-143.75">
+            <div className="w-50 md:col-start-2 md:row-start-3">
               <input
-                id="txtRefNo"
+              maxLength={20}
+                id="txtReference"
                 className={inputCls}
                 value={header.refNo}
                 onChange={(e) => handleHeaderChange("refNo", e.target.value)}
               />
             </div>
 
-            <label htmlFor="txtPaymentTerms" className={labelCls}>
+            <label htmlFor="txtPaymentTerms" className={`${labelCls} md:col-start-3 md:row-start-2`}>
               Payment Terms :
             </label>
-           <div className="w-114">
- <input
-              id="txtPaymentTerms"
-              className={`${inputCls} md:col-span-3`}
-              value={header.paymentTerms}
-              onChange={(e) =>
-                handleHeaderChange("paymentTerms", e.target.value)
-              }
-            />
-           </div>
+            <div className="w-114 md:col-start-4 md:row-start-2">
+              <input
+                id="txtPaymentTerms"
+                className={inputCls}
+                value={header.paymentTerms}
+                onChange={(e) => handleHeaderChange("paymentTerms", e.target.value)}
+              />
+            </div>
           </section>
 
           {/* line grid (no inner scroll: it grows with the lines) */}
@@ -672,21 +646,17 @@ const Invoice1Page: React.FC = () => {
                   <div className="border-r border-[#B7ECD0] px-2 py-2">
                     Description
                   </div>
-                  <div className="border-r border-[#B7ECD0]  py-2 text-center leading-tight">
-                    Inv. Amt.
-                    
-                    Excl. VAT
+                  <div className="border-r border-[#B7ECD0]  py-2 px-1 text-right leading-tight">
+                    Inv. Amt. Excl. VAT
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-1 py-2 text-center">
+                  <div className="border-r border-[#B7ECD0] px-1 py-2 text-right">
                     VAT %
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-1 py-2 text-center">
+                  <div className="border-r border-[#B7ECD0] px-1 py-2 text-right">
                     VAT Amt.
                   </div>
-                  <div className="text-center  py-2 leading-tight">
-                    Inv. Amt.
-                    
-                    Incl. VAT
+                  <div className="text-right px-1 py-2 leading-tight">
+                    Inv. Amt. Incl. VAT
                   </div>
                 </div>
 
@@ -735,7 +705,6 @@ const Invoice1Page: React.FC = () => {
                           onBlur={() => handleAddRowIfLast(i)}
                         />
                       </div>
-
                       <div className={cellCls}>
                         <input
                           id={`txtVatPercent-${i}`}
@@ -769,7 +738,13 @@ const Invoice1Page: React.FC = () => {
                 <div
                   className={`grid ${COLS} items-center gap-x-px border-t border-[#B7ECD0] bg-[#EEFBF4] py-2`}
                 >
-                  <div className="col-span-2" />
+                 
+
+                  <div className="col-span-2 text-[14px] flex justify-center items-center text-black ml-[95%]" >
+<label htmlFor="">Total :</label>
+
+                  </div>
+                  
                   <div className="px-1">
                     <div className={totalCellCls}>
                       {money(totals.amountExclVat)}
