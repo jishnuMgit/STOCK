@@ -603,10 +603,16 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
    */
   const cbAccountOptions: TableSelectOption[] = useMemo(
     () =>
-      cbAccounts.map((account) => ({
-        value: account.faccountid,
-        label: account.faccountname,
-      })),
+      [...cbAccounts]
+        .sort((a, b) =>
+          String(a.faccountid).localeCompare(String(b.faccountid), undefined, {
+            numeric: true,
+          }),
+        )
+        .map((account) => ({
+          value: account.faccountid,
+          label: account.faccountname,
+        })),
     [cbAccounts],
   );
 
