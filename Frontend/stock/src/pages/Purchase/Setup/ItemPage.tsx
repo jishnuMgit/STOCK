@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
@@ -653,6 +653,15 @@ const ItemPage: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchRows, setSearchRows] = useState<{ lkpItemID: string; txtItemName: string; lkpItemGroupID: string | null }[]>([]);
+  // the Search rows with the name of the item's group (the third box shows the Item Group Name)
+  const searchRowsWithGroup = useMemo(
+    () =>
+      searchRows.map((row) => ({
+        ...row,
+        txtItemGroupName: itemGroupList.find((group) => group.lkpItemGroupID === row.lkpItemGroupID)?.txtItemGroupName ?? "",
+      })),
+    [searchRows, itemGroupList],
+  );
 
   const handleFind = async () => {
     const PstrCoID = localStorage.getItem("PstrCoID");
@@ -1701,20 +1710,22 @@ const ItemPage: React.FC = () => {
           label="Item"
           // two boxes, as the item boxes of the Sales Invoice: 665 px together, the Item ID box 200 px; the ID box's list is as
           // wide as the two, the Name box's list has a 185 px Item ID column past its box
-          // Item ID 220 px, 5 px, Item Name 500 px, 5 px, a third box (no label) with the Item Group ID of the item: 150 px
+          // Item ID 220 px, 5 px, Item Name 420 px, 5 px, a third box (no label) with the Item Group Name of the item: 230 px
           width="880px"
           // the space at the right of the boxes is as wide as the one at their left (90 + 12 px); the Name box's list (Item ID 100 px) ends in it
-          pair={{ idWidth: 220, nameListIdWidth: 100, thirdWidth: 150 }}
+          pair={{ idWidth: 220, nameListIdWidth: 100, thirdWidth: 230 }}
           // the label (90), the three boxes (880), the same space at the right (90) and the sides
           popupWidth="1090px"
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
+          // 14 rows before the scroll bar (fewer on a low screen)
+          maxVisibleRows={14}
           columns={[
             { key: "lkpItemID", label: "Item ID" },
             { key: "txtItemName", label: "Item Name" },
-            { key: "lkpItemGroupID", label: "Item Group ID" },
+            { key: "txtItemGroupName", label: "Item Group Name" },
           ]}
-          rows={searchRows}
+          rows={searchRowsWithGroup}
           getKey={(row) => row.lkpItemID}
           loading={searchLoading}
           onSelect={handleSearchPick}

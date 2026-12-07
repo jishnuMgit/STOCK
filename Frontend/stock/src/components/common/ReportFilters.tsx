@@ -7,19 +7,25 @@ import dayjs from "dayjs";
 import { useAdvanceAfterSelect } from "../../hooks/useAdvanceAfterSelect";
 import CommonTableSelect from "./CommonTableSelect";
 import CustomLinkedPairSelect, { type PairSelectOption } from "./CustomLinkedPairSelect";
-import { CustomRadio, RadioPanel } from "./ReportFormParts";
+import { CustomRadio, RadioPanel, ReportCellFocusContext, useReportCellFocus } from "./ReportFormParts";
 import Header from "./Header";
 
 
 export const FILTER_GAP = 5;
+
+// The green outline of the grid cells (hooks/useGridCellFocus), but drawn just outside the box: the boxes here (dropdowns, date boxes)
+// have their own white background and border on top of the inside of their wrapper, which would hide an inside outline.
+const REPORT_CELL_FOCUS_CLASS = "focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-green-600";
 
 export const ReportForm: React.FC<{
   title: string;
   onKeyDown?: React.KeyboardEventHandler;
   overlay?: React.ReactNode;
   labelWidth?: number;
+  // the box the cursor is in gets the green outline of the grid cells (filter boxes, date boxes, radio panels)
+  cellFocus?: boolean;
   children: React.ReactNode;
-}> = ({ title, onKeyDown, overlay, labelWidth, children }) => (
+}> = ({ title, onKeyDown, overlay, labelWidth, cellFocus = false, children }) => (
   <div onKeyDown={onKeyDown} className="min-h-full w-full bg-white px-1 pb-1 pt-6 sm:px-2 sm:pb-2">
     <main className="mx-auto w-full max-w-220 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
       <Header Name={title} />
@@ -33,7 +39,7 @@ export const ReportForm: React.FC<{
               : undefined
           }
         >
-          {children}
+          <ReportCellFocusContext.Provider value={cellFocus ? REPORT_CELL_FOCUS_CLASS : ""}>{children}</ReportCellFocusContext.Provider>
         </div>
       </section>
     </main>
@@ -93,11 +99,12 @@ export const BranchFilter: React.FC<{
   placeholder?: string;
 }> = ({ mode, onModeChange, options, value, onChange, withSelected = false, selectedIds = [], onTick, allDisabled = false, aside, placeholder = "Select Branch" }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
+  const cellFocus = useReportCellFocus();
 
   const content = (
     <>
       {mode === "One Branch" && (
-        <div className={`w-62.5 max-w-full`}onKeyDown={(event) => advanceOnEnter(event)}>
+        <div className={`w-62.5 max-w-full ${cellFocus}`} onKeyDown={(event) => advanceOnEnter(event)}>
           <CommonTableSelect
             inputId="lkpBranch"
             options={options}
@@ -191,12 +198,13 @@ export const BranchOnlyFilter: React.FC<{
   onChange: (option: BranchOption | null) => void;
 }> = ({ options, value, onChange }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
+  const cellFocus = useReportCellFocus();
 
   return (
     <div className="grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-center gap-x-4">
       <FilterLabel>Branch :</FilterLabel>
 
-      <div className="w-62.5 max-w-full" onKeyDown={(event) => advanceOnEnter(event)}>
+      <div className={`w-62.5 max-w-full ${cellFocus}`} onKeyDown={(event) => advanceOnEnter(event)}>
         <CommonTableSelect
           inputId="lkpBranch"
           options={options}
@@ -233,6 +241,7 @@ export const SingleFilter: React.FC<{
   required?: boolean;
 }> = ({ name, mode, onModeChange, options, value, onChange, required = false }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
+  const cellFocus = useReportCellFocus();
 
   const key = name.replace(/\s+/g, "");
   const one = `One ${name}`;
@@ -266,7 +275,7 @@ export const SingleFilter: React.FC<{
     >
       {(required || mode === one) && (
         <div
-  className={`w-62.5 max-w-full `}
+  className={`w-62.5 max-w-full ${cellFocus}`}
   onKeyDown={(event) => advanceOnEnter(event)}
 >
           <CommonTableSelect
@@ -328,6 +337,7 @@ export const PairFilter: React.FC<{
   headingName?: string;
 }> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
+  const cellFocus = useReportCellFocus();
 
   const one = `One ${name}`;
   const all = `All ${name}s`;
@@ -375,6 +385,7 @@ export const PairFilter: React.FC<{
             firstWidth={firstWidth}
             secondWidth={secondWidth}
             gap={FILTER_GAP}
+            boxClassName={cellFocus}
             nameDividerAtBoxEnd // the Name list's ID column starts exactly where the Name box ends (no gap)
             menuZIndex={999999}
             menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
@@ -486,7 +497,11 @@ export const ReportDatePicker: React.FC<{
   onChange: (value: string) => void;
   // a month and a year only (Income Summary: "Up to Month")
   monthOnly?: boolean;
-}> = ({ id, label, value, onChange, monthOnly = false }) => (
+}> = ({ id, label, value, onChange, monthOnly = false }) => {
+  const cellFocus = useReportCellFocus();
+
+  return (
+  <div className={`rounded-[4px] ${cellFocus}`}>
   <LocalizationProvider dateAdapter={AdapterDayjs}>
     <DatePicker
       value={value ? dayjs(value, monthOnly ? "MM-YYYY" : DATE_FORMAT) : null}
@@ -553,7 +568,9 @@ export const ReportDatePicker: React.FC<{
       }}
     />
   </LocalizationProvider>
-);
+  </div>
+  );
+};
 
 // ---------- the label box on the left of a row that has no radio ("Period :", "Post Status :") ----------
 
@@ -586,6 +603,7 @@ export const LabelSelectFilter: React.FC<{
   children?: React.ReactNode;
 }> = ({ label, id, options, value, onChange, noOptionsMessage, disabled = false, columns, menuWidth, boxWidth = 140, filterOption, className = "", children }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
+  const cellFocus = useReportCellFocus();
 
   return (
     <div className={`grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-center gap-x-4 ${className}`}>
@@ -596,7 +614,7 @@ export const LabelSelectFilter: React.FC<{
         style={{ gap: FILTER_GAP }}
         onKeyDown={(event) => advanceOnEnter(event)}
       >
-        <div style={{ width: boxWidth }}>
+        <div style={{ width: boxWidth }} className={cellFocus}>
           <CommonTableSelect
             inputId={id}
             options={options}

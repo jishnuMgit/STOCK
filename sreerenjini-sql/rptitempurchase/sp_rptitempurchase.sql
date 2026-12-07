@@ -28,7 +28,9 @@
 --   @strToDate   -> p_dtptodate    DATE, the whole of that day counts
 --
 -- Result columns: fbrid, fdocno, fdoctype, fpino, fdate, fitemid, fqty, funitprice, fcsaccountid,
---                 fitemname, fcsaccountname
+--                 fitemname, fcsaccountname, fdoctypeno
+--   * fdoctypeno  = the type and the number as one text ('PI JD-2600001'): the Document No. of the report (read from the
+--                   finance lines of the document, tblfintrans, as the stock lines keep it empty for a PI);
 --   * fqty        = Qty In of a PI, MINUS the Qty Out of a PR;
 --   * funitprice  = the unit price printed on the document (not the cost);
 --   * fpino       = the supplier's invoice no. of a PI; a PR has none (the old procedure did not take it for a PR);
@@ -67,7 +69,8 @@ BEGIN
 		       COALESCE(a.funitprice, 0)                                          AS funitprice,
 		       a.fcsaccountid,
 		       h.fitemname,
-		       s.fcsaccountname
+		       s.fcsaccountname,
+		       COALESCE(NULLIF(y.fdoctypeno, ''), NULLIF(a.fdoctypeno, '')) AS fdoctypeno
 		  FROM dbo.tblstocktrans a
 		  LEFT JOIN dbo.tblitemhd h
 		    ON h.fcoid = a.fcoid
@@ -75,6 +78,16 @@ BEGIN
 		  LEFT JOIN dbo.tblaccountcs s
 		    ON s.fcoid = a.fcoid
 		   AND s.fcsaccountid = a.fcsaccountid
+		  -- the Document No. as the finance lines of the document keep it ('PI JD-2600001')
+		  LEFT JOIN LATERAL (
+				SELECT MAX(t.fdoctypeno) AS fdoctypeno
+				  FROM dbo.tblfintrans t
+				 WHERE t.fcoid = a.fcoid
+				   AND t.fyear::text = a.fyear::text
+				   AND t.fbrid = a.fbrid
+				   AND t.fdoctype = a.fdoctype
+				   AND t.fdocno = a.fdocno
+		       ) y ON TRUE
 		 WHERE a.fcoid = p_pstrcoid
 		   AND a.fdoctype IN ('PI', 'PR')
 		   AND (p_rdgbranch OR a.fbrid = p_strbrid)

@@ -30,9 +30,28 @@ import { useCallback } from "react";
                }} ... />
 ========================================================= */
 
-// what the keyboard can go to: not disabled, not read-only, not tabindex="-1"
+// what the keyboard can go to: not disabled, not read-only, not tabindex="-1". The day part of a date box (MUI date picker) is one stop;
+// its calendar button is not (see below)
 const TYPEABLE_SELECTOR =
-  'input:not([disabled]):not([readonly]):not([type="hidden"]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([readonly]):not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"])';
+  'input:not([disabled]):not([readonly]):not([type="hidden"]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([readonly]):not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), [role="spinbutton"]:not([tabindex="-1"])';
+
+// a stop that Tab has but Enter-as-Tab does not: the calendar button of a date box, and the radios of a group other than the chosen
+// one (a group is ONE stop: its chosen radio, or the first when none is chosen)
+const isSkipped = (element: HTMLElement) => {
+  if (element.tagName === "BUTTON" && element.closest(".MuiInputAdornment-root")) return true;
+
+  if (element instanceof HTMLInputElement && element.type === "radio") {
+    if (element.checked) return false;
+
+    const group = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="radio"]')).filter(
+      (radio) => radio.name === element.name && radio.offsetParent !== null
+    );
+
+    return group.some((radio) => radio.checked) || group[0] !== element;
+  }
+
+  return false;
+};
 
 const focusNextAfter = (from: HTMLElement, skipInputIds: string[]) => {
   // the grid row if there is one, else the whole form / page
@@ -49,7 +68,7 @@ const focusNextAfter = (from: HTMLElement, skipInputIds: string[]) => {
 
   const next = candidates
     .slice(position + 1)
-    .find((element) => !skipInputIds.includes(element.id));
+    .find((element) => !skipInputIds.includes(element.id) && !isSkipped(element));
 
   next?.focus();
 };

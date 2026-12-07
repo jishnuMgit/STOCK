@@ -3,7 +3,7 @@
 //
 //   Summary  (the old rptSupplierPurchaseRpt), A4 portrait:
 //       Supplier : 70000   supplier1          <- a block per supplier
-//       Date / Type / Document No. / Amount, one line per document
+//       Date / Document No. (type and number: PI JD-2600001) / Amount, one line per document
 //       Total :                               <- the Amount of the supplier
 //
 //   Detailed (the old rptPIprint / rptPRprint), A4 landscape: a block per document
@@ -23,8 +23,7 @@ import { reportPrintCss } from "../../../common/reportStyle";
 
 export type SupplierPurchaseLine = {
   txtDate: string;
-  txtDocType: string;
-  txtDocNo: string;
+  txtDocNo: string; // the type and the number: PI JD-2600001
   txtAmountFC: number;
   txtAmount: number;
 };
@@ -107,11 +106,11 @@ export const formatCost = (value: number) => fixed(value, 4); // #,#0.0000
 
 
 // the column weights, as the old reports
-export const SUMMARY_WEIGHTS = [0.3, 0.18, 0.27, 0.25]; // Date | Type | Document No. | Amount
+export const SUMMARY_WEIGHTS = [0.3, 0.45, 0.25]; // Date | Document No. | Amount (the old Type and Document No. widths joined)
 
 // Line | Item ID | Item Name | Unit | Qty. | Unit Price | Unit Cost | Total Cost
-// the same widths as the 8 columns of the Stock Adjustment print (RptStockAdjustment.ts: 3.6 / 14 / 44.1 / 4 / 6 / 6 / 6 / 14 %)
-export const DETAIL_WEIGHTS = [0.036, 0.14, 0.441, 0.04, 0.06, 0.06, 0.06, 0.14];
+// like the 8 columns of the Stock Adjustment print (3.6 / 14 / 44.1 / 4 / 6 / 6 / 6 / 14 %), but Unit Price (7.5 %) and Unit Cost (8.5 %) are wider so their headings stay on one line
+export const DETAIL_WEIGHTS = [0.036, 0.14, 0.401, 0.04, 0.06, 0.075, 0.085, 0.14];
 
 export const DETAIL_LABELS = [
   "Line",
@@ -131,19 +130,18 @@ export const DETAIL_FIRST_NUMBER = 4;
    Summary
 --------------------------------------------------------- */
 
-const supplierHtml = (s: SupplierPurchaseSupplier) => `<tr><td colspan="4" class="group">Supplier&nbsp; : &nbsp;<b>${esc(s.lkpSupplierID)}</b>&nbsp;&nbsp;${esc(s.txtSupplierName)}</td></tr>
+const supplierHtml = (s: SupplierPurchaseSupplier) => `<tr><td colspan="3" class="group">Supplier&nbsp; : &nbsp;<b>${esc(s.lkpSupplierID)}</b>&nbsp;&nbsp;${esc(s.txtSupplierName)}</td></tr>
     ${s.lines
       .map(
         (l, index) => `<tr${index === 0 ? ' class="first"' : ""}>
       <td>${esc(l.txtDate)}</td>
-      <td>${esc(l.txtDocType)}</td>
       <td>${esc(l.txtDocNo)}</td>
       <td class="r">${formatAmount(l.txtAmount)}</td>
     </tr>`
       )
       .join("\n    ")}
     <tr class="tot">
-      <td colspan="3" class="r"><b>Total :</b></td>
+      <td colspan="2" class="r"><b>Total :</b></td>
       <td class="r"><b>${formatAmount(s.totals.txtAmount)}</b></td>
     </tr>`;
 
@@ -152,12 +150,12 @@ const summaryHtml = (r: SummaryReport) => `<table>
     ${SUMMARY_WEIGHTS.map((w) => `<col style="width:${(w * 100).toFixed(1)}%" />`).join("")}
   </colgroup>
   <thead>
-    <tr><td colspan="4" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
-    <tr><td colspan="4" class="head" style="border:0">${esc(r.txtHeading)}</td></tr>
-    <tr><td colspan="4" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="4" class="sub"  style="border:0">${esc(r.txtBranch)}</td></tr>
+    <tr><td colspan="3" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
+    <tr><td colspan="3" class="head" style="border:0">${esc(r.txtHeading)}</td></tr>
+    <tr><td colspan="3" class="pagerow" style="border:0"></td></tr>
+    <tr><td colspan="3" class="sub"  style="border:0">${esc(r.txtBranch)}</td></tr>
     <tr>
-      <th>Date</th><th>Type</th><th>Document No.</th>
+      <th>Date</th><th>Document No.</th>
       <th class="r">Amount</th>
     </tr>
   </thead>
@@ -183,22 +181,20 @@ const detailLineHtml = (l: SupplierPurchaseDetailLine) => `<tr>
 
 const documentHtml = (d: SupplierPurchaseDocument, piLabel: string) => `<tr class="gap"><td colspan="8"></td></tr>
     <tr class="info">
-      <td colspan="3">Branch : ${esc(d.txtBranchName)}</td>
-      <td colspan="4" class="entry">Entry No. : <b>${esc(d.txtDocNo)}</b></td>
-      <td class="date">Date : <b>${esc(d.txtDate)}</b></td>
-    </tr>
-    <tr class="info">
-      <td colspan="3">Supplier : <b>${esc(d.lkpSupplierID)}</b> ${esc(d.txtSupplierName)}</td>
-      <td colspan="4">${esc(piLabel)} : <b>${esc(d.txtPINo)}</b></td>
-      <td class="date">Supplier Amt. : <b>${formatAmount(d.txtSupplierAmt)}</b></td>
-    </tr>
-    <tr class="info">
-      <td colspan="3">Currency : <b>${esc(d.txtCurrency)}</b></td>
-      <td colspan="4">P.O. No. : <b>${esc(d.txtPONo)}</b></td>
-      <td class="date">Currency Rate : <b>${d.txtCurrencyRate}</b></td>
+      <td colspan="8"><div class="infogrid">
+        <div>Branch : ${esc(d.txtBranchName)}</div>
+        <div class="entry">Entry No. : <b>${esc(d.txtDocNo)}</b></div>
+        <div class="date">Date : ${esc(d.txtDate)}</div>
+        <div>Supplier : ${esc(d.lkpSupplierID)} ${esc(d.txtSupplierName)}</div>
+        <div>${esc(piLabel)} : ${esc(d.txtPINo)}</div>
+        <div class="date">Supplier Amt. : ${formatAmount(d.txtSupplierAmt)}</div>
+        <div>Currency : ${esc(d.txtCurrency)}</div>
+        <div>P.O. No. : ${esc(d.txtPONo)}</div>
+        <div class="date">Currency Rate : ${d.txtCurrencyRate}</div>
+      </div></td>
     </tr>
     <tr class="labels">
-      ${DETAIL_LABELS.map((label, i) => `<th class="${i === 0 ? "c" : i >= DETAIL_FIRST_NUMBER ? "r" : ""}">${esc(label)}</th>`).join("")}
+      ${DETAIL_LABELS.map((label, i) => `<th class="${i === 0 ? "c" : i >= DETAIL_FIRST_NUMBER ? "r" : ""}" style="white-space:nowrap">${esc(label)}</th>`).join("")}
     </tr>
     ${d.lines.map(detailLineHtml).join("\n    ")}
     <tr class="tot">
@@ -249,6 +245,10 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
   tr.info td { border: 0; height: 20px; }
   td.group { font-size: 11px; } /* the supplier line is 11 px too, as the rows and the totals */
   tr.info td.date { text-align: right; padding-right: 12px; white-space: nowrap; } /* the last text ends 12 px in from the right edge, as in the stock documents */
+  /* the three lines of Branch / Entry No. / Date: the middle text is in the middle of the page, the same space on both sides of it */
+  tr.info .infogrid { display: grid; grid-template-columns: 1fr auto 1fr; grid-auto-rows: 20px; align-items: center; white-space: nowrap; }
+  tr.info .infogrid .date { text-align: right; padding-right: 12px; }
+  tr.info .infogrid .entry b { font-size: 16px; } /* the Entry No. itself */
   tr.info td.entry { white-space: nowrap; } /* the Entry No. is never split over two lines */
   tr.foot td { border: 0; height: 20px; }`,
 })}

@@ -913,11 +913,13 @@ const UserPermission: React.FC = () => {
             columns={[
               // as wide as the box: User Type and Status start where the box ends
               { key: "label", label: "User ID", width: "340px" },
-              { key: "txtUserTypeName", label: "User Type", width: "170px" },
+              { key: "txtUserTypeName", label: "User Type", width: "125px" },
               { key: "txtUserStatusName", label: "Status" },
             ]}
             width="340px"
-            menuWidth="620px"
+            menuWidth="540px"
+            // 14 rows (32 px each) and the heading (36 px) before the scroll bar
+            menuMaxHeight="484px"
             // a text typed that matches no user, and the box left: no such user, so the old user and the menus checked
             // for him are cleared (the box is empty and every menu unchecked)
             onInputChange={(text, meta) => {

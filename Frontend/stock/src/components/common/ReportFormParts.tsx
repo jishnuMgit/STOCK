@@ -1,4 +1,4 @@
-import React from "react";
+import React, { createContext, useContext } from "react";
 
 // ============================================================
 // THE PARTS OF A REPORT FORM (common)
@@ -13,6 +13,11 @@ import React from "react";
 // The boxes are CommonTableSelect (one box) or CustomLinkedPairSelect (an ID box and a Name box); a date is a
 // date picker 154 px wide (w-38.5), the two of a period 5 px apart.
 // ============================================================
+
+// A report page that asks for it (<ReportForm cellFocus>) outlines the box the cursor is in with the green outline of the grid cells
+// (hooks/useGridCellFocus): the filter boxes, the date boxes and the radio panels read it from here. "" = no outline (the other pages).
+export const ReportCellFocusContext = createContext("");
+export const useReportCellFocus = () => useContext(ReportCellFocusContext);
 
 type RadioProps = {
   name: string;
@@ -64,12 +69,16 @@ export const RadioPanel: React.FC<{
   children: React.ReactNode;
   className?: string;
   id?: string;
-}> = ({ children, className = "", id }) => (
-  <div
-    id={id}
-    role="radiogroup"
-    className={`flex flex-col justify-center gap-2.5 rounded-sm border border-gray-300 bg-white px-1.75 py-1.75 ${className}`}
-  >
-    {children}
-  </div>
-);
+}> = ({ children, className = "", id }) => {
+  const cellFocus = useReportCellFocus();
+
+  return (
+    <div
+      id={id}
+      role="radiogroup"
+      className={`flex flex-col justify-center gap-2.5 rounded-sm border border-gray-300 bg-white px-1.75 py-1.75 ${cellFocus} ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
