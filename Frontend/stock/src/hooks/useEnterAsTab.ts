@@ -36,6 +36,13 @@ const isRadioStop = (element: HTMLElement, container: HTMLElement) => {
   return !group.some((radio) => radio.checked) && group[0] === element;
 };
 
+// A date box (MUI DatePicker) holds more stops than the one the user types in: the box around its day / month / year, and the
+// calendar button. Enter goes from the day part on to the next field, not to the calendar button (the month and year are typed
+// in the same box, and are not stops: they have tabindex -1).
+const isDatePickerExtra = (element: HTMLElement) =>
+  element.classList.contains("MuiPickersSectionList-root") ||
+  (element.tagName === "BUTTON" && !!element.closest(".MuiInputAdornment-root"));
+
 export function useEnterAsTab() {
   return useCallback((e: React.KeyboardEvent<HTMLElement>) => {
     if (e.key !== "Enter") return;
@@ -54,7 +61,7 @@ export function useEnterAsTab() {
 
     const focusable = Array.from(
       container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-    ).filter((el) => el.offsetParent !== null && isRadioStop(el, container));
+    ).filter((el) => el.offsetParent !== null && isRadioStop(el, container) && !isDatePickerExtra(el));
 
     const currentIndex = focusable.indexOf(target);
 
