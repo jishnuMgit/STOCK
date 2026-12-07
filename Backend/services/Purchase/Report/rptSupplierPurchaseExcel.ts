@@ -1,6 +1,6 @@
 // services/Purchase/Report/rptSupplierPurchaseExcel.ts
 // The Supplier Purchase report as an Excel file - the same layout as the printed report:
-//   Summary  (the old rptSupplierPurchaseRpt): Date / Type / Document No. / Amount, a block per
+//   Summary  (the old rptSupplierPurchaseRpt): Date / Document No. (type and number) / Amount, a block per
 //            supplier ("Supplier : 70000   supplier1") with its Total;
 //   Detailed (the old rptPIprint / rptPRprint): a block per document - its header, its item lines
 //            (Sl / Item ID / Item Name / Unit / Qty / Unit Price / Unit Cost /
@@ -61,16 +61,16 @@ const buildSummary = (wb: ExcelJS.Workbook, report: SupplierPurchaseSummaryRepor
     pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   });
 
-  ws.columns = [{ width: 14 }, { width: 10 }, { width: 22 }, { width: 18 }];
+  ws.columns = [{ width: 12 }, { width: 22 }, { width: 14 }];
 
-  addReportTitle(ws, report, report.txtBranch, 4, undefined, undefined, false);
+  addReportTitle(ws, report, report.txtBranch, 3, undefined, undefined, false);
 
   const head = ws.getRow(4);
-  head.values = ["Date", "Type", "Document No.", "Amount"];
+  head.values = ["Date", "Document No.", "Amount"];
   head.eachCell((cell, col) => {
     cell.font = levelFont("columnHead", true);
     cell.border = thin;
-    cell.alignment = { horizontal: col >= 4 ? "right" : "left" };
+    cell.alignment = { horizontal: col >= 3 ? "right" : "left" };
   });
 
   ws.views = [{ state: "frozen", ySplit: 4 }];
@@ -79,19 +79,19 @@ const buildSummary = (wb: ExcelJS.Workbook, report: SupplierPurchaseSummaryRepor
   for (const supplier of report.suppliers) {
     // ---- "Supplier : 70000   supplier1" ----
     const heading = ws.addRow([`Supplier : ${supplier.lkpSupplierID}   ${supplier.txtSupplierName}`]);
-    ws.mergeCells(heading.number, 1, heading.number, 4);
+    ws.mergeCells(heading.number, 1, heading.number, 3);
     heading.getCell(1).font = levelFont("group", true);
     heading.getCell(1).alignment = { horizontal: "left" };
 
     for (const line of supplier.lines) {
-      const row = ws.addRow([line.txtDate, line.txtDocType, line.txtDocNo, line.txtAmount]);
-      boxed(row, 4, { 4: AMOUNT_FORMAT });
+      const row = ws.addRow([line.txtDate, line.txtDocNo, line.txtAmount]);
+      boxed(row, 3, { 3: AMOUNT_FORMAT });
     }
 
     // ---- the Total of the supplier ----
-    const total = ws.addRow(["Total :", "", "", supplier.totals.txtAmount]);
-    ws.mergeCells(total.number, 1, total.number, 3);
-    boxed(total, 4, { 4: AMOUNT_FORMAT });
+    const total = ws.addRow(["Total :", "", supplier.totals.txtAmount]);
+    ws.mergeCells(total.number, 1, total.number, 2);
+    boxed(total, 3, { 3: AMOUNT_FORMAT });
     total.eachCell({ includeEmpty: true }, (cell) => {
       cell.font = { bold: true };
       cell.alignment = { horizontal: "right" };

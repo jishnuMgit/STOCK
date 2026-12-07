@@ -49,6 +49,8 @@ type Props<T> = {
   filter?: { label: string; key: keyof T & string; options: { value: string; label: string }[]; inline?: boolean; width?: string };
   // the width of the label column (default 90 px)
   labelWidth?: number;
+  // rows shown before the list gets a scroll bar (default 7); fewer when the screen is not high enough for them
+  maxVisibleRows?: number;
   columns: SearchColumn<T>[];
   rows: T[];
   getKey: (row: T) => string;
@@ -57,7 +59,7 @@ type Props<T> = {
   loading?: boolean;
 };
 
-function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", bodyHeight, pair, filter, labelWidth = 90, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
+function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", bodyHeight, pair, filter, labelWidth = 90, maxVisibleRows = 7, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
   const selectRef = useRef<SelectInstance<TableSelectOption, false>>(null);
   const menuOpenRef = useRef(false);
 
@@ -69,6 +71,14 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
     [rows, filterKey, filterValue]
   );
   const filterOptions: TableSelectOption[] = [{ value: "", label: "All" }, ...(filter?.options ?? [])];
+
+  // the rows that fit under the window on this screen (the window starts 18% down; the title bar, the box, the list heading and a margin
+  // take the rest; a row is 38 px) - never fewer than 7 asked for, never more than maxVisibleRows
+  const visibleRows = useMemo(() => {
+    const fit = Math.floor((window.innerHeight * 0.82 - 92 - 36 - 12) / 38);
+
+    return Math.min(maxVisibleRows, Math.max(7, fit));
+  }, [maxVisibleRows]);
 
   const pairOptions = useMemo<PairSelectOption[]>(
     () =>
@@ -194,7 +204,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
                   gap={5}
                   fluid
                   nameDividerAtBoxEnd
-                  maxVisibleRows={7}
+                  maxVisibleRows={visibleRows}
                   menuPortalTarget={document.body}
                   noOptionsMessage={() => (loading ? "Loading..." : "No record found")}
                   onChange={(option) => pick(option?.value)}

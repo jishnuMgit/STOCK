@@ -63,7 +63,13 @@ export function useEnterAsTab() {
       container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
     ).filter((el) => el.offsetParent !== null && isRadioStop(el, container) && !isDatePickerExtra(el));
 
-    const currentIndex = focusable.indexOf(target);
+    let currentIndex = focusable.indexOf(target);
+
+    // the cursor is on a radio that is not the stop of its group (a dropdown's Enter moved to the first radio of the next group, while
+    // another one is chosen): go on from the group's stop, as from the chosen one
+    if (currentIndex === -1 && target instanceof HTMLInputElement && target.type === "radio") {
+      currentIndex = focusable.findIndex((el) => el instanceof HTMLInputElement && el.type === "radio" && el.name === target.name);
+    }
 
     if (currentIndex > -1 && currentIndex < focusable.length - 1) {
       focusable[currentIndex + 1].focus();

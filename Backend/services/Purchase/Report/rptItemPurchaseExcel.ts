@@ -1,6 +1,6 @@
 // services/Purchase/Report/rptItemPurchaseExcel.ts
 // The Item Purchase report as an Excel file - the same layout as the printed report (the old rptItemPurchaseRpt):
-// Date / Type / Document No. / P.I. No. / Qty. / Unit Price / Supplier, a block per item ("Item : 0001   o1item1")
+// Date / Document No. / P.I. No. / Qty. / Unit Price / Supplier, a block per item ("Item : 0001   o1item1")
 // with its Total (the Qty).
 import ExcelJS from "exceljs";
 import { addReportTitle, applyReportFont, levelFont, thin } from "../../../utils/reportStyle.js";
@@ -21,9 +21,9 @@ export type ItemPurchaseReport = {
 const QTY_FORMAT = "#,##0";
 const PRICE_FORMAT = "#,##0.00";
 
-const COLUMNS = 7;
-const QTY_COLUMN = 5;
-const PRICE_COLUMN = 6;
+const COLUMNS = 6;
+const QTY_COLUMN = 4;
+const PRICE_COLUMN = 5;
 
 export const buildItemPurchaseWorkbook = async (report: ItemPurchaseReport): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();
@@ -33,8 +33,7 @@ export const buildItemPurchaseWorkbook = async (report: ItemPurchaseReport): Pro
 
   ws.columns = [
     { width: 12 }, // Date
-    { width: 8 }, // Type
-    { width: 18 }, // Document No.
+    { width: 22 }, // Document No. (the type and the number)
     { width: 16 }, // P.I. No.
     { width: 12 }, // Qty.
     { width: 14 }, // Unit Price
@@ -42,11 +41,11 @@ export const buildItemPurchaseWorkbook = async (report: ItemPurchaseReport): Pro
   ];
 
   // ---- company / heading / branch + report info (rows 1-3): the same on every report ----
-  addReportTitle(ws, report, report.txtBranch, 7, undefined, undefined, false);
+  addReportTitle(ws, report, report.txtBranch, 6, undefined, undefined, false);
 
   // ---- column labels (row 4) ----
   const head = ws.getRow(4);
-  head.values = ["Date", "Type", "Document No.", "P.I. No.", "Qty.", "Unit Price", "Supplier"];
+  head.values = ["Date", "Document No.", "P.I. No.", "Qty.", "Unit Price", "Supplier"];
   head.eachCell((cell, col) => {
     cell.font = levelFont("columnHead", true);
     cell.border = thin;
@@ -64,7 +63,7 @@ export const buildItemPurchaseWorkbook = async (report: ItemPurchaseReport): Pro
     heading.getCell(1).alignment = { horizontal: "left" };
 
     for (const l of item.lines) {
-      const row = ws.addRow([l.txtDate, l.txtDocType, l.txtDocNo, l.txtPINo, l.txtQty, l.txtUnitPrice, l.txtSupplierName]);
+      const row = ws.addRow([l.txtDate, l.txtDocNo, l.txtPINo, l.txtQty, l.txtUnitPrice, l.txtSupplierName]);
 
       row.eachCell({ includeEmpty: true }, (cell, col) => {
         cell.border = thin;
@@ -75,8 +74,8 @@ export const buildItemPurchaseWorkbook = async (report: ItemPurchaseReport): Pro
     }
 
     // ---- the Total of the item (the Qty) ----
-    const total = ws.addRow(["Total :", "", "", "", item.totals.txtQty, "", ""]);
-    ws.mergeCells(total.number, 1, total.number, 4);
+    const total = ws.addRow(["Total :", "", "", item.totals.txtQty, "", ""]);
+    ws.mergeCells(total.number, 1, total.number, 3);
     total.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.border = thin;
       cell.font = { bold: true };

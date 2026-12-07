@@ -264,6 +264,7 @@ const RptSupplierPurchasePage: React.FC<RptSupplierPurchasePageProps> = ({
      <ReportForm
       title="Supplier Purchase"
       onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (
