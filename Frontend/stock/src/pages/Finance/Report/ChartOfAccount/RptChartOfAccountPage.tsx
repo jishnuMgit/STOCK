@@ -620,7 +620,7 @@ const RptChartOfAccountPage: React.FC<RptChartOfAccountPageProps> = ({
                   disabled={printing}
                   className="btn-style focus-visible:ring-2 focus-visible:ring-[#64d96e] disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <u>D</u>ownload
+                  Download
                 </button>
               </div>
 

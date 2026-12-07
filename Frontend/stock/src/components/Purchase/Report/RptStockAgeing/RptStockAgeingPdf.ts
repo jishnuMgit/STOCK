@@ -24,6 +24,7 @@ import {
   FIRST_NUMBER_COLUMN,
   formatCost,
   formatQty,
+  formatStock,
   type PrintReport,
 } from "./RptStockAgeingRpt";
 
@@ -68,7 +69,7 @@ export const buildStockAgeingPdf = async (report: PrintReport): Promise<Blob> =>
     { content: l.txtItemName },
     { content: l.txtItemGroupName },
     { content: l.txtUnit },
-    { content: formatQty(l.txtStock), styles: right },
+    { content: formatStock(l.txtStock), styles: right },
     { content: formatCost(l.txtUnitCost), styles: right },
     ...l.txtAge.map((v) => ({ content: formatQty(v), styles: right })),
   ]);

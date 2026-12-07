@@ -50,7 +50,8 @@ export const formatPrice = (value: number) => fixed(value, 2);
 
 
 // the column weights, as the old report: Date | Document No. | P.I. No. | Qty. | Unit Price | Supplier (the old Type and Document No. widths joined)
-export const COLUMN_WEIGHTS = [0.117, 0.243, 0.14, 0.09, 0.126, 0.284]; // Document No. wide enough for its 14 px label on one line
+// Document No. is half of what it was (0.2658); the space it gave goes to the Supplier
+export const COLUMN_WEIGHTS = [0.1397, 0.1329, 0.1627, 0.1127, 0.1487, 0.3033];
 
 export const COLUMN_COUNT = COLUMN_WEIGHTS.length;
 
@@ -82,7 +83,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
 <head>
 <meta charset="utf-8" />
 <title>Item Purchase</title>
-<style>${reportPrintCss({ reportInfo: r.txtReportInfo, look: "inter", stockLook: true, orientation: "portrait", marginLeft: "18mm", groupSelector: "td.group",
+<style>${reportPrintCss({ reportInfo: r.txtReportInfo, look: "inter", stockLook: true, orientation: "portrait", marginLeft: "12mm", groupSelector: "td.group",
   extra: `
   td.group { font-size: 11px; } /* the item line is 11 px too, as the rows and the totals */` })}
 </style>

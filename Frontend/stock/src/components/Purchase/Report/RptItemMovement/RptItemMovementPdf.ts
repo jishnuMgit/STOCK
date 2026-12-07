@@ -23,6 +23,7 @@ import {
   FIRST_NUMBER_COLUMN,
   columnWeights,
   formatQty,
+  formatStock,
   formatValue,
   isNonMoving,
   type PrintReport,
@@ -65,7 +66,7 @@ export const buildItemMovementPdf = async (report: PrintReport): Promise<Blob> =
           { content: l.lkpItemID },
           { content: l.txtItemName },
           { content: l.txtItemGroupName },
-          { content: formatQty(l.txtStock), styles: right },
+          { content: formatStock(l.txtStock), styles: right },
         ]
       : [
           { content: l.lkpItemID },
@@ -73,7 +74,7 @@ export const buildItemMovementPdf = async (report: PrintReport): Promise<Blob> =
           { content: l.txtItemGroupName },
           { content: formatQty(l.txtMovedQty), styles: right },
           { content: formatValue(l.txtMovedValue), styles: right },
-          { content: formatQty(l.txtStock), styles: right },
+          { content: formatStock(l.txtStock), styles: right },
         ]
   );
 
@@ -85,7 +86,7 @@ export const buildItemMovementPdf = async (report: PrintReport): Promise<Blob> =
       { content: "Total :", colSpan: 3, styles: { ...bold, ...right } },
       { content: formatQty(t.txtMovedQty), styles: { ...bold, ...right } },
       { content: formatValue(t.txtMovedValue), styles: { ...bold, ...right } },
-      { content: formatQty(t.txtStock), styles: { ...bold, ...right } },
+      { content: formatStock(t.txtStock), styles: { ...bold, ...right } },
     ]);
   }
 

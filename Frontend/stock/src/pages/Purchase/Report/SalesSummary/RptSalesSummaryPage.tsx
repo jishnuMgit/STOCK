@@ -39,13 +39,12 @@ const RptSalesSummaryPage: React.FC = () => {
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(branchOptions[0]); // lkpBranch
 
-  const [customerMode, setCustomerMode] = useState("All Customer"); // rdgCustomer
+  const [customerMode, setCustomerMode] = useState("All Customers"); // rdgCustomer
   const [customerId, setCustomerId] = useState(""); // lkpCustomerID / lkpCustomerName
 
   const [fromDate, setFromDate] = useState(""); // dtpFromDate
   const [toDate, setToDate] = useState(""); // dtpToDate
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
-  const [avoidPendingCashSales, setAvoidPendingCashSales] = useState(false); // chkAvoidPendingCashSales
   const [reportType, setReportType] = useState("Summary"); // rdgReportType
 
   const handlePrint = () => {
@@ -57,7 +56,6 @@ const RptSalesSummaryPage: React.FC = () => {
       fromDate,
       toDate,
       postStatus,
-      avoidPendingCashSales,
       reportType,
     });
   };
@@ -67,7 +65,6 @@ const RptSalesSummaryPage: React.FC = () => {
     <div className="w-214">
     <ReportForm title="Sales Summary">
       <BranchFilter
-        withSelected
         mode={branchMode}
         onModeChange={setBranchMode}
         options={branchOptions}
@@ -96,22 +93,8 @@ const RptSalesSummaryPage: React.FC = () => {
         onToChange={setToDate}
       />
 
-      {/* Post status + avoid pending cash sales */}
-      <PostStatusFilter className="w-full" options={postStatusOptions} value={postStatus} onChange={setPostStatus}>
-        <label
-          htmlFor="chkAvoidPendingCashSales"
-          className="ml-auto flex h-7.5 cursor-pointer items-center gap-2 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] select-none"
-        >
-          <input
-            id="chkAvoidPendingCashSales"
-            type="checkbox"
-            checked={avoidPendingCashSales}
-            onChange={(event) => setAvoidPendingCashSales(event.target.checked)}
-            className="h-4 w-4 accent-[#4ade80]"
-          />
-          Avoid Pending Cash Sales
-        </label>
-      </PostStatusFilter>
+      {/* Post status */}
+      <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
 
       {/* Report type */}
       <FilterRow
