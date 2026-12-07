@@ -24,12 +24,10 @@ export type ItemListRow = {
   itemGroupName: string;
   itemName: string;
   unit: string;
-  packing: number | null;
   // one-branch only (empty for "All Branch")
-  reorderLevel: number | null;
-  reorderQty: number | null;
-  unitPrice: number | null;
   stock: number | null;
+  unitCost: number | null;
+  unitPrice: number | null;
 };
 
 export type ItemListParams = {
@@ -238,10 +236,8 @@ export const getItemList = async (
     itemGroupName: text(r.fitemgroupname),
     itemName: text(r.fitemname),
     unit: text(r.funit),
-    packing: num(r.fpacking),
-    reorderLevel: num(r.freorderlevel),
-    reorderQty: num(r.freorderqty),
-    unitPrice: num(r.funitprice),
     stock: num(r.fstock),
+    unitCost: num(r.funitcost),
+    unitPrice: num(r.funitprice),
   }));
 };
