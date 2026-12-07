@@ -33,11 +33,18 @@ export type PrintReport = {
   lines: StockAgeingLine[];
 };
 
-// the Stock and the age columns: whole numbers with the thousands separator (the old #,#0)
+// the age columns: whole numbers with the thousands separator (the old #,#0)
 export const formatQty = (value: number) =>
   value.toLocaleString("en-US", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
+  });
+
+// the Stock: 3 decimals (#,#0.000)
+export const formatStock = (value: number) =>
+  value.toLocaleString("en-US", {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
   });
 
 // the Unit Cost: 4 decimals (the old #,#0.0000)
@@ -64,7 +71,7 @@ const lineHtml = (l: StockAgeingLine) => `<tr>
       <td>${esc(l.txtItemName)}</td>
       <td>${esc(l.txtItemGroupName)}</td>
       <td class="u">${esc(l.txtUnit)}</td>
-      <td class="r">${formatQty(l.txtStock)}</td>
+      <td class="r">${formatStock(l.txtStock)}</td>
       <td class="r">${formatCost(l.txtUnitCost)}</td>
       ${l.txtAge.map((v) => `<td class="r">${formatQty(v)}</td>`).join("")}
     </tr>`;

@@ -67,8 +67,8 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
   ws.columns = detailed
     ? [
         { width: 12 }, // Date
-        { width: 24 }, // Document No. (type and number)
-        { width: 12 }, // Txn.#
+        { width: 18 }, // Document No. (type and number)
+        { width: 18 }, // Txn.#
         { width: 14 }, // Unit Cost
         { width: 14 }, // Qty. In
         { width: 14 }, // Qty. Out

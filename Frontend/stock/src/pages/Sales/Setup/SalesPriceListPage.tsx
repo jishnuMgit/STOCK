@@ -430,10 +430,10 @@ const SalesPriceListPage: React.FC = () => {
         return;
       }
 
-      notify.success("Modified Successfully");
-
-      // the old ClearMe, then the grid again (with the new prices)
-      handleCancel();
+      // the old ClearMe, then the grid again (with the new prices) - after OK
+      notify.success("Modified Successfully", () => {
+        handleCancel();
+      });
     } catch (error: unknown) {
       console.error("modifySalesPriceList error:", error);
       notify.error("Not Modified,Try again");

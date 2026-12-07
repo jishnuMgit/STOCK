@@ -763,8 +763,9 @@ const ItemPage: React.FC = () => {
       }
 
       // the common message of a delete, then the page is emptied
-      notify.success("Deleted Successfully");
-      handleClear();
+      notify.success("Deleted Successfully", () => {
+        handleClear();
+      });
     } catch (error) {
       console.error("deleteItem error:", error);
       notify.error("Cannot connect to Item API.");

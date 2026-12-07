@@ -380,8 +380,9 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
         return;
       }
 
-      notify.success("Modified Successfully");
-      handleClear();
+      notify.success("Modified Successfully", () => {
+        handleClear();
+      });
     } catch {
       notify.error("Not modified, try again");
     } finally {

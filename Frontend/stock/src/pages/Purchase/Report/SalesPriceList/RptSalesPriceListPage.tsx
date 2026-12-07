@@ -14,6 +14,7 @@ import {
   ReportPrintRow,
 } from "../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 
 type Option = { value: string; label: string };
 
@@ -60,6 +61,8 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
   onClose,
 }) => {
   const { notify, dialog: messageDialog } = useMessageModal();
+  // Enter moves on like Tab; the box the cursor is in is outlined in green
+  const handleEnterAsTab = useEnterAsTab();
   const [branchOptions, setBranchOptions] = useState<BranchOption[]>([]);
   const [branch, setBranch] = useState<BranchOption | null>(null); // lkpBranch
   const [busy, setBusy] = useState(false);
@@ -164,6 +167,11 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // the cursor starts in the Branch box on loading (green outline)
+  useEffect(() => {
+    document.getElementById("lkpBranch")?.focus();
   }, []);
 
   // gets the .xlsx made by the server (null after an error message)
@@ -306,6 +314,8 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
 <div className="w-214">
     <ReportForm
       title="Sales Price List"
+      onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (

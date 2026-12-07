@@ -1371,7 +1371,12 @@ const StockTransferPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || (chkSaved ? "Modified" : "Saved"));
+      notify.success(result.message || (chkSaved ? "Modified" : "Saved"), async () => {
+        // as the old form: the page is emptied and the next Entry No. shown - after OK
+        resetDocument();
+        setDtpDate(todayLocal());
+        await loadNextDocNo(lkpBranch.value);
+      });
 
       // a line without enough stock does not stop the save: it is saved, and each such item
       // gets the "Out Of Stock" warning (it cannot be posted without the stock)
@@ -1379,10 +1384,6 @@ const StockTransferPage: React.FC = () => {
         notify.warning(warning);
       }
 
-      // as the old form: the page is emptied and the next Entry No. shown
-      resetDocument();
-      setDtpDate(todayLocal());
-      await loadNextDocNo(lkpBranch.value);
     } catch (error) {
       console.error("saveStockTransfer error:", error);
       notify.error("Cannot connect to Stock Transfer API.");
@@ -1471,12 +1472,13 @@ const StockTransferPage: React.FC = () => {
       }
 
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the page is emptied
-      notify.success(deleteSuccessMessage(SCREEN_TITLE));
+      notify.success(deleteSuccessMessage(SCREEN_TITLE), async () => {
+        // as the old form: the page is emptied and the next Entry No. shown - after OK
+        resetDocument();
+        setDtpDate(todayLocal());
+        await loadNextDocNo(lkpBranch.value);
+      });
 
-      // as the old form: the page is emptied and the next Entry No. shown
-      resetDocument();
-      setDtpDate(todayLocal());
-      await loadNextDocNo(lkpBranch.value);
     } catch (error) {
       console.error("deleteStockTransfer error:", error);
       notify.error("Cannot connect to Stock Transfer API.");
@@ -1574,12 +1576,13 @@ const StockTransferPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Stock Transfer Posted");
+      notify.success(result.message || "Stock Transfer Posted", async () => {
+        // as the old form: the page is emptied and the next Entry No. shown - after OK
+        resetDocument();
+        setDtpDate(todayLocal());
+        await loadNextDocNo(lkpBranch.value);
+      });
 
-      // as the old form: the page is emptied and the next Entry No. shown
-      resetDocument();
-      setDtpDate(todayLocal());
-      await loadNextDocNo(lkpBranch.value);
     } catch (error) {
       console.error("postStockTransfer error:", error);
       notify.error("Cannot connect to Stock Transfer API.");
@@ -1747,11 +1750,11 @@ const StockTransferPage: React.FC = () => {
         }
 
         // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the line leaves the grid
-        notify.success(deleteSuccessMessage(SCREEN_TITLE));
-
-        // the last line took the whole transfer with it: the page starts again
+        notify.success(deleteSuccessMessage(SCREEN_TITLE), () => {
+          if (result.chkDocumentDeleted) clearForm();
+        });
+        // the last line took the whole transfer with it: the page starts again (after OK)
         if (result.chkDocumentDeleted) {
-          clearForm();
           return;
         }
       } catch (error) {

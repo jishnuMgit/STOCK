@@ -3,7 +3,7 @@
 //
 //   Fast / Slow Moving  Item ID / Item Name / Item Group Name / Moved Qty. / Moved Value / Stock, and a Total row
 //   Non Moving          Item ID / Item Name / Item Group / Stock (no total)
-//   Moved Qty. and Stock show whole numbers (the old #,#0), Moved Value 2 decimals (the old n2).
+//   Moved Qty. shows whole numbers (the old #,#0), Stock 3 decimals, Moved Value 2 decimals (the old n2).
 //   The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
 //   own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 //   and the branch repeat at the top of every page.
@@ -40,6 +40,13 @@ export const formatQty = (value: number) =>
     maximumFractionDigits: 0,
   });
 
+// the Stock: 3 decimals (#,#0.000)
+export const formatStock = (value: number) =>
+  value.toLocaleString("en-US", {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  });
+
 // the Moved Value: 2 decimals (the old n2)
 export const formatValue = (value: number) =>
   value.toLocaleString("en-US", {
@@ -68,14 +75,14 @@ const movingLineHtml = (l: ItemMovementLine) => `<tr>
       <td>${esc(l.txtItemGroupName)}</td>
       <td class="r">${formatQty(l.txtMovedQty)}</td>
       <td class="r">${formatValue(l.txtMovedValue)}</td>
-      <td class="r">${formatQty(l.txtStock)}</td>
+      <td class="r">${formatStock(l.txtStock)}</td>
     </tr>`;
 
 const nonMovingLineHtml = (l: ItemMovementLine) => `<tr>
       <td>${esc(l.lkpItemID)}</td>
       <td>${esc(l.txtItemName)}</td>
       <td>${esc(l.txtItemGroupName)}</td>
-      <td class="r">${formatQty(l.txtStock)}</td>
+      <td class="r">${formatStock(l.txtStock)}</td>
     </tr>`;
 
 export const buildHtml = (r: PrintReport) => {
@@ -116,7 +123,7 @@ export const buildHtml = (r: PrintReport) => {
       <td colspan="3" class="r"><b>Total :</b></td>
       <td class="r"><b>${formatQty(t.txtMovedQty)}</b></td>
       <td class="r"><b>${formatValue(t.txtMovedValue)}</b></td>
-      <td class="r"><b>${formatQty(t.txtStock)}</b></td>
+      <td class="r"><b>${formatStock(t.txtStock)}</b></td>
     </tr>`
     }
   </tbody>

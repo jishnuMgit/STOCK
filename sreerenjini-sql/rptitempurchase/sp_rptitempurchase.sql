@@ -29,8 +29,8 @@
 --
 -- Result columns: fbrid, fdocno, fdoctype, fpino, fdate, fitemid, fqty, funitprice, fcsaccountid,
 --                 fitemname, fcsaccountname, fdoctypeno
---   * fdoctypeno  = the type and the number as one text ('PI JD-2600001'): the Document No. of the report (read from the
---                   finance lines of the document, tblfintrans, as the stock lines keep it empty for a PI);
+--   * fdoctypeno  = the type and the number as one text ('PI JD-2600001'): the Document No. of the report: tblstocktrans.fdoctypeno;
+--                   when that is empty (the Purchase Invoice save does not fill it yet), the one of the finance lines (tblfintrans);
 --   * fqty        = Qty In of a PI, MINUS the Qty Out of a PR;
 --   * funitprice  = the unit price printed on the document (not the cost);
 --   * fpino       = the supplier's invoice no. of a PI; a PR has none (the old procedure did not take it for a PR);
@@ -70,7 +70,7 @@ BEGIN
 		       a.fcsaccountid,
 		       h.fitemname,
 		       s.fcsaccountname,
-		       COALESCE(NULLIF(y.fdoctypeno, ''), NULLIF(a.fdoctypeno, '')) AS fdoctypeno
+		       COALESCE(NULLIF(a.fdoctypeno, ''), NULLIF(y.fdoctypeno, '')) AS fdoctypeno
 		  FROM dbo.tblstocktrans a
 		  LEFT JOIN dbo.tblitemhd h
 		    ON h.fcoid = a.fcoid

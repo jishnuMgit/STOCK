@@ -71,7 +71,7 @@ export const buildStockReportPdf = async (report: PrintReport): Promise<Blob> =>
 
   if (detailed) {
     // Date | Document No. | Txn.# | Unit Cost | Qty. In | Qty. Out | Balance
-    const weights = [0.136, 0.226, 0.107, 0.121, 0.13, 0.13, 0.15]; // (they add up to exactly 1)
+    const weights = [0.136, 0.166, 0.167, 0.121, 0.13, 0.13, 0.15]; // Document No. narrower, Txn.# wider (they add up to exactly 1)
 
     columnStyles = Object.fromEntries(
       weights.map((w, i) => [i, { cellWidth: w * usable, ...(i >= 3 ? right : {}) }])

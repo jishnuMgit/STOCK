@@ -796,6 +796,25 @@ const useSalesInvoice = () => {
   );
 
   /* ======================================================
+     ITEM UNIT PRICE (VB GetItemUnitPrice) - 0 when none
+  ====================================================== */
+  const getItemUnitPrice = useCallback(
+    async (
+      branchId: string,
+      priceType: string,
+      itemId: string,
+    ): Promise<number> => {
+      const params = new URLSearchParams({ branchId, priceType, itemId });
+      const result = await request<{ unitPrice: number }>(
+        "GET",
+        `${SALES_INVOICE_API}/getItemUnitPrice?${params}`,
+      );
+      return n(result.unitPrice);
+    },
+    [],
+  );
+
+  /* ======================================================
      ITEM STOCK IN ALL BRANCHES (VB GetItemStockDet, Stock button popup)
      mode "S" = new invoice, "M" = modify (this invoice's lines excluded)
   ====================================================== */
@@ -950,6 +969,7 @@ const useSalesInvoice = () => {
     calcTotals,
     fetchInvoice,
     getItemStock,
+    getItemUnitPrice,
     getItemStockDetails,
     saveInvoice,
     deleteInvoice,

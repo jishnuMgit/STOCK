@@ -32,12 +32,12 @@ export const buildItemPurchaseWorkbook = async (report: ItemPurchaseReport): Pro
   });
 
   ws.columns = [
-    { width: 12 }, // Date
-    { width: 22 }, // Document No. (the type and the number)
-    { width: 16 }, // P.I. No.
-    { width: 12 }, // Qty.
-    { width: 14 }, // Unit Price
-    { width: 34 }, // Supplier
+    { width: 14 }, // Date
+    { width: 17 }, // Document No. (the type and the number: PI JD-2600001 fits)
+    { width: 19 }, // P.I. No.
+    { width: 15 }, // Qty.
+    { width: 17 }, // Unit Price
+    { width: 28 }, // Supplier
   ];
 
   // ---- company / heading / branch + report info (rows 1-3): the same on every report ----
