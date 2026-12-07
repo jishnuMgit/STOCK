@@ -1173,12 +1173,13 @@ const StockAdjustmentPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || (chkSaved ? "Modified" : "Saved"));
+      notify.success(result.message || (chkSaved ? "Modified" : "Saved"), async () => {
+        // as the old form: the page is emptied and the next Entry No. shown - after OK
+        resetDocument();
+        setDtpDate(todayLocal());
+        await loadNextDocNo(lkpBranch.value);
+      });
 
-      // as the old form: the page is emptied and the next Entry No. shown
-      resetDocument();
-      setDtpDate(todayLocal());
-      await loadNextDocNo(lkpBranch.value);
     } catch (error) {
       console.error("saveStockAdjustment error:", error);
       notify.error("Cannot connect to Stock Adjustment API.");
@@ -1267,12 +1268,13 @@ const StockAdjustmentPage: React.FC = () => {
       }
 
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the page is emptied
-      notify.success(deleteSuccessMessage(SCREEN_TITLE));
+      notify.success(deleteSuccessMessage(SCREEN_TITLE), async () => {
+        // as the old form: the page is emptied and the next Entry No. shown - after OK
+        resetDocument();
+        setDtpDate(todayLocal());
+        await loadNextDocNo(lkpBranch.value);
+      });
 
-      // as the old form: the page is emptied and the next Entry No. shown
-      resetDocument();
-      setDtpDate(todayLocal());
-      await loadNextDocNo(lkpBranch.value);
     } catch (error) {
       console.error("deleteStockAdjustment error:", error);
       notify.error("Cannot connect to Stock Adjustment API.");
@@ -1333,11 +1335,11 @@ const StockAdjustmentPage: React.FC = () => {
         }
 
         // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the line leaves the grid
-        notify.success(deleteSuccessMessage(SCREEN_TITLE));
-
-        // the last line took the whole adjustment with it: the page starts again
+        // the last line took the whole adjustment with it: the page starts again (after OK)
+        notify.success(deleteSuccessMessage(SCREEN_TITLE), () => {
+          if (result.chkDocumentDeleted) clearForm();
+        });
         if (result.chkDocumentDeleted) {
-          clearForm();
           return;
         }
       } catch (error) {
@@ -1471,12 +1473,13 @@ const StockAdjustmentPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Stock Adjustment Posted");
+      notify.success(result.message || "Stock Adjustment Posted", async () => {
+        // as the old form: the page is emptied and the next Entry No. shown - after OK
+        resetDocument();
+        setDtpDate(todayLocal());
+        await loadNextDocNo(lkpBranch.value);
+      });
 
-      // as the old form: the page is emptied and the next Entry No. shown
-      resetDocument();
-      setDtpDate(todayLocal());
-      await loadNextDocNo(lkpBranch.value);
     } catch (error) {
       console.error("postStockAdjustment error:", error);
       notify.error("Cannot connect to Stock Adjustment API.");

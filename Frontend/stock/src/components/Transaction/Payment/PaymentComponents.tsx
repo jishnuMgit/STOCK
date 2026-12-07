@@ -128,6 +128,7 @@ interface PaymentFormProps {
     financialParameters: FinancialParameter[];
 
     isModifyMode?: boolean;
+    onClearForTypeChange?: () => void;
 
     txtDocNo?: () => void;
 
@@ -194,6 +195,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
     financialParameters,
 
     isModifyMode = false,
+    onClearForTypeChange,
 
     txtDocNo,
 
@@ -784,7 +786,11 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
                             const selectedType = option?.label || option?.value || "B";
                             setLkpType(selectedType);
                             loadAccounts(selectedType);
-                            if (lkpBranch && !isModifyMode) {
+                            if (isModifyMode) {
+                                // the loaded document no longer applies to the new type
+                                onClearForTypeChange?.();
+                            }
+                            if (lkpBranch) {
                                 getReceiptDocNumber(lkpBranch, selectedType);
                             }
                         }}

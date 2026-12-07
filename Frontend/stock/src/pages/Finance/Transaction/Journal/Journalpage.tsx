@@ -766,9 +766,9 @@ const JournalPage: React.FC = () => {
         })),
       });
 
-      notify.success(isExisting ? "Modified Successfully" : "Saved Successfully");
-
-      clearForm();
+      notify.success(isExisting ? "Modified Successfully" : "Saved Successfully", () => {
+        clearForm();
+      });
     } catch {
       notify.error("Not Saved. Try again");
     } finally {
@@ -819,9 +819,9 @@ const JournalPage: React.FC = () => {
 
       await postJournal(branch, journalNo.trim());
 
-      notify.success("Document posted");
-
-      clearForm();
+      notify.success("Document posted", () => {
+        clearForm();
+      });
     } catch (error: unknown) {
       notify.error(error instanceof Error ? error.message : "Not posted, try again");
     } finally {
@@ -869,9 +869,9 @@ const JournalPage: React.FC = () => {
 
       await deleteJournal(branch, journalNo.trim());
 
-      notify.success("Deleted Successfully");
-
-      clearForm();
+      notify.success("Deleted Successfully", () => {
+        clearForm();
+      });
     } catch {
       notify.error("Not Deleted. Try again");
     } finally {

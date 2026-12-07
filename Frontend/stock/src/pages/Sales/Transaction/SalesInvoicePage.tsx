@@ -491,11 +491,15 @@ const SalesInvoice: React.FC = () => {
         originalSlNos,
         userDate: serverNow,
       });
+      // the form is cleared only after the user clicks OK on the message
       notify.success(
         mode === "S" ? "Sales Invoice saved" : "Sales Invoice modified",
+        async () => {
+          const fresh = resetForm(h.brId);
+          await loadNextDocNo(fresh.brId, fresh.date);
+          setBusy(false);
+        },
       );
-      const fresh = resetForm(h.brId);
-      await loadNextDocNo(fresh.brId, fresh.date);
     } catch (err) {
       showError(notify, err, "Not saved, try again");
       setBusy(false);
@@ -533,9 +537,10 @@ const SalesInvoice: React.FC = () => {
     setBusy(true);
     try {
       await deleteInvoice(yearFor(h.date), h.brId, h.docNo);
-      notify.success("Deleted");
-      const fresh = resetForm(h.brId);
-      await loadNextDocNo(fresh.brId, fresh.date);
+      notify.success("Deleted", async () => {
+        const fresh = resetForm(h.brId);
+        await loadNextDocNo(fresh.brId, fresh.date);
+      });
     } catch (err) {
       showError(notify, err, "Not deleted, try again");
     } finally {

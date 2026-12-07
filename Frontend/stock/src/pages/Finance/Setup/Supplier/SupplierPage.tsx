@@ -450,13 +450,16 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
             if (isEdit) await updateSupplier(supplierId!, payload);
             else await saveSupplier(payload);
 
+            // the form closes only after the user clicks OK
             notify.success(
                 isEdit
                     ? "Supplier updated successfully"
                     : "Supplier saved successfully",
-            );
-            onSaved?.();
-            onClose?.();
+                () => {
+                  onSaved?.();
+                  onClose?.();
+                },
+              );
         } catch (err) {
             notify.error(errMsg(err, "Failed to save supplier"));
         } finally {
@@ -486,9 +489,11 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         try {
             setSaving(true);
             await deleteSupplier(supplierId!);
-            notify.success("Supplier deleted successfully");
-            onSaved?.();
-            onClose?.();
+            // the form closes only after the user clicks OK
+            notify.success("Supplier deleted successfully", () => {
+              onSaved?.();
+              onClose?.();
+            });
         } catch (err) {
             notify.error(errMsg(err, "Failed to delete supplier"));
         } finally {

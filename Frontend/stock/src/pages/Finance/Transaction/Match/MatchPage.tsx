@@ -375,8 +375,9 @@ const MatchPage: React.FC = () => {
         match,
       });
 
-      notify.success(result.message || "Match saved successfully");
-      clearForm();
+      notify.success(result.message || "Match saved successfully", () => {
+        clearForm();
+      });
     } catch (error) {
       notify.error(
         error instanceof Error ? error.message : "Failed to save match",

@@ -256,8 +256,9 @@ const InvoicePage: React.FC = () => {
 
     try {
       await saveInvoice({ mode, year: YEAR, header, rows: entered });
-      notify.success(mode === "S" ? "Saved" : "Modified");
-      handleClear();
+      notify.success(mode === "S" ? "Saved" : "Modified", () => {
+        handleClear();
+      });
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Not saved, try again");
     }
@@ -275,8 +276,9 @@ const InvoicePage: React.FC = () => {
     if (!ok) return;
     try {
       await deleteInvoice(YEAR, header.brId, header.docNo);
-      notify.success("Deleted");
-      handleClear();
+      notify.success("Deleted", () => {
+        handleClear();
+      });
     } catch (err) {
       notify.error(
         err instanceof Error ? err.message : "Not deleted, try again",
