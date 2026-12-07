@@ -938,7 +938,7 @@ const JournalPage: React.FC = () => {
           journalNoLoading={journalNoLoading}
         />
 
-        <div className="p-3">
+        <div className="px-3">
           <JournalTable
             ref={journalTableRef}
             rows={rows}
