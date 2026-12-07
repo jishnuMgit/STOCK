@@ -118,8 +118,8 @@ export const getUserIdList = async (
       return;
     }
 
-    // dbo.filluserid leaves out the Admin Users (type AU): they have every right already, so
-    // only Regular Users are listed - shared by the User Permission Menu and Branch screens.
+    // dbo.filluserid: the User ID, with the name of the User Type and of the Status (the lookup of the
+    // User Permission Menu and Branch screens)
     const result = await pool.query(
       `SELECT * FROM dbo.filluserid($1)`,
       [PstrCoID]
@@ -127,7 +127,11 @@ export const getUserIdList = async (
 
     res.json({
       success: true,
-      data: result.rows.map((row) => ({ lkpUserID: row.fuserid })),
+      data: result.rows.map((row) => ({
+        lkpUserID: row.fuserid,
+        txtUserTypeName: row.fusertypename,
+        txtUserStatusName: row.fuserstatusname,
+      })),
     });
   } catch (err) {
     console.error("GET user-permission users/list failed:", err);

@@ -20,6 +20,7 @@ import {
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
 import {
+  formatBalance,
   formatCost,
   formatDate,
   formatQty,
@@ -70,7 +71,7 @@ export const buildStockReportPdf = async (report: PrintReport): Promise<Blob> =>
 
   if (detailed) {
     // Date | Document No. | Txn.# | Unit Cost | Qty. In | Qty. Out | Balance
-    const weights = [0.136, 0.247, 0.107, 0.121, 0.13, 0.13, 0.129]; // (they add up to exactly 1)
+    const weights = [0.136, 0.226, 0.107, 0.121, 0.13, 0.13, 0.15]; // (they add up to exactly 1)
 
     columnStyles = Object.fromEntries(
       weights.map((w, i) => [i, { cellWidth: w * usable, ...(i >= 3 ? right : {}) }])
@@ -109,7 +110,7 @@ export const buildStockReportPdf = async (report: PrintReport): Promise<Blob> =>
           { content: formatCost(l.txtUnitCost), styles: { ...right, ...top(false) } },
           { content: formatQty(l.txtQtyIn), styles: { ...right, ...top(false) } },
           { content: formatQty(l.txtQtyOut), styles: { ...right, ...top(false) } },
-          { content: formatQty(l.txtBalance), styles: { ...right, ...top(false) } },
+          { content: formatBalance(l.txtBalance), styles: { ...right, ...top(false) } },
         ]);
       });
 
@@ -117,12 +118,12 @@ export const buildStockReportPdf = async (report: PrintReport): Promise<Blob> =>
         { content: "Total :", colSpan: 4, styles: { ...bold, ...right } },
         { content: formatQty(item.txtTotalIn), styles: { ...bold, ...right } },
         { content: formatQty(item.txtTotalOut), styles: { ...bold, ...right } },
-        { content: formatQty(item.txtTotalBalance), styles: { ...bold, ...right } },
+        { content: formatBalance(item.txtTotalBalance), styles: { ...bold, ...right } },
       ]);
     }
   } else {
     // Item ID | Item Name | Unit | Opening | Qty. In | Qty. Out | Closing (the old weights)
-    const weights = [0.174, 0.394, 0.048, 0.105, 0.093, 0.093, 0.093]; // (they add up to exactly 1)
+    const weights = [0.174, 0.369, 0.048, 0.105, 0.093, 0.093, 0.118]; // (they add up to exactly 1)
 
     columnStyles = Object.fromEntries(
       weights.map((w, i) => [i, { cellWidth: w * usable, ...(i >= 3 ? right : {}) }])
@@ -143,10 +144,10 @@ export const buildStockReportPdf = async (report: PrintReport): Promise<Blob> =>
       t: { txtQtyOpening: number; txtQtyIn: number; txtQtyOut: number; txtQtyClosing: number }
     ): CellDef[] => [
       { content: label, colSpan: 3, styles: { ...bold, ...right } },
-      { content: formatQty(t.txtQtyOpening), styles: { ...bold, ...right } },
+      { content: formatBalance(t.txtQtyOpening), styles: { ...bold, ...right } },
       { content: formatQty(t.txtQtyIn), styles: { ...bold, ...right } },
       { content: formatQty(t.txtQtyOut), styles: { ...bold, ...right } },
-      { content: formatQty(t.txtQtyClosing), styles: { ...bold, ...right } },
+      { content: formatBalance(t.txtQtyClosing), styles: { ...bold, ...right } },
     ];
 
     for (const branch of report.summary.branches) {
@@ -159,10 +160,10 @@ export const buildStockReportPdf = async (report: PrintReport): Promise<Blob> =>
           { content: l.lkpItemID, styles: top(true) },
           { content: l.txtItemName, styles: top(false) },
           { content: l.txtUnit, styles: top(false) },
-          { content: formatQty(l.txtQtyOpening), styles: { ...right, ...top(false) } },
+          { content: formatBalance(l.txtQtyOpening), styles: { ...right, ...top(false) } },
           { content: formatQty(l.txtQtyIn), styles: { ...right, ...top(false) } },
           { content: formatQty(l.txtQtyOut), styles: { ...right, ...top(false) } },
-          { content: formatQty(l.txtQtyClosing), styles: { ...right, ...top(false) } },
+          { content: formatBalance(l.txtQtyClosing), styles: { ...right, ...top(false) } },
         ]);
       });
 

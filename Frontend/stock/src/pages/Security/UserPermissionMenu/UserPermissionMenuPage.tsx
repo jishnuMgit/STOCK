@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../../../components/common/Header";
-import Select, { type SingleValue, type StylesConfig } from "react-select";
+import CommonTableSelect, { type TableSelectOption } from "../../../components/common/CommonTableSelect";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
@@ -9,20 +9,12 @@ import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { GRID_CELL_FOCUS_CLASS } from "../../../hooks/useGridCellFocus";
 import { useInitialFocus } from "../../../hooks/useInitialFocus";
-import selectComponents, {
-  SELECT_FONT_FAMILY,
-} from "../../../components/sharecomponents/selectComponents";
 
 const API_URL = `${import.meta.env.VITE_API_URL}/user-permission`;
 
 // ============================================================
 // TYPES
 // ============================================================
-
-interface SelectOption {
-  value: string;
-  label: string;
-}
 
 interface PermissionNode {
   lkpMenuID: string;
@@ -59,127 +51,6 @@ interface MenuRowProps {
     checked: boolean
   ) => void;
 }
-
-// ============================================================
-// USER ID SELECT STYLE
-// Same box look/placeholder as the Company select on
-// Settings/SetCompanyInfo (companySelectStyles there).
-// ============================================================
-
-const userIdSelectStyles: StylesConfig<SelectOption, false> = {
-  container: (base) => ({
-    ...base,
-    fontFamily: SELECT_FONT_FAMILY,
-    width: "min(340px, 55%)",
-  }),
-
-  control: (base, state) => ({
-    ...base,
-    minHeight: "30px",
-    height: "30px",
-    border: "1px solid #d1d5db",
-    borderRadius: "4px",
-    boxShadow: "none",
-    backgroundColor: state.isFocused ? "#eefbf4" : "#ffffff",
-    fontSize: "14px",
-    cursor: "pointer",
-
-    "&:hover": {
-      borderColor: "#9fdfbc",
-    },
-  }),
-
-  valueContainer: (base) => ({
-    ...base,
-    height: "23px",
-    minHeight: "23px",
-    padding: "0 6px",
-  }),
-
-  singleValue: (base) => ({
-    ...base,
-    margin: 0,
-    color: "#374151",
-    fontSize: "14px",
-  }),
-
-  placeholder: (base) => ({
-    ...base,
-    margin: 0,
-    color: "#808080",
-    fontSize: "14px",
-  }),
-
-  input: (base) => ({
-    ...base,
-    margin: 0,
-    padding: 0,
-    fontSize: "14px",
-    color: "#374151",
-  }),
-
-  indicatorsContainer: (base) => ({
-    ...base,
-    height: "23px",
-  }),
-
-  dropdownIndicator: (base) => ({
-    ...base,
-    color: "#aeb8c2",
-    padding: "4px",
-
-    "&:hover": {
-      color: "#808080",
-    },
-  }),
-
-  indicatorSeparator: () => ({
-    display: "none",
-  }),
-
-  clearIndicator: (base) => ({
-    ...base,
-    color: "#aeb8c2",
-    padding: "4px",
-
-    "&:hover": {
-      color: "#808080",
-    },
-  }),
-
-  menu: (base) => ({
-    ...base,
-    fontFamily: SELECT_FONT_FAMILY,
-    fontSize: "14px",
-    zIndex: 9999,
-    marginTop: "2px",
-    borderRadius: "4px",
-    overflow: "hidden",
-  }),
-
-  menuList: (base) => ({
-    ...base,
-    padding: "3px 0",
-    maxHeight: "272px",
-    overflowY: "auto",
-  }),
-
-  option: (base, state) => ({
-    ...base,
-    fontSize: "14px",
-    cursor: "pointer",
-
-    backgroundColor:
-      state.isSelected || state.isFocused ? "#eefbf4" : "#ffffff",
-
-    color: "#344054",
-    padding: "6px 8px",
-
-    "&:active": {
-      backgroundColor: "#dff5e9",
-    },
-  }),
-};
 
 // ============================================================
 // BUTTON DEFINITIONS
@@ -595,7 +466,10 @@ const UserPermission: React.FC = () => {
   // no user is selected when the page opens
   const [lkpUserID, setLkpUserID] = useState("");
 
-  const [userIdOptions, setUserIdOptions] = useState<SelectOption[]>([]);
+  // the User ID lookup: User ID | User Type | Status
+  const [userIdOptions, setUserIdOptions] = useState<TableSelectOption[]>([]);
+  // what was typed in the User ID box and not picked yet
+  const typedUserRef = useRef("");
   const [loadingUserIdOptions, setLoadingUserIdOptions] = useState(true);
 
   const [menuTree, setMenuTree] = useState<PermissionNode[]>([]);
@@ -718,7 +592,7 @@ const UserPermission: React.FC = () => {
 
         const result: {
           success: boolean;
-          data?: { lkpUserID: string }[];
+          data?: { lkpUserID: string; txtUserTypeName?: string; txtUserStatusName?: string }[];
         } = await response.json();
 
         if (!response.ok || !result.success) {
@@ -729,6 +603,8 @@ const UserPermission: React.FC = () => {
           (result.data || []).map((row) => ({
             value: row.lkpUserID,
             label: row.lkpUserID,
+            txtUserTypeName: row.txtUserTypeName ?? "",
+            txtUserStatusName: row.txtUserStatusName ?? "",
           }))
         );
       } catch (err) {
@@ -1022,24 +898,42 @@ const UserPermission: React.FC = () => {
             User ID :
           </label>
 
-          <Select<SelectOption, false>
-            components={selectComponents}
+          <CommonTableSelect
             inputId="lkpUserID"
-            name="lkpUserID"
             options={userIdOptions}
             value={
               userIdOptions.find((option) => option.value === lkpUserID) || null
             }
-            onChange={(option: SingleValue<SelectOption>) => {
+            onChange={(option) => {
               setLkpUserID(option?.value || "");
 
               // a user chosen: on to the menu, once it is drawn
               if (option) goToMenuRef.current = true;
             }}
-            styles={userIdSelectStyles}
-            classNamePrefix="userIdSelect"
-            isSearchable
-            isClearable={false}
+            columns={[
+              // as wide as the box: User Type and Status start where the box ends
+              { key: "label", label: "User ID", width: "340px" },
+              { key: "txtUserTypeName", label: "User Type", width: "170px" },
+              { key: "txtUserStatusName", label: "Status" },
+            ]}
+            width="340px"
+            menuWidth="620px"
+            // a text typed that matches no user, and the box left: no such user, so the old user and the menus checked
+            // for him are cleared (the box is empty and every menu unchecked)
+            onInputChange={(text, meta) => {
+              if (meta.action === "input-change") {
+                typedUserRef.current = text;
+              } else if (meta.action === "input-blur") {
+                const typed = typedUserRef.current.trim().toLowerCase();
+                typedUserRef.current = "";
+
+                if (typed && !userIdOptions.some((option) => option.label.toLowerCase().includes(typed))) {
+                  setLkpUserID("");
+                }
+              } else {
+                typedUserRef.current = "";
+              }
+            }}
             isLoading={loadingUserIdOptions}
             placeholder={loadingUserIdOptions ? "Loading..." : "Select"}
             noOptionsMessage={() => "No User Found"}

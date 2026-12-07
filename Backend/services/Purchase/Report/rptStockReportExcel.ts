@@ -43,6 +43,8 @@ const ddmmmyy = (value: string | null): string => {
 
 // quantities: whole numbers show without decimals, a fraction shows up to 3 decimals
 const QTY_FORMAT = "#,##0.###";
+// the Balance (the last column), and the Opening and the Closing of the Summary: always 3 decimals
+const BALANCE_FORMAT = "#,##0.000";
 const COST_FORMAT = "#,##0.0000";
 
 export const buildStockReportWorkbook = async (report: StockReport): Promise<Buffer> => {
@@ -141,6 +143,7 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
             cell.alignment = { horizontal: col >= rightFrom ? "right" : "left" };
             if (col === 4) cell.numFmt = COST_FORMAT;
             if (col >= 5) cell.numFmt = QTY_FORMAT;
+            if (col === 7) cell.numFmt = BALANCE_FORMAT;
           });
         }
 
@@ -161,6 +164,7 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
           cell.font = { bold: true };
           cell.alignment = { horizontal: "right" };
           if (col >= 5) cell.numFmt = QTY_FORMAT;
+          if (col === 7) cell.numFmt = BALANCE_FORMAT;
         });
       }
     }
@@ -178,6 +182,7 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
         cell.font = { bold: true };
         cell.alignment = { horizontal: "right" };
         if (col >= 4) cell.numFmt = QTY_FORMAT;
+        if (col === 4 || col === 7) cell.numFmt = BALANCE_FORMAT;
       });
     };
 
@@ -200,6 +205,7 @@ export const buildStockReportWorkbook = async (report: StockReport): Promise<Buf
           cell.border = thin;
           cell.alignment = { horizontal: col >= rightFrom ? "right" : "left" };
           if (col >= 4) cell.numFmt = QTY_FORMAT;
+          if (col === 4 || col === 7) cell.numFmt = BALANCE_FORMAT;
         });
       }
 
