@@ -430,20 +430,23 @@ const COAPage: React.FC<COAPageProps> = ({
           accountId: auto ? undefined : formData.txtAccountID.trim(),
         });
 
-        notify.success("Saved");
         await onChanged(formData.txtAccountGroupID);
 
-        // ready for the next account under the same group (VB: ClearMe)
-        await handleClear();
+        // ready for the next account under the same group (VB: ClearMe) - after OK
+        notify.success("Saved", () => {
+          void handleClear();
+        });
       } else {
         await updateAccount(accountId, {
           ...common,
           accountId: formData.txtAccountID.trim(),
         });
 
-        notify.success("Modified");
         await onChanged();
-        onClose();
+        // the form closes only after the user clicks OK
+        notify.success("Modified", () => {
+          onClose();
+        });
       }
     } catch (err) {
       notify.error(

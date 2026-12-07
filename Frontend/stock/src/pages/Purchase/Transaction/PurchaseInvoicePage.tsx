@@ -503,8 +503,9 @@ const PurchaseInvoicePage: React.FC = () => {
         originalSlNos,
         expenses: expenseRows,
       });
-      notify.success(mode === "S" ? "Saved" : "Modified");
-      handleClear();
+      notify.success(mode === "S" ? "Saved" : "Modified", () => {
+        handleClear();
+      });
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Not saved, try again");
     }
@@ -532,8 +533,9 @@ const PurchaseInvoicePage: React.FC = () => {
     if (!ok) return;
     try {
       await deleteInvoice(YEAR, header.brId, header.docNo);
-      notify.success("Deleted");
-      handleClear();
+      notify.success("Deleted", () => {
+        handleClear();
+      });
     } catch (err) {
       notify.error(
         err instanceof Error ? err.message : "Not deleted, try again",
@@ -560,8 +562,9 @@ const PurchaseInvoicePage: React.FC = () => {
     try {
       setPosting(true);
       await postInvoice(YEAR, header.brId, header.docNo);
-      notify.success("Posted");
-      handleClear();
+      notify.success("Posted", () => {
+        handleClear();
+      });
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Not posted, try again");
     } finally {

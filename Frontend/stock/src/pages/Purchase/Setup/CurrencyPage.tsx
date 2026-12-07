@@ -479,9 +479,10 @@ const CurrencyPage: React.FC<CurrencyPageProps> = ({ onClose }) => {
       }
 
       // new currencies among the rows: Saved; only changes to saved ones: Modified
-      notify.success(inserted.length === 0 && updated.length > 0 ? "Modified Successfully" : "Saved Successfully");
-      handleClear();
-      reload();
+      notify.success(inserted.length === 0 && updated.length > 0 ? "Modified Successfully" : "Saved Successfully", () => {
+        handleClear();
+        reload();
+      });
     } catch {
       notify.error("Not saved, try again");
     } finally {

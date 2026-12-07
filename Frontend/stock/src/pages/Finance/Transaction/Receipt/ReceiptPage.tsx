@@ -570,6 +570,24 @@ const ReceiptPage: React.FC = () => {
    RESET TABLE + LOAD NEXT DOCUMENT NUMBER
 ======================================================= */
 
+  /* a loaded document is cleared when its type changes (type, branch and the new number are kept/fetched by the type selector) */
+  const clearFormForTypeChange = useCallback(() => {
+    setRows(createRows());
+    setCbAccountName("");
+    setCbCcId("");
+    setReceivedFrom("");
+    setReference("");
+    setNote("");
+    setDescription("");
+    setActiveDescriptionRow(null);
+    setDtpDate(getTodayDate());
+    setIsModifyMode(false);
+    setIsPosted(false);
+    setReceiptMessage("");
+    lastLookupKeyRef.current = "";
+    setTxtDocNo("");
+  }, []);
+
   const resetTableAndLoadNextReceiptNumber = useCallback(async () => {
     /* =====================================================
        CLEAR ALL FORM DATA
@@ -1303,8 +1321,6 @@ const ReceiptPage: React.FC = () => {
        SAVE SUCCESS
     ===================================================== */
 
-      notify.success(result.message || "Saved successfully");
-
       console.log("✅ SAVE SUCCESS");
 
       console.log("OLD SAVED RECEIPT:", txtDocNo);
@@ -1313,9 +1329,10 @@ const ReceiptPage: React.FC = () => {
        CLEAR + LOAD COMPLETELY NEW RECEIPT NUMBER
     ===================================================== */
 
-      await resetTableAndLoadNextReceiptNumber();
-
-      console.log("✅ RESET COMPLETED AFTER SAVE");
+      // the form is cleared only after the user clicks OK on the message
+      notify.success(result.message || "Saved successfully", () => {
+        void resetTableAndLoadNextReceiptNumber();
+      });
     } catch (error) {
       console.error("SAVE ERROR:", error);
 
@@ -1583,8 +1600,6 @@ const ReceiptPage: React.FC = () => {
 
       setReceiptMessage(result.message || "modified successfully.");
 
-      notify.success(result.message || "modified");
-
       /* =============================================
              CLEAR FORM + RECALL RECEIPT DATA
   
@@ -1602,9 +1617,10 @@ const ReceiptPage: React.FC = () => {
              - exit modify mode
           ============================================= */
 
-      await resetTableAndLoadNextReceiptNumber();
-
-      setFocusReceiptNoAfterClear((current) => current + 1);
+      notify.success(result.message || "modified", async () => {
+        await resetTableAndLoadNextReceiptNumber();
+        setFocusReceiptNoAfterClear((current) => current + 1);
+      });
     } catch (error) {
       /* =============================================
              MODIFY ERROR
@@ -1743,14 +1759,13 @@ const ReceiptPage: React.FC = () => {
          SUCCESS
       =============================================== */
 
-      notify.success(result.message || "Receipt deleted successfully");
-
       /* ===============================================
-         CLEAR FORM + LOAD NEXT RECEIPT
+         CLEAR FORM + LOAD NEXT RECEIPT (after OK)
       =============================================== */
-      await resetTableAndLoadNextReceiptNumber();
-
-      setFocusReceiptNoAfterClear((current) => current + 1);
+      notify.success(result.message || "Receipt deleted successfully", async () => {
+        await resetTableAndLoadNextReceiptNumber();
+        setFocusReceiptNoAfterClear((current) => current + 1);
+      });
     } catch (error) {
       console.error("DELETE ERROR:", error);
 
@@ -1893,9 +1908,10 @@ const ReceiptPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Receipt posting completed successfully.");
-      await resetTableAndLoadNextReceiptNumber();
-      setFocusReceiptNoAfterClear((current) => current + 1);
+      notify.success(result.message || "Receipt posting completed successfully.", async () => {
+        await resetTableAndLoadNextReceiptNumber();
+        setFocusReceiptNoAfterClear((current) => current + 1);
+      });
     } catch (error) {
       console.error("Receipt posting error:", error);
       notify.error(
@@ -2050,6 +2066,7 @@ const ReceiptPage: React.FC = () => {
           branchOptions={branchSelectOptions}
           financialParameters={financialParameters}
           isModifyMode={isModifyMode}
+          onClearForTypeChange={clearFormForTypeChange}
           documentNoEditable
           txtDocNo={getReceipt}
           preserveCbAccountOnLoad={isModifyMode}

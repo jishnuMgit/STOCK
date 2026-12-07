@@ -467,9 +467,10 @@ const CompanyPage: React.FC = () => {
         return;
       }
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen)
-      notify.success("Deleted Successfully");
-      handleClear();
-      document.getElementById("txtCoID")?.focus();
+      notify.success("Deleted Successfully", () => {
+        handleClear();
+        document.getElementById("txtCoID")?.focus();
+      });
     } catch {
       notify.error("Not deleted");
     }

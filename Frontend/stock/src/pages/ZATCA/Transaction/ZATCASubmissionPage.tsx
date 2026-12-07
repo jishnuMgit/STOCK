@@ -575,11 +575,12 @@ const ZATCASubmission: React.FC = () => {
       if (data.rejected > 0) {
         notify.error(<div style={{ whiteSpace: "pre-line" }}>{[message, ...failed].join("\n")}</div>);
       } else {
-        notify.success(message);
+        notify.success(message, () => {
+          // ClearMe() after submit, as the VB form does - after OK
+          setRows(createRows());
+          setCurrentRow(0);
+        });
       }
-      // ClearMe() after submit, as the VB form does
-      setRows(createRows());
-      setCurrentRow(0);
     } catch (e) {
       notify.error((e as Error).message);
     } finally {
