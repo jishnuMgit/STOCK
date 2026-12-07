@@ -21,9 +21,13 @@ export type ItemMovementReport = {
   totals: { txtMovedQty: number; txtMovedValue: number; txtStock: number };
 };
 
-// the old report: the quantities as #,#0 (whole numbers), the Moved Value as n2
+// the old report: the Moved Qty. as #,#0 (whole numbers), the Moved Value as n2; the Stock with 3 decimals
 const QTY_FORMAT = "#,##0";
 const VALUE_FORMAT = "#,##0.00";
+const STOCK_FORMAT = "#,##0.000";
+
+// the column of the Stock: the last one (4 for Non Moving, 6 for Fast / Slow Moving)
+const stockColumn = (nonMoving: boolean) => (nonMoving ? 4 : 6);
 
 export const buildItemMovementWorkbook = async (report: ItemMovementReport): Promise<Buffer> => {
   const nonMoving = report.rdgItemMovement === 2;
@@ -86,7 +90,7 @@ export const buildItemMovementWorkbook = async (report: ItemMovementReport): Pro
       cell.alignment = { horizontal: col >= firstNumberColumn ? "right" : "left" };
 
       if (col >= firstNumberColumn) {
-        cell.numFmt = !nonMoving && col === 5 ? VALUE_FORMAT : QTY_FORMAT;
+        cell.numFmt = col === stockColumn(nonMoving) ? STOCK_FORMAT : !nonMoving && col === 5 ? VALUE_FORMAT : QTY_FORMAT;
       }
     });
   }
@@ -108,7 +112,7 @@ export const buildItemMovementWorkbook = async (report: ItemMovementReport): Pro
       cell.border = thin;
       cell.font = { bold: true };
       cell.alignment = { horizontal: "right" };
-      if (col >= 4) cell.numFmt = col === 5 ? VALUE_FORMAT : QTY_FORMAT;
+      if (col >= 4) cell.numFmt = col === 6 ? STOCK_FORMAT : col === 5 ? VALUE_FORMAT : QTY_FORMAT;
     });
   }
 

@@ -212,7 +212,11 @@ export const getItemHistory = async (p: {
       g.rows.push({
         date: dateStr(r.fdate),
         docType: text(r.fdoctype),
-        docNo: text(r.fdoctypeno), // Doc. No. = fdoctypeno
+        // Doc. No. = fdoctypeno; when empty (PI, BS, older rows, or the live SQL
+        // without that column) it is type + doc no. ("BS" once, not "BS BS")
+        docNo:
+          text(r.fdoctypeno).trim() ||
+          [...new Set([text(r.fdoctype).trim(), text(r.fdocno).trim()])].filter(Boolean).join(" "),
         accountId: text(r.faccountid),
         qtyIn: num(r.fqtyin),
         qtyOut: num(r.fqtyout),

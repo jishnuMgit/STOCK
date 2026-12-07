@@ -614,7 +614,8 @@ export const LabelSelectFilter: React.FC<{
         style={{ gap: FILTER_GAP }}
         onKeyDown={(event) => advanceOnEnter(event)}
       >
-        <div style={{ width: boxWidth }} className={cellFocus}>
+        {/* as wide as the box itself (boxWidth + 10), so the green outline goes round the whole box */}
+        <div style={{ width: boxWidth + 10 }} className={`rounded-[4px] ${cellFocus}`}>
           <CommonTableSelect
             inputId={id}
             options={options}

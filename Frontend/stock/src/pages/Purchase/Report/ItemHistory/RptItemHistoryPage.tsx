@@ -218,6 +218,11 @@ const RptItemHistoryPage: React.FC<RptItemHistoryPageProps> = ({ onClose }) => {
     };
   };
 
+  // the cursor starts in the Branch box on loading (green outline)
+  useEffect(() => {
+    document.getElementById("lkpBranch")?.focus();
+  }, []);
+
   // gets the .xlsx made by the server (null after an error message)
   const fetchExcel = async (
     request: ItemHistoryRequest,
@@ -319,6 +324,7 @@ const RptItemHistoryPage: React.FC<RptItemHistoryPageProps> = ({ onClose }) => {
     <ReportForm
       title="Item History"
       onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (

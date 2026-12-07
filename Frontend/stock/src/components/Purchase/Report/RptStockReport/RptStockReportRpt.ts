@@ -147,7 +147,7 @@ const detailBranchHtml = (b: DetailBranch, sections: boolean) => `${
 
 const detailedHtml = (r: PrintReport) => `<table>
   <colgroup>
-    <col style="width:13.6%" /><col style="width:22.6%" /><col style="width:10.7%" />
+    <col style="width:13.6%" /><col style="width:16.6%" /><col style="width:16.7%" />
     <col style="width:12.1%" /><col style="width:13%" /><col style="width:13%" />
     <col style="width:15%" />
   </colgroup>

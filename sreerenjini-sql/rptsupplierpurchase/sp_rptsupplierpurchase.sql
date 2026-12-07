@@ -100,7 +100,7 @@ BEGIN
 		           * CASE WHEN d.fdoctype = 'PR' THEN -1 ELSE 1 END   AS fnetdocamt_fc,
 		       COALESCE(d.fnetdocamt, 0)
 		           * CASE WHEN d.fdoctype = 'PR' THEN -1 ELSE 1 END   AS fnetdocamt,
-		       COALESCE(NULLIF(y.fdoctypeno, ''), NULLIF(d.fdoctypeno, '')) AS fdoctypeno
+		       COALESCE(NULLIF(d.fdoctypeno, ''), NULLIF(y.fdoctypeno, '')) AS fdoctypeno
 		  FROM docs d
 		  LEFT JOIN dbo.tblaccountcs s
 		    ON s.fcoid = p_pstrcoid

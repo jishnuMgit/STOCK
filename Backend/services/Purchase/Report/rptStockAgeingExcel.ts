@@ -20,8 +20,10 @@ export type StockAgeingReport = {
   lines: StockAgeingLine[];
 };
 
-// the old report: the Stock and the age columns as #,#0 (whole numbers), the Unit Cost as #,#0.0000
+// the old report: the age columns as #,#0 (whole numbers), the Unit Cost as #,#0.0000; the Stock with 3 decimals
 const QTY_FORMAT = "#,##0";
+const STOCK_FORMAT = "#,##0.000";
+const STOCK_COLUMN = 5;
 const COST_FORMAT = "#,##0.0000";
 
 const FIRST_NUMBER_COLUMN = 5; // Stock, Unit Cost and the age columns are numbers
@@ -96,6 +98,7 @@ export const buildStockAgeingWorkbook = async (report: StockAgeingReport): Promi
       cell.border = thin;
       cell.alignment = { horizontal: col >= FIRST_NUMBER_COLUMN ? "right" : "left" };
       if (col === COST_COLUMN) cell.numFmt = COST_FORMAT;
+      else if (col === STOCK_COLUMN) cell.numFmt = STOCK_FORMAT;
       else if (col >= FIRST_NUMBER_COLUMN) cell.numFmt = QTY_FORMAT;
     });
   }

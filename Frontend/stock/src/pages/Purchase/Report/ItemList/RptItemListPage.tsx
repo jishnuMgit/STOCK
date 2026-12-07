@@ -280,6 +280,11 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
     };
   };
 
+  // the cursor starts in the Branch box on loading (green outline)
+  useEffect(() => {
+    document.getElementById("lkpBranch")?.focus();
+  }, []);
+
   // gets the .xlsx made by the server (null after an error message)
   const fetchExcel = async (request: ItemListRequest): Promise<Blob | null> => {
     const res = await apiFetch(`${API}/excel`, {
@@ -393,6 +398,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
     <ReportForm
       title="Item List"
       onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (
@@ -459,7 +465,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         aside={
           <label
             htmlFor="chkSalesBelowCost"
-            className="flex h-7.5 cursor-pointer items-center absolute right-3 top-60 gap-2 rounded-sm border border-gray-300 bg-white px-2 text-[14px] whitespace-nowrap text-[#172b43] select-none"
+            className="flex h-7.5 cursor-pointer items-center absolute right-3 top-60 gap-2 rounded-sm border border-gray-300 bg-white px-2 text-[14px] whitespace-nowrap text-[#172b43] select-none focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-green-600"
           >
             <input
               id="chkSalesBelowCost"

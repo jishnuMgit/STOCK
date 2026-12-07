@@ -258,7 +258,7 @@ const ReportPreview: React.FC<Props> = ({
               disabled={busy}
               className="btn-style focus-visible:ring-2 focus-visible:ring-[#64d96e] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <u>D</u>ownload
+              Download
             </button>
             {showClose && (
               <button

@@ -48,6 +48,12 @@
 --   carries the same time. NULL = the procedure's own now() (a caller that sends none works as before).
 --   The signature changed (a new argument), so the earlier version is dropped first.
 --
+-- ADDED: the Document No. as one text (tblstocktrans.fdoctypeno): the type + the Entry No. ('ADJ JD-2600001'), as in Stock
+--   Transfer ('ST JD-2600001') and the Sales Invoice ('SI JD-2600001').
+--   * mode S writes it on the row it inserts;
+--   * mode M gives it to every row of the document that has none yet (COALESCE), so an adjustment saved before this is filled
+--     when it is modified; M1 / D1 / D leave it alone.
+
 -- Examples (cursor calls run inside one transaction)
 --   BEGIN;
 --   CALL dbo.sp_pagestockadjustment('GTL', '01', '2026', 'JD', 'ADJ', 'ADJ0001', p_result_cursor => 'c1');
@@ -150,7 +156,7 @@ BEGIN
             fcoid, fyear, fbrid, fdoctype, fdocno, fdate,
             fnote, fslno, fitemid, funit,
             fqtyout, fqtyin, funitcost, ftotalcost, forigin, fpost,
-            fcuserid, fcuserdate, fsavingno, fitemgroupid
+            fcuserid, fcuserdate, fsavingno, fitemgroupid, fdoctypeno
         )
         VALUES (
             p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, p_dtpdate,
@@ -158,7 +164,8 @@ BEGIN
             COALESCE(p_numqtyout, 0), COALESCE(p_numqtyin, 0),
             COALESCE(p_numunitcost, 0), COALESCE(p_numtotalcost, 0),
             'UI', false,
-            p_pstruserid, COALESCE(p_dtpserverdate, now()), v_strsavingno, dbo.getitemgroupid(p_pstrcoid, p_stritemid)
+            p_pstruserid, COALESCE(p_dtpserverdate, now()), v_strsavingno, dbo.getitemgroupid(p_pstrcoid, p_stritemid),
+            p_strdoctype || ' ' || p_strdocno
         );
 
     ELSIF p_strmode = 'M' THEN
@@ -186,7 +193,8 @@ BEGIN
             fmuserid   = v_muserid,
             fmuserdate = v_muserdate,
             fsavingno = COALESCE(fsavingno, v_strsavingno),
-            fitemgroupid = COALESCE(fitemgroupid, dbo.getitemgroupid(fcoid, fitemid))
+            fitemgroupid = COALESCE(fitemgroupid, dbo.getitemgroupid(fcoid, fitemid)),
+            fdoctypeno = COALESCE(NULLIF(fdoctypeno, ''), p_strdoctype || ' ' || p_strdocno)
         WHERE fcoid    = p_pstrcoid
           AND fyear    = p_pstryear
           AND fbrid    = p_strbrid

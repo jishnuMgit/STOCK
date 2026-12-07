@@ -33,7 +33,7 @@ export const buildItemPurchasePdf = async (report: PrintReport): Promise<Blob> =
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
 
   const pageW = 210;
-  const margin = pdfMargin(18);
+  const margin = pdfMargin(12); // a smaller left margin than the other reports (18), so the table is wider
   const usable = pageW - margin.left - margin.right;
   const tableTop = stockReportTableTop(margin);
 

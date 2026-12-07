@@ -313,8 +313,10 @@ export const getDetailed = async (p: StockReportParams): Promise<DetailBranch[]>
       txtDate: ymd(r.fdate),
       // fdoctypeno is not filled by every screen (and an older sp_rptstock does not return
       // it): then it is made from the type and the number. The opening row shows its type, OP.
+      // A number that is the same as the type (Beginning Stock: type BS, number BS) is shown once: "BS", not "BS BS".
       txtDocTypeNo:
-        text(r.fdoctypeno) || [text(r.fdoctype), text(r.fdocno)].filter(Boolean).join(" "),
+        text(r.fdoctypeno) ||
+        [...new Set([text(r.fdoctype).trim(), text(r.fdocno).trim()])].filter(Boolean).join(" "),
       txtTxnNo: r.ftxnno === null || r.ftxnno === undefined ? "" : text(r.ftxnno),
       txtUnitCost: r.funitcost === null || r.funitcost === undefined ? null : num(r.funitcost),
       txtQtyIn: qtyIn,

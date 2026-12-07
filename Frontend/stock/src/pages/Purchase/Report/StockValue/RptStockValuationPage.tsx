@@ -256,6 +256,7 @@ const RptStockValuationPage: React.FC<RptStockValuationPageProps> = ({ onClose }
     <ReportForm
       title="Stock Valuation"
       onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (
