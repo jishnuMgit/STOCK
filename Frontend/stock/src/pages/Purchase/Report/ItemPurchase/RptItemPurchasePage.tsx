@@ -92,7 +92,7 @@ const RptItemPurchasePage: React.FC<RptItemPurchasePageProps> = ({
   }, []);
 
   // the old form starts on All Item
-  const [rdgItem, setRdgItem] = useState("All Item"); // rdgItem
+  const [rdgItem, setRdgItem] = useState("All Items"); // rdgItem
   // one item: the Item ID box and the Item Name box show the same choice
   const [lkpItemID, setLkpItemID] = useState(""); // lkpItemID / lkpItemName
 
@@ -247,7 +247,7 @@ const RptItemPurchasePage: React.FC<RptItemPurchasePageProps> = ({
   const handleClose = () => {
     setRdgBranch("One Branch");
     setLkpBranch(defaultBranch);
-    setRdgItem("All Item");
+    setRdgItem("All Items");
     setLkpItemID("");
     setDtpFromDate(dayjs().format(DATE_FORMAT));
     setDtpToDate(dayjs().format(DATE_FORMAT));
@@ -277,6 +277,7 @@ const RptItemPurchasePage: React.FC<RptItemPurchasePageProps> = ({
     <ReportForm
       title="Item Purchase"
       onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (

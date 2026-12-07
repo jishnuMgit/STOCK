@@ -115,9 +115,9 @@ const buildSummary = async (report: SummaryReport): Promise<Blob> => {
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
 
   const head: CellDef[][] = [
-    ["Date", "Type", "Document No.", "Amount"].map((content, i) => ({
+    ["Date", "Document No.", "Amount"].map((content, i) => ({
       content,
-      styles: { halign: i >= 3 ? ("right" as const) : ("left" as const) },
+      styles: { halign: i >= 2 ? ("right" as const) : ("left" as const) },
     })),
   ];
 
@@ -125,7 +125,7 @@ const buildSummary = async (report: SummaryReport): Promise<Blob> => {
 
   for (const s of report.suppliers) {
     body.push(
-      textRow(`Supplier : ${s.lkpSupplierID}   ${s.txtSupplierName}`, 4, {
+      textRow(`Supplier : ${s.lkpSupplierID}   ${s.txtSupplierName}`, 3, {
         ...pdfGroupStyles(look),
         fontSize: look.size.pdfBody, // the supplier line is 11 px too, as the rows and the totals
         minCellHeight: 9,
@@ -138,19 +138,18 @@ const buildSummary = async (report: SummaryReport): Promise<Blob> => {
       const top = (first: boolean) => (index === 0 ? sides(first) : {});
       body.push([
         { content: l.txtDate, styles: top(true) },
-        { content: l.txtDocType, styles: top(false) },
         { content: l.txtDocNo, styles: top(false) },
         { content: formatAmount(l.txtAmount), styles: { ...right, ...top(false) } },
       ]);
     });
 
     body.push([
-      { content: "Total :", colSpan: 3, styles: { ...bold, ...right } },
+      { content: "Total :", colSpan: 2, styles: { ...bold, ...right } },
       { content: formatAmount(s.totals.txtAmount), styles: { ...bold, ...right } },
     ]);
   }
 
-  draw(doc, 210, pdfMargin(20), report, report.txtBranch, head, body, SUMMARY_WEIGHTS, 3, look, STOCK_DOCUMENT_PDF.cellPaddingX);
+  draw(doc, 210, pdfMargin(20), report, report.txtBranch, head, body, SUMMARY_WEIGHTS, 2, look, STOCK_DOCUMENT_PDF.cellPaddingX);
 
   return doc.output("blob");
 };

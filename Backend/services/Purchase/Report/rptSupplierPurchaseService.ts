@@ -63,7 +63,6 @@ export type SupplierPurchaseParams = {
 
 export type SupplierPurchaseLine = {
   txtDate: string; // dd-MMM-yy
-  txtDocType: string; // PI or PR
   txtDocNo: string;
   txtAmountFC: number; // Amount_FC: a Purchase Return is minus
   txtAmount: number; // Amount: a Purchase Return is minus
@@ -214,8 +213,9 @@ export const getSupplierPurchaseSummary = async (
 
     supplier.lines.push({
       txtDate: dmy(r.fdate, false),
-      txtDocType: text(r.fdoctype).trim(),
-      txtDocNo: text(r.fdocno).trim(),
+      // Document No. = the type and the number as one text ('PI JD-2600001', tblstocktrans.fdoctypeno); when a document has none (an
+      // older sp_rptsupplierpurchase does not return it either), the type and the number are put together
+      txtDocNo: text(r.fdoctypeno).trim() || [text(r.fdoctype).trim(), text(r.fdocno).trim()].filter(Boolean).join(" "),
       txtAmountFC: num(r.fnetdocamt_fc),
       txtAmount: num(r.fnetdocamt),
     });

@@ -62,6 +62,8 @@ interface CustomLinkedPairSelectProps {
   nameDividerAtBoxEnd?: boolean;
   // the colours of the open list: "receipt" = the Receipt screen's list (grey header, thin grey lines, mint hover row)
   listLook?: "receipt";
+  // classes of the wrapper of each box (the green outline of the box the cursor is in, on the pages that ask for it)
+  boxClassName?: string;
 }
 
 // The search of both boxes looks in BOTH columns: a name typed in the ID box finds the record by its name, an ID typed in
@@ -114,6 +116,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   listLook,
   dividerAtBoxEnd = false,
   nameDividerAtBoxEnd = false,
+  boxClassName = "",
 }) => {
   const receipt = listLook === "receipt";
   const hasThird = !!thirdHeader && thirdWidth > 0;
@@ -388,7 +391,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
       style={{ gap }}
     >
       {/* First input: ID/code. Its menu shows ID first, then Name. */}
-      <div className="relative shrink-0" style={{ width: firstWidth }}>
+      <div className={`relative shrink-0 ${boxClassName}`} style={{ width: firstWidth }}>
         <Select<PairSelectOption, false>
           ref={firstSelectRef}
           inputId={firstInputId}
@@ -424,7 +427,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
       {/* Second input: Name. Its menu shows Name first, then ID. */}
       <div
         ref={secondRef}
-        className={`relative ${fluid ? "min-w-0 flex-1" : "shrink-0"}`}
+        className={`relative ${fluid ? "min-w-0 flex-1" : "shrink-0"} ${boxClassName}`}
         style={fluid ? undefined : { width: secondWidth }}
       >
         <Select<PairSelectOption, false>
