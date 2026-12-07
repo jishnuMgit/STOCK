@@ -125,6 +125,9 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   const [nameListIdWidth, setNameListIdWidth] = useState(0);
   const fullIdColumn = nameListIdColumnWidth ?? firstWidth;
   const idColumn = nameListIdWidth || fullIdColumn;
+  // the same for the third column of the Name box's list (px; 0 = its full width)
+  const [nameListThirdWidth, setNameListThirdWidth] = useState(0);
+  const thirdColumn = nameListThirdWidth || third;
   // fluid + divider at the box end: the width of the Name column in px, measured when the list opens. A "1fr" Name column would be
   // narrower by the list's scroll bar, and the divider would stop short of the end of the box
   const [nameColumnWidth, setNameColumnWidth] = useState(0);
@@ -157,7 +160,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
       ? hasThird
         ? `${nameColumnWidth}px ${gap + idColumn}px minmax(0,1fr)`
         : `${nameColumnWidth}px minmax(0,1fr)`
-      : `minmax(0,1fr) ${gap + idColumn}px${hasThird ? ` ${third}px` : ""}`
+      : `minmax(0,1fr) ${gap + idColumn}px${hasThird ? ` ${thirdColumn}px` : ""}`
     : `${secondWidth}px ${gap + idColumn}px${thirdFr}`;
 
   const selectedFirst =
@@ -310,12 +313,12 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
       ...(fluid
         ? reverse
           ? // the Name box's list: its own width, and the ID column hangs out to the right
-            { width: `calc(100% + ${idColumn + gap + third}px)`, minWidth: `calc(100% + ${idColumn + gap + third}px)`, maxWidth: "none" }
+            { width: `calc(100% + ${idColumn + gap + thirdColumn}px)`, minWidth: `calc(100% + ${idColumn + gap + thirdColumn}px)`, maxWidth: "none" }
           : // the ID box's list: both boxes
             { width: `${rowWidth || menuWidth}px`, minWidth: `${rowWidth || menuWidth}px`, maxWidth: "none" }
         : (() => {
             // the Name box's list is as wide as its box plus the ID column (narrower when the window has no room)
-            const w = reverse ? secondWidth + gap + idColumn + third : menuWidth;
+            const w = reverse ? secondWidth + gap + idColumn + thirdColumn : menuWidth;
             return { width: `${w}px`, minWidth: `${w}px`, maxWidth: `${w}px` };
           })()),
       marginTop: "2px",
@@ -440,7 +443,15 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             const box = secondRef.current?.getBoundingClientRect();
             if (box) {
               const room = Math.floor(window.innerWidth - 12 - box.left - box.width - gap); // what is left for the ID column
-              setNameListIdWidth(room - third < fullIdColumn ? Math.max(60, room - third) : 0);
+              // when the window has no room for both columns past the box, they share what is left (the third one is never lost)
+              if (hasThird && room < fullIdColumn + third) {
+                const idPart = Math.max(60, Math.round((room * fullIdColumn) / (fullIdColumn + third)));
+                setNameListIdWidth(idPart);
+                setNameListThirdWidth(Math.max(70, room - idPart));
+              } else {
+                setNameListIdWidth(!hasThird && room < fullIdColumn ? Math.max(60, room) : 0);
+                setNameListThirdWidth(0);
+              }
               // less the border lines: the box's right line, and the list's left line when it has one
               setNameColumnWidth(Math.round(box.width) - (receipt ? 2 : 1));
             }
