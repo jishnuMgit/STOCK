@@ -1,7 +1,7 @@
 // RptCustomerListRpt.ts
 // The Customer List preview (download only: PDF / Excel). Format 1 and Format 2 are each ONE table;
 // Format 2 has many columns, so its table is wide and scrolls sideways in the preview.
-import { esc } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 export type PrintColumn = {
@@ -64,8 +64,6 @@ const tableHtml = (r: PrintReport) => {
 </table>`;
 };
 
-export const printCustomerListReport = (_report: PrintReport) => window.print();
-
 export const buildHtml = (r: PrintReport) => `<!doctype html>
 <html>
 <head>
@@ -75,6 +73,8 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
   extra: `
   .head { height: 32px; vertical-align: top; }
   table.chunk { table-layout: fixed; }
+  /* Format 2: scale the wide table to the printable page width */
+  ${r.format === 2 ? `@media print { table.chunk { zoom: ${Math.min(1, 1000 / (r.columns.reduce((s, c) => s + c.width, 0) * PX_PER_CHAR)).toFixed(3)}; } }` : ""}
   ${r.format === 2 ? ".co, .head { text-align: left !important; }" : ""}` })}
 </style>
 </head>
@@ -82,4 +82,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
 ${tableHtml(r)}
 </body>
 </html>`;
+
+export const printCustomerListReport = (report: PrintReport): void =>
+  printHtmlDocument(buildHtml(report));
 
