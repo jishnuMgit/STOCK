@@ -782,8 +782,8 @@ const DocumentPostPage: React.FC =
 
           <div
             className="
-              px-[17px]
-              pt-[35px]
+             pt-3
+             px-4.5
             "
           >
             <div
@@ -1357,7 +1357,8 @@ const DocumentPostPage: React.FC =
               flex
               justify-center
               gap-[15px]
-              pb-[14px]
+              -mt-5
+             
             "
           >
             <button
