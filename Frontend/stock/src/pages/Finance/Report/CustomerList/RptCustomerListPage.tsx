@@ -174,6 +174,7 @@ const RptCustomerListPage: React.FC<RptCustomerListPageProps> = ({ onClose }) =>
           showClose={false}
           html={buildHtml(preview.report)}
           fileBase={preview.fileBase}
+          showPrint={preview.format === 1} 
           onPrint={() => printCustomerListReport(preview.report)}
           buildPdf={() => buildCustomerListPdf(preview.report)}
           fetchExcel={() => fetchExcel(preview.format)}

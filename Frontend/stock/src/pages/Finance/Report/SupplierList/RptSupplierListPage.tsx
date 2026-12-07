@@ -193,6 +193,7 @@ const RptSupplierListPage: React.FC<RptSupplierListPageProps> = ({ onClose }) =>
           showClose={false}
           html={buildHtml(preview.report)}
           fileBase={preview.fileBase}
+            showPrint={preview.format === 1} 
           onPrint={() => printSupplierListReport(preview.report)}
           buildPdf={() => buildSupplierListPdf(preview.report)}
           fetchExcel={() => fetchExcel(preview.format)}
