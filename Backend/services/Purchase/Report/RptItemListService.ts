@@ -236,8 +236,10 @@ export const getItemList = async (
     itemGroupName: text(r.fitemgroupname),
     itemName: text(r.fitemname),
     unit: text(r.funit),
-    stock: num(r.fstock),
-    unitCost: num(r.funitcost),
+    // an item without stock (no row in tblstockcontrol) shows 0 stock at 0 cost; the cost is left empty only when
+    // the procedure does not send it at all
+    stock: num(r.fstock) ?? 0,
+    unitCost: r.funitcost === undefined ? null : (num(r.funitcost) ?? 0),
     unitPrice: num(r.funitprice),
   }));
 };
