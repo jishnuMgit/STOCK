@@ -3,6 +3,7 @@ import Header from "../../../../components/common/Header";
 import ReportPreview from "../../../../components/common/ReportPreview";
 import {
   buildHtml,
+  printCustomerListReport,
   type PrintReport,
 } from "../../../../components/Finance/Report/RptCustomerList/RptCustomerListRpt";
 import { buildCustomerListPdf } from "../../../../components/Finance/Report/RptCustomerList/RptCustomerListPdf";
@@ -173,7 +174,7 @@ const RptCustomerListPage: React.FC<RptCustomerListPageProps> = ({ onClose }) =>
           showClose={false}
           html={buildHtml(preview.report)}
           fileBase={preview.fileBase}
-          onPrint={() => window.print()}
+          onPrint={() => printCustomerListReport(preview.report)}
           buildPdf={() => buildCustomerListPdf(preview.report)}
           fetchExcel={() => fetchExcel(preview.format)}
           onClose={() => setPreview(null)}
