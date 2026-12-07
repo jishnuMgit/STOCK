@@ -60,6 +60,10 @@ export const emptyHeader = (): InvoiceHeader => ({
   reference: "",
   invoiceTo: "",
   note: "",
+  paymentTerms: "",
+  poNo: "",
+  proformaNo: "",
+  refNo: "",
 });
 
 export const emptyRow = (): InvoiceRow => ({
