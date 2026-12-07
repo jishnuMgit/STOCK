@@ -25,7 +25,8 @@ type ColDef = {
   get: (r: ItemListRow) => string | number | null;
 };
 
-const WHOLE = "#,##0";
+const STOCK = "#,##0.000";
+const COST = "#,##0.0000";
 const PRICE = "#,##0.00";
 
 const idName: ColDef[] = [
@@ -34,24 +35,18 @@ const idName: ColDef[] = [
   { label: "Unit", width: 10, get: (r) => r.unit },
 ];
 
+// the one-branch layouts: Item ID / Item Name / Unit / Stock / Unit Cost / Unit Price
+const oneBranch: ColDef[] = [
+  ...idName,
+  { label: "Stock", width: 16, right: true, numFmt: STOCK, get: (r) => r.stock },
+  { label: "Unit Cost", width: 16, right: true, numFmt: COST, get: (r) => r.unitCost },
+  { label: "Unit Price", width: 16, right: true, numFmt: PRICE, get: (r) => r.unitPrice },
+];
+
 const COLS: Record<Variant, ColDef[]> = {
-  branch: [
-    ...idName,
-    { label: "Packing", width: 12, right: true, numFmt: WHOLE, get: (r) => r.packing },
-    { label: "R. Level", width: 12, right: true, numFmt: WHOLE, get: (r) => r.reorderLevel },
-    { label: "R. Qty.", width: 12, right: true, numFmt: WHOLE, get: (r) => r.reorderQty },
-    { label: "Unit Price", width: 16, right: true, numFmt: PRICE, get: (r) => r.unitPrice },
-    { label: "Stock", width: 16, right: true, numFmt: WHOLE, get: (r) => r.stock },
-  ],
-  status: [
-    ...idName,
-    { label: "Packing", width: 12, right: true, numFmt: WHOLE, get: (r) => r.packing },
-    { label: "Stock", width: 16, right: true, numFmt: WHOLE, get: (r) => r.stock },
-  ],
-  allBranch: [
-    ...idName,
-    { label: "Packing", width: 14, right: true, numFmt: WHOLE, get: (r) => r.packing },
-  ],
+  branch: oneBranch,
+  status: oneBranch,
+  allBranch: idName,
 };
 
 const BORDER_COLOR = { argb: "FFC7D1E4" };

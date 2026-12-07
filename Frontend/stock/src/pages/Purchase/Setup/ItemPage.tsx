@@ -1701,22 +1701,18 @@ const ItemPage: React.FC = () => {
           label="Item"
           // two boxes, as the item boxes of the Sales Invoice: 665 px together, the Item ID box 200 px; the ID box's list is as
           // wide as the two, the Name box's list has a 185 px Item ID column past its box
-          width="620px"
-          pair={{ idWidth: 180, nameListIdWidth: 185 }}
-          // the label (90), the two boxes (620), the Item Group label and box (270, also the room for the Name box's list) and the sides
-          popupWidth="1020px"
-          // in the same row: only the items of the chosen Item Group are listed ("All" = every item)
-          filter={{
-            label: "Item Group",
-            inline: true,
-            key: "lkpItemGroupID",
-            options: itemGroupList.map((group) => ({ value: group.lkpItemGroupID, label: group.lkpItemGroupID })),
-          }}
+          // Item ID 220 px, 5 px, Item Name 500 px, 5 px, a third box (no label) with the Item Group ID of the item: 150 px
+          width="880px"
+          // the space at the right of the boxes is as wide as the one at their left (90 + 12 px); the Name box's list (Item ID 100 px) ends in it
+          pair={{ idWidth: 220, nameListIdWidth: 100, thirdWidth: 150 }}
+          // the label (90), the three boxes (880), the same space at the right (90) and the sides
+          popupWidth="1090px"
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
           columns={[
             { key: "lkpItemID", label: "Item ID" },
             { key: "txtItemName", label: "Item Name" },
+            { key: "lkpItemGroupID", label: "Item Group ID" },
           ]}
           rows={searchRows}
           getKey={(row) => row.lkpItemID}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
@@ -271,6 +271,15 @@ const ItemGroupPage: React.FC = () => {
   const [searchRows, setSearchRows] = useState<
     { lkpItemGroupID: string; txtItemGroupName: string; lkpFSN: string | null }[]
   >([]);
+  // the rows of the Search window: with the name of the S/N (Stock / Non-stock) for its third box
+  const searchPopupRows = useMemo(
+    () =>
+      searchRows.map((row) => ({
+        ...row,
+        txtFSNName: snOptions.find((option) => option.value === row.lkpFSN)?.label ?? "",
+      })),
+    [searchRows, snOptions]
+  );
 
   const handleSearch = async () => {
     const PstrCoID = localStorage.getItem("PstrCoID");
@@ -737,20 +746,20 @@ const ItemGroupPage: React.FC = () => {
           title="Item Group - Search"
           label="Item Group"
           labelWidth={110}
-          // Item Group ID 150 px (as on the form), 5 px, Item Group Name 420 px (S/N beside them: 150 px, as on the form)
-          width="575px"
-          pair={{ idWidth: 150, nameListIdWidth: 190 }}
-          // in the same row: All, Stock or Non-stock
-          filter={{ label: "S/N", inline: true, width: "150px", key: "lkpFSN", options: snOptions }}
-          // the label (110), the two boxes (575), the S/N label and box (210, also the room for the Name box's list) and the sides
-          popupWidth="921px"
+          // Item Group ID 150 px (as on the form), 5 px, Item Group Name 420 px, 5 px, a third box (no label) with the S/N of the group: 150 px
+          width="735px"
+          // the space at the right of the boxes is as wide as the one at their left (the label, 110 px); the Name box's list (ID 100 px) ends in it
+          pair={{ idWidth: 150, nameListIdWidth: 100, thirdWidth: 150 }}
+          // the label (110), the three boxes (735), the same space at the right (110) and the sides
+          popupWidth="985px"
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
           columns={[
             { key: "lkpItemGroupID", label: "Item Group ID" },
             { key: "txtItemGroupName", label: "Item Group Name" },
+            { key: "txtFSNName", label: "S/N" },
           ]}
-          rows={searchRows}
+          rows={searchPopupRows}
           getKey={(row) => row.lkpItemGroupID}
           loading={searchLoading}
           onSelect={handleSearchPick}

@@ -13,6 +13,8 @@ export interface PairSelectOption {
   value: string;
   firstLabel: string;
   secondLabel: string;
+  // the third column of the lists (when thirdHeader is given)
+  thirdLabel?: string;
 }
 
 interface CustomLinkedPairSelectProps {
@@ -23,6 +25,12 @@ interface CustomLinkedPairSelectProps {
   onChange: (option: PairSelectOption | null) => void;
   firstHeader: string;
   secondHeader: string;
+  // a third box after the Name box (no label, thirdWidth px wide; it shows and finds by thirdLabel) and a third column in the lists: the
+  // ID | Name | third of the ID box's and of the third box's list (both as wide as the row, the third box's list ending at its box), the
+  // Name | ID | third of the Name box's list (hanging past its box)
+  thirdHeader?: string;
+  thirdWidth?: number;
+  thirdInputId?: string;
   firstWidth?: number;
   secondWidth?: number;
   gap?: number;
@@ -67,7 +75,8 @@ const matchesEitherColumn = (
 
   return (
     option.data.firstLabel.toLowerCase().includes(text) ||
-    option.data.secondLabel.toLowerCase().includes(text)
+    option.data.secondLabel.toLowerCase().includes(text) ||
+    (option.data.thirdLabel ?? "").toLowerCase().includes(text)
   );
 };
 
@@ -79,6 +88,9 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   onChange,
   firstHeader,
   secondHeader,
+  thirdHeader,
+  thirdWidth = 0,
+  thirdInputId,
   firstWidth = 140,
   secondWidth = 450,
   gap = 4,
@@ -104,8 +116,10 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   nameDividerAtBoxEnd = false,
 }) => {
   const receipt = listLook === "receipt";
+  const hasThird = !!thirdHeader && thirdWidth > 0;
+  const third = hasThird ? thirdWidth : 0;
   const nameOptions = secondOptions ?? options;
-  const menuWidth = firstWidth + gap + secondWidth;
+  const menuWidth = firstWidth + gap + secondWidth + (hasThird ? gap + third : 0);
   // the Name box's list: its Name column is as wide as the box and the ID column hangs out to the right. When that is past the right
   // edge of the window, the ID column is made narrower (px; 0 = the full width) - the divider stays at the end of the box
   const [nameListIdWidth, setNameListIdWidth] = useState(0);
@@ -115,27 +129,43 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   // narrower by the list's scroll bar, and the divider would stop short of the end of the box
   const [nameColumnWidth, setNameColumnWidth] = useState(0);
 
-  // The blank middle grid column preserves the physical gap between the inputs.
-  // fluid: the Name column is whatever the Name box is
-  const normalColumns = fluid ? `${firstWidth}px ${gap}px minmax(0,1fr)` : `${firstWidth}px ${gap}px ${secondWidth}px`;
-  const reverseColumns = fluid ? `minmax(0,1fr) ${gap}px ${idColumn}px` : `${secondWidth}px ${gap}px ${idColumn}px`;
-  // dividerAtBoxEnd: no separate gap column - the second column takes the gap, so its divider is on the edge of the box
-  const normalColumnsAtEnd = fluid ? `${firstWidth}px minmax(0,1fr)` : `${firstWidth}px ${gap + secondWidth}px`;
-  const reverseColumnsAtEnd = fluid
-    ? nameColumnWidth
-      ? `${nameColumnWidth}px minmax(0,1fr)`
-      : `minmax(0,1fr) ${gap + idColumn}px`
-    : `${secondWidth}px ${gap + idColumn}px`;
-
   // fluid: the width of the whole row, measured when the ID box opens its list (that list covers both boxes)
   const rowRef = useRef<HTMLDivElement>(null);
   const [rowWidth, setRowWidth] = useState(0);
   const secondRef = useRef<HTMLDivElement>(null);
 
+  // The blank middle grid column preserves the physical gap between the inputs.
+  // fluid: the Name column is whatever the Name box is
+  // a third column: the ID box's list has the Name column as wide as the two boxes (px, so that the scroll bar does not make it narrower)
+  // and the third one (under the third box) takes the rest; the Name box's list has the third one after its ID column
+  const thirdFr = hasThird ? " minmax(0,1fr)" : "";
+  const nameSpan = rowWidth && hasThird ? rowWidth - third - firstWidth - gap - 2 : 0;
+  const normalColumns = fluid
+    ? nameSpan
+      ? `${firstWidth}px ${gap}px ${nameSpan}px${thirdFr}`
+      : `${firstWidth}px ${gap}px minmax(0,1fr)${thirdFr}`
+    : `${firstWidth}px ${gap}px ${secondWidth}px${thirdFr}`;
+  const reverseColumns = fluid ? `minmax(0,1fr) ${gap}px ${idColumn}px${thirdFr}` : `${secondWidth}px ${gap}px ${idColumn}px${thirdFr}`;
+  // dividerAtBoxEnd: no separate gap column - the second column takes the gap, so its divider is on the edge of the box
+  const normalColumnsAtEnd = fluid
+    ? nameSpan
+      ? `${firstWidth}px ${nameSpan + gap}px${thirdFr}`
+      : `${firstWidth}px minmax(0,1fr)${thirdFr}`
+    : `${firstWidth}px ${gap + secondWidth}px${thirdFr}`;
+  const reverseColumnsAtEnd = fluid
+    ? nameColumnWidth
+      ? hasThird
+        ? `${nameColumnWidth}px ${gap + idColumn}px minmax(0,1fr)`
+        : `${nameColumnWidth}px minmax(0,1fr)`
+      : `minmax(0,1fr) ${gap + idColumn}px${hasThird ? ` ${third}px` : ""}`
+    : `${secondWidth}px ${gap + idColumn}px${thirdFr}`;
+
   const selectedFirst =
     options.find((option) => option.value === firstValue) ?? null;
   const selectedSecond =
     nameOptions.find((option) => option.value === secondValue) ?? null;
+  // the third box shows the record of the Name box
+  const selectedThird = nameOptions.find((option) => option.value === secondValue) ?? null;
 
   const createComponents = (reverse: boolean) => {
     const atBoxEnd = dividerAtBoxEnd || (reverse && nameDividerAtBoxEnd);
@@ -171,6 +201,14 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             >
               {reverse ? props.data.firstLabel : props.data.secondLabel}
             </span>
+            {hasThird && (
+              <span
+                className={`min-w-0 truncate border-l pl-1.25 pr-1.25 py-1.75 ${receipt ? "border-[#EEEEEE]" : "border-[#E5E7EB]"}`}
+                style={{ gridColumn: secondColumn + 1 }}
+              >
+                {props.data.thirdLabel}
+              </span>
+            )}
           </div>
         </components.Option>
       ),
@@ -199,6 +237,14 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             >
               {secondColumnLabel}
             </span>
+            {hasThird && (
+              <span
+                className={`min-w-0 truncate border-l pl-1.25 pr-1.25 py-1.75 ${receipt ? "border-[#CCCCCC]" : "border-[#CBD5E1]"}`}
+                style={{ gridColumn: secondColumn + 1 }}
+              >
+                {thirdHeader}
+              </span>
+            )}
           </div>
           {props.children}
         </components.MenuList>
@@ -213,8 +259,10 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   const headerHeight = Math.round(px(headerFontSize, 14) * 1.5) + 14 + 1;
   const listHeight = headerHeight + maxVisibleRows * rowHeight + 1;
 
+  // thirdBox: the styles of the third box (its list is the ID box's list, ending at the right edge of the third box)
   const createStyles = (
     reverse: boolean,
+    thirdBox = false,
   ): StylesConfig<PairSelectOption, false> => ({
     // the font of the app, never the browser's
     container: (base) => ({
@@ -223,7 +271,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
     }),
     control: (base) => ({
       ...base,
-      width: reverse ? (fluid ? "100%" : `${secondWidth}px`) : `${firstWidth}px`,
+      width: thirdBox ? `${third}px` : reverse ? (fluid ? "100%" : `${secondWidth}px`) : `${firstWidth}px`,
       minHeight: "30px",
       height: "30px",
       borderColor: "#CBD5E1",
@@ -257,17 +305,17 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
       ...base,
       fontFamily: SELECT_FONT_FAMILY,
       position: "absolute",
-      left: 0,
-      right: "auto",
+      left: thirdBox ? "auto" : 0,
+      right: thirdBox ? 0 : "auto",
       ...(fluid
         ? reverse
           ? // the Name box's list: its own width, and the ID column hangs out to the right
-            { width: `calc(100% + ${idColumn + gap}px)`, minWidth: `calc(100% + ${idColumn + gap}px)`, maxWidth: "none" }
+            { width: `calc(100% + ${idColumn + gap + third}px)`, minWidth: `calc(100% + ${idColumn + gap + third}px)`, maxWidth: "none" }
           : // the ID box's list: both boxes
             { width: `${rowWidth || menuWidth}px`, minWidth: `${rowWidth || menuWidth}px`, maxWidth: "none" }
         : (() => {
             // the Name box's list is as wide as its box plus the ID column (narrower when the window has no room)
-            const w = reverse ? secondWidth + gap + idColumn : menuWidth;
+            const w = reverse ? secondWidth + gap + idColumn + third : menuWidth;
             return { width: `${w}px`, minWidth: `${w}px`, maxWidth: `${w}px` };
           })()),
       marginTop: "2px",
@@ -392,7 +440,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             const box = secondRef.current?.getBoundingClientRect();
             if (box) {
               const room = Math.floor(window.innerWidth - 12 - box.left - box.width - gap); // what is left for the ID column
-              setNameListIdWidth(room < fullIdColumn ? Math.max(60, room) : 0);
+              setNameListIdWidth(room - third < fullIdColumn ? Math.max(60, room - third) : 0);
               // less the border lines: the box's right line, and the list's left line when it has one
               setNameColumnWidth(Math.round(box.width) - (receipt ? 2 : 1));
             }
@@ -409,6 +457,41 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
           classNamePrefix="linked-pair"
         />
       </div>
+
+      {/* Third input (no label): the Item Group ID. Its list is the ID box's list (ID | Name | third), ending at this box. */}
+      {hasThird && (
+        <div className="relative shrink-0" style={{ width: third }}>
+          <Select<PairSelectOption, false>
+            inputId={thirdInputId}
+            options={options}
+            value={selectedThird}
+            onChange={onChange}
+            components={{ ...selectComponents, ...createComponents(false) }}
+            styles={createStyles(false, true)}
+            getOptionValue={(option) => option.value}
+            getOptionLabel={(option) => option.thirdLabel ?? ""}
+            placeholder={placeholder}
+            isDisabled={isDisabled}
+            isSearchable={isSearchable}
+            filterOption={matchesEitherColumn}
+            isClearable={false}
+            onKeyDown={onKeyDown}
+            onMenuOpen={() => {
+              if (fluid && rowRef.current) setRowWidth(rowRef.current.getBoundingClientRect().width);
+              onMenuOpen?.();
+            }}
+            onMenuClose={onMenuClose}
+            noOptionsMessage={noOptionsMessage}
+            menuPlacement="bottom"
+            minMenuHeight={listHeight}
+            maxMenuHeight={listHeight}
+            menuShouldScrollIntoView={false}
+            menuPortalTarget={menuPortalTarget}
+            menuPosition={undefined}
+            classNamePrefix="linked-pair"
+          />
+        </div>
+      )}
     </div>
   );
 };
