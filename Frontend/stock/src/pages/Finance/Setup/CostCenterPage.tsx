@@ -574,8 +574,9 @@ const CostCenterPage: React.FC = () => {
       }
 
       // new cost centers among the rows: Saved; only changes to saved ones: Modified
-      notify.success(inserted.length === 0 && updated.length > 0 ? "Modified Successfully" : "Saved Successfully");
-      handleClear();
+      notify.success(inserted.length === 0 && updated.length > 0 ? "Modified Successfully" : "Saved Successfully", () => {
+        handleClear();
+      });
     } catch {
       notify.error("Not saved, try again");
     } finally {

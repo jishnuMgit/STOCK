@@ -22,7 +22,6 @@ const defaulttypeOptions: Option[] = [
   { value: "C", label: "C", name: "CASH" },
   { value: "R", label: "R", name: "CREDIT" },
 ];
-const miscSupplierOptions = makeOptions(["No", "Yes"]);
 const defaultCurrencyOptions = makeOptions(["SAR"]);
 const branchColumns = [
   { key: "label", label: "Branch" },
@@ -96,8 +95,6 @@ interface Props {
     currencies?: Option[];
   };
   miscSuppliers?: CashSupplier[];
-  miscMode: string; // "Yes" | "No"
-  onMiscModeChange: (mode: string) => void;
   onMiscSupplierSaved?: (data: MiscSupplierData) => void | Promise<void>;
   onCalcUnitCost?: () => void;
   expenseRows: PurchaseExpenseRow[];
@@ -111,14 +108,42 @@ const PurchaseForm: React.FC<Props> = ({
   totalSupplierAmt,
   lookups,
   miscSuppliers = [],
-  miscMode,
-  onMiscModeChange,
   onMiscSupplierSaved,
   onCalcUnitCost,
   expenseRows,
   onExpenseSave,
 }) => {
   const [miscOpen, setMiscOpen] = useState(false);
+
+  // Misc. Sup. ID menu ends where the Misc. Sup. Name box ends
+  const miscRowRef = useRef<HTMLDivElement>(null);
+  const [miscMenuWidth, setMiscMenuWidth] = useState(0);
+  useEffect(() => {
+    const el = miscRowRef.current;
+    if (!el) return;
+    const update = () => setMiscMenuWidth(Math.round(el.getBoundingClientRect().width));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Supplier ID menu ends where the Supplier Name box ends (content width,
+  // without the right padding that lines it up with the Misc. Sup. + button)
+  const supRowRef = useRef<HTMLDivElement>(null);
+  const [supMenuWidth, setSupMenuWidth] = useState(0);
+  useEffect(() => {
+    const el = supRowRef.current;
+    if (!el) return;
+    const update = () => {
+      const pr = parseFloat(getComputedStyle(el).paddingRight) || 0;
+      setSupMenuWidth(Math.round(el.getBoundingClientRect().width - pr));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [expenseOpen, setExpenseOpen] = useState(false);
   const branchOptions = lookups?.branches ?? defaultBranchOptions;
   const typeOptions = lookups?.invoiceTypes ?? defaulttypeOptions;
@@ -132,8 +157,6 @@ const PurchaseForm: React.FC<Props> = ({
       id: o.value,
     }))
     : toNameOptions(supplierOptions);
-
-  const isMisc = miscMode === "Yes";
 
   /* Cash invoice: the supplier account is fixed (the branch's cash purchase
      account), so Supplier ID / Name are locked, like the VB form. */
@@ -238,11 +261,6 @@ const PurchaseForm: React.FC<Props> = ({
     onChange("vatNo", m?.vatNo ?? "");
   };
 
-  const handleMiscModeChange = (mode: string) => {
-    onMiscModeChange(mode);
-    if (mode !== "Yes" && header.miscSupId) handleMiscChange("");
-  };
-
   useEffect(() => {
     if (!expenseOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -299,27 +317,6 @@ const PurchaseForm: React.FC<Props> = ({
             onChange={(e) => onChange("poNo", e.target.value)}
             className="input-style min-w-0"
           />
-        </div>
-
-        {/* Misc. Supplier Yes / No */}
-        <div className="flex min-w-0 items-center gap-2">
-          <label htmlFor="lkpMiscSup" className={`${labelClass} w-18`}>
-            Misc. Sup.
-          </label>
-          <div className="min-w-0 w-[50%]">
-            <CommonTableSelect
-              inputId="lkpMiscSup"
-              options={miscSupplierOptions}
-              value={pick(miscSupplierOptions, miscMode)}
-              onChange={(o) => handleMiscModeChange(o?.value ?? "No")}
-              columns={labelColumn}
-              width="100%"
-              menuWidth="100%"
-              isClearable={false}
-              isSearchable={false}
-              showHeader={false}
-            />
-          </div>
         </div>
 
         {/* Currency */}
@@ -414,7 +411,7 @@ const PurchaseForm: React.FC<Props> = ({
           <label htmlFor="lkpSupplierID" className={`${labelClass} w-23`}>
             Supplier
           </label>
-          <div className="flex min-w-0 flex-1 gap-2.5 pr-9.5">
+          <div ref={supRowRef} className="flex min-w-0 flex-1 gap-2.5 pr-9.5">
             <div className="w-28 shrink-0">
               <CommonTableSelect
                 inputId="lkpSupplierID"
@@ -423,7 +420,7 @@ const PurchaseForm: React.FC<Props> = ({
                 onChange={(o) => handleSupplierChange(o?.value ?? "")}
                 columns={supplierIdColumns}
                 width="102%"
-                menuWidth="calc(100% + 560px)"
+                menuWidth={supMenuWidth ? `${supMenuWidth}px` : "calc(100% + 560px)"}
                 menuPortalTarget={portalTarget}
                 isClearable={false}
                 isSearchable
@@ -452,7 +449,7 @@ const PurchaseForm: React.FC<Props> = ({
             Misc. Sup.
           </label>
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <div className="flex min-w-0 flex-1 gap-1.75">
+            <div ref={miscRowRef} className="flex min-w-0 flex-1 gap-1.75">
               <div className="w-28 shrink-0">
                 <CommonTableSelect
                   inputId="lkpMiscSupID"
@@ -461,13 +458,12 @@ const PurchaseForm: React.FC<Props> = ({
                   onChange={(o) => handleMiscChange(o?.value ?? "")}
                   columns={miscIdColumns}
                   width="100%"
-                  menuWidth="calc(100% + 560px)"
+                  menuWidth={miscMenuWidth ? `${miscMenuWidth}px` : "calc(100% + 560px)"}
                   menuPortalTarget={portalTarget}
                   controlFontSize="14px"
                   headerFontSize="12px"
                   isClearable={false}
                   isSearchable
-                  isDisabled={!isMisc}
                 />
               </div>
               <div className="min-w-0 flex-1">
@@ -484,7 +480,6 @@ const PurchaseForm: React.FC<Props> = ({
                   controlFontSize="14px"
                   headerFontSize="12px"
                   isSearchable
-                  isDisabled={!isMisc}
                 />
               </div>
             </div>
@@ -607,7 +602,6 @@ const PurchaseForm: React.FC<Props> = ({
         open={miscOpen}
         onClose={() => setMiscOpen(false)}
         onSaved={(data) => {
-          onMiscModeChange("Yes"); // switch to misc mode so the new one shows
           void onMiscSupplierSaved?.(data);
         }}
       />

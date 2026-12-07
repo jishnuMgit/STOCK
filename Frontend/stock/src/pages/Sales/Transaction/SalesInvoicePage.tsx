@@ -123,6 +123,7 @@ const SalesInvoice: React.FC = () => {
     calcTotals,
     fetchInvoice,
     getItemStock,
+    getItemUnitPrice,
     getItemStockDetails,
     saveInvoice,
     deleteInvoice,
@@ -140,7 +141,6 @@ const SalesInvoice: React.FC = () => {
   const [mode, setMode] = useState<"S" | "M">("S");
   const [originalSlNos, setOriginalSlNos] = useState<number[]>([]);
   const [posted, setPosted] = useState(false);
-  const [miscMode, setMiscMode] = useState("No"); // "Yes" | "No"
   const [cashCustomers, setCashCustomers] = useState<CashCustomer[]>([]);
   const [userInfo, setUserInfo] = useState<SalesUserInfo | null>(null);
   const [busy, setBusy] = useState(false);
@@ -164,6 +164,7 @@ const SalesInvoice: React.FC = () => {
   }, [header, rows]);
 
   const recalcId = useRef(0);
+  const priceReq = useRef<Record<number, number>>({}); // latest price lookup per row
   const lastDocNo = useRef("");
 
   // errors raised inside the hook (e.g. loading an invoice)
@@ -216,7 +217,6 @@ const SalesInvoice: React.FC = () => {
       setMode("S");
       setOriginalSlNos([]);
       setPosted(false);
-      setMiscMode("No");
       setUserInfo(null);
       clearDivisions(); // new
       return fresh;
@@ -338,12 +338,6 @@ const SalesInvoice: React.FC = () => {
   const handleHeaderChange = (patch: Partial<SalesHeader>) =>
     setHeader((h) => ({ ...h, ...patch }));
 
-  /* Misc. Cust. Yes/No: the selected customer is kept; No clears the misc one */
-  const handleMiscModeChange = (mode: string) => {
-    setMiscMode(mode);
-    if (mode !== "Yes") handleHeaderChange({ miscCustId: "" });
-  };
-
   const handleCustomerSelect = async (id: string) => {
     const c = lookups.customers.find((x) => x.id === id);
     if (!c) return;
@@ -381,7 +375,6 @@ const SalesInvoice: React.FC = () => {
       ...r.totals,
     });
     setMode("M");
-    setMiscMode(r.header.miscCustId ? "Yes" : "No");
     setOriginalSlNos(r.originalSlNos);
     setPosted(r.posted);
     setUserInfo(r.userInfo);
@@ -410,10 +403,49 @@ const SalesInvoice: React.FC = () => {
   // HANDLERS: grid
   // ==========================================================
 
+  // VB GetItemUnitPrice: fill the unit price of a newly selected item.
+  // The price stays editable; a stale or failed lookup leaves the row as is.
+  const fillUnitPrice = async (index: number, row: SalesRow) => {
+    const brId = headerRef.current.brId;
+    const itemId = row.itemId;
+    const priceType = row.priceLevel || headerRef.current.custPriceLevel;
+    if (!brId || !itemId) return;
+
+    const id = (priceReq.current[index] = (priceReq.current[index] ?? 0) + 1);
+    let price = 0;
+    try {
+      price = await getItemUnitPrice(brId, priceType, itemId);
+    } catch {
+      return; // no popup, leave the price as it is
+    }
+
+    // user picked another item / branch, or a newer lookup is running
+    if (id !== priceReq.current[index]) return;
+    const current = rowsRef.current[index];
+    if (!current || current.itemId !== itemId) return;
+    if (headerRef.current.brId !== brId) return;
+
+    const updated = rowsRef.current.map((r, i) =>
+      i === index ? { ...r, unitPrice: price.toFixed(2) } : r,
+    );
+    setRows(padRows(updated));
+    recalc(updated, headerRef.current);
+  };
+
   const handleRowsChange = (next: SalesRow[], doRecalc: boolean) => {
+    const prev = rowsRef.current;
     const padded = padRows(next);
     setRows(padded);
     if (doRecalc) recalc(next, headerRef.current);
+
+    // rows the user just selected an item in: a new row object with another
+    // item id (rows that only moved up after a delete keep their object)
+    const prevSet = new Set(prev);
+    next.forEach((row, i) => {
+      if (row.itemId && !prevSet.has(row) && row.itemId !== prev[i]?.itemId) {
+        void fillUnitPrice(i, row);
+      }
+    });
   };
 
   // ==========================================================
@@ -442,11 +474,6 @@ const SalesInvoice: React.FC = () => {
     const h = headerRef.current;
     const year = yearFor(h.date);
 
-    if (miscMode === "Yes" && !h.miscCustId) {
-      notify.error("Please select 'Misc. Customer'");
-      return;
-    }
-
     setBusy(true);
 
     try {
@@ -464,11 +491,15 @@ const SalesInvoice: React.FC = () => {
         originalSlNos,
         userDate: serverNow,
       });
+      // the form is cleared only after the user clicks OK on the message
       notify.success(
         mode === "S" ? "Sales Invoice saved" : "Sales Invoice modified",
+        async () => {
+          const fresh = resetForm(h.brId);
+          await loadNextDocNo(fresh.brId, fresh.date);
+          setBusy(false);
+        },
       );
-      const fresh = resetForm(h.brId);
-      await loadNextDocNo(fresh.brId, fresh.date);
     } catch (err) {
       showError(notify, err, "Not saved, try again");
       setBusy(false);
@@ -506,9 +537,10 @@ const SalesInvoice: React.FC = () => {
     setBusy(true);
     try {
       await deleteInvoice(yearFor(h.date), h.brId, h.docNo);
-      notify.success("Deleted");
-      const fresh = resetForm(h.brId);
-      await loadNextDocNo(fresh.brId, fresh.date);
+      notify.success("Deleted", async () => {
+        const fresh = resetForm(h.brId);
+        await loadNextDocNo(fresh.brId, fresh.date);
+      });
     } catch (err) {
       showError(notify, err, "Not deleted, try again");
     } finally {
@@ -597,8 +629,6 @@ const SalesInvoice: React.FC = () => {
             priceLevels={lookups.priceLevels}
             onCustomerSelect={handleCustomerSelect}
             onDocNoBlur={handleDocNoBlur}
-            miscMode={miscMode}
-            onMiscModeChange={handleMiscModeChange}
             cashCustomers={cashCustomers}
             onMiscCustomerSaved={async (data) => {
               await reloadCashCustomers();

@@ -128,6 +128,7 @@ interface PaymentFormProps {
     financialParameters: FinancialParameter[];
 
     isModifyMode?: boolean;
+    onClearForTypeChange?: () => void;
 
     txtDocNo?: () => void;
 
@@ -194,6 +195,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
     financialParameters,
 
     isModifyMode = false,
+    onClearForTypeChange,
 
     txtDocNo,
 
@@ -784,7 +786,11 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
                             const selectedType = option?.label || option?.value || "B";
                             setLkpType(selectedType);
                             loadAccounts(selectedType);
-                            if (lkpBranch && !isModifyMode) {
+                            if (isModifyMode) {
+                                // the loaded document no longer applies to the new type
+                                onClearForTypeChange?.();
+                            }
+                            if (lkpBranch) {
                                 getReceiptDocNumber(lkpBranch, selectedType);
                             }
                         }}
@@ -2563,7 +2569,7 @@ export const PaymentBottomForm: React.FC<PaymentBottomFormProps> = ({
             </label>
 
             <input
-                maxLength={250}
+                maxLength={60}
                 id="txtDescription"
                 ref={descriptionRef}
                 type="text"
@@ -2584,13 +2590,13 @@ export const PaymentBottomForm: React.FC<PaymentBottomFormProps> = ({
 
                     onDescriptionEnter(event);
                 }}
-                style={{ gridColumn: "3 / span 4" }}
+                style={{ gridColumn: "3 / span 2" }}
                 className="h-7.5 w-full rounded border border-gray-300 pl-[2px] pr-2 text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc] text-[#344054]"
             />
 
             <div
-                className="flex min-w-0 items-center justify-end pl-2"
-                style={{ gridColumn: "7" }}
+                className="flex min-w-0 items-center justify-end [&_input]:w-26"
+                style={{ gridColumn: "5 / span 2" }}
             >
                 {total}
             </div>
@@ -2610,7 +2616,7 @@ export const PaymentBottomForm: React.FC<PaymentBottomFormProps> = ({
                 onChange={(event) => setNote(event.target.value)}
                 onKeyDown={onNoteEnter}
                 style={{ gridColumn: "3 / span 4" }}
-                className="h-10.75 w-full resize-y rounded border border-gray-300 py-2 pl-[2px] pr-2 text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc] text-[#344054]"
+                className="h-10.75 w-full resize-y rounded border border-gray-300 pt-0 pb-2 pl-[2px] pr-2 text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc] text-[#344054]"
             />
         </div>
     );
