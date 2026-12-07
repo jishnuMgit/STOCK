@@ -15,7 +15,21 @@ export interface JournalBottomFormProps {
     setNote: (value: string) => void;
     noteRef: React.RefObject<HTMLTextAreaElement | null>;
     onNoteEnter: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+
+    debitTotal?: number;
+    creditTotal?: number;
 }
+
+/* =========================================================
+   GRID (mirrors the table columns)
+   Sl+AccountID | AccountName (flex) | Div | CC | Debit | Credit | Match | View+
+========================================================= */
+
+const GRID =
+    "grid grid-cols-[143px_1fr_75px_75px_100px_100px_60px_88px] items-center";
+
+const readOnlyInput =
+    "h-7 w-full rounded border border-gray-300 px-2 text-right text-xs outline-none";
 
 /* =========================================================
    JOURNAL BOTTOM FORM
@@ -31,14 +45,16 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
     setNote,
     noteRef,
     onNoteEnter,
+    debitTotal = 0,
+    creditTotal = 0,
 }) => {
     return (
-        <div className="-mt-4 ml-10 w-[76%]">
-            <div className="mb-2 flex w-[81%] items-center gap-2">
-                <label className="w-24.5 shrink-0 text-right text-[14px]">
-                    Description :
-                </label>
+        <div className="mt-3 px-3">
+            {/* DESCRIPTION + TOTAL + DR-CR */}
+            <div className={GRID}>
+                <label className="pr-2 text-right text-[14px]">Description :</label>
 
+                {/* starts at Account Name, ends at Div.ID */}
                 <input
                     maxLength={250}
                     id="txtDescription"
@@ -64,28 +80,67 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
                         onDescriptionEnter(event);
                     }}
                     className="
-            h-7.5
-            w-full
-            flex-1
-            rounded
-            border
-            border-gray-300
-            pl-[2px]
-            pr-2
-            text-[14px]
-            outline-none
-            focus:border-[#9fdfbc]
-            focus:ring-1
-            focus:ring-[#9fdfbc]
-            text-[#344054]
-          "
+                            col-span-2
+                            h-7.5
+                            w-full
+                            rounded
+                            border
+                            border-gray-300
+                            pl-0.5
+                            pr-2
+                            text-[14px]
+                            outline-none
+                            focus:border-[#9fdfbc]
+                            focus:ring-1
+                            focus:ring-[#9fdfbc]
+                            text-[#344054]
+                          "
                 />
+
+                {/* "Total" label sits under Div.ID / CC.ID */}
+                <div className=" flex justify-end px-1">
+                    <input
+                        value="Total"
+                        readOnly
+                        className="h-7 w-14 rounded border border-gray-300 px-2 text-center text-xs outline-none"
+                    />
+                </div>
+
+                {/* "Total" label sits under CC.ID */}
+                <div className="px-1">
+                    <input
+                        value="Total"
+                        readOnly
+                        className="h-7 w-full rounded border border-gray-300 px-2 text-center text-xs outline-none"
+                    />
+                </div>
+
+                {/* under Credit Amt. */}
+                <div className="px-1">
+                    <input
+                        value={creditTotal.toFixed(2)}
+                        readOnly
+                        className={readOnlyInput}
+                    />
+                </div>
+
+                {/* under Match / View */}
+                <label className="whitespace-nowrap pr-1 text-right text-xs text-slate-600">
+                    Dr- Cr:
+                </label>
+
+                <div className="pl-1">
+                    <input
+                        value={(debitTotal - creditTotal).toFixed(2)}
+                        readOnly
+                        className={readOnlyInput}
+                    />
+                </div>
             </div>
 
-            <div className="flex w-[90%] items-start gap-2 ml-4">
-                <label className="w-20.5 shrink-0 pt-1 text-right text-[14px]">
-                    Note :
-                </label>
+            {/* NOTE (starts at Account Name, width unchanged) */}
+            <div className="mt-2 grid grid-cols-[143px_1fr] items-start">
+                <label className="pr-2 pt-1 text-right text-[14px]">Note :</label>
 
                 <textarea
                     maxLength={800}
@@ -96,8 +151,8 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
                     onKeyDown={onNoteEnter}
                     className="
             h-10.75
-            w-full
-            flex-1
+            w-207
+            max-w-full
             resize-y
             rounded
             border

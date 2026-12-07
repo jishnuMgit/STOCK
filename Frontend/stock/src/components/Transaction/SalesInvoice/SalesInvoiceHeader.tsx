@@ -55,8 +55,6 @@ type SalesInvoiceHeaderProps = {
   onDivisionChange?: (divisionId: string) => void;
 
   /* misc (cash) customer */
-  miscMode: string; // "Yes" | "No"
-  onMiscModeChange: (mode: string) => void;
   cashCustomers: CashCustomer[];
   onMiscCustomerSaved: (data: MiscCustomerData) => void | Promise<void>;
   fetchNextCashCustomerId: () => Promise<string>;
@@ -70,12 +68,6 @@ type SalesInvoiceHeaderProps = {
   onStockClick: () => void;
   readOnly: boolean; // posted invoice
 };
-
-const miscModeOptions: Option[] = [
-  { value: "No", label: "No" },
-  { value: "Yes", label: "Yes" },
-];
-const miscModeColumns = [{ key: "label", label: "Misc" }];
 
 const BORDER_COLOR = "#d7dee7";
 const BORDER_HOVER_COLOR = "#aebdce";
@@ -277,8 +269,6 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
   onDivisionChange,
   onCustomerSelect,
   onDocNoBlur,
-  miscMode,
-  onMiscModeChange,
   cashCustomers,
   onMiscCustomerSaved,
   fetchNextCashCustomerId,
@@ -313,8 +303,6 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
 
     return options;
   }, [customers, header.customerId, header.customerName]);
-
-  const isMisc = miscMode === "Yes";
 
   const miscPairOptions = useMemo<PairSelectOption[]>(
     () =>
@@ -597,28 +585,9 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
 
             {/* MISC. CUSTOMER */}
             <div className="mb-2.5 flex h-7.5 items-center gap-2">
-              <label htmlFor="lkpMiscCust" className={labelClass}>
+              <label htmlFor="lkpMiscCustID" className={labelClass}>
                 Misc. Cust. :
               </label>
-
-              <div className="w-22">
-                <CommonTableSelect
-                  inputId="lkpMiscCust"
-                  options={miscModeOptions}
-                  value={
-                    miscModeOptions.find((o) => o.value === miscMode) ?? null
-                  }
-                  onChange={(option) => onMiscModeChange(option?.value ?? "No")}
-                  columns={miscModeColumns}
-                  width="100%"
-                  menuWidth="100%"
-                  showHeader={false}
-                  isClearable={false}
-                  isSearchable={false}
-                  isDisabled={readOnly}
-                  menuPortalTarget={menuPortalTarget}
-                />
-              </div>
 
               <CustomLinkedPairSelect
                 firstInputId="lkpMiscCustID"
@@ -633,7 +602,7 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
                 gap={4}
                 headerFontSize="14px"
                 isSearchable
-                isDisabled={readOnly || !isMisc}
+                isDisabled={readOnly}
                 menuPortalTarget={menuPortalTarget}
                 onChange={(option) =>
                   onHeaderChange({ miscCustId: option?.value ?? "" })
@@ -796,7 +765,6 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
         open={miscOpen}
         onClose={() => setMiscOpen(false)}
         onSaved={(data) => {
-          onMiscModeChange("Yes"); // switch to misc mode so the new one shows
           void onMiscCustomerSaved(data);
         }}
         fetchNextCashCustomerId={fetchNextCashCustomerId}

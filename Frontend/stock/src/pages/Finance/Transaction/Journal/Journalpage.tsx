@@ -953,42 +953,7 @@ const JournalPage: React.FC = () => {
           />
         </div>
 
-        {/* TOTALS */}
-
-        <div className="mt-2 px-3 mr-32 ml-auto flex w-55 flex-col items-end gap-2 text-xs">
-          <div className="flex items-center gap-1">
-            <input
-              value="Total"
-              readOnly
-              className="h-7 w-18 rounded border border-gray-300 px-2 text-center outline-none"
-            />
-
-            <input
-              value={debitTotal.toFixed(2)}
-              readOnly
-              className="h-7 w-25 rounded border border-gray-300 px-2 text-right outline-none"
-            />
-
-            <input
-              value={creditTotal.toFixed(2)}
-              readOnly
-              className="h-7 w-25 rounded border border-gray-300 px-2 text-right outline-none"
-            />
-          </div>
-
-          <div className="flex items-center gap-1">
-            <label className="whitespace-nowrap text-xs text-slate-600">
-              Dr- Cr:
-            </label>
-
-            <input
-              value={(debitTotal - creditTotal).toFixed(2)}
-              readOnly
-              className="h-7 w-25 rounded border border-gray-300 px-2 text-right outline-none"
-            />
-          </div>
-        </div>
-
+        {/* DESCRIPTION + TOTALS + NOTE */}
         <JournalBottomForm
           description={description}
           setDescription={handleDescriptionChange}
@@ -999,6 +964,8 @@ const JournalPage: React.FC = () => {
           setNote={setNote}
           noteRef={noteRef}
           onNoteEnter={handleNoteEnter}
+          debitTotal={debitTotal}
+          creditTotal={creditTotal}
         />
 
         <div className="-mb-3">
