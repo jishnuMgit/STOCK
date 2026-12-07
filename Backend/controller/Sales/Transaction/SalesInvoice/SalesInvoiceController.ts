@@ -87,6 +87,23 @@ export const getSalesItemStock = async (
   }
 };
 
+export const getSalesItemUnitPrice = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const { unitPrice } = await svc.getItemUnitPrice(ctxOf(req), req.query);
+    return res.status(200).json({ success: true, unitPrice });
+  } catch (e) {
+    return fail(
+      res,
+      e,
+      "getSalesItemUnitPrice",
+      "Failed to fetch item unit price",
+    );
+  }
+};
+
 export const getSalesItemStockDetails = async (
   req: AuthenticatedRequest,
   res: Response,

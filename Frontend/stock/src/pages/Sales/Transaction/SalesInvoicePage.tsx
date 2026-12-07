@@ -123,6 +123,7 @@ const SalesInvoice: React.FC = () => {
     calcTotals,
     fetchInvoice,
     getItemStock,
+    getItemUnitPrice,
     getItemStockDetails,
     saveInvoice,
     deleteInvoice,
@@ -164,6 +165,7 @@ const SalesInvoice: React.FC = () => {
   }, [header, rows]);
 
   const recalcId = useRef(0);
+  const priceReq = useRef<Record<number, number>>({}); // latest price lookup per row
   const lastDocNo = useRef("");
 
   // errors raised inside the hook (e.g. loading an invoice)
@@ -410,10 +412,49 @@ const SalesInvoice: React.FC = () => {
   // HANDLERS: grid
   // ==========================================================
 
+  // VB GetItemUnitPrice: fill the unit price of a newly selected item.
+  // The price stays editable; a stale or failed lookup leaves the row as is.
+  const fillUnitPrice = async (index: number, row: SalesRow) => {
+    const brId = headerRef.current.brId;
+    const itemId = row.itemId;
+    const priceType = row.priceLevel || headerRef.current.custPriceLevel;
+    if (!brId || !itemId) return;
+
+    const id = (priceReq.current[index] = (priceReq.current[index] ?? 0) + 1);
+    let price = 0;
+    try {
+      price = await getItemUnitPrice(brId, priceType, itemId);
+    } catch {
+      return; // no popup, leave the price as it is
+    }
+
+    // user picked another item / branch, or a newer lookup is running
+    if (id !== priceReq.current[index]) return;
+    const current = rowsRef.current[index];
+    if (!current || current.itemId !== itemId) return;
+    if (headerRef.current.brId !== brId) return;
+
+    const updated = rowsRef.current.map((r, i) =>
+      i === index ? { ...r, unitPrice: price.toFixed(2) } : r,
+    );
+    setRows(padRows(updated));
+    recalc(updated, headerRef.current);
+  };
+
   const handleRowsChange = (next: SalesRow[], doRecalc: boolean) => {
+    const prev = rowsRef.current;
     const padded = padRows(next);
     setRows(padded);
     if (doRecalc) recalc(next, headerRef.current);
+
+    // rows the user just selected an item in: a new row object with another
+    // item id (rows that only moved up after a delete keep their object)
+    const prevSet = new Set(prev);
+    next.forEach((row, i) => {
+      if (row.itemId && !prevSet.has(row) && row.itemId !== prev[i]?.itemId) {
+        void fillUnitPrice(i, row);
+      }
+    });
   };
 
   // ==========================================================
