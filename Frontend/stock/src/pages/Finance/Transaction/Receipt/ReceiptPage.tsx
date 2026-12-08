@@ -570,6 +570,24 @@ const ReceiptPage: React.FC = () => {
    RESET TABLE + LOAD NEXT DOCUMENT NUMBER
 ======================================================= */
 
+  /* a loaded document is cleared when its type changes (type, branch and the new number are kept/fetched by the type selector) */
+  const clearFormForTypeChange = useCallback(() => {
+    setRows(createRows());
+    setCbAccountName("");
+    setCbCcId("");
+    setReceivedFrom("");
+    setReference("");
+    setNote("");
+    setDescription("");
+    setActiveDescriptionRow(null);
+    setDtpDate(getTodayDate());
+    setIsModifyMode(false);
+    setIsPosted(false);
+    setReceiptMessage("");
+    lastLookupKeyRef.current = "";
+    setTxtDocNo("");
+  }, []);
+
   const resetTableAndLoadNextReceiptNumber = useCallback(async () => {
     /* =====================================================
        CLEAR ALL FORM DATA
@@ -1303,8 +1321,6 @@ const ReceiptPage: React.FC = () => {
        SAVE SUCCESS
     ===================================================== */
 
-      notify.success(result.message || "Saved successfully");
-
       console.log("✅ SAVE SUCCESS");
 
       console.log("OLD SAVED RECEIPT:", txtDocNo);
@@ -1313,9 +1329,10 @@ const ReceiptPage: React.FC = () => {
        CLEAR + LOAD COMPLETELY NEW RECEIPT NUMBER
     ===================================================== */
 
-      await resetTableAndLoadNextReceiptNumber();
-
-      console.log("✅ RESET COMPLETED AFTER SAVE");
+      // the form is cleared only after the user clicks OK on the message
+      notify.success(result.message || "Saved successfully", () => {
+        void resetTableAndLoadNextReceiptNumber();
+      });
     } catch (error) {
       console.error("SAVE ERROR:", error);
 
@@ -1583,8 +1600,6 @@ const ReceiptPage: React.FC = () => {
 
       setReceiptMessage(result.message || "modified successfully.");
 
-      notify.success(result.message || "modified");
-
       /* =============================================
              CLEAR FORM + RECALL RECEIPT DATA
   
@@ -1602,9 +1617,10 @@ const ReceiptPage: React.FC = () => {
              - exit modify mode
           ============================================= */
 
-      await resetTableAndLoadNextReceiptNumber();
-
-      setFocusReceiptNoAfterClear((current) => current + 1);
+      notify.success(result.message || "modified", async () => {
+        await resetTableAndLoadNextReceiptNumber();
+        setFocusReceiptNoAfterClear((current) => current + 1);
+      });
     } catch (error) {
       /* =============================================
              MODIFY ERROR
@@ -1743,14 +1759,13 @@ const ReceiptPage: React.FC = () => {
          SUCCESS
       =============================================== */
 
-      notify.success(result.message || "Receipt deleted successfully");
-
       /* ===============================================
-         CLEAR FORM + LOAD NEXT RECEIPT
+         CLEAR FORM + LOAD NEXT RECEIPT (after OK)
       =============================================== */
-      await resetTableAndLoadNextReceiptNumber();
-
-      setFocusReceiptNoAfterClear((current) => current + 1);
+      notify.success(result.message || "Receipt deleted successfully", async () => {
+        await resetTableAndLoadNextReceiptNumber();
+        setFocusReceiptNoAfterClear((current) => current + 1);
+      });
     } catch (error) {
       console.error("DELETE ERROR:", error);
 
@@ -1893,9 +1908,10 @@ const ReceiptPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Receipt posting completed successfully.");
-      await resetTableAndLoadNextReceiptNumber();
-      setFocusReceiptNoAfterClear((current) => current + 1);
+      notify.success(result.message || "Receipt posting completed successfully.", async () => {
+        await resetTableAndLoadNextReceiptNumber();
+        setFocusReceiptNoAfterClear((current) => current + 1);
+      });
     } catch (error) {
       console.error("Receipt posting error:", error);
       notify.error(
@@ -2050,6 +2066,7 @@ const ReceiptPage: React.FC = () => {
           branchOptions={branchSelectOptions}
           financialParameters={financialParameters}
           isModifyMode={isModifyMode}
+          onClearForTypeChange={clearFormForTypeChange}
           documentNoEditable
           txtDocNo={getReceipt}
           preserveCbAccountOnLoad={isModifyMode}
@@ -2060,58 +2077,40 @@ const ReceiptPage: React.FC = () => {
             TABLE
         ================================================= */}
 
-       <div className="px-3">
-         <ReceiptTable
-          ref={receiptTableRef}
-          url={`${import.meta.env.BASE_URL}/Receipt/getDivID`}
-          rows={rows}
-          handleRowChange={handleRowChange}
-          onFieldEnter={handleTableEnter}
-          onTableEscape={handleTableEscape}
-          onClearRow={handleClearRow}
-          onSortRows={handleSortRows}
-          accountOptions={accountOptions}
-          accountSortByIdOptions={accountSortByIdOptions}
-          onRowSelect={(id, row) => {
-            const rowIndex = rows.findIndex((item) => item.id === id);
+        <div className="px-3">
+          <ReceiptTable
+            ref={receiptTableRef}
+            url={`${import.meta.env.BASE_URL}/Receipt/getDivID`}
+            rows={rows}
+            handleRowChange={handleRowChange}
+            onFieldEnter={handleTableEnter}
+            onTableEscape={handleTableEscape}
+            onClearRow={handleClearRow}
+            onSortRows={handleSortRows}
+            accountOptions={accountOptions}
+            accountSortByIdOptions={accountSortByIdOptions}
+            onRowSelect={(id, row) => {
+              const rowIndex = rows.findIndex((item) => item.id === id);
 
-            if (rowIndex === -1) {
-              return;
-            }
-
-            setActiveDescriptionRow(rowIndex);
-
-            setDescription((currentDescription) => {
-              // If this row already has its own description,
-              // display that description.
-              if (row.description?.trim()) {
-                return row.description;
+              if (rowIndex === -1) {
+                return;
               }
 
-              // If the new row has no description yet,
-              // keep the previous description visible.
-              return currentDescription;
-            });
-          }}
-          costCenters={costCenters}
-        />
-       </div>
+              setActiveDescriptionRow(rowIndex);
 
-        {/* =================================================
-            TOTAL
-        ================================================= */}
+              setDescription((currentDescription) => {
+                // If this row already has its own description,
+                // display that description.
+                if (row.description?.trim()) {
+                  return row.description;
+                }
 
-        <div
-          className="mt-2.5 mr-16.5 ml-auto flex w-55 items-center gap-2 text-[13px]
-          "
-        >
-          <label className="whitespace-nowrap text-[14px]">Total :</label>
-
-          <input
-            id="txtTotCreditAmt"
-            value={total.toFixed(2)}
-            readOnly
-            className="ml-1 h-7.5 w-25 rounded border border-gray-300 px-2 text-right outline-none text-[#344054]"
+                // If the new row has no description yet,
+                // keep the previous description visible.
+                return currentDescription;
+              });
+            }}
+            costCenters={costCenters}
           />
         </div>
 
@@ -2119,17 +2118,31 @@ const ReceiptPage: React.FC = () => {
             BOTTOM FORM
         ================================================= */}
 
-        <ReceiptBottomForm
-          description={description}
-          setDescription={handleDescriptionChange}
-          note={note}
-          setNote={setNote}
-          noteRef={noteRef}
-          descriptionRef={descriptionRef}
-          onNoteEnter={handleNoteEnter}
-          onDescriptionEnter={handleDescriptionEnter}
-          onDescriptionClear={handleClearDescriptionRow}
-        />
+        <div className="px-3">
+          <ReceiptBottomForm
+            description={description}
+            setDescription={handleDescriptionChange}
+            note={note}
+            setNote={setNote}
+            noteRef={noteRef}
+            descriptionRef={descriptionRef}
+            onNoteEnter={handleNoteEnter}
+            onDescriptionEnter={handleDescriptionEnter}
+            onDescriptionClear={handleClearDescriptionRow}
+            total={
+              <>
+                <label className="whitespace-nowrap text-[14px]">Total :</label>
+
+                <input
+                  id="txtTotCreditAmt"
+                  value={total.toFixed(2)}
+                  readOnly
+                  className="ml-1 h-7.5 w-[90px] rounded border border-gray-300 px-2 text-right text-[14px] outline-none text-[#344054]"
+                />
+              </>
+            }
+          />
+        </div>
 
         {/* =================================================
             ACTIONS

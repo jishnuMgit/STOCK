@@ -454,13 +454,16 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
       if (isEdit) await updateCustomer(customerId!, payload);
       else await saveCustomer(payload);
 
+      // the form closes only after the user clicks OK
       notify.success(
         isEdit
           ? "Customer updated successfully"
           : "Customer saved successfully",
+        () => {
+          onSaved?.();
+          onClose?.();
+        },
       );
-      onSaved?.();
-      onClose?.();
     } catch (err) {
       notify.error(errMsg(err, "Failed to save customer"));
     } finally {
@@ -490,9 +493,11 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     try {
       setSaving(true);
       await deleteCustomer(customerId!);
-      notify.success("Customer deleted successfully");
-      onSaved?.();
-      onClose?.();
+      // the form closes only after the user clicks OK
+      notify.success("Customer deleted successfully", () => {
+        onSaved?.();
+        onClose?.();
+      });
     } catch (err) {
       notify.error(errMsg(err, "Failed to delete customer"));
     } finally {

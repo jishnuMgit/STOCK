@@ -4,7 +4,7 @@
 -- WHAT IT SHOWS: every Purchase Invoice (PI) and Purchase Return (PR) of the period, ONE LINE PER DOCUMENT, with
 -- the supplier it belongs to. The backend groups the lines by supplier and adds the Total of every supplier:
 --       Supplier : 70000   supplier1
---       28-Oct-26   PI   JD-2600001   12,450.0000   12,450.00
+--       28-Oct-26   PI JD-2600001   12,450.0000   12,450.00
 --       ...
 --       Total :                       12,450.0000   12,450.00
 -- A Purchase Return counts as MINUS (the old: fNetDocAmt * -1).
@@ -28,7 +28,10 @@
 --   @strFromDate   -> p_dtpfromdate    DATE, the whole of that day counts
 --   @strToDate     -> p_dtptodate      DATE, the whole of that day counts
 --
--- Result columns: fbrid, fdocno, fdoctype, fdate, fcsaccountid, fcsaccountname, fnetdocamt_fc, fnetdocamt
+-- Result columns: fbrid, fdocno, fdoctype, fdate, fcsaccountid, fcsaccountname, fnetdocamt_fc, fnetdocamt, fdoctypeno
+--   * fdoctypeno     = the type and the number as one text ('PI JD-2600001'): the Document No. of the report. The Purchase Invoice /
+--                      Return screens fill it in tblfintrans (the finance lines of the document), not in tblstocktrans, so it is read
+--                      from tblfintrans first, then from tblstocktrans (empty: the backend puts the type and the number together);
 --   * fnetdocamt     = the net amount of the document (Amount), MINUS for a PR;
 --   * fnetdocamt_fc  = the same in the SUPPLIER'S CURRENCY (Amount_FC): the sum of the lines' fsup_totalprice
 --                      plus the extra costs of the document (see below), MINUS for a PR;
@@ -68,6 +71,7 @@ BEGIN
 			       a.fbrid,
 			       a.fdoctype,
 			       a.fdocno,
+			       MAX(a.fdoctypeno)                               AS fdoctypeno,
 			       MIN(a.fdate)::date                              AS fdate,
 			       MIN(a.fcsaccountid)                             AS fcsaccountid,
 			       MAX(a.fnetdocamt)                               AS fnetdocamt,
@@ -95,11 +99,22 @@ BEGIN
 		       (d.fprice_fc + COALESCE(x.fexp, 0) / d.frate)
 		           * CASE WHEN d.fdoctype = 'PR' THEN -1 ELSE 1 END   AS fnetdocamt_fc,
 		       COALESCE(d.fnetdocamt, 0)
-		           * CASE WHEN d.fdoctype = 'PR' THEN -1 ELSE 1 END   AS fnetdocamt
+		           * CASE WHEN d.fdoctype = 'PR' THEN -1 ELSE 1 END   AS fnetdocamt,
+		       COALESCE(NULLIF(d.fdoctypeno, ''), NULLIF(y.fdoctypeno, '')) AS fdoctypeno
 		  FROM docs d
 		  LEFT JOIN dbo.tblaccountcs s
 		    ON s.fcoid = p_pstrcoid
 		   AND s.fcsaccountid = d.fcsaccountid
+		  -- the Document No. as the finance lines of the document keep it ('PI JD-2600001')
+		  LEFT JOIN LATERAL (
+				SELECT MAX(t.fdoctypeno) AS fdoctypeno
+				  FROM dbo.tblfintrans t
+				 WHERE t.fcoid = p_pstrcoid
+				   AND t.fyear::text = d.fyear::text
+				   AND t.fbrid = d.fbrid
+				   AND t.fdoctype = d.fdoctype
+				   AND t.fdocno = d.fdocno
+		       ) y ON TRUE
 		  -- the extra costs: the finance lines of the document after the first (fslno > 0)
 		  LEFT JOIN LATERAL (
 				SELECT ABS(SUM(COALESCE(t.fdebit, 0) - COALESCE(t.fcredit, 0))) AS fexp

@@ -50,6 +50,7 @@ import SupplierRouter from "./Finance/Setup/Supplier/SupplierRoute.js";
 import SuppliersRouter from "./common/SupplierRouter.js";
 import RptCOARouter from "./Finance/Report/RptChartOfAccountRouter.js";
 import RptCustomerListRouter from "./Finance/Report/RptCustomerListRouter.js";
+import RptSupplierListRouter from "./Finance/Report/RptSupplierListRouter.js";
 import RptItemHistoryRouter from "./Purchase/Report/RptItemHistoryRouter.js";
 import RptItemListRouter from "./Purchase/Report/RptItemListRouter.js";
 import RptTBRouter from "./Finance/Report/FinalAccounts/RptTBRouter.js";
@@ -131,6 +132,7 @@ router.use("/supplier", SupplierRouter);
 router.use("/suppliers", SuppliersRouter);
 router.use("/RptChartOfAccount", RptCOARouter);
 router.use("/RptCustomerList", RptCustomerListRouter);
+router.use("/RptSupplierList", RptSupplierListRouter);
 router.use("/RptItemHistory", RptItemHistoryRouter);
 router.use("/RptItemList", RptItemListRouter);
 router.use("/RptTB", RptTBRouter); // Trial Balance report

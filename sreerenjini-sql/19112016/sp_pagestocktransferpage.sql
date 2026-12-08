@@ -69,6 +69,12 @@
 --   carries the same time. NULL = the procedure's own now() (a caller that sends none works as before).
 --   The signature changed (a new argument), so the earlier version is dropped first.
 --
+-- ADDED: the Document No. as one text (tblstocktrans.fdoctypeno): 'ST ' + the Entry No. ('ST JD-2600001'), the same way the
+--   Sales Invoice writes 'SI JD-2600001'. The OUT row and the IN row of the transfer both get 'ST ...' (one document).
+--   * mode S writes it on both rows it inserts;
+--   * mode M gives it to every row (both sets) that has none yet (COALESCE), so a transfer saved before this is filled when it is
+--     modified; M1 / D1 / D leave it alone.
+
 -- Examples (cursor calls run inside one transaction)
 --   BEGIN;
 --   CALL dbo.sp_pagestocktransferpage('GTL', '01', '2026', 'JD', 'ST', 'STI', 'STJD-2600001', p_result_cursor => 'c1');
@@ -182,14 +188,15 @@ BEGIN
             fcoid, fyear, fbrid, fdoctype, fdocno, fstbrid, fsttobrid, fdate,
             fnote, fslno, fitemid, funit,   -- fstexpamt, fdnno: no such columns
             fqtyout, funitcost, ftotalcost, fdocamt, forigin, fpost,
-            fcuserid, fcuserdate, fsavingno, fitemgroupid, fsn
+            fcuserid, fcuserdate, fsavingno, fitemgroupid, fsn, fdoctypeno
         )
         VALUES (
             p_pstrcoid, p_pstryear, p_strstbrid, p_strdoctype, p_strdocno, p_strstbrid, p_strtobrid, p_dtpdate,
             NULLIF(p_strnote, ''), p_intslno, p_stritemid, p_strunit,
             COALESCE(p_numqtyout, 0), COALESCE(p_numunitcost, 0), COALESCE(p_numtotalcost, 0), COALESCE(p_numdocamt, 0),
             'UI', false,
-            p_pstruserid, COALESCE(p_dtpserverdate, now()), v_strsavingno, dbo.getitemgroupid(p_pstrcoid, p_stritemid), 'S'
+            p_pstruserid, COALESCE(p_dtpserverdate, now()), v_strsavingno, dbo.getitemgroupid(p_pstrcoid, p_stritemid), 'S',
+            p_strdoctype || ' ' || p_strdocno
         );
 
         -- the IN row (generated): the To branch
@@ -197,14 +204,15 @@ BEGIN
             fcoid, fyear, fbrid, fdoctype, fdocno, fstbrid, fsttobrid, fdate,
             fnote, fslno, fitemid, funit,   -- fstexpamt, fdnno: no such columns
             fqtyin, funitcost, ftotalcost, fdocamt, forigin, fpost,
-            fcuserid, fcuserdate, fsavingno, fitemgroupid, fsn
+            fcuserid, fcuserdate, fsavingno, fitemgroupid, fsn, fdoctypeno
         )
         VALUES (
             p_pstrcoid, p_pstryear, p_strtobrid, p_strdoctypeg, p_strdocno, p_strstbrid, p_strtobrid, p_dtpdate,
             NULLIF(p_strnote, ''), p_intslno, p_stritemid, p_strunit,
             COALESCE(p_numqtyout, 0), COALESCE(p_numunitcost, 0), COALESCE(p_numtotalcost, 0), COALESCE(p_numdocamt, 0),
             'GS', false,
-            p_pstruserid, COALESCE(p_dtpserverdate, now()), v_strsavingno, dbo.getitemgroupid(p_pstrcoid, p_stritemid), 'S'
+            p_pstruserid, COALESCE(p_dtpserverdate, now()), v_strsavingno, dbo.getitemgroupid(p_pstrcoid, p_stritemid), 'S',
+            p_strdoctype || ' ' || p_strdocno   -- 'ST ...' on the IN row too: it is the same transfer
         );
 
     ELSIF p_strmode = 'M' THEN
@@ -239,7 +247,8 @@ BEGIN
             fmuserdate = v_muserdate,
             fsavingno = COALESCE(fsavingno, v_strsavingno),
             fitemgroupid = COALESCE(fitemgroupid, dbo.getitemgroupid(fcoid, fitemid)),
-            fsn = COALESCE(fsn, 'S')
+            fsn = COALESCE(fsn, 'S'),
+            fdoctypeno = COALESCE(NULLIF(fdoctypeno, ''), p_strdoctype || ' ' || p_strdocno)
         WHERE fcoid    = p_pstrcoid
           AND fyear    = p_pstryear
           AND fstbrid  = p_strstbrid
@@ -261,7 +270,8 @@ BEGIN
             fmuserdate = v_muserdate,
             fsavingno = COALESCE(fsavingno, v_strsavingno),
             fitemgroupid = COALESCE(fitemgroupid, dbo.getitemgroupid(fcoid, fitemid)),
-            fsn = COALESCE(fsn, 'S')
+            fsn = COALESCE(fsn, 'S'),
+            fdoctypeno = COALESCE(NULLIF(fdoctypeno, ''), p_strdoctype || ' ' || p_strdocno)
         WHERE fcoid    = p_pstrcoid
           AND fyear    = p_pstryear
           AND fstbrid  = p_strstbrid

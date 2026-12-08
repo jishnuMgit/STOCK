@@ -64,8 +64,7 @@ export type ItemPurchaseParams = {
 // one printed line: a purchase (PI) or a return (PR) of the item
 export type ItemPurchaseLine = {
   txtDate: string; // dd-MMM-yy
-  txtDocType: string; // PI or PR
-  txtDocNo: string;
+  txtDocNo: string; // the type and the number: PI JD-2600001
   txtPINo: string; // the supplier's invoice no. of a PI, "" for a PR
   txtQty: number; // a Purchase Return is minus
   txtUnitPrice: number;
@@ -175,8 +174,8 @@ export const getItemPurchase = async (p: ItemPurchaseParams): Promise<ItemPurcha
 
     item.lines.push({
       txtDate: ddmmmyy(r.fdate),
-      txtDocType: text(r.fdoctype).trim(),
-      txtDocNo: text(r.fdocno).trim(),
+      // the type and the number as one text ('PI JD-2600001')
+      txtDocNo: text(r.fdoctypeno).trim() || [text(r.fdoctype).trim(), text(r.fdocno).trim()].filter(Boolean).join(" "),
       txtPINo: text(r.fpino).trim(),
       txtQty: num(r.fqty),
       txtUnitPrice: num(r.funitprice),

@@ -85,7 +85,6 @@ const PurchaseInvoicePage: React.FC = () => {
   // Misc. supplier lookup + the Yes/No switch.
   // Default type is Cash (C), where the supplier name comes from Misc. Sup.
   const [miscSuppliers, setMiscSuppliers] = useState<CashSupplier[]>([]);
-  const [miscMode, setMiscMode] = useState("No");
 
   // Items are stored together with the branch they were fetched for, so no
   // synchronous reset is needed inside the effect. Items for a different
@@ -341,10 +340,6 @@ const PurchaseInvoicePage: React.FC = () => {
         return next;
       });
 
-      if (field === "invoiceType") {
-        setMiscMode("No");
-      }
-
       if (field === "currencyRate") {
         const rate = num(String(value)) || 1;
         setRows((prev) => prev.map((r) => (r.itemId ? recalcRow(r, rate) : r)));
@@ -405,7 +400,6 @@ const PurchaseInvoicePage: React.FC = () => {
     setRows(createRows());
     setMode("S");
     setOriginalSlNos([]);
-    setMiscMode("No");
     setMessage("");
     setPosted(false);
     setExpenseRows(createExpenseRows());
@@ -450,7 +444,6 @@ const PurchaseInvoicePage: React.FC = () => {
           })),
         ),
       );
-      setMiscMode(misc ? "Yes" : "No");
       setPosted(found.posted);
       setMode("M");
       return;
@@ -466,7 +459,6 @@ const PurchaseInvoicePage: React.FC = () => {
       setRows(createRows());
       setOriginalSlNos([]);
       setExpenseRows(createExpenseRows());
-      setMiscMode("No");
     }
     setPosted(false);
     setMode("S");
@@ -501,11 +493,6 @@ const PurchaseInvoicePage: React.FC = () => {
       notify.warning("Posted Purchase Invoice cannot be modified");
       return;
     }
-    if (miscMode === "Yes" && !header.miscSupId) {
-      notify.warning("Please select a 'Misc. Sup.' or change it to 'No'");
-      document.getElementById("lkpMiscSupID")?.focus();
-      return;
-    }
     try {
       setMessage("");
       await saveInvoice({
@@ -516,14 +503,14 @@ const PurchaseInvoicePage: React.FC = () => {
         originalSlNos,
         expenses: expenseRows,
       });
-      notify.success(mode === "S" ? "Saved" : "Modified");
-      handleClear();
+      notify.success(mode === "S" ? "Saved" : "Modified", () => {
+        handleClear();
+      });
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Not saved, try again");
     }
   }, [
     posted,
-    miscMode,
     mode,
     header,
     rows,
@@ -546,8 +533,9 @@ const PurchaseInvoicePage: React.FC = () => {
     if (!ok) return;
     try {
       await deleteInvoice(YEAR, header.brId, header.docNo);
-      notify.success("Deleted");
-      handleClear();
+      notify.success("Deleted", () => {
+        handleClear();
+      });
     } catch (err) {
       notify.error(
         err instanceof Error ? err.message : "Not deleted, try again",
@@ -574,8 +562,9 @@ const PurchaseInvoicePage: React.FC = () => {
     try {
       setPosting(true);
       await postInvoice(YEAR, header.brId, header.docNo);
-      notify.success("Posted");
-      handleClear();
+      notify.success("Posted", () => {
+        handleClear();
+      });
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Not posted, try again");
     } finally {
@@ -604,8 +593,6 @@ const PurchaseInvoicePage: React.FC = () => {
         onCalcUnitCost={handleCalcUnitCost}
         lookups={lookups}
         miscSuppliers={miscSuppliers}
-        miscMode={miscMode}
-        onMiscModeChange={setMiscMode}
         onMiscSupplierSaved={handleMiscSupplierSaved}
         expenseRows={expenseRows}
         onExpenseSave={setExpenseRows}

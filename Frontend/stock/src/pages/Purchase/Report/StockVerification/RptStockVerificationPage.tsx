@@ -253,6 +253,7 @@ const RptStockVerificationPage: React.FC<RptStockVerificationPageProps> = ({ onC
     <ReportForm
       title="Stock Verification"
       onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (

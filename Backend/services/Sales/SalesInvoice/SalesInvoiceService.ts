@@ -454,6 +454,33 @@ export const getItemStock = async (
   return { stock: num(result.rows[0]?.stock) };
 };
 
+/* VB GetItemUnitPrice: unit price of an item in a branch (tblitemtl).
+   Returns 0 when no row is found. */
+export const getItemUnitPrice = async (
+  ctx: Ctx,
+  q: { branchId?: unknown; priceType?: unknown; itemId?: unknown },
+) => {
+  if (!ctx.coId) throw new ServiceError(401, "Authentication required");
+  const brId = String(q.branchId ?? "").trim();
+  const priceType = String(q.priceType ?? "").trim();
+  const itemId = String(q.itemId ?? "").trim();
+  if (!brId || !itemId)
+    throw new ServiceError(400, "branchId and itemId are required");
+
+  // tblitemtl holds one price per item and branch and this screen has no
+  // price level, so an empty priceType is allowed (it does not change the query)
+  void priceType;
+
+  const result = await pool.query(
+    `SELECT COALESCE(funitprice, 0) AS unitprice
+       FROM dbo.tblitemtl
+      WHERE fcoid = $1 AND fbrid = $2 AND fitemid = $3`,
+    [ctx.coId, brId, itemId],
+  );
+
+  return { unitPrice: num(result.rows[0]?.unitprice) };
+};
+
 /* VB GetItemStockDet: stock of one item in every branch.
    mode "S" = new invoice (count everything),
    mode "M" = modify (leave this invoice's own lines out). */

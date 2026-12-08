@@ -559,6 +559,24 @@ const PaymentPage: React.FC = () => {
      RESET TABLE + LOAD NEXT DOCUMENT NUMBER
   ======================================================= */
 
+  /* a loaded document is cleared when its type changes (type, branch and the new number are kept/fetched by the type selector) */
+  const clearFormForTypeChange = useCallback(() => {
+    setRows(createRows());
+    setCbAccountName("");
+    setCbCcId("");
+    setPaidTo("");
+    setReference("");
+    setNote("");
+    setDescription("");
+    setActiveDescriptionRow(null);
+    setDtpDate(getTodayDate());
+    setIsModifyMode(false);
+    setIsPosted(false);
+    setPaymentMessage("");
+    lastLookupKeyRef.current = "";
+    setTxtDocNo("");
+  }, []);
+
   const resetTableAndLoadNextPaymentNumber = useCallback(async () => {
     /* CLEAR ALL FORM DATA */
 
@@ -1157,16 +1175,14 @@ const PaymentPage: React.FC = () => {
 
       /* SAVE SUCCESS */
 
-      notify.success(result.message || "Saved successfully");
-
       console.log("✅ SAVE SUCCESS");
       console.log("OLD SAVED PAYMENT:", txtDocNo);
 
-      /* CLEAR + LOAD COMPLETELY NEW PAYMENT NUMBER */
+      /* CLEAR + LOAD NEW PAYMENT NUMBER only after the user clicks OK */
 
-      await resetTableAndLoadNextPaymentNumber();
-
-      console.log("✅ RESET COMPLETED AFTER SAVE");
+      notify.success(result.message || "Saved successfully", () => {
+        void resetTableAndLoadNextPaymentNumber();
+      });
     } catch (error) {
       console.error("SAVE ERROR:", error);
 
@@ -1355,13 +1371,12 @@ const PaymentPage: React.FC = () => {
 
       setPaymentMessage(result.message || "modified successfully.");
 
-      notify.success(result.message || "modified");
+      /* CLEAR FORM + LOAD NEXT PAYMENT NUMBER (only after the user clicks OK) */
 
-      /* CLEAR FORM + LOAD NEXT PAYMENT NUMBER (only after successful modify) */
-
-      await resetTableAndLoadNextPaymentNumber();
-
-      setFocusPaymentNoAfterClear((current) => current + 1);
+      notify.success(result.message || "modified", async () => {
+        await resetTableAndLoadNextPaymentNumber();
+        setFocusPaymentNoAfterClear((current) => current + 1);
+      });
     } catch (error) {
       console.error("🔥 MODIFY ERROR:", error);
 
@@ -1483,13 +1498,12 @@ const PaymentPage: React.FC = () => {
 
       /* SUCCESS */
 
-      notify.success(result.message || "Payment deleted successfully");
+      /* CLEAR FORM + LOAD NEXT PAYMENT (after OK) */
 
-      /* CLEAR FORM + LOAD NEXT PAYMENT */
-
-      await resetTableAndLoadNextPaymentNumber();
-
-      setFocusPaymentNoAfterClear((current) => current + 1);
+      notify.success(result.message || "Payment deleted successfully", async () => {
+        await resetTableAndLoadNextPaymentNumber();
+        setFocusPaymentNoAfterClear((current) => current + 1);
+      });
     } catch (error) {
       console.error("DELETE ERROR:", error);
 
@@ -1632,9 +1646,10 @@ const PaymentPage: React.FC = () => {
         return;
       }
 
-      notify.success(result.message || "Payment posting completed successfully.");
-      await resetTableAndLoadNextPaymentNumber();
-      setFocusPaymentNoAfterClear((current) => current + 1);
+      notify.success(result.message || "Payment posting completed successfully.", async () => {
+        await resetTableAndLoadNextPaymentNumber();
+        setFocusPaymentNoAfterClear((current) => current + 1);
+      });
     } catch (error) {
       console.error("Payment posting error:", error);
       notify.error(
@@ -1712,6 +1727,7 @@ const PaymentPage: React.FC = () => {
           branchOptions={branchSelectOptions}
           financialParameters={financialParameters}
           isModifyMode={isModifyMode}
+          onClearForTypeChange={clearFormForTypeChange}
           documentNoEditable
           txtDocNo={getPayment}
           preserveCbAccountOnLoad={isModifyMode}
@@ -1756,35 +1772,32 @@ const PaymentPage: React.FC = () => {
 
       </div>
 
-        {/* TOTAL */}
+        {/* BOTTOM FORM (Description + Total, Note) */}
 
-        <div
-          className="mt-2.5 mr-16.5 ml-auto flex w-55 items-center gap-2 text-[13px]
-          "
-        >
-          <label className="whitespace-nowrap text-[14px]">Total :</label>
-
-          <input
-            id="txtTotCreditAmt"
-            value={total.toFixed(2)}
-            readOnly
-            className="ml-1 h-7.5 w-25 rounded border border-gray-300 px-2 text-right outline-none text-[#344054]"
+        <div className="px-3">
+          <PaymentBottomForm
+            description={description}
+            setDescription={handleDescriptionChange}
+            note={note}
+            setNote={setNote}
+            noteRef={noteRef}
+            descriptionRef={descriptionRef}
+            onNoteEnter={handleNoteEnter}
+            onDescriptionEnter={handleDescriptionEnter}
+            onDescriptionClear={handleClearDescriptionRow}
+            total={
+              <>
+                <label className="whitespace-nowrap text-[14px]">Total :</label>
+                <input
+                  id="txtTotCreditAmt"
+                  value={total.toFixed(2)}
+                  readOnly
+                  className="ml-1 h-7.5 w-[90px] rounded border border-gray-300 px-2 text-right text-[14px] outline-none text-[#344054]"
+                />
+              </>
+            }
           />
         </div>
-
-        {/* BOTTOM FORM */}
-
-        <PaymentBottomForm
-          description={description}
-          setDescription={handleDescriptionChange}
-          note={note}
-          setNote={setNote}
-          noteRef={noteRef}
-          descriptionRef={descriptionRef}
-          onNoteEnter={handleNoteEnter}
-          onDescriptionEnter={handleDescriptionEnter}
-          onDescriptionClear={handleClearDescriptionRow}
-        />
 
         {/* ACTIONS
             TODO: Print is a placeholder until /Payment/print exists. */}

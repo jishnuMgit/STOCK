@@ -100,7 +100,7 @@ const RptItemMovementPage: React.FC<RptItemMovementPageProps> = ({ onClose }) =>
     loadLookups().finally(() => setLookupsLoaded(true));
   }, []);
 
-  const [rdgItem, setRdgItem] = useState("All Item"); // rdgItem: the old form starts on All Item
+  const [rdgItem, setRdgItem] = useState("All Items"); // rdgItem: the old form starts on All Items (the radio label is "All Items")
   // one item: the Item ID box and the Item Name box show the same choice
   const [lkpItemID, setLkpItemID] = useState(""); // lkpItemID / lkpItemName
   const [lkpFromItem, setLkpFromItem] = useState(""); // Item Range: From Item
@@ -176,7 +176,7 @@ const RptItemMovementPage: React.FC<RptItemMovementPageProps> = ({ onClose }) =>
   const buildItemMovementParams = () => ({
     rdgBranch: rdgBranch === "One Branch" ? 0 : 1,
     lkpBranch: rdgBranch === "One Branch" ? (lkpBranch?.value ?? "") : "",
-    rdgItem: { "One Item": 0, "Range Item": 1, "All Item": 2 }[rdgItem] ?? 2,
+    rdgItem: { "One Item": 0, "Range Item": 1, "All Items": 2 }[rdgItem] ?? 2,
     lkpItemID: rdgItem === "One Item" ? lkpItemID : "",
     lkpFromItem: rdgItem === "Range Item" ? lkpFromItem : "",
     lkpToItem: rdgItem === "Range Item" ? lkpToItem : "",
@@ -287,7 +287,7 @@ const RptItemMovementPage: React.FC<RptItemMovementPageProps> = ({ onClose }) =>
   const handleClose = () => {
     setRdgBranch("One Branch");
     setLkpBranch(defaultBranch);
-    setRdgItem("All Item");
+    setRdgItem("All Items");
     setLkpItemID("");
     setLkpFromItem("");
     setLkpToItem("");
@@ -319,6 +319,7 @@ const RptItemMovementPage: React.FC<RptItemMovementPageProps> = ({ onClose }) =>
     <ReportForm
       title="Item Movement"
       onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (

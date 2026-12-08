@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import Header from "../../../components/common/Header";
-import Select, { type SingleValue, type StylesConfig } from "react-select";
+import CommonTableSelect, { type TableSelectOption } from "../../../components/common/CommonTableSelect";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
@@ -10,9 +10,6 @@ import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import { GRID_CELL_FOCUS_CLASS } from "../../../hooks/useGridCellFocus";
 import { useInitialFocus } from "../../../hooks/useInitialFocus";
-import selectComponents, {
-  SELECT_FONT_FAMILY,
-} from "../../../components/sharecomponents/selectComponents";
 
 const API_URL = `${import.meta.env.VITE_API_URL}/user-permission-branch`;
 const USER_LIST_API_URL = `${import.meta.env.VITE_API_URL}/user-permission/users/list`;
@@ -20,11 +17,6 @@ const USER_LIST_API_URL = `${import.meta.env.VITE_API_URL}/user-permission/users
 // ============================================================
 // TYPES
 // ============================================================
-
-interface SelectOption {
-  value: string;
-  label: string;
-}
 
 interface BranchNode {
   lkpBranch: string;
@@ -53,126 +45,6 @@ interface ApiResponse {
 // ============================================================
 // BUTTON CLASS
 // ============================================================
-
-// ============================================================
-// USER ID SELECT STYLE
-// Same box look/placeholder as Set Company Info's Company
-// select (companySelectStyles there).
-// ============================================================
-
-const userIdSelectStyles: StylesConfig<SelectOption, false> = {
-  container: (base) => ({
-    ...base,
-    fontFamily: SELECT_FONT_FAMILY,
-  }),
-
-  control: (base, state) => ({
-    ...base,
-    minHeight: "30px",
-    height: "30px",
-    border: "1px solid #d1d5db",
-    borderRadius: "4px",
-    boxShadow: "none",
-    backgroundColor: state.isFocused ? "#eefbf4" : "#ffffff",
-    fontSize: "14px",
-    cursor: "pointer",
-
-    "&:hover": {
-      borderColor: "#9fdfbc",
-    },
-  }),
-
-  valueContainer: (base) => ({
-    ...base,
-    height: "23px",
-    minHeight: "23px",
-    padding: "0 6px",
-  }),
-
-  singleValue: (base) => ({
-    ...base,
-    margin: 0,
-    color: "#374151",
-    fontSize: "14px",
-  }),
-
-  placeholder: (base) => ({
-    ...base,
-    margin: 0,
-    color: "#808080",
-    fontSize: "14px",
-  }),
-
-  input: (base) => ({
-    ...base,
-    margin: 0,
-    padding: 0,
-    fontSize: "14px",
-    color: "#374151",
-  }),
-
-  indicatorsContainer: (base) => ({
-    ...base,
-    height: "23px",
-  }),
-
-  dropdownIndicator: (base) => ({
-    ...base,
-    color: "#aeb8c2",
-    padding: "4px",
-
-    "&:hover": {
-      color: "#808080",
-    },
-  }),
-
-  indicatorSeparator: () => ({
-    display: "none",
-  }),
-
-  clearIndicator: (base) => ({
-    ...base,
-    color: "#aeb8c2",
-    padding: "4px",
-
-    "&:hover": {
-      color: "#808080",
-    },
-  }),
-
-  menu: (base) => ({
-    ...base,
-    fontFamily: SELECT_FONT_FAMILY,
-    fontSize: "14px",
-    zIndex: 9999,
-    marginTop: "2px",
-    borderRadius: "4px",
-    overflow: "hidden",
-  }),
-
-  menuList: (base) => ({
-    ...base,
-    padding: "3px 0",
-    maxHeight: "272px",
-    overflowY: "auto",
-  }),
-
-  option: (base, state) => ({
-    ...base,
-    fontSize: "14px",
-    cursor: "pointer",
-
-    backgroundColor:
-      state.isSelected || state.isFocused ? "#eefbf4" : "#ffffff",
-
-    color: "#344054",
-    padding: "6px 8px",
-
-    "&:active": {
-      backgroundColor: "#dff5e9",
-    },
-  }),
-};
 
 // ============================================================
 // CLEAR / FLATTEN HELPERS
@@ -219,7 +91,10 @@ const UserPermissionBranchPage: React.FC = () => {
   const { notify, dialog: messageDialog } = useMessageModal("User Permission - Branch");
 
   const [lkpUserID, setLkpUserID] = useState<string>("");
-  const [userIdOptions, setUserIdOptions] = useState<SelectOption[]>([]);
+  // the User ID lookup: User ID | User Type | Status
+  const [userIdOptions, setUserIdOptions] = useState<TableSelectOption[]>([]);
+  // what was typed in the User ID box and not picked yet
+  const typedUserRef = useRef("");
   const [loadingUserIdOptions, setLoadingUserIdOptions] = useState(true);
 
   const [permissionData, setPermissionData] = useState<CompanyNode[]>([]);
@@ -253,14 +128,18 @@ const UserPermissionBranchPage: React.FC = () => {
           `${USER_LIST_API_URL}?PstrCoID=${encodeURIComponent(PstrCoID)}`
         );
 
-        const result: { success: boolean; data?: { lkpUserID: string }[] } =
-          await response.json();
+        const result: {
+          success: boolean;
+          data?: { lkpUserID: string; txtUserTypeName?: string; txtUserStatusName?: string }[];
+        } = await response.json();
 
         if (response.ok && result.success) {
           setUserIdOptions(
             (result.data || []).map((row) => ({
               value: row.lkpUserID,
               label: row.lkpUserID,
+              txtUserTypeName: row.txtUserTypeName ?? "",
+              txtUserStatusName: row.txtUserStatusName ?? "",
             }))
           );
         }
@@ -623,26 +502,46 @@ const UserPermissionBranchPage: React.FC = () => {
             User ID :
           </label>
 
-          <div className="w-[50%] min-w-50 max-w-[calc(100%-92px)]">
-            <Select<SelectOption, false>
-              components={selectComponents}
+          <div className="w-62.5 max-w-[calc(100%-92px)]">
+            <CommonTableSelect
               inputId="lkpUserID"
-              name="lkpUserID"
               options={userIdOptions}
               value={
                 userIdOptions.find((option) => option.value === lkpUserID) ||
                 null
               }
-              onChange={(option: SingleValue<SelectOption>) => {
+              onChange={(option) => {
                 setLkpUserID(option?.value || "");
 
                 // a user chosen: on to the list, once it is drawn
                 if (option) goToListRef.current = true;
               }}
-              styles={userIdSelectStyles}
-              classNamePrefix="userIdSelect"
-              isSearchable
-              isClearable={false}
+              columns={[
+                // as wide as the box: User Type and Status start where the box ends
+                { key: "label", label: "User ID", width: "250px" },
+                { key: "txtUserTypeName", label: "User Type", width: "125px" },
+                { key: "txtUserStatusName", label: "Status" },
+              ]}
+              width="250px"
+              menuWidth="450px"
+              // 14 rows (32 px each) and the heading (36 px) before the scroll bar
+              menuMaxHeight="484px"
+              // a text typed that matches no user, and the box left: no such user, so the old user and the branches
+              // checked for him are cleared (the box is empty and every branch unchecked)
+              onInputChange={(text, meta) => {
+                if (meta.action === "input-change") {
+                  typedUserRef.current = text;
+                } else if (meta.action === "input-blur") {
+                  const typed = typedUserRef.current.trim().toLowerCase();
+                  typedUserRef.current = "";
+
+                  if (typed && !userIdOptions.some((option) => option.label.toLowerCase().includes(typed))) {
+                    setLkpUserID("");
+                  }
+                } else {
+                  typedUserRef.current = "";
+                }
+              }}
               isLoading={loadingUserIdOptions}
               placeholder={loadingUserIdOptions ? "Loading..." : "Select"}
               noOptionsMessage={() => "No User Found"}

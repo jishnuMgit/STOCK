@@ -737,18 +737,20 @@ const ItemGroupPage: React.FC = () => {
           title="Item Group - Search"
           label="Item Group"
           labelWidth={110}
-          // Item Group ID 150 px (as on the form), 5 px, Item Group Name 420 px (S/N beside them: 150 px, as on the form)
-          width="575px"
-          pair={{ idWidth: 150, nameListIdWidth: 190 }}
-          // in the same row: All, Stock or Non-stock
-          filter={{ label: "S/N", inline: true, width: "150px", key: "lkpFSN", options: snOptions }}
-          // the label (110), the two boxes (575), the S/N label and box (210, also the room for the Name box's list) and the sides
-          popupWidth="921px"
+          // Item Group ID 150 px (as on the form), 5 px, Item Group Name 420 px, 5 px, a third box (no label) with the S/N (its ID) of the group: 90 px
+          width="670px"
+          // the space at the right of the boxes is as wide as the one at their left (the label, 110 px); the Name box's list (ID 100 px) ends in it
+          pair={{ idWidth: 150, nameListIdWidth: 100, thirdWidth: 90 }}
+          // the label (110), the three boxes (670), the same space at the right (110) and the sides
+          popupWidth="920px"
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
+          // 14 rows before the scroll bar (fewer on a low screen)
+          maxVisibleRows={14}
           columns={[
             { key: "lkpItemGroupID", label: "Item Group ID" },
             { key: "txtItemGroupName", label: "Item Group Name" },
+            { key: "lkpFSN", label: "S/N" },
           ]}
           rows={searchRows}
           getKey={(row) => row.lkpItemGroupID}

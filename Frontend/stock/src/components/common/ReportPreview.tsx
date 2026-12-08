@@ -26,6 +26,8 @@ type Props = {
   onClose: () => void;
   // false: no Close button (Esc / Alt+C still close the preview); the Purchase pages and the stock documents use it
   showClose?: boolean;
+  // false: hide the Print button and Alt+P shortcut
+  showPrint?: boolean;
 };
 
 type FileFormat = "Excel" | "PDF";
@@ -71,6 +73,7 @@ const ReportPreview: React.FC<Props> = ({
   fetchExcel,
   onClose,
   showClose = true,
+  showPrint = true,
 }) => {
   const { notify, dialog: messageDialog } = useMessageModal();
   const [rdgReportFile, setRdgReportFile] = useState<FileFormat>("Excel");
@@ -206,6 +209,7 @@ const ReportPreview: React.FC<Props> = ({
       if (!event.altKey || event.ctrlKey || event.metaKey) return;
 
       if (event.code === "KeyP") {
+        if (!showPrint) return;
         event.preventDefault();
         handlePrint();
       } else if (event.code === "KeyD") {
@@ -241,15 +245,17 @@ const ReportPreview: React.FC<Props> = ({
         <footer className="relative flex shrink-0 flex-wrap items-center justify-center gap-4 border-t border-[#e0e5ea] px-3 py-4">
          
           <div className="flex gap-3">
-            <button
-              id="btnPreviewPrint"
-              type="button"
-              onClick={handlePrint}
-              disabled={busy}
-              className="btn-style focus-visible:ring-2 focus-visible:ring-[#64d96e] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <u>P</u>rint
-            </button>
+            {showPrint && (
+              <button
+                id="btnPreviewPrint"
+                type="button"
+                onClick={handlePrint}
+                disabled={busy}
+                className="btn-style focus-visible:ring-2 focus-visible:ring-[#64d96e] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <u>P</u>rint
+              </button>
+            )}
             <button
               id="btnPreviewDownload"
               type="button"
@@ -258,7 +264,7 @@ const ReportPreview: React.FC<Props> = ({
               disabled={busy}
               className="btn-style focus-visible:ring-2 focus-visible:ring-[#64d96e] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <u>D</u>ownload
+              Download
             </button>
             {showClose && (
               <button

@@ -417,15 +417,6 @@ const Invoice1Page: React.FC = () => {
     [],
   );
 
-  /* remove one entered line; keep the grid at least ROW_COUNT rows long */
-  const handleRowDelete = useCallback((index: number) => {
-    setRows((prev) => {
-      const next = prev.filter((_, i) => i !== index);
-      while (next.length < ROW_COUNT) next.push(emptyRow());
-      return next;
-    });
-  }, []);
-
   /* keep a blank row at the bottom so the user can always keep typing */
   const handleAddRowIfLast = useCallback((index: number) => {
     setRows((prev) =>

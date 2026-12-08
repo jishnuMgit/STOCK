@@ -40,12 +40,17 @@ type Props<T> = {
   // list is "ID | Name" over both boxes, the Name box's list "Name | ID". `width` is then the width of the two boxes together,
   // and columns[0] / columns[1] are the ID and the Name. The window keeps room at the right for the Name box's list (its ID column
   // hangs past the box), and on a smaller screen the boxes get narrower so that the lists stay inside the window
-  pair?: { idWidth: number; nameListIdWidth: number };
+  // thirdWidth: a third box with no label (columns[2], shown and searched like the other two) at the right of the Name box - its width in
+  // px - and a third column in the lists; `width` then holds the three boxes. The space at the right of the boxes is then as wide as the
+  // one at their left (the label column), and the Name box's list (its ID column is nameListIdWidth) ends inside it
+  pair?: { idWidth: number; nameListIdWidth: number; thirdWidth?: number };
   // a second row under the dropdown that narrows its list: "All" or one of the options, compared with the field `key` of the rows.
   // inline (with `pair` only): the same choice in the row of the two boxes, at their right
   filter?: { label: string; key: keyof T & string; options: { value: string; label: string }[]; inline?: boolean; width?: string };
   // the width of the label column (default 90 px)
   labelWidth?: number;
+  // rows shown before the list gets a scroll bar (default 7); fewer when the screen is not high enough for them
+  maxVisibleRows?: number;
   columns: SearchColumn<T>[];
   rows: T[];
   getKey: (row: T) => string;
@@ -54,7 +59,7 @@ type Props<T> = {
   loading?: boolean;
 };
 
-function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", bodyHeight, pair, filter, labelWidth = 90, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
+function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", bodyHeight, pair, filter, labelWidth = 90, maxVisibleRows = 7, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
   const selectRef = useRef<SelectInstance<TableSelectOption, false>>(null);
   const menuOpenRef = useRef(false);
 
@@ -67,6 +72,14 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
   );
   const filterOptions: TableSelectOption[] = [{ value: "", label: "All" }, ...(filter?.options ?? [])];
 
+  // the rows that fit under the window on this screen (the window starts 18% down; the title bar, the box, the list heading and a margin
+  // take the rest; a row is 38 px) - never fewer than 7 asked for, never more than maxVisibleRows
+  const visibleRows = useMemo(() => {
+    const fit = Math.floor((window.innerHeight * 0.82 - 92 - 36 - 12) / 38);
+
+    return Math.min(maxVisibleRows, Math.max(7, fit));
+  }, [maxVisibleRows]);
+
   const pairOptions = useMemo<PairSelectOption[]>(
     () =>
       pair
@@ -74,6 +87,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
             value: getKey(row),
             firstLabel: String(row[columns[0].key] ?? ""),
             secondLabel: String(row[columns[1].key] ?? ""),
+            thirdLabel: pair.thirdWidth && columns[2] ? String(row[columns[2].key] ?? "") : undefined,
           }))
         : [],
     [pair, shownRows, columns, getKey]
@@ -172,7 +186,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
             {pair ? (
               <div className="flex min-w-0 items-center">
               {/* without a box at the right, the same room is kept empty for the Name box's list */}
-              <div className="min-w-0 flex-1" style={{ maxWidth: width, marginRight: inlineFilter ? 0 : pair.nameListIdWidth + 5 }}>
+              <div className="min-w-0 flex-1" style={{ maxWidth: width, marginRight: inlineFilter ? 0 : pair.thirdWidth ? labelWidth : pair.nameListIdWidth + 5 }}>
                 <CustomLinkedPairSelect
                   listLook="receipt"
                   firstInputId="lkpSearchPopup"
@@ -183,12 +197,14 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
                   secondValue={null}
                   firstHeader={columns[0].label}
                   secondHeader={columns[1].label}
+                  thirdHeader={pair.thirdWidth ? columns[2]?.label : undefined}
+                  thirdWidth={pair.thirdWidth}
                   firstWidth={pair.idWidth}
                   nameListIdColumnWidth={pair.nameListIdWidth}
                   gap={5}
                   fluid
                   nameDividerAtBoxEnd
-                  maxVisibleRows={7}
+                  maxVisibleRows={visibleRows}
                   menuPortalTarget={document.body}
                   noOptionsMessage={() => (loading ? "Loading..." : "No record found")}
                   onChange={(option) => pick(option?.value)}

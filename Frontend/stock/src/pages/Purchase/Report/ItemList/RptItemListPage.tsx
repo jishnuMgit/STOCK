@@ -87,11 +87,11 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
   const [statusMode, setStatusMode] = useState("Active items"); // rdgItemStatus
 
   // VB Activated: All Category, All Item
-  const [groupMode, setGroupMode] = useState("All Item Group"); // rdgCategory
+  const [groupMode, setGroupMode] = useState("All Item Groups"); // rdgCategory
   const [groupId, setGroupId] = useState<string | null>(null); // lkpItemGroupID / Name
   const [salesBelowCost, setSalesBelowCost] = useState(false); // chkSalesBelowCost
 
-  const [itemMode, setItemMode] = useState("All Item"); // rdgItem
+  const [itemMode, setItemMode] = useState("All Items"); // rdgItem
   const [itemId, setItemId] = useState<string | null>(null); // lkpItemID / Name
   const [fromItem, setFromItem] = useState<ItemOption | null>(null); // lkpItemIDFrom
   const [toItem, setToItem] = useState<ItemOption | null>(null); // lkpItemIDTo
@@ -271,14 +271,19 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
       branchId: oneBranch ? (branch?.value ?? "") : "",
       allGroups: !oneGroup,
       groupId: oneGroup ? (groupId ?? "") : "",
-      itemMode: { "One Item": 0, "Range Item": 1, "All Item": 2 }[itemMode] ?? 2,
+      itemMode: { "One Item": 0, "Range Item": 1, "All Items": 2 }[itemMode] ?? 2,
       itemId: itemMode === "One Item" ? (itemId ?? "") : "",
       fromItemId: itemMode === "Range Item" ? (fromItem?.value ?? "") : "",
       toItemId: itemMode === "Range Item" ? (toItem?.value ?? "") : "",
-      status: { Active: 0, Inactive: 1, Hide: 2 }[statusMode] ?? 0,
+      status: { "Active items": 0, "Inactive items": 1 }[statusMode] ?? 0,
       salesBelowCost,
     };
   };
+
+  // the cursor starts in the Branch box on loading (green outline)
+  useEffect(() => {
+    document.getElementById("lkpBranch")?.focus();
+  }, []);
 
   // gets the .xlsx made by the server (null after an error message)
   const fetchExcel = async (request: ItemListRequest): Promise<Blob | null> => {
@@ -343,11 +348,11 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
   const handleClose = () => {
     setBranchMode("One Branch");
     setBranch(branchOptions[0] ?? null);
-    setStatusMode("Active");
-    setGroupMode("All Item Group");
+    setStatusMode("Active items");
+    setGroupMode("All Item Groups");
     setGroupId(null);
     setSalesBelowCost(false);
-    setItemMode("All Item");
+    setItemMode("All Items");
     setItemId(null);
     setFromItem(null);
     setToItem(null);
@@ -393,6 +398,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
     <ReportForm
       title="Item List"
       onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (
@@ -446,7 +452,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         mode={groupMode}
         onModeChange={(mode) => {
           setGroupMode(mode);
-          if (mode === "All Item Group") setGroupId(null);
+          if (mode === "All Item Groups") setGroupId(null);
         }}
         options={groupPairOptions}
         value={groupId ?? ""}
@@ -459,7 +465,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         aside={
           <label
             htmlFor="chkSalesBelowCost"
-            className="flex h-7.5 cursor-pointer items-center absolute right-3 top-60 gap-2 rounded-sm border border-gray-300 bg-white px-2 text-[14px] whitespace-nowrap text-[#172b43] select-none"
+            className="flex h-7.5 cursor-pointer items-center absolute right-3 top-60 gap-2 rounded-sm border border-gray-300 bg-white px-2 text-[14px] whitespace-nowrap text-[#172b43] select-none focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-green-600"
           >
             <input
               id="chkSalesBelowCost"

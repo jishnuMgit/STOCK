@@ -33,7 +33,7 @@ export const buildItemPurchasePdf = async (report: PrintReport): Promise<Blob> =
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
 
   const pageW = 210;
-  const margin = pdfMargin(18);
+  const margin = pdfMargin(12); // a smaller left margin than the other reports (18), so the table is wider
   const usable = pageW - margin.left - margin.right;
   const tableTop = stockReportTableTop(margin);
 
@@ -47,7 +47,7 @@ export const buildItemPurchasePdf = async (report: PrintReport): Promise<Blob> =
     return { lineWidth: { top: w, right: w, bottom: w, left: firstColumn ? w : 0 } };
   };
 
-  // Date | Type | Document No. | P.I. No. | Qty. | Unit Price | Supplier
+  // Date | Document No. | P.I. No. | Qty. | Unit Price | Supplier
   const columnStyles: Record<number, { cellWidth: number; halign?: "right" }> = Object.fromEntries(
     COLUMN_WEIGHTS.map((w, i) => [
       i,
@@ -56,7 +56,7 @@ export const buildItemPurchasePdf = async (report: PrintReport): Promise<Blob> =
   );
 
   const head: CellDef[][] = [
-    ["Date", "Type", "Document No.", "P.I. No.", "Qty.", "Unit Price", "Supplier"].map((content, i) => ({
+    ["Date", "Document No.", "P.I. No.", "Qty.", "Unit Price", "Supplier"].map((content, i) => ({
       content,
       styles: {
         halign: i === FIRST_NUMBER_COLUMN || i === FIRST_NUMBER_COLUMN + 1 ? ("right" as const) : ("left" as const),
@@ -87,7 +87,6 @@ export const buildItemPurchasePdf = async (report: PrintReport): Promise<Blob> =
       const top = (first: boolean) => (index === 0 ? sides(first) : {});
       body.push([
         { content: l.txtDate, styles: top(true) },
-        { content: l.txtDocType, styles: top(false) },
         { content: l.txtDocNo, styles: top(false) },
         { content: l.txtPINo, styles: top(false) },
         { content: formatQty(l.txtQty), styles: { ...right, ...top(false) } },
@@ -98,7 +97,7 @@ export const buildItemPurchasePdf = async (report: PrintReport): Promise<Blob> =
 
     // ---- the Total of the item (the Qty) ----
     body.push([
-      { content: "Total :", colSpan: 4, styles: { ...bold, ...right } },
+      { content: "Total :", colSpan: 3, styles: { ...bold, ...right } },
       { content: formatQty(item.totals.txtQty), styles: { ...bold, ...right } },
       { content: "" },
       { content: "" },

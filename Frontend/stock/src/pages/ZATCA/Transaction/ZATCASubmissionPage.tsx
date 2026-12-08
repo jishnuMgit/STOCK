@@ -110,7 +110,7 @@ const LIST_ID_WIDTH = 65;
 const DOCUMENT_BOX_WIDTH = 220;
 
 const documentColumns = [
-  { key: "label", label: "Document Type", width: "1fr" },
+  { key: "label", label: "Document", width: "1fr" },
   { key: "id", label: "ID", width: `${LIST_ID_WIDTH}px`, align: "right" as const },
 ];
 
@@ -575,11 +575,12 @@ const ZATCASubmission: React.FC = () => {
       if (data.rejected > 0) {
         notify.error(<div style={{ whiteSpace: "pre-line" }}>{[message, ...failed].join("\n")}</div>);
       } else {
-        notify.success(message);
+        notify.success(message, () => {
+          // ClearMe() after submit, as the VB form does - after OK
+          setRows(createRows());
+          setCurrentRow(0);
+        });
       }
-      // ClearMe() after submit, as the VB form does
-      setRows(createRows());
-      setCurrentRow(0);
     } catch (e) {
       notify.error((e as Error).message);
     } finally {

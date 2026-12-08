@@ -328,10 +328,10 @@ const BeginningBalance: React.FC = () => {
         return;
       }
 
-      notify.success(result.message);
-
-      // the old form cleared and loaded the branch again
-      setReloadKey((previous) => previous + 1);
+      // the old form cleared and loaded the branch again - after OK
+      notify.success(result.message, () => {
+        setReloadKey((previous) => previous + 1);
+      });
     } catch (error: unknown) {
       console.error("saveBeginningBalance error:", error);
       notify.error(chkSaved ? "Not modified, try again" : "Not saved, try again");
@@ -385,8 +385,9 @@ const BeginningBalance: React.FC = () => {
       }
 
       // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the branch is loaded again
-      notify.success(deleteSuccessMessage(SCREEN_TITLE));
-      setReloadKey((previous) => previous + 1);
+      notify.success(deleteSuccessMessage(SCREEN_TITLE), () => {
+        setReloadKey((previous) => previous + 1);
+      });
     } catch (error: unknown) {
       console.error("deleteBeginningBalance error:", error);
       notify.error("Not deleted, try again");
@@ -445,10 +446,10 @@ const BeginningBalance: React.FC = () => {
         return;
       }
 
-      notify.success(result.message);
-
-      // the old form loaded the branch again: it is posted now, so it is locked
-      setReloadKey((previous) => previous + 1);
+      // the old form loaded the branch again: it is posted now, so it is locked - after OK
+      notify.success(result.message, () => {
+        setReloadKey((previous) => previous + 1);
+      });
     } catch (error: unknown) {
       console.error("postBeginningBalance error:", error);
       notify.error("Not posted, try again");

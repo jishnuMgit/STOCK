@@ -102,7 +102,7 @@ const RptCustomerSalesPage: React.FC = () => {
   };
 
   return (
-      <div className="w-full h-full bg-white flex justify-center items-start">
+      <div className="w-full min-h-full bg-white flex justify-center items-start">
 <div className="w-197">
     <ReportForm title="Customer Sales">
       <BranchFilter

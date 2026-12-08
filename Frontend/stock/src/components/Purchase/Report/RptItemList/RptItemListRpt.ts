@@ -2,11 +2,11 @@
 // The printed Item List report (port of rptItemListRpt / rptItemListStatusRpt /
 // rptItemListAllBrRpt). Three layouts, chosen by the server:
 //   "branch"    one branch, active   - A4 portrait, grouped by item group:
-//               Item ID, Item Name, Unit, Packing, R. Level, R. Qty., Unit Price, Stock
+//               Item ID, Item Name, Unit, Stock, Unit Cost, Unit Price
 //   "status"    one branch, inactive / hidden - A4 portrait:
-//               Item ID, Item Name, Unit, Packing, Stock
+//               Item ID, Item Name, Unit, Stock, Unit Cost, Unit Price
 //   "allBranch" all branches - A4 portrait:
-//               Item ID, Item Name, Unit, Packing
+//               Item ID, Item Name, Unit
 // The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
 // own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 // and the branch repeat at the top of every page.
@@ -25,11 +25,9 @@ export type ItemRow = {
   itemGroupName: string;
   itemName: string;
   unit: string;
-  packing: number | null;
-  reorderLevel: number | null;
-  reorderQty: number | null;
-  unitPrice: number | null;
   stock: number | null;
+  unitCost: number | null;
+  unitPrice: number | null;
 };
 
 export type PrintReport = {
@@ -50,10 +48,6 @@ export const fixed = (v: number | null, decimals: number) =>
         maximumFractionDigits: decimals,
       });
 
-// {0:#,#0}
-const whole = (v: number | null) =>
-  v == null ? "" : v.toLocaleString("en-US", { maximumFractionDigits: 0 });
-
 export type Col = {
   label: string;
   width: number; // VB width (1/100 inch) - only the proportions matter
@@ -61,32 +55,26 @@ export type Col = {
   get: (r: ItemRow) => string;
 };
 
+// the one-branch layouts: Item ID | Item Name | Unit | Stock (3 decimals) | Unit Cost (4) | Unit Price (2)
+const oneBranchCols = (): Col[] => [
+  { label: "Item ID", width: 190, get: (r) => r.itemId }, // an id like ACCSS-1.5MM-CABLE on one line
+  { label: "Item Name", width: 340, get: (r) => r.itemName }, // a long name goes on to a second line
+  { label: "Unit", width: 60, get: (r) => r.unit },
+  { label: "Stock", width: 130, right: true, get: (r) => fixed(r.stock, 3) },
+  { label: "Unit Cost", width: 170, right: true, get: (r) => fixed(r.unitCost, 4) },
+  { label: "Unit Price", width: 110, right: true, get: (r) => fixed(r.unitPrice, 2) },
+];
+
 export const COLS: Record<Variant, Col[]> = {
   // rptItemListRpt - A4 PORTRAIT now, like the Item History (it was landscape): the proportions of 1000
-  branch: [
-    { label: "Item ID", width: 195, get: (r) => r.itemId }, // an id like ACCSS-1.5MM-CABLE on one line
-    { label: "Item Name", width: 275, get: (r) => r.itemName }, // a long name goes on to a second line
-    { label: "Unit", width: 60, get: (r) => r.unit },
-    { label: "Packing", width: 95, right: true, get: (r) => whole(r.packing) },
-    { label: "R. Level", width: 100, right: true, get: (r) => whole(r.reorderLevel) },
-    { label: "R. Qty.", width: 85, right: true, get: (r) => whole(r.reorderQty) },
-    { label: "Unit Price", width: 110, right: true, get: (r) => fixed(r.unitPrice, 2) },
-    { label: "Stock", width: 80, right: true, get: (r) => whole(r.stock) },
-  ],
-  // rptItemListStatusRpt (700 wide)
-  status: [
-    { label: "Item ID", width: 170, get: (r) => r.itemId },
-    { label: "Item Name", width: 345, get: (r) => r.itemName },
-    { label: "Unit", width: 45, get: (r) => r.unit },
-    { label: "Packing", width: 70, right: true, get: (r) => whole(r.packing) },
-    { label: "Stock", width: 70, right: true, get: (r) => whole(r.stock) },
-  ],
+  branch: oneBranchCols(),
+  // rptItemListStatusRpt: the same columns
+  status: oneBranchCols(),
   // rptItemListAllBrRpt (700 wide)
   allBranch: [
     { label: "Item ID", width: 185, get: (r) => r.itemId },
-    { label: "Item Name", width: 360, get: (r) => r.itemName },
+    { label: "Item Name", width: 460, get: (r) => r.itemName },
     { label: "Unit", width: 55, get: (r) => r.unit },
-    { label: "Packing", width: 100, right: true, get: (r) => whole(r.packing) },
   ],
 };
 
