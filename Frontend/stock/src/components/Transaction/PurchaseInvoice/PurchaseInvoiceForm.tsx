@@ -397,7 +397,7 @@ const PurchaseForm: React.FC<Props> = ({
           <label htmlFor="lkpSupplierID" className={`${labelClass} w-23`}>
             Supplier
           </label>
-          <div ref={supRowRef} className="flex min-w-0 flex-1 gap-2.5 pr-9.5">
+          <div ref={supRowRef} className="flex min-w-0 flex-1 gap-1.5 pr-9.5">
             <div className="w-28 shrink-0">
               <CommonTableSelect
                 inputId="lkpSupplierID"
@@ -438,34 +438,23 @@ const PurchaseForm: React.FC<Props> = ({
       <div id="purchase-bottom-group" className="flex min-w-0 flex-col gap-2">
         {/* Row: Misc. Supplier  [Yes/No]  [ID] [Name]  (+) */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          <label htmlFor="lkpMiscSupID" className={`${labelClass} w-25`}>
-            Misc. Sup.
-          </label>
           {/* read-only: follows the selected supplier's Misc flag */}
-          <div
-            role="radiogroup"
-            aria-label="Misc Sup."
-            className="pointer-events-none flex shrink-0 items-center gap-2 text-[14px] text-[#263449]"
+          <label
+            htmlFor="chkMiscSup"
+            className={`${labelClass} pointer-events-none flex w-25 items-center gap-2`}
           >
-            {[
-              { v: true, text: "Yes" },
-              { v: false, text: "No" },
-            ].map((o) => (
-              <label key={o.text} className="flex items-center gap-1">
-                <input
-                  type="radio"
-                  name="rdoMiscSup"
-                  checked={isMiscSupplier === o.v}
-                  readOnly
-                  tabIndex={-1}
-                  onChange={() => undefined}
-                />
-                {o.text}
-              </label>
-            ))}
-          </div>
+            <input
+              id="chkMiscSup"
+              type="checkbox"
+              checked={isMiscSupplier}
+              readOnly
+              tabIndex={-1}
+              onChange={() => undefined}
+            />
+            Misc Sup.
+          </label>
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <div ref={miscRowRef} className="flex min-w-0 flex-1 gap-1.75">
+            <div ref={miscRowRef} className="flex min-w-0 flex-1 gap-1">
               <div className="w-28 shrink-0">
                 <CommonTableSelect
                   inputId="lkpMiscSupID"
@@ -514,9 +503,9 @@ const PurchaseForm: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Row: Currency + Currency Rate + Purchase Expense */}
+        {/* Row: Currency + Currency Rate + Sup. Amount + Purchase Expense */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
+          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
             <label htmlFor="lkpCurrency" className={`${labelClass} w-25`}>
               Currency
             </label>
@@ -536,7 +525,7 @@ const PurchaseForm: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
+          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
             <label htmlFor="txtCurrencyRate" className={`${labelClass} w-23`}>
               Currency Rate
             </label>
@@ -563,6 +552,18 @@ const PurchaseForm: React.FC<Props> = ({
             />
           </div>
 
+          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
+            <label htmlFor="txtSupAmount" className={labelClass}>
+              Sup. Amount
+            </label>
+            <input
+              id="txtSupAmount"
+              value={totalSupplierAmt.toFixed(2)}
+              readOnly
+              className="input-style min-w-0 flex-1 text-right"
+            />
+          </div>
+
           <button
             id="btnPurchaseExpense"
             type="button"
@@ -573,9 +574,9 @@ const PurchaseForm: React.FC<Props> = ({
           </button>
         </div>
 
-        {/* Row: Sup. Invoice No. + Date + Sup. Amount + Calculate Unit Cost */}
+        {/* Row: Sup. Invoice No. + Date + Calculate Unit Cost */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+          <div className="flex w-72 min-w-0 items-center gap-3">
             <label htmlFor="txtSupInvoiceNo" className={`${labelClass} w-25`}>
               Sup. Invoice No.
             </label>
@@ -588,7 +589,7 @@ const PurchaseForm: React.FC<Props> = ({
           </div>
 
           {/* UI only: the backend has no column for this yet */}
-          <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+          <div className="flex w-72 min-w-0 items-center gap-3">
             <label htmlFor="dtpSupInvoiceDate" className={labelClass}>
               Sup. Invoice Date
             </label>
@@ -598,18 +599,6 @@ const PurchaseForm: React.FC<Props> = ({
               value={header.piDate}
               onChange={(e) => onChange("piDate", e.target.value)}
               className="input-style min-w-0 flex-1"
-            />
-          </div>
-
-          <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
-            <label htmlFor="txtSupAmount" className={labelClass}>
-              Sup. Amount
-            </label>
-            <input
-              id="txtSupAmount"
-              value={totalSupplierAmt.toFixed(2)}
-              readOnly
-              className="input-style min-w-0 flex-1 text-right"
             />
           </div>
 

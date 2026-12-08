@@ -184,6 +184,15 @@ const SalesInvoice: React.FC = () => {
     void reloadCashCustomers();
   }, [reloadCashCustomers]);
 
+  /* Misc flag (tblaccountcs.fmisc) of the selected customer, read from the
+     customer lookup. Follows header.customerId, so it also covers customer
+     change, clear / reset and a loaded existing invoice. */
+  const isMiscCustomer =
+    !!header.customerId &&
+    lookups.customers.some(
+      (c) => c.id.trim() === header.customerId.trim() && c.misc,
+    );
+
   // invoice types (R / C) from the server
   useEffect(() => {
     let cancelled = false;
@@ -347,6 +356,8 @@ const SalesInvoice: React.FC = () => {
       customerName: c.name,
       address: c.address,
       phone: c.phone,
+      // a different customer: the previous Misc. Cust. no longer applies
+      ...(headerRef.current.customerId !== c.id ? { miscCustId: "" } : {}),
       divId: "", // never keep the previous customer's division
     });
 
@@ -630,6 +641,7 @@ const SalesInvoice: React.FC = () => {
             onCustomerSelect={handleCustomerSelect}
             onDocNoBlur={handleDocNoBlur}
             cashCustomers={cashCustomers}
+            isMiscCustomer={isMiscCustomer}
             onMiscCustomerSaved={async (data) => {
               await reloadCashCustomers();
               handleHeaderChange({ miscCustId: data.miscCustId });

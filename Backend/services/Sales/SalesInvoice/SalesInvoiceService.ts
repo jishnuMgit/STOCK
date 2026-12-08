@@ -1017,8 +1017,12 @@ export const getLookups = async (ctx: Ctx, q: { brId?: unknown }) => {
   const [customers, discTypes, priceLevels, items] = await Promise.all([
     pool.query(
       `SELECT a.faccountid   AS "fAccountID",
-          a.faccountname AS "fAccountName"
+          a.faccountname AS "fAccountName",
+          COALESCE(cs.fmisc, false) AS "fMisc"
      FROM dbo.tblaccount a
+     LEFT JOIN dbo.tblaccountcs cs
+            ON cs.fcoid = a.fcoid
+           AND TRIM(cs.fcsaccountid) = TRIM(a.faccountid)
     WHERE a.fcoid = $1
       AND dbo.isar($1::varchar, a.faccountid) = true
       AND dbo.isaccounthead($1::varchar, a.faccountid) = true

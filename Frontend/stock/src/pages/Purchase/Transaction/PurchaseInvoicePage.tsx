@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import PurchaseForm from "../../../components/Transaction/PurchaseInvoice/PurchaseInvoiceForm";
 import PurchaseTable from "../../../components/Transaction/PurchaseInvoice/PurchaseInvoiceTable";
 import PurchaseFooter from "../../../components/Transaction/PurchaseInvoice/PurchaseInvoiceFooter";
@@ -63,6 +69,7 @@ const PurchaseInvoicePage: React.FC = () => {
     fetchItems,
     fetchSuppliers,
     fetchSupplierMisc,
+    fetchItemUnitPrice,
     fetchCurrencies,
     loading,
   } = usePurchaseInvoice();
@@ -387,6 +394,8 @@ const PurchaseInvoicePage: React.FC = () => {
 
   const currencyRate = num(header.currencyRate) || 1;
 
+  const priceReq = useRef<Record<number, number>>({}); // latest lookup per row
+
   const handleRowChange = useCallback(
     (index: number, patch: Partial<PurchaseRow>) => {
       setRows((prev) =>
@@ -394,8 +403,29 @@ const PurchaseInvoicePage: React.FC = () => {
           i === index ? recalcRow({ ...row, ...patch }, currencyRate) : row,
         ),
       );
+
+      // item selected / changed: fetch its unit price (as in Sales Invoice)
+      if (patch.itemId !== undefined) {
+        const itemId = patch.itemId;
+        const brId = header.brId;
+        const reqId = (priceReq.current[index] =
+          (priceReq.current[index] ?? 0) + 1);
+        if (!itemId || !brId) return;
+        fetchItemUnitPrice(brId, itemId)
+          .then((price) => {
+            if (reqId !== priceReq.current[index]) return; // stale lookup
+            setRows((prev) =>
+              prev.map((row, i) =>
+                i === index && row.itemId === itemId
+                  ? recalcRow({ ...row, unitPrice: price.toFixed(2) }, currencyRate)
+                  : row,
+              ),
+            );
+          })
+          .catch(() => undefined); // leave the price as it is
+      }
     },
-    [currencyRate],
+    [currencyRate, header.brId, fetchItemUnitPrice],
   );
 
   /* remove one entered item; keep the grid at least ROW_COUNT rows long */

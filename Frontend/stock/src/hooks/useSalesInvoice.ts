@@ -26,6 +26,7 @@ export interface CustomerLookup {
   creditLimit: number;
   address: string;
   phone: string;
+  misc: boolean; // tblaccountcs.fmisc
 }
 
 export type DivisionOption = SelectOption & { name: string };
@@ -56,6 +57,7 @@ interface LookupsApi {
     fCreditLimit: string | number | null;
     fAddress1: string | null;
     fPhone: string | null;
+    fMisc?: boolean | string | number | null;
   }[];
   discTypes: { fPID: string; fPName: string | null }[];
   priceLevels: { fPID: string; fPName: string | null }[];
@@ -297,6 +299,9 @@ const n = (v: unknown): number => {
 };
 const s = (v: unknown): string => (v == null ? "" : String(v));
 const fixed = (v: unknown, d: number) => n(v).toFixed(d);
+/* PostgreSQL / API booleans: true, "true", "t", 1, "1" */
+const toBool = (v: unknown): boolean =>
+  v === true || v === "true" || v === "t" || v === 1 || v === "1";
 
 const TYPE_NAMES: Record<string, string> = { C: "CASH", R: "CREDIT" };
 
@@ -543,6 +548,7 @@ const useSalesInvoice = () => {
           creditLimit: n(c.fCreditLimit),
           address: s(c.fAddress1),
           phone: s(c.fPhone),
+          misc: toBool(c.fMisc),
         })),
         discTypes: result.data.discTypes.map((d) => ({
           id: s(d.fPID),

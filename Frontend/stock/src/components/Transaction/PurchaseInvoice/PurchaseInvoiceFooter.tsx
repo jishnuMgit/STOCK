@@ -64,10 +64,10 @@ const PurchaseFooter: React.FC<Props> = ({
     <footer className="shrink-0 px-3 pb-3 pt-1">
       {/* Same column widths and min-width as the table, so totals line up.
           Columns: indicator, Sl., Item ID, Item Name, Unit, Qty,
-                   Unit Price, Total Price, Unit Cost, Total Cost */}
+                   Unit Price, Total Price, Unit Cost, Total Cost, delete */}
       <div
         id="purchase-footer-fields"
-        className="grid w-full min-w-225 grid-cols-[14px_38px_158px_minmax(120px,1fr)_56px_58px_85px_90px_80px_80px] items-center pt-2"
+        className="grid w-[calc(100%-2px)] min-w-[928px] mx-px grid-cols-[14px_38px_158px_minmax(120px,1fr)_56px_58px_85px_90px_80px_80px_28px] items-center pt-2"
       >
         {/* Note: spans indicator, Sl.No., Item ID, Item Name */}
         <div
@@ -95,7 +95,7 @@ const PurchaseFooter: React.FC<Props> = ({
         {/* Total: label sits in the Unit column, input under Qty */}
         <div
           id="purchase-total-group"
-          className="col-[5/7] grid min-w-0 grid-cols-[minmax(0,1fr)_58px] items-center gap-0 pr-4"
+          className="col-[5/7] grid min-w-0 grid-cols-[minmax(0,1fr)_58px] items-center gap-0"
         >
           <label
             htmlFor="purchaseTotal"
@@ -117,7 +117,7 @@ const PurchaseFooter: React.FC<Props> = ({
         {/* Supplier Total: under Total Price */}
         <div
           id="purchase-supplier-total-group"
-          className="col-[8/9] min-w-0 px-px pr-5"
+          className="col-[8/9] min-w-0 px-px"
         >
           <input
             id="purchaseSupplierTotal"
