@@ -67,7 +67,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
       id="beginning-balance-footer"
       className="
         relative
-        h-[172px]
+        h-[130px]
         w-full
         shrink-0
         overflow-hidden
@@ -197,7 +197,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
       ====================================================== */}
 
       <TransactionActions
-        className="absolute bottom-[8px] left-1/2 flex -translate-x-1/2 gap-[15px]"
+        className="absolute bottom-[12px]  left-1/2 flex -translate-x-1/2 gap-[15px]"
         actions={[
           {
             id: chkSaved ? "btnModify" : "btnSave",
