@@ -49,6 +49,11 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
   const { notify, dialog: messageDialog } = useMessageModal();
   const handleEnterAsTab = useEnterAsTab();
 
+  // the cursor starts in the Branch box on loading (green outline)
+  useEffect(() => {
+    document.getElementById("lkpBranch")?.focus();
+  }, []);
+
   const [rdgBranch, setRdgBranch] = useState("One Branch"); // rdgBranch
   const [lkpBranch, setLkpBranch] = useState<Option | null>(null); // lkpBranch
   const [chkBranch, setChkBranch] = useState<string[]>([]); // chkBranch (Selected Branch): the ids of the branches ticked
@@ -121,7 +126,7 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
 
   const [lkpDocument, setLkpDocument] = useState<Option | null>(null); // lkpDocument
 
-  const [rdgAccount, setRdgAccount] = useState("All Account"); // rdgAccount (the old form starts on All Account)
+  const [rdgAccount, setRdgAccount] = useState("All Accounts"); // rdgAccount (the old form starts on All Account; the radio is labelled "All Accounts")
   const [lkpAccountID, setLkpAccountID] = useState(""); // lkpAccountID / lkpAccountName
 
   // the account boxes: one list, "ID | Name" in the ID box and "Name | ID" in the Name box
@@ -276,7 +281,7 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
     setLkpBranch(defaultBranch);
     setChkBranch([]);
     setLkpDocument(null);
-    setRdgAccount("All Account");
+    setRdgAccount("All Accounts");
     setLkpAccountID("");
     setDtpFromDate(dayjs().format(DATE_FORMAT));
     setDtpToDate(dayjs().format(DATE_FORMAT));
@@ -296,11 +301,12 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
   });
 
   return (
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full min-h-full bg-white flex justify-center items-start">
 <div className="w-214">
     <ReportForm
       title="Receipt / Payment Summary"
       onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (

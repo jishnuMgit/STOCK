@@ -75,6 +75,11 @@ const RptTBPage: React.FC = () => {
   // Enter moves on like Tab; after a pick from a list the cursor goes on (the common template's boxes do it)
   const handleEnterAsTab = useEnterAsTab();
 
+  // the cursor starts in the Branch box on loading (green outline)
+  useEffect(() => {
+    document.getElementById("lkpBranch")?.focus();
+  }, []);
+
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false); // printing or exporting
@@ -359,12 +364,13 @@ const RptTBPage: React.FC = () => {
   return (
     // "Generated Entries" is longer than the usual 150 px label column: the whole form gets a 168 px one (every panel and
     // label ends at the same place), so all its boxes still line up
-     <div className="w-full h-full bg-white flex justify-center items-start">
+     <div className="w-full min-h-full bg-white flex justify-center items-start">
 <div className="w-140">
     <ReportForm
       title="Trial Balance"
       labelWidth={168}
       onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (
@@ -408,7 +414,8 @@ const RptTBPage: React.FC = () => {
           max="4"
           value={accountLevel}
           onChange={(event) => setAccountLevel(event.target.value)}
-          className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none"
+          // the green outline of the box the cursor is in (as the other boxes of the form)
+          className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:outline-2 focus:outline-solid focus:outline-offset-0 focus:outline-green-600"
         />
       </div>
 

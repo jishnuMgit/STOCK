@@ -20,6 +20,7 @@ import {
   ReportPrintRow,
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
+import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
 
 // Payables - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every other
 // report page. The Print Preview, the lookups and the request sent to the server are as they were.
@@ -76,6 +77,12 @@ type RptPayablesPageProps = {
 
 const RptPayablesPage: React.FC<RptPayablesPageProps> = ({ onClose }) => {
   const { notify, dialog: messageDialog } = useMessageModal();
+  const handleEnterAsTab = useEnterAsTab();
+
+  // the cursor starts in the Branch box on loading (green outline)
+  useEffect(() => {
+    document.getElementById("lkpBranch")?.focus();
+  }, []);
   const [branchOptions, setBranchOptions] = useState<Option[]>([]);
 
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
@@ -289,10 +296,12 @@ const RptPayablesPage: React.FC<RptPayablesPageProps> = ({ onClose }) => {
   });
 
   return (
-        <div className="w-full h-full bg-white flex justify-center items-start">
+        <div className="w-full min-h-full bg-white flex justify-center items-start">
 <div className="w-131">
     <ReportForm
       title="Payables"
+      onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (
