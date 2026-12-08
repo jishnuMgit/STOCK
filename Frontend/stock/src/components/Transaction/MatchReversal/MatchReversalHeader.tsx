@@ -239,7 +239,7 @@ const MatchReversalHeader: React.FC<MatchHeaderProps> = ({
       </div>
 
       {/* HEADER */}
-      <div className="px-6.75 pt-6 pb-3">
+      <div className="px-4   pt-3 pb-3">
         {/* HEADER ROW 1 */}
         <div
           className="

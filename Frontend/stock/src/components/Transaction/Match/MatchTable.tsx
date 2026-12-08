@@ -30,7 +30,7 @@ const MatchTable: React.FC<MatchTableProps> = ({
     w-full
     border-0
     bg-transparent
-    px-2
+  
     text-[13px]
     text-slate-700
     outline-none
@@ -44,7 +44,7 @@ const MatchTable: React.FC<MatchTableProps> = ({
   return (
     <div
       className="
-        mx-6.75
+      mx-4
         border
         border-[#bce8d2]
         max-[900px]:mx-2
