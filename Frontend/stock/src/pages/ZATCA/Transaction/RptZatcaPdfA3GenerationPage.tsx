@@ -507,7 +507,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
   return (
     <div className="pt-6 min-h-full w-full bg-gray-100 px-3 pb-5">
       {messageDialog}
-      <main className="mx-auto w-full max-w-290 overflow-hidden border border-gray-400 bg-white">
+      <main className="mx-auto w-full max-w-290 overflow-hidden border border-gray-400 bg-white relative">
 
         {/* Window Header */}
         <Header Name="ZATCA PDF/A3 Generation" />
@@ -704,7 +704,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
                     firstHeader="Customer ID"
                     secondHeader="Customer Name"
                     firstWidth={120}
-                    secondWidth={240}
+                    secondWidth={348}
                     gap={5}
                     listLook="receipt"
                     nameDividerAtBoxEnd
@@ -720,7 +720,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
               )}
 
               {/* Search - at the right end of the customer row, so the Customer pair has room */}
-              <div className="ml-auto flex items-center self-center pl-3">
+              <div className=" top-35 absolute right-3 ">
                 <ActionButton
                   id="btnSearch"
                   label="Search"
