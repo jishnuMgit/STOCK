@@ -683,7 +683,14 @@ export const PeriodFilter: React.FC<{
     <FilterLabel>Period :</FilterLabel>
 
     <div className="flex min-w-0 flex-nowrap items-center" style={{ gap: FILTER_GAP }}>
-      <div className="w-38.5">
+      <div
+        className="w-38.5"
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            window.setTimeout(() => document.getElementById("dtpToDate")?.focus(), 0);
+          }
+        }}
+      >
         <ReportDatePicker id="dtpFromDate" label="From Date" value={from} onChange={onFromChange} />
       </div>
       <div className="w-38.5">
