@@ -74,7 +74,7 @@ export const layoutOf = (r: PrintReport): Layout => {
   if (r.rdgDetOrSum === "D") {
     return {
       labels: ["Date", "Document No.", "Item ID", "Item Name", "Unit", "Qty.", "Unit Price", "Disc. Amt.", "Total Price"],
-      weights: [0.09, 0.142, 0.117, 0.284, 0.05, 0.067, 0.083, 0.075, 0.092],
+      weights: [0.083, 0.125, 0.134, 0.291, 0.05, 0.067, 0.083, 0.075, 0.092],
       firstNumber: 5,
       blocks: true,
     };

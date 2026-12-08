@@ -69,7 +69,7 @@ export const buildCustomerSalesWorkbook = async (report: CustomerSalesReport): P
 
   if (detailed) {
     labels = ["Date", "Document No.", "Item ID", "Item Name", "Unit", "Qty.", "Unit Price", "Disc. Amt.", "Total Price"];
-    widths = [12, 18, 18, 36, 8, 10, 12, 12, 14];
+    widths = [12, 16, 20, 36, 8, 10, 12, 12, 14];
     firstNumber = 6;
   } else if (report.rdgDetOrSum === "S1") {
     labels = report.rdgCash === 0 ? ["Phone", "Customer Name", "Amount"] : ["Customer ID", "Customer Name", "Amount"];
