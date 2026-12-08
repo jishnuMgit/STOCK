@@ -647,7 +647,7 @@ const ZATCASubmission: React.FC = () => {
     <div className="pt-6 min-h-full w-full bg-gray-100 px-3 pb-5">
       {messageDialog}
 
-      <main className="mx-auto flex w-full max-w-292.5 min-w-292.5 flex-col overflow-hidden border border-gray-400 bg-white">
+      <main className="mx-auto flex w-full max-w-292.5 min-w-292.5 flex-col overflow-hidden border border-gray-400 bg-white relative">
 
         {/* WINDOW HEADER */}
 
@@ -776,7 +776,7 @@ const ZATCASubmission: React.FC = () => {
                     firstHeader="Customer ID"
                     secondHeader="Customer Name"
                     firstWidth={CUSTOMER_ID_WIDTH}
-                    secondWidth={CUSTOMER_NAME_WIDTH}
+                    secondWidth={363}
                     gap={PAIR_GAP}
                     listLook="receipt"
                     nameDividerAtBoxEnd
@@ -897,7 +897,7 @@ const ZATCASubmission: React.FC = () => {
             </div>
 
             {/* SEARCH BUTTON - in the row of the customers, at its right end (the last column of the filter grid) */}
-            <div className="flex items-center justify-end lg:col-start-5 lg:row-start-2">
+            <div className="absolute right-3 top-34 lg:col-start-5 lg:row-start-2">
 
               <ActionButton
                 id="btnSearch"

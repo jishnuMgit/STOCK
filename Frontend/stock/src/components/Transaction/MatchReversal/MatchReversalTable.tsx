@@ -29,7 +29,7 @@ const MatchTable: React.FC<MatchTableProps> = ({
   const fillerCount = Math.max(0, MIN_ROWS - rows.length);
 
   return (
-    <div className="mx-6.75 max-[900px]:mx-2">
+    <div className="mx-4 max-[900px]:mx-2 -mt-9">
       {/* REVERSE MATCH BUTTON */}
       <div className="flex justify-end pb-1.5">
         <button

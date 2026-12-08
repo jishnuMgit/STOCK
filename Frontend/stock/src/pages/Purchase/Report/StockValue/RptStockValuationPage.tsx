@@ -295,7 +295,7 @@ const RptStockValuationPage: React.FC<RptStockValuationPageProps> = ({ onClose }
 
       <DateFilter label="As On Date" id="dtpAsOnDate" value={dtpAsOnDate} onChange={setDtpAsOnDate} />
 
-      <PostStatusFilter options={postStatusOptions} value={lkpPostStatus} onChange={setLkpPostStatus} />
+      <PostStatusFilter options={postStatusOptions} value={lkpPostStatus} onChange={setLkpPostStatus} disabled />
 
       <ReportPrintRow onPrint={handlePrint} />
     </ReportForm></div></div>

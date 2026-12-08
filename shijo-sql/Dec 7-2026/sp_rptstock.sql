@@ -1,6 +1,6 @@
 -- PROCEDURE: dbo.sp_rptstock(character varying, integer, character varying, boolean, character varying, boolean, character varying, integer, character varying, character varying, character varying, date, date, boolean, refcursor)
 
--- DROP PROCEDURE IF EXISTS dbo.sp_rptstock(character varying, integer, character varying, boolean, character varying, boolean, character varying, integer, character varying, character varying, character varying, date, date, boolean, refcursor);
+ DROP PROCEDURE IF EXISTS dbo.sp_rptstock(character varying, integer, character varying, boolean, character varying, boolean, character varying, integer, character varying, character varying, character varying, date, date, boolean, refcursor);
 
 CREATE OR REPLACE PROCEDURE dbo.sp_rptstock(
 	IN p_strdetorsum character varying,

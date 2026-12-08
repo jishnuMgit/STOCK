@@ -16,7 +16,7 @@ const MatchEnquiryTable: React.FC<MatchTableProps> = ({ rows }) => {
   const fillerCount = Math.max(0, MIN_ROWS - rows.length);
 
   return (
-    <div className="mx-6.75 border border-[#bce8d2] max-[900px]:mx-2">
+    <div className="mx-3 border border-[#bce8d2] max-[900px]:mx-2">
       <table id="tblMatch" className="w-full table-fixed border-collapse">
         <thead className="bg-[#e8f8ef]">
           <tr>
