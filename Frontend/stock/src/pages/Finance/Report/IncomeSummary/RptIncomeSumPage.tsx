@@ -316,11 +316,12 @@ const RptIncomeSumPage: React.FC<RptIncomeSumPageProps> = ({
   });
 
   return (
-      <div className="w-full h-full bg-white flex justify-center items-start">
+      <div className="w-full min-h-full bg-white flex justify-center items-start">
 <div className="w-214">
     <ReportForm
       title="Income Summary"
       onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (
@@ -407,7 +408,8 @@ const RptIncomeSumPage: React.FC<RptIncomeSumPageProps> = ({
           max="4"
           value={txtAccountLevel}
           onChange={(event) => setTxtAccountLevel(event.target.value)}
-          className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none"
+          // the green outline of the box the cursor is in (as the other boxes of the form)
+          className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:outline-2 focus:outline-solid focus:outline-offset-0 focus:outline-green-600"
         />
       </div>
 
