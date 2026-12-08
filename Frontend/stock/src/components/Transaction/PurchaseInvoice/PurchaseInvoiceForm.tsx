@@ -438,21 +438,19 @@ const PurchaseForm: React.FC<Props> = ({
       <div id="purchase-bottom-group" className="flex min-w-0 flex-col gap-2">
         {/* Row: Misc. Supplier  [Yes/No]  [ID] [Name]  (+) */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          {/* read-only: follows the selected supplier's Misc flag */}
-          <label
-            htmlFor="chkMiscSup"
-            className={`${labelClass} pointer-events-none flex w-25 items-center gap-2`}
-          >
-            <input
-              id="chkMiscSup"
-              type="checkbox"
-              checked={isMiscSupplier}
-              readOnly
-              tabIndex={-1}
-              onChange={() => undefined}
-            />
+          <label htmlFor="chkMiscSup" className={`${labelClass} w-25`}>
             Misc Sup.
           </label>
+          {/* read-only: follows the selected supplier's Misc flag */}
+          <input
+            id="chkMiscSup"
+            type="checkbox"
+            checked={isMiscSupplier}
+            readOnly
+            tabIndex={-1}
+            onChange={() => undefined}
+            className="pointer-events-none shrink-0"
+          />
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <div ref={miscRowRef} className="flex min-w-0 flex-1 gap-1">
               <div className="w-28 shrink-0">

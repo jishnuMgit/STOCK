@@ -587,21 +587,19 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
 
             {/* MISC. CUSTOMER */}
             <div className="mb-2.5 flex h-7.5 items-center gap-2">
-              {/* read-only: follows the selected customer's Misc flag */}
-              <label
-                htmlFor="chkMiscCust"
-                className={`${labelClass} pointer-events-none flex items-center gap-2`}
-              >
-                <input
-                  id="chkMiscCust"
-                  type="checkbox"
-                  checked={isMiscCustomer}
-                  readOnly
-                  tabIndex={-1}
-                  onChange={() => undefined}
-                />
+              <label htmlFor="chkMiscCust" className={labelClass}>
                 Misc Cust.
               </label>
+              {/* read-only: follows the selected customer's Misc flag */}
+              <input
+                id="chkMiscCust"
+                type="checkbox"
+                checked={isMiscCustomer}
+                readOnly
+                tabIndex={-1}
+                onChange={() => undefined}
+                className="pointer-events-none shrink-0"
+              />
 
               <CustomLinkedPairSelect
                 firstInputId="lkpMiscCustID"
@@ -633,6 +631,7 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
               >
                 <Plus size={18} />
               </button>
+
             </div>
 
             {/* PHONE */}

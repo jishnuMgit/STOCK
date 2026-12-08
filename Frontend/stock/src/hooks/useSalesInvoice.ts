@@ -147,6 +147,7 @@ export interface BranchStockResult {
 }
 
 interface InvoiceHeaderApi {
+  finvoicetype: string | null;
   fdate: string | null;
   fdate_h: string | null;
   faccountid: string | null;
@@ -722,7 +723,7 @@ const useSalesInvoice = () => {
           header: {
             brId,
             docNo,
-            invoiceType: "R",
+            invoiceType: s(h.finvoicetype) || "R",
             // the server sends a plain 'YYYY-MM-DD' string (no timezone shift)
             date: s(h.fdate).slice(0, 10),
             dateH: s(h.fdate_h),

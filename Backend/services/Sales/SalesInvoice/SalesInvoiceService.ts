@@ -43,6 +43,7 @@ export interface DocKeyInput {
 
 export interface SaveInput extends DocKeyInput {
   mode: "S" | "M";
+  invoiceType?: string;
   date: string;
   dateH?: string;
   customerId: string;
@@ -374,6 +375,7 @@ export const getSalesInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
   const header = await pool.query(
     `SELECT DISTINCT
         to_char(t.fdate, 'YYYY-MM-DD') AS fdate,
+        t.fpisitype AS finvoicetype,
         t.fcsaccountid AS faccountid,
         a.faccountname,
         t.fdivid,
@@ -548,6 +550,7 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
     year,
     brId,
     docNo,
+    invoiceType,
     date,
     dateH,
     customerId: inputCustomerId,
@@ -691,7 +694,7 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
 
     const header = {
       intdocno: getIntDocNo(docNo),
-      strinvoicetype: INVOICE_TYPE,
+      strinvoicetype: invoiceType?.trim() || INVOICE_TYPE,
       dtpdate: invDay, // plain yyyy-mm-dd, as VB @dtpDate VarChar(10)
       strdate_h: dateH ?? "",
       dtpinvoicedate: invoiceDate,
@@ -1105,7 +1108,7 @@ export const saveCashCustomer = async (
   const vat = (input.vatNo ?? "").trim();
   if (vat && vat.length < 15) throw bad("'VAT No.' Should be 15 digits width");
 
-  // one call: tblcashcustomer + tblaccountmisccs (fcs = 'C') are saved together
+  // sp_pagecashcustomer saves only into tblaccountmisccs (fcs = 'C')
   await pool.query(
     `CALL dbo.sp_pagecashcustomer(
        strmode => $1, gstrcoid => $2, strcashcustomerid => $3,
