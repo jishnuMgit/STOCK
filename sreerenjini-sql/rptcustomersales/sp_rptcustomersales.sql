@@ -7,15 +7,16 @@
 --
 --   p_rdgdetorsum = 'D'  Detailed : every line of every document, with the item name
 --   p_rdgdetorsum = 'S1' Summary1 : one row per customer with the total of its documents
---                                   p_rdgcash 0 = the cash customers, 1 = the credit customers
+--                                   p_rdgcash 0 = the cash summary (Type C bills), 1 = every bill by customer account
 --   p_rdgdetorsum = 'S2' Summary2 : one row per document (date, type, number, amount), with the total of its customer
 --
 -- CASH OR CREDIT (the old fInvoiceType 'C' / 'R'):
---   our Sales Invoice saves fpisitype = 'R' always. A cash bill is the one with a Misc. Customer:
---   tblstocktrans.fmisccs = true and fmisccsaccountid = the person (tblaccountmisccs). Every other bill is credit.
+--   a cash bill is one saved with Type C (tblstocktrans.fpisitype = 'C', as the old fInvoiceType); every other bill
+--   is credit. Cash ticked = only the Type C bills; not ticked = cash and credit.
 --
 -- THE CUSTOMER NAME (the old fCashCustomerName):
---   cash bill   -> the Misc. Customer's name (tblaccountmisccs.fmisccsaccountname), in capitals (the old UPPER(fAccountName))
+--   cash bill   -> the Misc. Customer's name when one is on the bill (tblaccountmisccs.fmisccsaccountname, in capitals,
+--                  the old UPPER(fAccountName)), else the customer's name (tblaccountcs, else tblaccount)
 --   credit bill -> the customer's name (tblaccountcs.fcsaccountname)
 -- fcsaccountid of a cash bill is the account the bill posts to (the branch's cash sales account, or the customer picked
 -- on the bill); its name is the old fAccountName: tblaccountcs, else tblaccount.
@@ -34,9 +35,8 @@
 --   @strBrID         -> p_strbrid          the branch (One Branch)
 --   @cboPostStatus   -> p_cbopoststatus    0 Not Posted, 1 Posted, 2 All
 --   @rdgCustomer     -> p_rdgcustomer      false One Customer, true All Customer
---   @strCustomerID   -> p_strcustomerid    the customer (One Customer): Cash ticked = its cash bills, not ticked = its credit bills
---   @blnCash         -> p_blncash          true = Cash ticked (the old sent 0 for Cash, 1 for Credit)
---                                         (new) on All Customer too: ticked = only the cash bills, not ticked = cash + credit
+--   @strCustomerID   -> p_strcustomerid    the customer (One Customer)
+--   @blnCash         -> p_blncash          Cash ticked = only the Type C bills; not ticked = cash + credit (One and All Customer)
 --   @strCustomerName -> p_strcustomername  NOT USED any more (the customer is picked from the same list with Cash too);
 --                                         kept so that the call does not change
 --   @rdgItem         -> p_rdgitem          0 One Item, 1 Range Item, 2 All Item
@@ -45,7 +45,7 @@
 --   @strToItemID     -> p_strtoitemid      Range Item: to
 --   @strFromDate     -> p_dtpfromdate      DATE, the whole of that day counts
 --   @strToDate       -> p_dtptodate        DATE, the whole of that day counts
---   @rdgCash         -> p_rdgcash          Summary1 only: 0 Cash, 1 Credit
+--   @rdgCash         -> p_rdgcash          Summary1 only: 0 the cash summary, 1 every bill by customer account
 --   (@blnOrderByAmount is not taken: the old procedure did not use it either; the report sorts by the total)
 --
 -- Result columns
@@ -64,8 +64,8 @@
 --   * the summaries take the AMOUNT OF THE WHOLE DOCUMENT (its net amount, once) even when an item is chosen:
 --     the item only decides which documents are in;
 --   * Summary2 phone: the phone typed on the bill, else the phone of the customer account;
---   * (changed) Cash with One Customer: the customer is picked from the same customer list, its cash bills are shown
---     (the old one typed the cash name and searched it with "contains").
+--   * (changed) Cash with One Customer: the customer is picked from the same customer list, its Type C bills are
+--     shown (the old one typed the cash name and searched it with "contains"); not ticked = all its bills.
 -- Differences from the SQL Server procedure - forced by our tables, or for safety:
 --   * cash / credit, the customer and its name as described above;
 --   * the documents are exactly 'SI' and 'SR' (the old LIKE 'SI%' would also take 'SINV' = Supplier Invoice);
@@ -82,7 +82,7 @@ CREATE OR REPLACE PROCEDURE dbo.sp_rptcustomersales(
 	IN p_cbopoststatus smallint,             -- 0 Not Posted, 1 Posted, 2 All
 	IN p_rdgcustomer boolean,                -- false = One Customer, true = All Customer
 	IN p_strcustomerid character varying,    -- the customer (One Customer), with Cash too
-	IN p_blncash boolean,                    -- true = Cash ticked: only the cash bills (of the one customer / of all customers)
+	IN p_blncash boolean,                    -- true = Cash ticked: only the Type C bills; false = cash and credit
 	IN p_strcustomername character varying,  -- not used any more (kept so that the call does not change)
 	IN p_rdgitem smallint,                   -- 0 One Item, 1 Range Item, 2 All Item
 	IN p_stritemid character varying,        -- One Item
@@ -90,7 +90,7 @@ CREATE OR REPLACE PROCEDURE dbo.sp_rptcustomersales(
 	IN p_strtoitemid character varying,      -- Range Item: to
 	IN p_dtpfromdate date,                   -- from this date (the whole day counts)
 	IN p_dtptodate date,                     -- to this date (the whole day counts)
-	IN p_rdgcash smallint,                   -- Summary1: 0 Cash, 1 Credit
+	IN p_rdgcash smallint,                   -- Summary1: 0 the cash summary, 1 every bill by customer account
 	INOUT p_result_cursor refcursor
 )
 LANGUAGE plpgsql
@@ -100,10 +100,11 @@ BEGIN
 		OPEN p_result_cursor FOR
 			WITH lines AS (
 				SELECT t.fcoid, t.fyear, t.fbrid, t.fdoctype, t.fdocno, t.fdate, t.fslno, t.fitemid, t.funit,
-				       CASE WHEN COALESCE(t.fmisccs, false) THEN 'C' ELSE 'R' END             AS finvoicetype,
+				       CASE WHEN t.fpisitype = 'C' THEN 'C' ELSE 'R' END             AS finvoicetype,
 				       t.fcsaccountid                                                       AS faccountid,
 				       COALESCE(cs.fcsaccountname, ac.faccountname)                         AS faccountname,
-				       CASE WHEN COALESCE(t.fmisccs, false) THEN UPPER(m.fmisccsaccountname)
+				       CASE WHEN t.fpisitype = 'C'
+				            THEN COALESCE(UPPER(m.fmisccsaccountname), cs.fcsaccountname, ac.faccountname)
 				            ELSE cs.fcsaccountname END                                      AS fcashcustomername,
 				       CASE WHEN t.fdoctype = 'SR' THEN -1 ELSE 1 END                       AS fsign,
 				       t.fqtyin, t.fqtyout, t.funitprice, t.fdiscamt, t.ftotalprice, t.fnetdocamt, t.fphone,
@@ -115,9 +116,10 @@ BEGIN
 				 WHERE t.fcoid = p_pstrcoid
 				   AND t.fdoctype IN ('SI', 'SR')
 				   AND (p_rdgbranch OR t.fbrid = p_strbrid)
-				   AND ((p_rdgcustomer AND (NOT p_blncash OR COALESCE(t.fmisccs, false)))
-				        OR (p_blncash AND COALESCE(t.fmisccs, false) AND t.fcsaccountid = p_strcustomerid)
-				        OR (NOT p_blncash AND NOT COALESCE(t.fmisccs, false) AND t.fcsaccountid = p_strcustomerid))
+				   -- the customer: all, or the one picked
+				   AND (p_rdgcustomer OR t.fcsaccountid = p_strcustomerid)
+				   -- Cash ticked: only the Type C bills; not ticked: cash and credit
+				   AND (NOT p_blncash OR t.fpisitype = 'C')
 				   AND (p_rdgitem = 2
 				        OR (p_rdgitem = 0 AND t.fitemid = p_stritemid)
 				        OR (p_rdgitem = 1 AND t.fitemid >= p_strfromitemid AND t.fitemid <= p_strtoitemid))
@@ -154,20 +156,20 @@ BEGIN
 			WITH docs AS (
 				SELECT t.fcoid, t.fyear, t.fbrid, t.fdoctype, t.fdocno,
 				       MIN(t.fdate)                                                                 AS fdate,
-				       CASE WHEN BOOL_OR(COALESCE(t.fmisccs, false)) THEN 'C' ELSE 'R' END          AS finvoicetype,
+				       CASE WHEN BOOL_OR(t.fpisitype = 'C') THEN 'C' ELSE 'R' END          AS finvoicetype,
 				       MAX(t.fcsaccountid)                                                          AS faccountid,
 				       MAX(t.fmisccsaccountid)                                                      AS fmiscid,
 				       MAX(COALESCE(t.fnetdocamt, 0)) * CASE WHEN t.fdoctype = 'SR' THEN -1 ELSE 1 END AS fnetdocamt,
 				       MAX(t.fphone)                                                                AS fphone,
 				       MAX(t.fdoctypeno)                                                            AS fdoctypeno
 				  FROM dbo.tblstocktrans t
-				  LEFT JOIN dbo.tblaccountmisccs m ON m.fcoid = t.fcoid AND m.fmisccsaccountid = t.fmisccsaccountid
 				 WHERE t.fcoid = p_pstrcoid
 				   AND t.fdoctype IN ('SI', 'SR')
 				   AND (p_rdgbranch OR t.fbrid = p_strbrid)
-				   AND ((p_rdgcustomer AND (NOT p_blncash OR COALESCE(t.fmisccs, false)))
-				        OR (p_blncash AND COALESCE(t.fmisccs, false) AND t.fcsaccountid = p_strcustomerid)
-				        OR (NOT p_blncash AND NOT COALESCE(t.fmisccs, false) AND t.fcsaccountid = p_strcustomerid))
+				   -- the customer: all, or the one picked
+				   AND (p_rdgcustomer OR t.fcsaccountid = p_strcustomerid)
+				   -- Cash ticked: only the Type C bills; not ticked: cash and credit
+				   AND (NOT p_blncash OR t.fpisitype = 'C')
 				   AND (p_rdgitem = 2
 				        OR (p_rdgitem = 0 AND t.fitemid = p_stritemid)
 				        OR (p_rdgitem = 1 AND t.fitemid >= p_strfromitemid AND t.fitemid <= p_strtoitemid))
@@ -181,7 +183,8 @@ BEGIN
 			named AS (
 				SELECT d.*,
 				       COALESCE(cs.fcsaccountname, ac.faccountname)                     AS faccountname,
-				       CASE WHEN d.finvoicetype = 'C' THEN UPPER(m.fmisccsaccountname)
+				       CASE WHEN d.finvoicetype = 'C'
+				            THEN COALESCE(UPPER(m.fmisccsaccountname), cs.fcsaccountname, ac.faccountname)
 				            ELSE cs.fcsaccountname END                                  AS fcashcustomername,
 				       cs.fphone                                                        AS faccountphone,
 				       CASE WHEN d.finvoicetype = 'C' THEN 0 ELSE 1 END                 AS forderby
@@ -202,7 +205,8 @@ BEGIN
 			       NULL::integer AS forderby, NULL::numeric AS fnetdocamt_sum
 			  FROM named n
 			 WHERE p_rdgdetorsum = 'S1'
-			   AND n.finvoicetype = CASE WHEN p_rdgcash = 0 THEN 'C' ELSE 'R' END
+			   -- 0 (Cash ticked): the cash summary, only the Type C bills; 1: every bill, by customer account
+			   AND (p_rdgcash = 1 OR n.finvoicetype = 'C')
 			 GROUP BY n.faccountid, CASE WHEN p_rdgcash = 0 THEN n.fcashcustomername ELSE '' END
 			UNION ALL
 			-- Summary2: one row per document, with the total of its customer
