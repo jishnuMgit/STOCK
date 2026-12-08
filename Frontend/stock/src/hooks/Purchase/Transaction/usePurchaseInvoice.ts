@@ -380,6 +380,18 @@ export const usePurchaseInvoice = () => {
     [],
   );
 
+  /* Misc flag of a supplier (tblaccountcs.fmisc) via GET /suppliers/:id */
+  const fetchSupplierMisc = useCallback(
+    async (supplierId: string): Promise<boolean> => {
+      const result = await apiRequest<{ data: { misc?: boolean | null } }>(
+        "GET",
+        `${SUPPLIER_LOOKUP_BASE}/${encodeURIComponent(supplierId)}`,
+      );
+      return result.data?.misc === true;
+    },
+    [],
+  );
+
   const fetchExpenseLookups = useCallback(async (): Promise<ExpenseLookups> => {
     const result = await apiRequest<{ data: ExpenseLookupsApi }>(
       "GET",
@@ -684,6 +696,7 @@ export const usePurchaseInvoice = () => {
     deleteCashSupplier,
     fetchItems,
     fetchSuppliers,
+    fetchSupplierMisc,
     fetchExpenseLookups,
     fetchExpenseDetail,
     fetchCurrencies,

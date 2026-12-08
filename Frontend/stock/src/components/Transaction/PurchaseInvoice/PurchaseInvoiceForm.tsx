@@ -94,6 +94,7 @@ interface Props {
     supplierNames?: Option[];
     currencies?: Option[];
   };
+  isMiscSupplier?: boolean; // selected supplier's Misc flag (tblaccountcs.fmisc)
   miscSuppliers?: CashSupplier[];
   onMiscSupplierSaved?: (data: MiscSupplierData) => void | Promise<void>;
   onCalcUnitCost?: () => void;
@@ -107,6 +108,7 @@ const PurchaseForm: React.FC<Props> = ({
   onDocNoBlur,
   totalSupplierAmt,
   lookups,
+  isMiscSupplier = false,
   miscSuppliers = [],
   onMiscSupplierSaved,
   onCalcUnitCost,
@@ -251,6 +253,8 @@ const PurchaseForm: React.FC<Props> = ({
       "";
     onChange("supplierId", accountId);
     onChange("supplierName", name);
+    // a different supplier: the previous Misc. Sup. no longer applies
+    if (accountId !== header.supplierId) onChange("miscSupId", "");
   };
 
   /* Misc. ID and Misc. Name are one record: set both plus the VAT no. */
@@ -448,11 +452,35 @@ const PurchaseForm: React.FC<Props> = ({
           <label htmlFor="lkpMiscSupID" className={`${labelClass} w-23`}>
             Misc. Sup.
           </label>
+          {/* read-only: follows the selected supplier's Misc flag */}
+          <div
+            role="radiogroup"
+            aria-label="Misc Sup."
+            className="pointer-events-none flex shrink-0 items-center gap-2 text-[14px] text-[#263449]"
+          >
+            {[
+              { v: true, text: "Yes" },
+              { v: false, text: "No" },
+            ].map((o) => (
+              <label key={o.text} className="flex items-center gap-1">
+                <input
+                  type="radio"
+                  name="rdoMiscSup"
+                  checked={isMiscSupplier === o.v}
+                  readOnly
+                  tabIndex={-1}
+                  onChange={() => undefined}
+                />
+                {o.text}
+              </label>
+            ))}
+          </div>
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <div ref={miscRowRef} className="flex min-w-0 flex-1 gap-1.75">
               <div className="w-28 shrink-0">
                 <CommonTableSelect
                   inputId="lkpMiscSupID"
+                  isDisabled={!isMiscSupplier}
                   options={miscIdOptions}
                   value={pick(miscIdOptions, header.miscSupId)}
                   onChange={(o) => handleMiscChange(o?.value ?? "")}
@@ -469,6 +497,7 @@ const PurchaseForm: React.FC<Props> = ({
               <div className="min-w-0 flex-1">
                 <CommonTableSelect
                   inputId="lkpMiscSupName"
+                  isDisabled={!isMiscSupplier}
                   options={miscNameOptions}
                   value={pick(miscNameOptions, header.miscSupId)}
                   onChange={(o) => handleMiscChange(o?.value ?? "")}
@@ -486,6 +515,7 @@ const PurchaseForm: React.FC<Props> = ({
             <button
               id="btnAddMiscSupplier"
               type="button"
+              disabled={!isMiscSupplier}
               aria-label="Add miscellaneous supplier"
               onClick={() => setMiscOpen(true)}
               className="flex h-7.5 w-7.5 cursor-pointer shrink-0 items-center justify-center rounded-full bg-[#28a745] text-[20px] font-bold leading-none text-white hover:bg-green-700"
