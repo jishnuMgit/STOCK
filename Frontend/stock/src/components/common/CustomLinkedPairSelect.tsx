@@ -277,7 +277,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
       ...base,
       fontFamily: SELECT_FONT_FAMILY,
     }),
-    control: (base) => ({
+    control: (base, state) => ({
       ...base,
       width: thirdBox ? `${third}px` : reverse ? (fluid ? "100%" : `${secondWidth}px`) : `${firstWidth}px`,
       minHeight: "30px",
@@ -286,7 +286,8 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
       borderRadius: "3px",
       boxShadow: "none",
       fontSize: "14px",
-      backgroundColor: "#FFFFFF",
+      // disabled: keep react-select's grey background (same as the Purchase Invoice Misc. Sup. boxes)
+      backgroundColor: state.isDisabled ? base.backgroundColor : "#FFFFFF",
       "&:hover": {
         borderColor: "#94A3B8",
       },

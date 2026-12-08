@@ -23,6 +23,7 @@ import useSalesInvoice, {
 import { getSession } from "../../../utils/session";
 import BranchStockModal from "../../../components/Transaction/SalesInvoice/BrandStockModal";
 import { useMessageModal } from "../../../hooks/useMessageModal";
+import { useConfirmModal } from "../../../hooks/useConfirmModal";
 
 // ============================================================
 // HELPERS
@@ -106,6 +107,7 @@ const showError = (
 
 const SalesInvoice: React.FC = () => {
   const { notify, dialog: messageDialog } = useMessageModal();
+  const { confirm, dialog: confirmDialog } = useConfirmModal();
   const {
     branchOptions,
     branch,
@@ -183,6 +185,15 @@ const SalesInvoice: React.FC = () => {
   useEffect(() => {
     void reloadCashCustomers();
   }, [reloadCashCustomers]);
+
+  /* Misc flag (tblaccountcs.fmisc) of the selected customer, read from the
+     customer lookup. Follows header.customerId, so it also covers customer
+     change, clear / reset and a loaded existing invoice. */
+  const isMiscCustomer =
+    !!header.customerId &&
+    lookups.customers.some(
+      (c) => c.id.trim() === header.customerId.trim() && c.misc,
+    );
 
   // invoice types (R / C) from the server
   useEffect(() => {
@@ -347,6 +358,8 @@ const SalesInvoice: React.FC = () => {
       customerName: c.name,
       address: c.address,
       phone: c.phone,
+      // a different customer: the previous Misc. Cust. no longer applies
+      ...(headerRef.current.customerId !== c.id ? { miscCustId: "" } : {}),
       divId: "", // never keep the previous customer's division
     });
 
@@ -531,7 +544,11 @@ const SalesInvoice: React.FC = () => {
 
   const handleDelete = async () => {
     if (busy || mode !== "M") return;
-    if (!window.confirm("Do you want to delete?")) return;
+    const ok = await confirm({
+      title: "Sales Invoice",
+      message: "Do you want to delete ?",
+    });
+    if (!ok) return;
 
     const h = headerRef.current;
     setBusy(true);
@@ -614,6 +631,7 @@ const SalesInvoice: React.FC = () => {
   return (
     <div className="pt-6 flex h-full w-full justify-center overflow-auto bg-gray-100">
       {messageDialog}
+      {confirmDialog}
       <main className="h-fit w-full min-w-300 max-w-300 border border-gray-400 mb-5 bg-white text-[#202020]">
         <div className="flex w-full flex-col mb-2">
           {/* Header */}
@@ -630,6 +648,7 @@ const SalesInvoice: React.FC = () => {
             onCustomerSelect={handleCustomerSelect}
             onDocNoBlur={handleDocNoBlur}
             cashCustomers={cashCustomers}
+            isMiscCustomer={isMiscCustomer}
             onMiscCustomerSaved={async (data) => {
               await reloadCashCustomers();
               handleHeaderChange({ miscCustId: data.miscCustId });

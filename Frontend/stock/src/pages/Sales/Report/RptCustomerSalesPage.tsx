@@ -103,7 +103,6 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
   const [toDate, setToDate] = useState(dayjs().format(DATE_FORMAT)); // dtpToDate
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
   const [reportType, setReportType] = useState("Summary2"); // rdgDetOrSum: the old form starts on Summary2
-  const [cashOrCredit, setCashOrCredit] = useState("Cash"); // rdgCash: Summary1 only
 
   // the credit customers, and the items of every branch (one row per branch and item)
   const [customerRows, setCustomerRows] = useState<{ lkpCustomerID: string; txtCustomerName: string }[]>([]);
@@ -191,7 +190,7 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
       chkOrderByAmount: orderByAmount,
       rdgCustomer: oneCustomer ? 0 : 1,
       lkpCustomerID: oneCustomer ? customerId : "", // with Cash too: the same customer list
-      chkCash: cash, // ticked = only the cash bills (of the one customer / of all customers)
+      chkCash: cash, // ticked = only the Type C bills; not ticked = cash + credit
       rdgItem: itemMode === "One Item" ? 0 : itemMode === "Range Item" ? 1 : 2,
       lkpItemID: itemMode === "One Item" ? itemId : "",
       lkpFromItem: itemMode === "Range Item" ? fromItem : "",
@@ -200,7 +199,7 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
       dtpToDate: toIso(toDate),
       lkpPostStatus: POST_STATUS_CODE[postStatus?.value ?? "ALL"] ?? 2,
       rdgDetOrSum: reportType === "Detailed" ? 0 : reportType === "Summary1" ? 1 : 2,
-      rdgCash: cashOrCredit === "Cash" ? 0 : 1,
+      rdgCash: cash ? 0 : 1, // Summary1: ticked = the cash summary, not ticked = every bill by customer account
     };
   };
 
@@ -305,7 +304,6 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
     setToDate(dayjs().format(DATE_FORMAT));
     setPostStatus(postStatusOptions[0]);
     setReportType("Summary2");
-    setCashOrCredit("Cash");
     onClose?.();
   };
 
@@ -380,8 +378,7 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
         secondWidth={380}
       />
 
-{/* Cash: ticked = only the cash bills (of the one customer picked in the same list / of all customers); not ticked on
-    All Customer = cash + credit */}
+{/* Cash: ticked = only the Type C (cash) bills; not ticked = cash + credit (One Customer and All Customers) */}
 <div className="mt-0 absolute right-3">
   <SideCheckbox
     id="chkCash"
@@ -420,7 +417,7 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
 
       <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
 
-      {/* Report type (Summary1: and Cash / Credit at the right end of the row, as the old rdgCash) */}
+      {/* Report type (Summary1 follows the Cash check box at the top: ticked = the cash summary, not ticked = every bill) */}
       <FilterRow
         className="w-full"
         panel={
@@ -448,28 +445,7 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
             />
           </RadioPanel>
         }
-      >
-        {reportType === "Summary1" && (
-          <div className="flex justify-end">
-            <RadioPanel id="rdgCash" className="h-17.5 w-28">
-              <CustomRadio
-                name="rdgCash"
-                value="Cash"
-                label="Cash"
-                checked={cashOrCredit === "Cash"}
-                onChange={() => setCashOrCredit("Cash")}
-              />
-              <CustomRadio
-                name="rdgCash"
-                value="Credit"
-                label="Credit"
-                checked={cashOrCredit === "Credit"}
-                onChange={() => setCashOrCredit("Credit")}
-              />
-            </RadioPanel>
-          </div>
-        )}
-      </FilterRow>
+      />
 
       <ReportPrintRow onPrint={handlePrint} />
     </ReportForm></div></div>
