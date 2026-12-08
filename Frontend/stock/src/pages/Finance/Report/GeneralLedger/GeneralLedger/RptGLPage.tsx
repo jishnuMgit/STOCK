@@ -406,8 +406,8 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
         value={accountId}
         onChange={setAccountId}
         // Account ID 25% narrower (190 -> 143), the 47px given to Account Name (450 -> 497)
-        firstWidth={143}
-        secondWidth={497}
+        firstWidth={123}
+        secondWidth={450}
         range={{
           from: fromAccount,
           to: toAccount,
