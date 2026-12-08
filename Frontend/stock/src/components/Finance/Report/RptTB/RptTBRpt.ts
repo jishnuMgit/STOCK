@@ -7,7 +7,7 @@
 // The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
 // own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 // and the branch repeat at the top of every page.
-import { branchLineHtml, esc, printHtmlDocument } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 export type TBRow = {
@@ -95,7 +95,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     <tr><td colspan="7" class="co"   style="border:0">${esc(r.coName)}</td></tr>
     <tr><td colspan="7" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="7" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="7" class="sub"  style="border:0">${branchLineHtml(r.branch)}</td></tr>
+    <tr><td colspan="7" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
     <tr>
       <th rowspan="2" class="m">Account ID</th><th rowspan="2" class="m">Account Name</th>
       <th rowspan="2" class="r">Opening</th>

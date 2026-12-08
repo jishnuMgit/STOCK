@@ -335,7 +335,9 @@ export const PairFilter: React.FC<{
   required?: boolean;
   // the word of the list headings ("<heading> ID" / "<heading> Name"), when it is not the word of the radios
   headingName?: string;
-}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, }) => {
+  // One <name>: this box instead of the ID and Name boxes (Customer Sales: the Customer Name text box when Cash is ticked)
+  oneContent?: React.ReactNode;
+}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, oneContent, }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
@@ -364,7 +366,8 @@ export const PairFilter: React.FC<{
   // the boxes the radio chooses
   const content = (
     <>
-      {!disabled && (required || mode === one) && (
+      {!disabled && (required || mode === one) && oneContent}
+      {!disabled && (required || mode === one) && !oneContent && (
         <div
           className="w-fit max-w-full"
           // Enter on a closed box moves on; from the ID box it skips the Name box

@@ -430,7 +430,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
     <div className="absolute -right-3">
         <FilterRow
         panel={
-          <RadioPanel id="rdgItemStatus" className="h-22.5 w-35">
+          <RadioPanel id="rdgItemStatus" className="h-17.5 w-35">
             {["Active items", "Inactive items"].map((label) => (
               <CustomRadio
                 key={label}
@@ -458,10 +458,10 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         value={groupId ?? ""}
         onChange={(id) => handleGroupChange(id || null)}
         ids={{ radio: "rdgCategory", first: "lkpItemGroupID", second: "lkpItemGroupName" }}
-        // the same ID box width as the Item row below (so the two Name boxes start together); the Name box is narrower here
-        // so that Sales Below Cost fits at the right end of the row, where it always was (190 + 5 + 290 + the checkbox)
-        firstWidth={190}
-        secondWidth={290}
+        // the same box widths as the Item row below: the two ID boxes and the two Name boxes start and end together,
+        // and the Name boxes end where Active / Inactive and Sales Below Cost end (200 + 5 + 440)
+        firstWidth={200}
+        secondWidth={440}
         aside={
           <label
             htmlFor="chkSalesBelowCost"
@@ -488,7 +488,8 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         value={itemId ?? ""}
         onChange={(id) => setItemId(id || null)}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)
-        firstWidth={190}
+        firstWidth={200}
+        secondWidth={440}
         range={{
           from: fromItem?.value ?? "",
           to: toItem?.value ?? "",

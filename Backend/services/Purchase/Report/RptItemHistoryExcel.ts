@@ -34,10 +34,9 @@ const dmy = (iso: string | null, longYear: boolean) => {
   return `${m[3]}-${MONTHS[Number(m[2]) - 1]}-${longYear ? m[1] : m[1].slice(2)}`;
 };
 
-const WHOLE = "#,##0";
 const MONEY = "#,##0.00";
 const COST4 = "#,##0.0000";
-const QTY3 = "#,##0.000"; // Current Stock
+const QTY3 = "#,##0.000"; // Current Stock, Qty. In, Qty. Out
 
 export const buildItemHistoryWorkbook = async (
   report: ItemHistoryReport,
@@ -81,7 +80,7 @@ export const buildItemHistoryWorkbook = async (
   setPrintedFooter(ws, report.reportInfo); // the user and the time: bottom right of every printed page
 
   // one header-block line: "label :" value | "label :" value. The colon is part of the label, so it follows the label
-  // closely; the right-hand pair starts at the Qty. Out column and its value ends at the right edge of Unit Price (G)
+  // closely; the right-hand pair starts at the Qty. Out column and its value is left aligned in G
   const infoRow = (
     l1: string,
     v1: string | number | null,
@@ -100,7 +99,7 @@ export const buildItemHistoryWorkbook = async (
     if (fmt1) row.getCell(3).numFmt = fmt1;
     if (l2) {
       row.getCell(5).alignment = { horizontal: "left" };
-      row.getCell(7).alignment = { horizontal: "right" };
+      row.getCell(7).alignment = { horizontal: "left" }; // the value starts after its label, as the left-hand pair
       if (fmt2) row.getCell(7).numFmt = fmt2;
     }
     return row;
@@ -139,7 +138,8 @@ export const buildItemHistoryWorkbook = async (
         c.border = thin;
         if (col >= 4) c.alignment = { horizontal: "right" };
       });
-      row.getCell(4).numFmt = WHOLE;
+      row.getCell(4).numFmt = QTY3;
+      row.getCell(5).numFmt = QTY3;
       row.getCell(6).numFmt = MONEY;
       row.getCell(7).numFmt = MONEY;
     }
@@ -152,6 +152,8 @@ export const buildItemHistoryWorkbook = async (
       "Total :", "", "", sum((r) => r.qtyIn), sum((r) => r.qtyOut), "", "",
     ]);
     ws.mergeCells(total.number, 1, total.number, 3);
+    total.getCell(4).numFmt = QTY3;
+    total.getCell(5).numFmt = QTY3;
     total.eachCell({ includeEmpty: true }, (c, col) => {
       c.font = { bold: true };
       c.border = thin;

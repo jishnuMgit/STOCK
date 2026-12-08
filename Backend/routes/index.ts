@@ -62,6 +62,7 @@ import RptStockVerificationRouter from "./Purchase/Report/RptStockVerificationRo
 import RptStockAgeingRouter from "./Purchase/Report/RptStockAgeingRouter.js";
 import RptItemMovementRouter from "./Purchase/Report/RptItemMovementRouter.js";
 import RptSupplierPurchaseRouter from "./Purchase/Report/RptSupplierPurchaseRouter.js";
+import RptCustomerSalesRouter from "./Sales/Report/RptCustomerSalesRouter.js";
 import RptItemPurchaseRouter from "./Purchase/Report/RptItemPurchaseRouter.js";
 import RptIncomeSumRouter from "./Finance/Report/RptIncomeSumRouter.js";
 import RptExpenseSumRouter from "./Finance/Report/RptExpenseSumRouter.js";
@@ -143,6 +144,7 @@ router.use("/RptStockVerification", RptStockVerificationRouter);
 router.use("/RptStockAgeing", RptStockAgeingRouter);
 router.use("/RptItemMovement", RptItemMovementRouter);
 router.use("/RptSupplierPurchase", RptSupplierPurchaseRouter);
+router.use("/RptCustomerSales", RptCustomerSalesRouter);
 router.use("/RptItemPurchase", RptItemPurchaseRouter);
 router.use("/RptIncomeSum", RptIncomeSumRouter); // Income Summary report
 router.use("/RptExpenseSum", RptExpenseSumRouter); // Expense Summary report

@@ -17,7 +17,7 @@ import {
 } from "../../../common/reportPdf";
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { amount, COL_LABELS, COL_WIDTHS, type GLAccount, type PrintReport } from "./RptGLRpt";
+import { amount, COL_LABELS, COL_WIDTHS, documentNo, FIRST_AMOUNT_COL, type GLAccount, type PrintReport } from "./RptGLRpt";
 
 const PAGE_W = 297; // A4 landscape, mm
 
@@ -33,7 +33,7 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
   const columnStyles: Record<number, { cellWidth: number; halign?: "right" }> =
     {};
   COL_WIDTHS.forEach((w, i) => {
-    columnStyles[i] = { cellWidth: w * usable, ...(i >= 6 ? { halign: "right" as const } : {}) };
+    columnStyles[i] = { cellWidth: w * usable, ...(i >= FIRST_AMOUNT_COL ? { halign: "right" as const } : {}) };
   });
 
   const tot = {
@@ -45,7 +45,7 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
   let current: GLAccount = report.accounts[0];
 
   const drawTitle = () => {
-    drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look);
+    drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false); // the branch name not bold
 
     // "Account : 1001   Cash": the id in bold, 11 px, under the branch line
     const y = margin.top + 22 + STOCK_DOCUMENT_PDF.spaceAfterHeading + REPORT_STYLE.pdf.titleGap + ACCOUNT_LINE - 1;
@@ -70,8 +70,7 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
     const body: CellDef[][] = acc.rows.map((r) => [
       { content: r.date },
       { content: r.brId },
-      { content: r.docType },
-      { content: r.docNo },
+      { content: documentNo(r) },
       { content: r.description },
       { content: r.ccId },
       { content: amount(r.debit), styles: { halign: "right" as const } },
@@ -79,7 +78,7 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
       { content: r.balance, styles: { halign: "right" as const } },
     ]);
     body.push([
-      { content: "Total :", colSpan: 6, styles: tot },
+      { content: "Total :", colSpan: 5, styles: tot },
       { content: amount(acc.totalDebit), styles: tot },
       { content: amount(acc.totalCredit), styles: tot },
       { content: acc.balance, styles: tot },
@@ -98,7 +97,7 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
       head: [
         COL_LABELS.map((label, i) => ({
           content: label,
-          styles: { halign: i >= 6 ? ("right" as const) : ("left" as const) },
+          styles: { halign: i >= FIRST_AMOUNT_COL ? ("right" as const) : ("left" as const) },
         })),
       ],
       body,

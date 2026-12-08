@@ -8,7 +8,7 @@
 // buildHtml is used by the print preview; printReceivablesReport sends the
 // report to the printer (browser print dialog, hidden iframe - no pop-up).
 
-import { branchLineHtml, esc, printHtmlDocument } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 export type ReceivableRow = {
@@ -62,7 +62,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     <tr><td colspan="4" class="co"   style="border:0">${esc(r.coName)}</td></tr>
     <tr><td colspan="4" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="4" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="4" class="sub"  style="border:0">${branchLineHtml(r.branch)}</td></tr>
+    <tr><td colspan="4" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
     <tr>
       <th>Account ID</th><th>Account Name</th>
       <th class="r">Debit</th><th class="r">Credit</th>

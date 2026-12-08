@@ -42,7 +42,7 @@ export type SupplierPurchaseReport = SupplierPurchaseSummaryReport | SupplierPur
 // the old report: Amount_FC #,#0.0000, Amount n2, the quantity #,#0 (whole numbers)
 const FC_FORMAT = "#,##0.0000";
 const AMOUNT_FORMAT = "#,##0.00";
-const QTY_FORMAT = "#,##0";
+const QTY_FORMAT = "#,##0.000"; // 3 decimals (10.000)
 
 const boxed = (row: ExcelJS.Row, numberFrom: number, formats: Record<number, string> = {}) => {
   row.eachCell({ includeEmpty: true }, (cell, col) => {

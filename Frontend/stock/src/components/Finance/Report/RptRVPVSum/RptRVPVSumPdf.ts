@@ -58,7 +58,7 @@ export const buildRVPVSumPdf = async (report: PrintReport): Promise<Blob> => {
   ]);
 
   // company / heading / branch + report info - drawn on every page
-  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look);
+  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look, false); // the branch name not bold
 
   autoTable(doc, {
     theme: "plain",

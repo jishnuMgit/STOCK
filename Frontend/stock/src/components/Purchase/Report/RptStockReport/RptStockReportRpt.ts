@@ -79,10 +79,10 @@ export type PrintReport = {
   summary: { branches: SummaryBranch[]; totals: SummaryTotals };
 };
 
-// quantities: a whole number shows without decimals (the old #,#0), a fraction up to 3
+// Qty. In / Qty. Out: always 3 decimals (111.000)
 export const formatQty = (value: number) =>
   value.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
+    minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   });
 
