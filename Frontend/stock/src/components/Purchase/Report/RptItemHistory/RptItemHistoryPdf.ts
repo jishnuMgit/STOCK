@@ -27,8 +27,6 @@ import { REPORT_STYLE } from "../../../common/reportStyle";
 import {
   dmy,
   fixed,
-  whole,
-  raw,
   type PrintReport,
   type HistoryGroup,
 } from "./RptItemHistoryRpt";
@@ -43,7 +41,6 @@ const PAGE_H = 297;
 const X = {
   label: 0, // the left-hand label: the left edge of the table
   rightLabel: 67, // the right-hand label: the Unit Cost column starts here
-  rightValueEnd: 100, // the right-hand value ends at the right edge of the Unit Price column
 };
 const COLON_GAP = 0.8; // between the longest label and its colon, mm
 const VALUE_GAP_PCT = 2; // between the colon and the value: 2% of the table width
@@ -66,6 +63,7 @@ const drawHeaderBlock = (doc: jsPDF, look: PdfLook, margin: PdfMargin, usable: n
   const colonLeft = x(X.label) + widest(LEFT_LABELS) + COLON_GAP;
   const valueLeft = colonLeft + doc.getTextWidth(":") + (VALUE_GAP_PCT / 100) * usable;
   const colonRight = x(X.rightLabel) + widest(RIGHT_LABELS) + COLON_GAP;
+  const valueRight = colonRight + doc.getTextWidth(":") + (VALUE_GAP_PCT / 100) * usable; // the right-hand values start here
 
   let line = 0;
   const baseline = () => y + line * LINE_H + LINE_H * 0.72;
@@ -81,11 +79,12 @@ const drawHeaderBlock = (doc: jsPDF, look: PdfLook, margin: PdfMargin, usable: n
     bold(false);
   };
 
+  // the right-hand value starts right after its colon
   const right = (label: string, value: string, boldValue = true) => {
     doc.text(label, x(X.rightLabel), baseline());
     doc.text(":", colonRight, baseline());
     bold(boldValue);
-    doc.text(value, x(X.rightValueEnd), baseline(), { align: "right" });
+    doc.text(value, valueRight, baseline());
     bold(false);
   };
 
@@ -195,8 +194,8 @@ export const buildItemHistoryPdf = async (report: PrintReport): Promise<Blob> =>
         { content: dmy(r.date, false) },
         { content: r.docNo },
         { content: r.accountId },
-        { content: whole(r.qtyIn), styles: right },
-        { content: raw(r.qtyOut), styles: right },
+        { content: fixed(r.qtyIn, 3), styles: right },
+        { content: fixed(r.qtyOut, 3), styles: right },
         { content: fixed(r.unitCost, 2), styles: right },
         { content: fixed(r.unitPrice, 2), styles: right },
       ]);
@@ -208,8 +207,8 @@ export const buildItemHistoryPdf = async (report: PrintReport): Promise<Blob> =>
     const tot = { halign: "right" as const, fontStyle: "bold" as const };
     body.push([
       { content: "Total :", colSpan: 3, styles: tot },
-      { content: raw(sum((r) => r.qtyIn)), styles: tot },
-      { content: raw(sum((r) => r.qtyOut)), styles: tot },
+      { content: fixed(sum((r) => r.qtyIn), 3), styles: tot },
+      { content: fixed(sum((r) => r.qtyOut), 3), styles: tot },
       { content: "" },
       { content: "" },
     ]);

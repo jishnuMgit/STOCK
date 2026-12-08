@@ -38,7 +38,7 @@ export const buildIncomeSumWorkbook = async (report: IncomeSumReport): Promise<B
   ws.columns = [{ width: 14 }, { width: 46 }, { width: 16 }, { width: 16 }, { width: 18 }];
 
   // ---- company / heading / branch + report info (rows 1-3): the same on every report ----
-  addReportTitle(ws, report, report.txtBranch, 5, 2);
+  addReportTitle(ws, report, report.txtBranch, 5, 2, undefined, false); // the branch name not bold
 
   // ---- column labels (row 4) ----
   const head = ws.getRow(4);
@@ -156,7 +156,9 @@ const addMonthSheet = (
     { txtCoName: report.txtCoName, txtHeading: heading, txtReportInfo: report.txtReportInfo },
     report.txtBranch,
     labels.length,
-    3
+    3,
+    undefined,
+    false // the branch name not bold
   );
 
   const head = ws.getRow(4);

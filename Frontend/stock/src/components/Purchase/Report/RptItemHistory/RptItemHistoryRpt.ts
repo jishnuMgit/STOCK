@@ -67,12 +67,6 @@ export const fixed = (v: number | null, decimals: number) =>
         maximumFractionDigits: decimals,
       });
 
-export const whole = (v: number | null) =>
-  v == null ? "" : v.toLocaleString("en-US", { maximumFractionDigits: 0 });
-
-// {0} (no format): the number as it is
-export const raw = (v: number | null) => (v == null ? "" : String(v));
-
 // header block: two grids side by side. The left one (label | : | value) is 67% wide, so the right one (label | : | value)
 // starts at the Unit Cost column. In each grid the label column is as wide as its longest label (max-content): the colon sits
 // right after it, at any page width. The labels start at the very left edge of the table.
@@ -81,10 +75,10 @@ const lcell = (v: string) => `<div class="l">${esc(v)}</div>`;
 const rlcell = (v: string) => `<div class="l rl">${esc(v)}</div>`;
 // a value: in bold, as the values of the stock documents
 const vcell = (v: string) => `<div class="v"><b>${esc(v)}</b></div>`;
-// the value of the right-hand grid: bold and right aligned, so it ends at the right edge of the Unit Price column
-const rcell = (v: string) => `<div class="rv"><b>${esc(v)}</b></div>`;
-// date values are right aligned and not bold
-const rdate = (v: string) => `<div class="rv">${esc(v)}</div>`;
+// the value of the right-hand grid: bold, it starts right after its colon
+const rcell = (v: string) => `<div class="rd"><b>${esc(v)}</b></div>`;
+// the right-hand date: not bold, it starts right after its colon (as the left-hand date)
+const rdate = (v: string) => `<div class="rd">${esc(v)}</div>`;
 const pdate = (v: string) => `<div class="v">${esc(v)}</div>`;
 const colon = `<div class="c">:</div>`;
 const blankRow = `<div class="blank"></div>`; // an empty line of the right-hand grid
@@ -125,8 +119,8 @@ ${g.rows
   <td>${esc(dmy(r.date, false))}</td>
   <td>${esc(r.docNo)}</td>
   <td>${esc(r.accountId)}</td>
-  <td class="r">${esc(whole(r.qtyIn))}</td>
-  <td class="r">${esc(raw(r.qtyOut))}</td>
+  <td class="r">${esc(fixed(r.qtyIn, 3))}</td>
+  <td class="r">${esc(fixed(r.qtyOut, 3))}</td>
   <td class="r">${esc(fixed(r.unitCost, 2))}</td>
   <td class="r">${esc(fixed(r.unitPrice, 2))}</td>
 </tr>`,
@@ -134,8 +128,8 @@ ${g.rows
   .join("\n")}
 <tr class="tot">
   <td colspan="3" class="r"><b>Total :</b></td>
-  <td class="r"><b>${esc(raw(sum((r) => r.qtyIn)))}</b></td>
-  <td class="r"><b>${esc(raw(sum((r) => r.qtyOut)))}</b></td>
+  <td class="r"><b>${esc(fixed(sum((r) => r.qtyIn), 3))}</b></td>
+  <td class="r"><b>${esc(fixed(sum((r) => r.qtyOut), 3))}</b></td>
   <td></td><td></td>
 </tr>`;
 };
@@ -155,7 +149,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
   .hdr .hr > .rl { padding-left: 4px; }                /* the right-hand labels: the cell space of the table text */
   .hdr .hl > .c, .hdr .hr > .c { padding-left: 3px; padding-right: 0; }   /* the colon follows the longest label closely */
   .hdr .hl > .v { padding-left: 3.7mm; }               /* 2% of the page width between the colon and the value */
-  .hdr .hr > .rv { text-align: right; padding-left: 3.7mm; padding-right: 4px; }
+  .hdr .hr > .rd { padding-left: 3.7mm; }              /* the right-hand values: left aligned after their colon */
   .hdr .blank { grid-column: 1 / -1; }
   td.sub, td.sub * { font-weight: 400 !important; }   /* the branch line is not bold */
   tr.hd td { padding: 0; border: 0; }

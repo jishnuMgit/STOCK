@@ -41,8 +41,8 @@ const ddmmmyy = (value: string | null): string => {
   return monthName ? `${day}-${monthName}-${year.slice(2)}` : value;
 };
 
-// quantities: whole numbers show without decimals, a fraction shows up to 3 decimals
-const QTY_FORMAT = "#,##0.###";
+// Qty. In / Qty. Out: always 3 decimals (111.000)
+const QTY_FORMAT = "#,##0.000";
 // the Balance (the last column), and the Opening and the Closing of the Summary: always 3 decimals
 const BALANCE_FORMAT = "#,##0.000";
 const COST_FORMAT = "#,##0.0000";

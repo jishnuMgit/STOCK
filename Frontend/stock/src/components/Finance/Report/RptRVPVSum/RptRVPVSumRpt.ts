@@ -7,7 +7,7 @@
 //   own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 //   and the branch repeat at the top of every page.
 // Printed through components/common/printHtml (a hidden iframe).
-import { branchLineHtml, esc, printHtmlDocument } from "../../../common/printHtml";
+import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
 
 // ---- what the server sends (names = the server's response keys) ----
@@ -74,7 +74,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     <tr><td colspan="5" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
     <tr><td colspan="5" class="head" style="border:0">${esc(r.txtHeading)}</td></tr>
     <tr><td colspan="5" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="5" class="sub"  style="border:0">${branchLineHtml(r.txtBranch)}</td></tr>
+    <tr><td colspan="5" class="sub"  style="border:0">${esc(r.txtBranch)}</td></tr>
     <tr><th>Entry No.</th><th>Date</th><th>Cash/Bank Account Name</th><th>Received From/Paid To</th><th class="r">Amount</th></tr>
   </thead>
   <tbody>

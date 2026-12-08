@@ -35,7 +35,7 @@ export const buildRVPVSumWorkbook = async (report: RVPVSumReport): Promise<Buffe
   ws.columns = [{ width: 16 }, { width: 14 }, { width: 34 }, { width: 40 }, { width: 16 }];
 
   // ---- company / heading / branch + report info (rows 1-3): the same on every report ----
-  addReportTitle(ws, report, report.txtBranch, 5, 3);
+  addReportTitle(ws, report, report.txtBranch, 5, 3, undefined, false); // the branch name not bold
 
   // ---- column labels (row 4) ----
   const head = ws.getRow(4);

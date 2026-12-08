@@ -14,7 +14,11 @@ export type GLReport = {
 };
 
 const AMOUNT = "#,##0.00";
-const LAST_COL = "I";
+const LAST_COL = "H";
+
+// the Document No.: the document type and number together ("BR JD-26000003"; the opening balance has only "OP")
+const documentNo = (docType: string, docNo: string) =>
+  [docType, docNo].filter((t) => t && t.trim() !== "").join(" ");
 
 export const buildGLWorkbook = async (report: GLReport): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();
@@ -25,15 +29,13 @@ export const buildGLWorkbook = async (report: GLReport): Promise<Buffer> => {
       fitToPage: true,
       fitToWidth: 1,
       fitToHeight: 0,
-      printTitlesRow: "1:3",
     },
   });
 
   ws.columns = [
     { width: 12 }, // Date
     { width: 8 }, // Br. ID
-    { width: 8 }, // Type
-    { width: 14 }, // Doc. No.
+    { width: 20 }, // Document No. (type and number)
     { width: 56 }, // Description
     { width: 10 }, // C.C ID
     { width: 16 }, // Debit
@@ -41,37 +43,33 @@ export const buildGLWorkbook = async (report: GLReport): Promise<Buffer> => {
     { width: 20 }, // Balance
   ];
 
-  // ---- company / heading / branch (rows 1-3) ----
-  ws.mergeCells(`A1:${LAST_COL}1`);
-  ws.getCell("A1").value = report.coName;
-  ws.getCell("A1").font = levelFont("company", false);
-  ws.getCell("A1").alignment = { horizontal: "center" };
-
-  ws.mergeCells(`A2:${LAST_COL}2`);
-  ws.getCell("A2").value = report.heading;
-  ws.getCell("A2").font = levelFont("heading", false);
-  ws.getCell("A2").alignment = { horizontal: "center" };
-
-  ws.mergeCells(`A3:${LAST_COL}3`);
-  ws.getCell("A3").value = report.branch;
-  ws.getCell("A3").font = levelFont("group", false);
+  // ---- company / heading / branch: at the top of every account (each account is a page of its own, as in the PDF) ----
+  const addTitle = () => {
+    const title = (text: string, font: ReturnType<typeof levelFont>, center: boolean) => {
+      const row = ws.addRow([text]);
+      ws.mergeCells(`A${row.number}:${LAST_COL}${row.number}`);
+      row.getCell(1).font = font;
+      if (center) row.getCell(1).alignment = { horizontal: "center" };
+      return row;
+    };
+    title(report.coName, levelFont("company", false), true);
+    title(report.heading, levelFont("heading", false), true);
+    title(report.branch, levelFont("group", false), false); // the branch name not bold
+  };
 
   // the user and the time: bottom right of every printed page
   setPrintedFooter(ws, report.reportInfo);
 
   const labels = [
-    "Date", "Br. ID", "Type", "Doc. No.", "Description",
+    "Date", "Br. ID", "Document No.", "Description",
     "C.C ID", "Debit", "Credit", "Balance",
   ];
 
   report.accounts.forEach((acc, index) => {
-    // blank row between accounts; each account starts on a new printed page
-    if (index > 0) {
-      const gap = ws.addRow([]);
-      gap.addPageBreak();
-    } else {
-      ws.addRow([]);
-    }
+    // each account starts on a new printed page, with the company / heading / branch again
+    if (index > 0) ws.lastRow?.addPageBreak();
+    addTitle();
+    ws.addRow([]); // blank row before the account line
 
     // ---- account (VB group header) ----
     const accRow = ws.addRow([`Account :  ${acc.accountId}   ${acc.accountName}`]);
@@ -83,38 +81,38 @@ export const buildGLWorkbook = async (report: GLReport): Promise<Buffer> => {
     head.eachCell((c, col) => {
       c.font = levelFont("columnHead", true);
       c.border = thin;
-      c.alignment = { horizontal: col >= 7 ? "right" : "left" };
+      c.alignment = { horizontal: col >= 6 ? "right" : "left" };
     });
 
     // ---- detail ----
     for (const r of acc.rows) {
       const row = ws.addRow([
-        r.date, r.brId, r.docType, r.docNo, r.description,
+        r.date, r.brId, documentNo(r.docType, r.docNo), r.description,
         r.ccId, r.debit, r.credit, r.balance,
       ]);
       row.eachCell({ includeEmpty: true }, (c, col) => {
         c.border = thin;
-        if (col === 7 || col === 8) {
+        if (col === 6 || col === 7) {
           c.numFmt = AMOUNT;
           c.alignment = { horizontal: "right" };
         }
-        if (col === 9) c.alignment = { horizontal: "right" };
+        if (col === 8) c.alignment = { horizontal: "right" };
       });
     }
 
     // ---- account total (VB group footer) ----
     const total = ws.addRow([
-      "", "", "", "", "", "Total :", acc.totalDebit, acc.totalCredit, acc.balance,
+      "", "", "", "", "Total :", acc.totalDebit, acc.totalCredit, acc.balance,
     ]);
     total.eachCell({ includeEmpty: true }, (c, col) => {
       c.font = { bold: true };
       c.border = thin;
-      if (col === 6) c.alignment = { horizontal: "right" };
-      if (col === 7 || col === 8) {
+      if (col === 5) c.alignment = { horizontal: "right" };
+      if (col === 6 || col === 7) {
         c.numFmt = AMOUNT;
         c.alignment = { horizontal: "right" };
       }
-      if (col === 9) c.alignment = { horizontal: "right" };
+      if (col === 8) c.alignment = { horizontal: "right" };
     });
   });
 

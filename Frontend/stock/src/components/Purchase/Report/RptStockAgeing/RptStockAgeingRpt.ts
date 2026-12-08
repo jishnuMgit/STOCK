@@ -33,11 +33,11 @@ export type PrintReport = {
   lines: StockAgeingLine[];
 };
 
-// the age columns: whole numbers with the thousands separator (the old #,#0)
+// the age columns (quantities): 3 decimals, as the Stock (111.000)
 export const formatQty = (value: number) =>
   value.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
   });
 
 // the Stock: 3 decimals (#,#0.000)

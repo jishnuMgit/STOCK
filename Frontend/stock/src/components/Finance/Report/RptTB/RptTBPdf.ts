@@ -125,7 +125,7 @@ export const buildTrialBalancePdf = async (report: PrintReport): Promise<Blob> =
     ],
     body: [...report.rows.map(bodyRow), totalRow],
     // company / heading / branch - drawn on every page
-    didDrawPage: () => drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look),
+    didDrawPage: () => drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false), // the branch name not bold
   });
 
   // "Page x of y" on a line of its own under the heading, and "Printed By : ..." at the bottom right of every page

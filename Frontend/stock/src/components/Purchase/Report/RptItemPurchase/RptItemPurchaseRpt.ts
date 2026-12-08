@@ -38,14 +38,14 @@ export type PrintReport = {
   items: ItemPurchaseItem[];
 };
 
-// the number formats of the old report: the Qty #,#0 (whole numbers), the Unit Price n2
+// the number formats: the Qty 3 decimals (110.000), the Unit Price n2
 const fixed = (value: number, decimals: number) =>
   value.toLocaleString("en-US", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
 
-export const formatQty = (value: number) => fixed(value, 0);
+export const formatQty = (value: number) => fixed(value, 3);
 export const formatPrice = (value: number) => fixed(value, 2);
 
 

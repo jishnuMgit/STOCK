@@ -21,8 +21,8 @@ export type ItemMovementReport = {
   totals: { txtMovedQty: number; txtMovedValue: number; txtStock: number };
 };
 
-// the old report: the Moved Qty. as #,#0 (whole numbers), the Moved Value as n2; the Stock with 3 decimals
-const QTY_FORMAT = "#,##0";
+// the Moved Qty. with 3 decimals, the Moved Value as n2; the Stock with 3 decimals
+const QTY_FORMAT = "#,##0.000";
 const VALUE_FORMAT = "#,##0.00";
 const STOCK_FORMAT = "#,##0.000";
 

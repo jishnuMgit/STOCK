@@ -20,8 +20,8 @@ export type StockAgeingReport = {
   lines: StockAgeingLine[];
 };
 
-// the old report: the age columns as #,#0 (whole numbers), the Unit Cost as #,#0.0000; the Stock with 3 decimals
-const QTY_FORMAT = "#,##0";
+// the age columns and the Stock with 3 decimals (quantities), the Unit Cost as #,#0.0000
+const QTY_FORMAT = "#,##0.000";
 const STOCK_FORMAT = "#,##0.000";
 const STOCK_COLUMN = 5;
 const COST_FORMAT = "#,##0.0000";
