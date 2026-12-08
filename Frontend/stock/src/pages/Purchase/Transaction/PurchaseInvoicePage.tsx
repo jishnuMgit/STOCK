@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import PurchaseForm from "../../../components/Transaction/PurchaseInvoice/PurchaseInvoiceForm";
 import PurchaseTable from "../../../components/Transaction/PurchaseInvoice/PurchaseInvoiceTable";
 import PurchaseFooter from "../../../components/Transaction/PurchaseInvoice/PurchaseInvoiceFooter";
@@ -62,6 +68,8 @@ const PurchaseInvoicePage: React.FC = () => {
     fetchCashSuppliers,
     fetchItems,
     fetchSuppliers,
+    fetchSupplierMisc,
+    fetchItemUnitPrice,
     fetchCurrencies,
     loading,
   } = usePurchaseInvoice();
@@ -266,6 +274,35 @@ const PurchaseInvoicePage: React.FC = () => {
     };
   }, [fetchSuppliers]);
 
+  /* Misc flag of the selected supplier (tblaccountcs.fmisc). The result is kept
+     with the supplier id it was read for, so a cleared / changed supplier is
+     "No" until its own flag arrives. */
+  const [supplierMiscState, setSupplierMiscState] = useState({
+    id: "",
+    misc: false,
+  });
+  useEffect(() => {
+    const id = header.supplierId;
+    if (!id) return;
+
+    let cancelled = false;
+    fetchSupplierMisc(id)
+      .then((misc) => {
+        if (!cancelled) setSupplierMiscState({ id, misc });
+      })
+      .catch(() => {
+        if (!cancelled) setSupplierMiscState({ id, misc: false });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [header.supplierId, fetchSupplierMisc]);
+  const isMiscSupplier =
+    !!header.supplierId &&
+    supplierMiscState.id === header.supplierId &&
+    supplierMiscState.misc;
+
   const lookups = useMemo(
     () => ({
       branches: branches.length ? branches : undefined,
@@ -357,6 +394,8 @@ const PurchaseInvoicePage: React.FC = () => {
 
   const currencyRate = num(header.currencyRate) || 1;
 
+  const priceReq = useRef<Record<number, number>>({}); // latest lookup per row
+
   const handleRowChange = useCallback(
     (index: number, patch: Partial<PurchaseRow>) => {
       setRows((prev) =>
@@ -364,8 +403,29 @@ const PurchaseInvoicePage: React.FC = () => {
           i === index ? recalcRow({ ...row, ...patch }, currencyRate) : row,
         ),
       );
+
+      // item selected / changed: fetch its unit price (as in Sales Invoice)
+      if (patch.itemId !== undefined) {
+        const itemId = patch.itemId;
+        const brId = header.brId;
+        const reqId = (priceReq.current[index] =
+          (priceReq.current[index] ?? 0) + 1);
+        if (!itemId || !brId) return;
+        fetchItemUnitPrice(brId, itemId)
+          .then((price) => {
+            if (reqId !== priceReq.current[index]) return; // stale lookup
+            setRows((prev) =>
+              prev.map((row, i) =>
+                i === index && row.itemId === itemId
+                  ? recalcRow({ ...row, unitPrice: price.toFixed(2) }, currencyRate)
+                  : row,
+              ),
+            );
+          })
+          .catch(() => undefined); // leave the price as it is
+      }
     },
-    [currencyRate],
+    [currencyRate, header.brId, fetchItemUnitPrice],
   );
 
   /* remove one entered item; keep the grid at least ROW_COUNT rows long */
@@ -592,6 +652,7 @@ const PurchaseInvoicePage: React.FC = () => {
         totalSupplierAmt={supplierAmount}
         onCalcUnitCost={handleCalcUnitCost}
         lookups={lookups}
+        isMiscSupplier={isMiscSupplier}
         miscSuppliers={miscSuppliers}
         onMiscSupplierSaved={handleMiscSupplierSaved}
         expenseRows={expenseRows}

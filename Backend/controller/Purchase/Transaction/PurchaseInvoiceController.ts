@@ -224,13 +224,13 @@ export const getPurchaseInvoice = async (
           COALESCE(t.fpost, false) AS fpost,
           COALESCE(t.fmisccs, false) AS fmisccs,
           t.fmisccsaccountid AS fmiscsupid,
-          c.fcsaccountname AS faccountname,
-          c.fvatno AS fvatno,
+          c.fmisccsaccountname AS faccountname,
+          c.fmisccsvatno AS fvatno,
           t.fcuserid, t.fcuserdate, t.fmuserid, t.fmuserdate
      FROM dbo.tblstocktrans t
-   LEFT JOIN dbo.tblaccountcs c
+   LEFT JOIN dbo.tblaccountmisccs c
        ON c.fcoid = t.fcoid
-      AND c.fcsaccountid = t.fmisccsaccountid
+      AND c.fmisccsaccountid = t.fmisccsaccountid
       AND c.fcs = 'S'
     WHERE t.fcoid=$1 AND t.fyear=$2 AND t.fbrid=$3
       AND t.fdoctype=$4 AND t.fdocno=$5`,
@@ -708,14 +708,13 @@ export const getCashSuppliers = async (
         .json({ success: false, message: "Authentication required" });
 
     const result = await pool.query(
-      `SELECT fcsaccountid     AS fcashsupplierid,
-          fcsaccountname   AS fcashsuppliername,
-          fvatno           AS fvatno
-     FROM dbo.tblaccountcs
+      `SELECT fmisccsaccountid   AS fcashsupplierid,
+          fmisccsaccountname AS fcashsuppliername,
+          fmisccsvatno       AS fvatno
+     FROM dbo.tblaccountmisccs
     WHERE fcoid = $1
       AND fcs = 'S'
-      AND fmisc = true
-    ORDER BY fcsaccountid`,
+    ORDER BY fmisccsaccountid`,
       [coId],
     );
 
@@ -770,12 +769,13 @@ export const getCashSupplier = async (
         .json({ success: false, message: "Cash Supplier ID is required" });
 
     const result = await pool.query(
-      `SELECT fcashsupplierid AS fcashsupplierid,
-       fcashsuppliername AS fcashsuppliername,
-       fvatno AS fvatno
-FROM dbo.tblcashsupplier
+      `SELECT fmisccsaccountid AS fcashsupplierid,
+       fmisccsaccountname AS fcashsuppliername,
+       fmisccsvatno AS fvatno
+FROM dbo.tblaccountmisccs
 WHERE fcoid = $1
-  AND fcashsupplierid = $2;`,
+  AND fmisccsaccountid = $2
+  AND fcs = 'S';`,
       [coId, id],
     );
 

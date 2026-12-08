@@ -56,6 +56,7 @@ type SalesInvoiceHeaderProps = {
 
   /* misc (cash) customer */
   cashCustomers: CashCustomer[];
+  isMiscCustomer?: boolean; // selected customer's Misc flag (tblaccountcs.fmisc)
   onMiscCustomerSaved: (data: MiscCustomerData) => void | Promise<void>;
   fetchNextCashCustomerId: () => Promise<string>;
   fetchCashCustomers: () => Promise<CashCustomer[]>;
@@ -270,6 +271,7 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
   onCustomerSelect,
   onDocNoBlur,
   cashCustomers,
+  isMiscCustomer = false,
   onMiscCustomerSaved,
   fetchNextCashCustomerId,
   fetchCashCustomers,
@@ -585,9 +587,19 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
 
             {/* MISC. CUSTOMER */}
             <div className="mb-2.5 flex h-7.5 items-center gap-2">
-              <label htmlFor="lkpMiscCustID" className={labelClass}>
-                Misc. Cust. :
+              <label htmlFor="chkMiscCust" className={labelClass}>
+                Misc Cust.
               </label>
+              {/* read-only: follows the selected customer's Misc flag */}
+              <input
+                id="chkMiscCust"
+                type="checkbox"
+                checked={isMiscCustomer}
+                readOnly
+                tabIndex={-1}
+                onChange={() => undefined}
+                className="pointer-events-none shrink-0"
+              />
 
               <CustomLinkedPairSelect
                 firstInputId="lkpMiscCustID"
@@ -602,7 +614,7 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
                 gap={4}
                 headerFontSize="14px"
                 isSearchable
-                isDisabled={readOnly}
+                isDisabled={readOnly || !isMiscCustomer}
                 menuPortalTarget={menuPortalTarget}
                 onChange={(option) =>
                   onHeaderChange({ miscCustId: option?.value ?? "" })
@@ -613,12 +625,13 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
                 id="btnAddMiscCustomer"
                 type="button"
                 aria-label="Add miscellaneous customer"
-                disabled={readOnly}
+                disabled={readOnly || !isMiscCustomer}
                 onClick={() => setMiscOpen(true)}
                 className="flex h-7.5 w-7.5 cursor-pointer shrink-0 items-center justify-center rounded-full bg-[#28a745] text-white hover:bg-green-700 disabled:opacity-60"
               >
                 <Plus size={18} />
               </button>
+
             </div>
 
             {/* PHONE */}

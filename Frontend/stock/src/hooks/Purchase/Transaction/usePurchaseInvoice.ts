@@ -6,6 +6,7 @@ const CASH_SUPPLIER_BASE = "/purchase-invoice/cash-supplier";
 
 // TODO: match the path where you mounted the supplier routes
 const SUPPLIER_LOOKUP_BASE = "/suppliers";
+const SUPPLIER_DETAIL_BASE = "/supplier";
 
 const ITEM_BASE = "/item/items";
 
@@ -380,6 +381,34 @@ export const usePurchaseInvoice = () => {
     [],
   );
 
+  /* Misc flag of a supplier (tblaccountcs.fmisc) via the supplier detail
+     route GET /supplier/:id (note: singular, unlike the /suppliers lookups) */
+  const fetchSupplierMisc = useCallback(
+    async (supplierId: string): Promise<boolean> => {
+      const result = await apiRequest<{
+        data: { misc?: boolean | string | number | null };
+      }>("GET", `${SUPPLIER_DETAIL_BASE}/${encodeURIComponent(supplierId)}`);
+      const m = result.data?.misc;
+      return m === true || m === "true" || m === "t" || m === 1 || m === "1";
+    },
+    [],
+  );
+
+  /* Unit price of an item for a branch: same endpoint the Sales Invoice
+     uses (tblitemtl.funitprice by company, branch and item) */
+  const fetchItemUnitPrice = useCallback(
+    async (branchId: string, itemId: string): Promise<number> => {
+      const params = new URLSearchParams({ branchId, priceType: "", itemId });
+      const result = await apiRequest<{ unitPrice?: number | string }>(
+        "GET",
+        `/sales-invoice/getItemUnitPrice?${params}`,
+      );
+      const p = Number(result.unitPrice);
+      return Number.isFinite(p) ? p : 0;
+    },
+    [],
+  );
+
   const fetchExpenseLookups = useCallback(async (): Promise<ExpenseLookups> => {
     const result = await apiRequest<{ data: ExpenseLookupsApi }>(
       "GET",
@@ -684,6 +713,8 @@ export const usePurchaseInvoice = () => {
     deleteCashSupplier,
     fetchItems,
     fetchSuppliers,
+    fetchSupplierMisc,
+    fetchItemUnitPrice,
     fetchExpenseLookups,
     fetchExpenseDetail,
     fetchCurrencies,
