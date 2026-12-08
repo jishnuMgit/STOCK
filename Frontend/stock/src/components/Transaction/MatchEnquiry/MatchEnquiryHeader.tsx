@@ -118,8 +118,8 @@ const MatchEnquiryHeader: React.FC<MatchHeaderProps> = ({
       {/* HEADER */}
       <div
         className="
-          px-6.75
-          pt-6
+          px-4
+          pt-3
           pb-3
         "
       >

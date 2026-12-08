@@ -483,7 +483,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             an 8 px gap
         ===================================================== */}
 
-        <div className="px-5 pt-3 mt-2 pb-2">
+        <div className="px-5 pt-3  pb-2 -ml-3">
 
           {/* ASSET ACCOUNT */}
 
@@ -627,7 +627,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             TABLE - the grid of the Receipt screen (the shared .receipt-table classes, commanReceipt.css)
         ===================================================== */}
 
-        <div className="receipt-table-wrapper">
+        <div className=" px-3">
 
           <table className="receipt-table">
 
@@ -681,6 +681,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                       }
                       menuPosition="fixed"
                       isClearable
+                      
                       isSearchable
                       placeholder=""
                     />
@@ -759,7 +760,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             TOTAL - below the grid, at the right end, as on Receipt
         ===================================================== */}
 
-        <div className="mt-2.5 mr-16.5 ml-auto flex w-55 items-center gap-2 text-[13px]">
+        <div className="mt-2.5 mr-22 ml-auto flex w-55 items-center gap-2 text-[13px]">
           <label className="whitespace-nowrap text-[14px]">Total :</label>
 
           <input
