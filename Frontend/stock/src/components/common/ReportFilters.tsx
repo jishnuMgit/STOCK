@@ -645,11 +645,12 @@ export const PostStatusFilter: React.FC<{
   options: BranchOption[];
   value: BranchOption | null;
   onChange: (option: BranchOption | null) => void;
+  disabled?: boolean;
   // extra classes of the row, e.g. "w-full" so that a child with "ml-auto" goes to the right end of the row
   className?: string;
   children?: React.ReactNode;
-}> = ({ options, value, onChange, className, children }) => (
-  <LabelSelectFilter label="Post Status" id="lkpPostStatus" options={options} value={value} onChange={onChange} className={className}>
+}> = ({ options, value, onChange, disabled = false, className, children }) => (
+  <LabelSelectFilter label="Post Status" id="lkpPostStatus" options={options} value={value} onChange={onChange} disabled={disabled} className={className}>
     {children}
   </LabelSelectFilter>
 );
