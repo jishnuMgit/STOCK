@@ -170,12 +170,18 @@ const DocumentPage: React.FC = () => {
   // the row the cursor goes to after a load (set by the load, done once the rows
   // are drawn)
   const focusRowRef = useRef<number | null>(null);
+  // the grid box (scrolled back to the top on every load)
+  const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (focusRowRef.current === null) return;
 
     const rowIndex = focusRowRef.current;
     focusRowRef.current = null;
+    // a new load starts at the top of the grid: the box keeps its scroll from the
+    // module shown before (e.g. Finance with many rows), and with 9 rows or fewer
+    // the scroll bar is hidden, so the first rows could not be scrolled back to
+    if (gridRef.current) gridRef.current.scrollTop = 0;
     document.getElementById(`txtDocType-${rowIndex}`)?.focus();
   }, [rows]);
   const lastLoaded = useRef<{ module: string; key: number } | null>(null);
@@ -618,6 +624,7 @@ const DocumentPage: React.FC = () => {
             {/* h-[352px] = the header and 9 rows. The rows below stay (MIN_ROWS), but the scroll bar shows only when more than
                 9 documents are in the grid */}
             <div
+              ref={gridRef}
               className={`mt-3 h-[352px] overflow-x-hidden border border-[#BFE8D0] bg-white ${
                 rows.filter((row) => !isEmptyRow(row)).length > 9 ? "overflow-y-auto" : "overflow-y-hidden"
               }`}
