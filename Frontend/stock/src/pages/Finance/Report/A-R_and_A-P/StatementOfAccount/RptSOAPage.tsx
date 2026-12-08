@@ -23,6 +23,7 @@ import {
   ReportPrintRow,
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
+import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
 
 // Statement Of Account - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like
 // every other report page. The Print Preview, the lookups and the criteria sent to the server are as they were.
@@ -80,6 +81,12 @@ type RptSOAPageProps = {
 
 const RptSOAPage: React.FC<RptSOAPageProps> = () => {
   const { notify, dialog: messageDialog } = useMessageModal();
+  const handleEnterAsTab = useEnterAsTab();
+
+  // the cursor starts in the Branch box on loading (green outline)
+  useEffect(() => {
+    document.getElementById("lkpBranch")?.focus();
+  }, []);
   // radios
   const [branchMode, setBranchMode] = useState<"One Branch" | "All Branches">("One Branch");
   const [reportType, setReportType] = useState<"Customer" | "Supplier">("Customer");
@@ -565,10 +572,12 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
   });
 
   return (
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full min-h-full bg-white flex justify-center items-start">
 <div className="w-214">
     <ReportForm
       title="Statement Of Account"
+      onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // Print preview
         preview && (
@@ -659,7 +668,8 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
       {/* the division: only for an account that has divisions */}
       <PairFilter
         name="Division"
-        mode={divisionMode}
+        // the radio is labelled "All Divisions"
+        mode={divisionMode === "One Division" ? "One Division" : "All Divisions"}
         onModeChange={(mode) => {
           if (mode === "One Division") {
             setDivisionMode("One Division");

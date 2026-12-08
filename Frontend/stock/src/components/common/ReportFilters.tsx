@@ -687,7 +687,15 @@ export const PeriodFilter: React.FC<{
         className="w-38.5"
         onKeyDown={(event) => {
           if (event.key === "Enter") {
-            window.setTimeout(() => document.getElementById("dtpToDate")?.focus(), 0);
+            // to the To date - unless Enter-as-Tab has already put the cursor there. Focusing
+            // #dtpToDate itself would land on the picker's hidden input, from where the next
+            // Enter cannot leave the box, so the day part of the To date gets the cursor
+            window.setTimeout(() => {
+              const toInput = document.getElementById("dtpToDate");
+              const toBox = toInput?.parentElement;
+              if (toBox?.contains(document.activeElement)) return;
+              (toBox?.querySelector<HTMLElement>('[role="spinbutton"]') ?? toInput)?.focus();
+            }, 0);
           }
         }}
       >

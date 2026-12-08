@@ -19,6 +19,7 @@ import {
   ReportPrintRow,
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
+import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
 
 // General Ledger - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every
 // other report page. The Print Preview, the lookups and the request sent to the server are as they were.
@@ -92,6 +93,7 @@ const TRANS_TYPE: Record<string, number> = {
 
 const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
   const { notify, dialog: messageDialog } = useMessageModal();
+  const handleEnterAsTab = useEnterAsTab();
   const [branchOptions, setBranchOptions] = useState<Option[]>([]);
   const [accountOptions, setAccountOptions] = useState<PairSelectOption[]>([]);
   const [ccOptions, setCcOptions] = useState<PairSelectOption[]>([ALL_CC_OPTION]);
@@ -250,6 +252,11 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
     };
   };
 
+  // the cursor starts in the Branch box on loading (green outline)
+  useEffect(() => {
+    document.getElementById("lkpBranch")?.focus();
+  }, []);
+
   // gets the .xlsx made by the server (null after an error message)
   const fetchExcel = async (request: GLRequest): Promise<Blob | null> => {
     const res = await apiFetch(`${API}/excel`, {
@@ -354,11 +361,13 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
   return (
     // "Generated Entries" is longer than the usual 150 px label column: the whole form gets a 168 px one (every panel and
     // label ends at the same place), so all its boxes still line up
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full min-h-full bg-white flex justify-center items-start">
 <div className="w-219">
     <ReportForm
       title="General Ledger"
       labelWidth={168}
+      onKeyDown={handleEnterAsTab}
+      cellFocus
       overlay={
         // the Print Preview (after Print)
         preview && (
@@ -396,7 +405,9 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
         options={accountOptions}
         value={accountId}
         onChange={setAccountId}
-        firstWidth={190}
+        // Account ID 25% narrower (190 -> 143), the 47px given to Account Name (450 -> 497)
+        firstWidth={143}
+        secondWidth={497}
         range={{
           from: fromAccount,
           to: toAccount,
@@ -415,7 +426,8 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
         value={costCenter}
         onChange={(id) => setCostCenter(id || ALL_CC)}
         firstWidth={100}
-        secondWidth={200}
+        // C.C. Name 40% wider (200 -> 280)
+        secondWidth={280}
         ids={{ first: "lkpCCID", second: "lkpCCName" }}
       />
 
