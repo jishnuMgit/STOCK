@@ -129,7 +129,7 @@ type DbRow = Record<string, any>;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-// a date column comes as a JS Date (the day at midnight, server time): dd-MMM-yyyy
+// a date column comes as a JS Date (the day at midnight, server time): dd-MMM-yy (08-Dec-26), as the other reports' lines
 const dmy = (value: unknown): string => {
   if (value === null || value === undefined || value === "") return "";
 
@@ -137,7 +137,7 @@ const dmy = (value: unknown): string => {
 
   if (Number.isNaN(d.getTime())) return "";
 
-  return `${String(d.getDate()).padStart(2, "0")}-${MONTHS[d.getMonth()]}-${d.getFullYear()}`;
+  return `${String(d.getDate()).padStart(2, "0")}-${MONTHS[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
 };
 
 // CALL and FETCH must run in ONE transaction
