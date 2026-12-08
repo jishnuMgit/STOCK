@@ -112,6 +112,7 @@ const lookupSelectProps = {
   ...commonSelectProps,
   // typing in either box filters the list: any part of the account ID or of the name, capitals or not (typing 11 shows 1101001, 1102001 ...)
   isSearchable: true,
+  maxMenuHeight: 474,
   filterOption: (option: { data: { id: string; name: string } }, input: string) => {
     const text = input.trim().toLowerCase();
 
@@ -121,7 +122,8 @@ const lookupSelectProps = {
     ...baseClassNames,
     menu: () =>
       "!mt-[2px] !rounded-[3px] !border !border-[#9fb0bf] !z-[999999] !shadow-lg !overflow-hidden",
-    menuList: () => "!p-0 !max-h-[280px]",
+    // 14 rows, then the scrollbar (header 32.5px + 14 rows x 31.5px)
+    menuList: () => "!p-0 !max-h-[474px]",
     option: ({
       isFocused,
       isSelected,
