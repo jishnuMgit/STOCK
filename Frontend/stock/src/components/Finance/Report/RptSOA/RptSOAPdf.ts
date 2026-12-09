@@ -13,7 +13,7 @@ import {
   registerReportPdfFont,
   stockDocumentTable,
 } from "../../../common/reportPdf";
-import { blankZero, money, type PrintReport } from "./RptSOARpt";
+import { balanceWithDrCr, blankZero, money, type PrintReport } from "./RptSOARpt";
 
 type RGB = [number, number, number];
 const BLACK: RGB = [0, 0, 0];
@@ -208,13 +208,13 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
           r.description,
           blankZero(r.debit),
           blankZero(r.credit),
-          money(r.balance),
+          balanceWithDrCr(r.balance),
         ]),
         [
           { content: "Total :", colSpan: 4, styles: { halign: "right" as const, fontStyle: "bold" as const } },
           { content: money(a.totalDebit), styles: { halign: "right" as const, fontStyle: "bold" as const } },
           { content: money(a.totalCredit), styles: { halign: "right" as const, fontStyle: "bold" as const } },
-          { content: money(a.closing), styles: { halign: "right" as const, fontStyle: "bold" as const } },
+          { content: balanceWithDrCr(a.closing), styles: { halign: "right" as const, fontStyle: "bold" as const } },
         ],
       ],
     });

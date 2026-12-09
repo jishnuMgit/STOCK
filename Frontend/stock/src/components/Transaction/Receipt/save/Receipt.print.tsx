@@ -75,13 +75,16 @@ const splitIntoPages = (
   return pages;
 };
 
-const getFillerHeightMm = (rowsOnPage: number) => {
+const getFillerHeightMm = (rowsOnPage: number, rowsHeight: number) => {
   const units =
     rowsOnPage >= 1 && rowsOnPage <= 4
-      ? (5 - rowsOnPage) * 50 + 10
+      ? (5 - rowsOnPage) * 50 + 70
       : 10;
 
-  return units * 0.254;
+  const baseFiller = units * 0.254;
+  const bodyHeight = rowsHeight + baseFiller;
+
+  return baseFiller + bodyHeight * 0.25; // +25% body height
 };
 
 const assetUrl = (fileName: string) =>
@@ -192,7 +195,9 @@ const PageHeader: React.FC<{
     </div>
 
     <div className="receipt-title">
-      {data.heading}
+     <span className="" style={{marginTop:'25px'}}>
+       {data.heading}
+     </span>
     </div>
   </>
 );
@@ -614,20 +619,21 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
                       )
                     )}
 
-                    {isLastPage && (
-                      <tr
-                        className="receipt-filler"
-                        style={{
-                          height: `${getFillerHeightMm(
-                            pageRows.length
-                          )}mm`,
-                        }}
-                      >
-                        <td />
-                        <td />
-                        <td />
-                      </tr>
-                    )}
+                   {isLastPage && (
+  <tr
+    className="receipt-filler"
+    style={{
+      height: `${getFillerHeightMm(
+        pageRows.length,
+        pageRows.reduce((sum, r) => sum + rowHeightMm(r), 0)
+      )}mm`,
+    }}
+  >
+    <td />
+    <td />
+    <td />
+  </tr>
+)}
                   </tbody>
 
                   {isLastPage && (
@@ -1026,27 +1032,20 @@ line-height: 2;
            PREPARED / CHECKED / APPROVED
         ================================================= */
 
-        .receipt-signoff {
-          display: grid;
-          grid-template-columns:
-            1fr 1fr 1fr;
+       .receipt-signoff {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-content: start;      /* keeps the text at the top of the taller box */
 
-          min-height: 21mm;
+  min-height: 25mm;          /* was 27.3mm, change this number to taste */
 
-          padding:
-            8mm 2mm 2mm;
+  padding: 8mm 2mm 2mm;
+  border: 0.25pt solid #000000;
+  border-top: 0;
 
-          border: 0.25pt solid #000000;
-          border-top: 0;
-
-          font-family:
-            "Segoe UI",
-            Tahoma,
-            Arial,
-            sans-serif;
-
-          font-size: 9pt;
-        }
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  font-size: 9pt;
+}
 
         .receipt-prepared-date {
           margin-top: 2.5mm;

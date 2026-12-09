@@ -65,6 +65,7 @@ export interface PurchaseHeader {
   note: string;
   discAmt: string; // no input on screen yet, kept so modify doesn't wipe it
   vatAmt: string; // no input on screen yet, kept so modify doesn't wipe it
+  supAmount: string; // Sup. Amount: follows the line totals, but can be typed over
 }
 
 /* FC columns are gone: the new sp_pagepi has only unit price / total price */
@@ -143,6 +144,7 @@ export const emptyHeader = (): PurchaseHeader => ({
   note: "",
   discAmt: "0",
   vatAmt: "0",
+  supAmount: "0.00",
 });
 
 export interface ExpenseAccount {
@@ -515,6 +517,7 @@ export const usePurchaseInvoice = () => {
             note: s(h.fnote),
             discAmt: s(h.fdiscamt) || "0",
             vatAmt: s(h.fvatamt) || "0",
+            supAmount: "",
           },
           rows: result.data.lines.map((l) => ({
             itemId: s(l.fitemid),
@@ -599,6 +602,7 @@ export const usePurchaseInvoice = () => {
         note: header.note,
         discAmt: n(header.discAmt),
         vatAmt: n(header.vatAmt),
+        supAmount: n(header.supAmount),
         menuName: "frmPI",
         strSN: "S",
         lines,

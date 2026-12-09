@@ -553,6 +553,7 @@ const BeginningBalanceTable: React.FC<Props> = ({
     <section
       id="beginning-balance-table"
       className="
+      -mt-2
         mx-[16px]
         flex
         max-h-[376px]

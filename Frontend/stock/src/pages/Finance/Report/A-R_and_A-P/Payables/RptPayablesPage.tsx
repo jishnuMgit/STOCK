@@ -8,14 +8,11 @@ import {
   printPayablesReport,
   type PrintReport,
 } from "../../../../../components/Finance/Report/RptPayables/RptPayablesRpt";
-import { CustomRadio, RadioPanel } from "../../../../../components/common/ReportFormParts";
 import {
   BranchFilter,
-  FILTER_GAP,
-  FilterRow,
+  PeriodFilter,
   LabelSelectFilter,
   PostStatusFilter,
-  ReportDatePicker,
   ReportForm,
   ReportPrintRow,
 } from "../../../../../components/common/ReportFilters";
@@ -88,7 +85,6 @@ const RptPayablesPage: React.FC<RptPayablesPageProps> = ({ onClose }) => {
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(null); // lkpBranch
 
-  const [dateMode, setDateMode] = useState("For A Period"); // rdgDate
   const [fromDate, setFromDate] = useState(TODAY); // dtpFromDate (also used as the As On Date)
   const [toDate, setToDate] = useState(TODAY); // dtpToDate
 
@@ -98,8 +94,6 @@ const RptPayablesPage: React.FC<RptPayablesPageProps> = ({ onClose }) => {
   const [printZeroBalance, setPrintZeroBalance] = useState<Option | null>(
     yesNoOptions[0],
   ); // lkpPrint0Balance
-
-  const isPeriod = dateMode === "For A Period";
 
   const [printing, setPrinting] = useState(false);
 
@@ -161,25 +155,19 @@ const RptPayablesPage: React.FC<RptPayablesPageProps> = ({ onClose }) => {
       return null;
     }
 
-    if (isPeriod) {
-      if (!valid(fromDate)) {
-        notify.warning("Please select 'From Date'");
-        document.getElementById("dtpFromDate")?.focus();
-        return null;
-      }
-      if (!valid(toDate)) {
-        notify.warning("Please select 'To Date'");
-        document.getElementById("dtpToDate")?.focus();
-        return null;
-      }
-      if (dayjs(fromDate, DATE_FORMAT).isAfter(dayjs(toDate, DATE_FORMAT))) {
-        notify.warning("'To Date' should be greater than 'From Date'");
-        document.getElementById("dtpToDate")?.focus();
-        return null;
-      }
-    } else if (!valid(fromDate)) {
-      notify.warning("Please Select 'As on Date'");
+    if (!valid(fromDate)) {
+      notify.warning("Please select 'From Date'");
       document.getElementById("dtpFromDate")?.focus();
+      return null;
+    }
+    if (!valid(toDate)) {
+      notify.warning("Please select 'To Date'");
+      document.getElementById("dtpToDate")?.focus();
+      return null;
+    }
+    if (dayjs(fromDate, DATE_FORMAT).isAfter(dayjs(toDate, DATE_FORMAT))) {
+      notify.warning("'To Date' should be greater than 'From Date'");
+      document.getElementById("dtpToDate")?.focus();
       return null;
     }
 
@@ -188,10 +176,9 @@ const RptPayablesPage: React.FC<RptPayablesPageProps> = ({ onClose }) => {
     return {
       allBranches: !oneBranch,
       branchId: oneBranch ? (branch?.value ?? "") : "",
-      forPeriod: isPeriod,
-      fromDate: isPeriod ? slash(fromDate) : "",
-      // As On Date uses the first date picker
-      toDate: slash(isPeriod ? toDate : fromDate),
+      forPeriod: true,
+      fromDate: slash(fromDate),
+      toDate: slash(toDate),
       postStatus: POST_STATUS[postStatus?.value ?? "ALL"] ?? 2,
       print0Bal: printZeroBalance?.value === "YES",
     };
@@ -262,7 +249,6 @@ const RptPayablesPage: React.FC<RptPayablesPageProps> = ({ onClose }) => {
   const handleClose = () => {
     setBranchMode("One Branch");
     setBranch(branchOptions[0] ?? null);
-    setDateMode("For A Period");
     setFromDate(TODAY);
     setToDate(TODAY);
     setPostStatus(postStatusOptions[0]);
@@ -326,43 +312,7 @@ const RptPayablesPage: React.FC<RptPayablesPageProps> = ({ onClose }) => {
         onChange={setBranch}
       />
 
-      {/* Date mode: As On Date (one date) / For A Period (two dates) */}
-      <FilterRow
-        panel={
-          <RadioPanel id="rdgDate" className="h-17.5 w-38">
-            <CustomRadio
-              name="rdgDate"
-              value="As On Date"
-              label="As On Date"
-              checked={dateMode === "As On Date"}
-              onChange={() => setDateMode("As On Date")}
-            />
-            <CustomRadio
-              name="rdgDate"
-              value="For A Period"
-              label="For A Period"
-              checked={dateMode === "For A Period"}
-              onChange={() => setDateMode("For A Period")}
-            />
-          </RadioPanel>
-        }
-      >
-        <div className={`flex min-w-0 flex-nowrap items-center ${isPeriod ? "mt-9" : ""}`} style={{ gap: FILTER_GAP }}>
-          <div className="w-38.5">
-            <ReportDatePicker
-              id="dtpFromDate"
-              label={isPeriod ? "From Date" : "As On Date"}
-              value={fromDate}
-              onChange={setFromDate}
-            />
-          </div>
-          {isPeriod && (
-            <div className="w-38.5">
-              <ReportDatePicker id="dtpToDate" label="To Date" value={toDate} onChange={setToDate} />
-            </div>
-          )}
-        </div>
-      </FilterRow>
+      <PeriodFilter from={fromDate} to={toDate} onFromChange={setFromDate} onToChange={setToDate} />
 
       <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
 

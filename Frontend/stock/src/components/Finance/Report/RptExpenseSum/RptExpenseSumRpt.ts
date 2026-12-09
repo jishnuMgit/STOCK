@@ -3,7 +3,7 @@
 //
 //   Account ID / Account Name / Opening / Current / Closing, and a Total row.
 //   The amounts have 2 decimals, a negative in brackets (the old #,#.00;(#,#.00);0.00).
-//   The line is coloured by the account level, as the old report: 1 red, 2 green, 3 blue, the rest black.
+//   The line is coloured by account level: 1 green, 2 blue, 3 magenta, the rest black.
 //   The Total row adds only the accounts of the chosen Account Level (the server sends it), so no account is counted
 //   twice when the groups are printed too.
 //   The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
@@ -112,11 +112,11 @@ export const formatAmount = (value: number) => {
   return value < 0 ? `(${text})` : text;
 };
 
-// the old report's colour of a line by its account level: 1 red, 2 green, 3 blue, the rest black
+// the colour of a line by account level: 1 green, 2 blue, 3 magenta, the rest black
 export const LEVEL_COLORS: Record<number, [number, number, number]> = {
-  1: [255, 0, 0],
-  2: [0, 128, 0],
-  3: [0, 0, 255],
+  1: [0, 176, 80],
+  2: [0, 112, 192],
+  3: [192, 0, 192],
 };
 
 export const levelCssColor = (level: number) => {
