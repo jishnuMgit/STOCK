@@ -460,7 +460,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         ids={{ radio: "rdgCategory", first: "lkpItemGroupID", second: "lkpItemGroupName" }}
         // the same box widths as the Item row below: the two ID boxes and the two Name boxes start and end together,
         // and the Name boxes end where Active / Inactive and Sales Below Cost end (200 + 5 + 440)
-        firstWidth={200}
+        firstWidth={142}
         secondWidth={440}
         aside={
           <label
@@ -488,7 +488,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         value={itemId ?? ""}
         onChange={(id) => setItemId(id || null)}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)
-        firstWidth={200}
+        firstWidth={142}
         secondWidth={440}
         range={{
           from: fromItem?.value ?? "",

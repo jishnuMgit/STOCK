@@ -394,7 +394,7 @@ const RptStockReportPage: React.FC = () => {
         onChange={setGroupId}
         disabled={groupRadioDisabled}
         // the same ID box width as the Item row below it, so the two Name boxes start at the same place
-        firstWidth={190}
+        firstWidth={142}
         ids={{ radio: "rdgItemGroup", first: "lkpOneItemGroupID", second: "lkpOneItemGroupName" }}
       />
 
@@ -408,7 +408,7 @@ const RptStockReportPage: React.FC = () => {
         onChange={setOneItemId}
         disabled={itemRadioDisabled}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)
-        firstWidth={190}
+        firstWidth={142}
         ids={{ radio: "rdgItem", first: "lkpOneItemID", second: "lkpOneItemName" }}
         range={{
           from: fromItem,

@@ -374,7 +374,7 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
         onChange={setCustomerId}
         // the same ID box width as every other ID + Name pair; the Name box is a little narrower (380 px) so that Cash
         // still fits at the right end of the row
-        firstWidth={190}
+        firstWidth={142}
         secondWidth={380}
       />
 
@@ -403,7 +403,7 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
         options={itemPairOptions}
         value={itemId}
         onChange={setItemId}
-        firstWidth={190}
+        firstWidth={142}
         secondWidth={380}
         range={{ from: fromItem, to: toItem, onFromChange: setFromItem, onToChange: setToItem }}
       />

@@ -79,7 +79,7 @@ const RptItemSalesPage: React.FC = () => {
         value={itemId}
         onChange={setItemId}
         // the same ID box width as the Item rows of the other reports
-        firstWidth={190}
+        firstWidth={142}
         secondWidth={450}
       />
 

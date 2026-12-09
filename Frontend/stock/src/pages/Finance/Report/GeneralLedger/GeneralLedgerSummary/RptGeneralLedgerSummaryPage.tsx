@@ -87,7 +87,7 @@ const RptGeneralLedgerSummaryPage: React.FC = () => {
         options={accountPairOptions}
         value={accountId}
         onChange={setAccountId}
-        firstWidth={190}
+        firstWidth={142}
         ids={{ first: "lkpAccountID", second: "lkpAccountName" }}
       />
 

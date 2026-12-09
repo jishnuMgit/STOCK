@@ -1,8 +1,10 @@
 import React, { useState } from "react";
+import type { PairSelectOption } from "../../../../../components/common/CustomLinkedPairSelect";
 import {
   BranchFilter,
   DateFilter,
   LabelSelectFilter,
+  PairFilter,
   PostStatusFilter,
   ReportForm,
   ReportPrintRow,
@@ -19,6 +21,12 @@ const branchOptions: Option[] = [
   { value: "RIYADH", label: "RIYADH" },
   { value: "DAMMAM", label: "DAMMAM" },
 ];
+// the parent accounts: one list, "ID | Name" in the ID box and "Name | ID" in the Name box
+const parentPairOptions: PairSelectOption[] = [
+  { value: "2100", firstLabel: "2100", secondLabel: "Trade Payables" },
+  { value: "2200", firstLabel: "2200", secondLabel: "Other Payables" },
+];
+
 const ageingModeOptions: Option[] = [
   { value: "MONTH", label: "Month" },
   { value: "DAYS", label: "Days" },
@@ -37,6 +45,9 @@ const RptAgeingOfPayablesPage: React.FC = () => {
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(branchOptions[0]); // lkpBranch
 
+  const [parentMode, setParentMode] = useState("One GL Account"); // rdgParentAccount
+  const [parentId, setParentId] = useState(""); // lkpParentAccountID / lkpParentAccountName
+
   const [asOnDate, setAsOnDate] = useState(""); // dtpAsOnDate
   const [ageingMode, setAgeingMode] = useState<Option | null>(ageingModeOptions[0]); // lkpAgeingMode
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
@@ -46,6 +57,8 @@ const RptAgeingOfPayablesPage: React.FC = () => {
     console.log({
       branchMode,
       branch: branchMode === "One Branch" ? branch : null,
+      parentMode,
+      parentId: parentMode === "One GL Account" ? parentId : null,
       asOnDate,
       ageingMode,
       postStatus,
@@ -55,14 +68,29 @@ const RptAgeingOfPayablesPage: React.FC = () => {
 
   return (
      <div className="w-full h-full bg-white flex justify-center items-start">
-<div className="w-115">
-    <ReportForm title="Ageing of Payables">
+<div className="w-223">
+    <ReportForm title="Ageing of Payables" labelWidth={184}>
       <BranchFilter
         mode={branchMode}
         onModeChange={setBranchMode}
         options={branchOptions}
         value={branch}
         onChange={setBranch}
+      />
+
+      <PairFilter
+        name="GL Account"
+        headingName="Account" // the list headings: Account ID / Account Name
+        mode={parentMode}
+        onModeChange={(mode) => {
+          setParentMode(mode);
+          setParentId("");
+        }}
+        options={parentPairOptions}
+        value={parentId}
+        onChange={setParentId}
+        // the same ID box width as every other ID + Name pair
+        firstWidth={142}
       />
 
       <DateFilter label="As On Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />

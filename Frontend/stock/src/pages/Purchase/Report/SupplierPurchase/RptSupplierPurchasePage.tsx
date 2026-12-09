@@ -301,7 +301,7 @@ const RptSupplierPurchasePage: React.FC<RptSupplierPurchasePageProps> = ({
         value={lkpSupplierID}
         onChange={setLkpSupplierID}
         // the same ID box width as every other ID + Name pair on the report pages
-        firstWidth={190}
+        firstWidth={142}
       />
 
       <PeriodFilter

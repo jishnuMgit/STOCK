@@ -542,7 +542,7 @@ const PurchaseTable: React.FC<Props> = ({
                         styles: selectStyles,
                         components: idSelectComponents,
                         isClearable: false,
-                        isSearchable: true,
+                        isSearchable: true,  
                         menuPosition: "fixed",
                         menuPortalTarget: portalTarget,
                         placeholder: "",
