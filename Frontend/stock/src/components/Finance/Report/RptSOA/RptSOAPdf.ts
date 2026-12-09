@@ -21,6 +21,8 @@ const BLACK: RGB = [0, 0, 0];
 const PAGE_W = 210; // A4 portrait, mm
 const PAGE_H = 297;
 const MARGIN = { top: 14, right: 10, bottom: 16, left: 12 };
+const INFO_VERTICAL_PADDING = 0.96;
+const BRANCH_INFO_GAP = 3.6;
 
 // same column proportions as the printed page
 const COL_PCT = [11, 9, 15, 22, 14, 14.5, 14.5]; // wide enough for the 14 px labels and a 6-figure amount, with the cell padding
@@ -153,20 +155,25 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
     // customer block
     autoTable(doc, {
       theme: "plain",
-      startY: y + 3,
+      startY: y + (report.branchLabel ? BRANCH_INFO_GAP : 3),
       margin: { left: MARGIN.left, right: MARGIN.right },
-      styles: { font: look.font, fontSize: look.size.pdfBody, cellPadding: 0.8, textColor: BLACK },
+      styles: {
+        font: look.font,
+        fontSize: look.size.pdfBody,
+        cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0.8, right: 0.8 },
+        textColor: BLACK,
+      },
       tableWidth: usable,
       // the same columns as the printed page: the right-hand pair starts at 62% of the width and its value ends
       // at the right edge of the Balance column
       columnStyles: {
         // left: Customer ID / Customer Name / Division     right: Payment Terms / Credit Limit / Currency
         // the label has no right padding and the colon sits right after it
-        0: { fontStyle: "bold", cellWidth: 24, cellPadding: { top: 0.8, bottom: 0.8, left: 0, right: 0 } },
-        1: { halign: "left", cellWidth: 3, cellPadding: { top: 0.8, bottom: 0.8, left: 0, right: 0 } },
+        0: { fontStyle: "bold", cellWidth: 24, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0, right: 0 } },
+        1: { halign: "left", cellWidth: 3, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0, right: 0 } },
         2: { cellWidth: 0.62 * usable - 27 },
-        3: { fontStyle: "bold", cellWidth: 24, cellPadding: { top: 0.8, bottom: 0.8, left: 0.8, right: 0 } },
-        4: { halign: "left", cellWidth: 3, cellPadding: { top: 0.8, bottom: 0.8, left: 0, right: 0 } },
+        3: { fontStyle: "bold", cellWidth: 24, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0.8, right: 0 } },
+        4: { halign: "left", cellWidth: 3, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0, right: 0 } },
         5: { halign: "right", cellWidth: 0.38 * usable - 27 },
       },
       body: [

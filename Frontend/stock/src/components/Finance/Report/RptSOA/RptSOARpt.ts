@@ -206,16 +206,16 @@ export const buildHtml = (r: PrintReport) => {
   .coname { font-size: ${size.company}pt; font-weight: bold; }
   .h1   { font-size: ${size.heading}pt; font-weight: bold; text-align: center; margin-top: 8px; margin-bottom: 4px; }
   .h2   { font-size: 11px; text-align: center; margin-bottom: 6px; }
-  .br   { margin-bottom: 4px; }
+  .br   { margin-bottom: 4.8px; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   thead { display: table-header-group; }            /* header repeats on every page */
   tr { page-break-inside: avoid; }
   /* the columns of the block follow the grid below: the right-hand pair starts at 62% of the width (room for a long customer name) and its value ends at the right edge of the Balance column */
   .info { margin-bottom: 8px; }
-  .info td { padding: 1px 4px; vertical-align: top; overflow-wrap: anywhere; }
+  .info td { padding: 1.2px 4px; vertical-align: top; overflow-wrap: anywhere; }
   .info .k { font-weight: bold; padding-right: 0; }          /* fixed label width: the colon sits right after the label */
   .info tr td:first-child { padding-left: 0; }               /* lines up with the Branch line above */
-  .info .c { text-align: left; padding: 1px 0; }
+  .info .c { text-align: left; padding: 1.2px 0; }
   .info .v { text-align: right; }
   th { border: 1px solid ${lineColor}; height: ${REPORT_STYLE.html.rowHeight}px; font-size: 11px;
        padding: 0 ${REPORT_STYLE.html.cellPaddingX}px; font-weight: normal; text-align: left; }

@@ -1,14 +1,14 @@
 // RptTBRpt.ts
 // The printed Trial Balance (port of rptTB_MRpt): A4 landscape, company name, heading,
-// branch, then a two-line header: Account ID, Account Name, Opening,
-// Transactions (Debit, Credit, Movement), Closing - and a "Total :" row at the end.
+// branch, then a two-line grouped header: Opening, Transactions, Closing;
+// Account ID, Account Name, Debit/Credit, Debit, Credit, Movement, Debit/Credit.
 // Rows are coloured by account level (1 green, 2 blue, 3 magenta, 4 slate).
 // Opens the browser print dialog from a hidden iframe (no pop-up to block).
 // The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
 // own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The company, the heading
 // and the branch repeat at the top of every page.
 import { esc, printHtmlDocument } from "../../../common/printHtml";
-import { reportPrintCss } from "../../../common/reportStyle";
+import { REPORT_STYLE, reportPrintCss } from "../../../common/reportStyle";
 
 export type TBRow = {
   accountId: string;
@@ -80,9 +80,9 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
 <title>${esc(r.heading)}</title>
 <style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "landscape", marginLeft: "15mm", groupSelector: "td.group",
   extra: `
-  th { vertical-align: bottom; } /* spanning labels sit on the same line as Debit / Credit / Movement */
+  th { vertical-align: bottom; }
   th.c { text-align: center; }
-  th.m { vertical-align: middle; } /* Account ID / Account Name: centred between the two lines */
+  th.group { padding-bottom: ${REPORT_STYLE.html.rowHeight * 0.03}px; }
   td.name { white-space: pre; } /* keeps the A/C group indent */` })}
 </style>
 </head>
@@ -97,13 +97,15 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     <tr><td colspan="7" class="pagerow" style="border:0"></td></tr>
     <tr><td colspan="7" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
     <tr>
-      <th rowspan="2" class="m">Account ID</th><th rowspan="2" class="m">Account Name</th>
-      <th rowspan="2" class="r">Opening</th>
-      <th colspan="3" class="c">Transactions</th>
-      <th rowspan="2" class="r">Closing</th>
+      <th></th><th></th>
+      <th class="c group">Opening</th>
+      <th colspan="3" class="c group">Transactions</th>
+      <th class="c group">Closing</th>
     </tr>
     <tr>
-      <th class="r">Debit</th><th class="r">Credit</th><th class="r">Movement</th>
+      <th>Account ID</th><th>Account Name</th>
+      <th class="r">Debit/Credit</th><th class="r">Debit</th><th class="r">Credit</th>
+      <th class="r">Movement</th><th class="r">Debit/Credit</th>
     </tr>
   </thead>
   <tbody>
