@@ -155,22 +155,22 @@ const mapAccounts = (rows: DbRow[]): Account[] =>
     }))
     .filter((a) => a.accountId !== "");
 
-// lkpAccountID / lkpFromAccountID / lkpToAccountID -> dbo.filllookupaccountid(coid)
-// (ordered by account id)
+// lkpAccountID / lkpFromAccountID / lkpToAccountID -> dbo.filllookupgaccountid(coid)
+// (ordered by account id; the General Ledger's own copy of filllookupaccountid: dbo.isgaccounthead instead of dbo.isaccounthead)
 export const getAccountsById = async (coId: string): Promise<Account[]> => {
   const { rows } = await q(
     pool,
-    `SELECT * FROM dbo.filllookupaccountid($1::varchar)`,
+    `SELECT * FROM dbo.filllookupgaccountid($1::varchar)`,
     [coId],
   );
   return mapAccounts(rows);
 };
 
-// lkpAccountName -> dbo.filllookupaccountname(coid) (ordered by account name)
+// lkpAccountName -> dbo.filllookupgaccountname(coid) (ordered by account name; its own copy, as above)
 export const getAccountsByName = async (coId: string): Promise<Account[]> => {
   const { rows } = await q(
     pool,
-    `SELECT * FROM dbo.filllookupaccountname($1::varchar)`,
+    `SELECT * FROM dbo.filllookupgaccountname($1::varchar)`,
     [coId],
   );
   return mapAccounts(rows);

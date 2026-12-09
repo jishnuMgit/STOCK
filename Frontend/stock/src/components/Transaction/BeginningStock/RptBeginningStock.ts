@@ -85,7 +85,7 @@ export const buildHtml = (r: PrintReport) => {
   // the stock document look (common/reportStyle.ts, STOCK_DOCUMENT_CSS): the 11 px text, the line colour and the row spaces
   stockLook: true,
   // a quantity or an amount is never split over two lines
-  extra: "td.r { white-space: nowrap; }",
+  extra: "td.r { white-space: nowrap; } td.co { height: 28px; } /* a smaller gap between the company name and the heading (the usual row is 36 px) */",
 })}
 </style>
 </head>
