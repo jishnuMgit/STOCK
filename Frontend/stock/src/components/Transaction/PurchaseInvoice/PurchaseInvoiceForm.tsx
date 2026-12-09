@@ -10,6 +10,8 @@ import PurchaseInoviceMiscsup from "./PurchaseInoviceMiscsup";
 import { createPortal } from "react-dom";
 import PurchaseExpense from "./PurchaseInvoiceExpense";
 import CommonTableSelect from "../../common/CommonTableSelect";
+import MiscListModal from "../../common/MiscListModal";
+import { usePurchaseInvoice } from "../../../hooks/Purchase/Transaction/usePurchaseInvoice";
 
 type Option = { value: string; label: string; name?: string };
 
@@ -114,7 +116,10 @@ const PurchaseForm: React.FC<Props> = ({
   expenseRows,
   onExpenseSave,
 }) => {
-  const [miscOpen, setMiscOpen] = useState(false);
+  const { fetchCashSuppliers } = usePurchaseInvoice();
+  const [miscListOpen, setMiscListOpen] = useState(false);
+  const [miscAddOpen, setMiscAddOpen] = useState(false);
+  const [miscRefresh, setMiscRefresh] = useState(0);
 
   // Sup. Amount SAR = Sup. Amount x Currency Rate (empty / invalid = 0).
   // Not rounded here; only the display is cut to 4 decimals.
@@ -500,7 +505,7 @@ const PurchaseForm: React.FC<Props> = ({
               type="button"
               disabled={!isMiscSupplier}
               aria-label="Add miscellaneous supplier"
-              onClick={() => setMiscOpen(true)}
+              onClick={() => setMiscListOpen(true)}
               className="flex h-7.5 w-7.5 cursor-pointer shrink-0 items-center justify-center rounded-full bg-[#28a745] text-[20px] font-bold leading-none text-white hover:bg-green-700"
             >
               <Plus />
@@ -641,12 +646,31 @@ const PurchaseForm: React.FC<Props> = ({
         </div>
       </div>
 
-      <PurchaseInoviceMiscsup
-        open={miscOpen}
-        onClose={() => setMiscOpen(false)}
-        onSaved={(data) => {
-          void onMiscSupplierSaved?.(data);
+      <MiscListModal
+        open={miscListOpen}
+        title="Misc. Supplier List"
+        idLabel="Supplier ID"
+        nameLabel="Supplier Name"
+        fetchList={fetchCashSuppliers}
+        refreshKey={miscRefresh}
+        onClose={() => {
+          if (!miscAddOpen) setMiscListOpen(false);
         }}
+        onAdd={() => setMiscAddOpen(true)}
+        onSelect={(item) => {
+          setMiscListOpen(false);
+          void onMiscSupplierSaved?.({
+            miscSupId: item.id,
+            miscSupName: item.name,
+            vatNo: item.vatNo,
+          });
+        }}
+      />
+
+      <PurchaseInoviceMiscsup
+        open={miscAddOpen}
+        onClose={() => setMiscAddOpen(false)}
+        onSaved={() => setMiscRefresh((n) => n + 1)}
       />
 
       {expenseOpen &&
