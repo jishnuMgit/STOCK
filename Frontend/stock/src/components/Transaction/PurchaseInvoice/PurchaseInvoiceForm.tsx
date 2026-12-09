@@ -94,6 +94,7 @@ interface Props {
     supplierNames?: Option[];
     currencies?: Option[];
   };
+  isMiscSupplier?: boolean; // selected supplier's Misc flag (tblaccountcs.fmisc)
   miscSuppliers?: CashSupplier[];
   onMiscSupplierSaved?: (data: MiscSupplierData) => void | Promise<void>;
   onCalcUnitCost?: () => void;
@@ -107,6 +108,7 @@ const PurchaseForm: React.FC<Props> = ({
   onDocNoBlur,
   totalSupplierAmt,
   lookups,
+  isMiscSupplier = false,
   miscSuppliers = [],
   onMiscSupplierSaved,
   onCalcUnitCost,
@@ -251,6 +253,8 @@ const PurchaseForm: React.FC<Props> = ({
       "";
     onChange("supplierId", accountId);
     onChange("supplierName", name);
+    // a different supplier: the previous Misc. Sup. no longer applies
+    if (accountId !== header.supplierId) onChange("miscSupId", "");
   };
 
   /* Misc. ID and Misc. Name are one record: set both plus the VAT no. */
@@ -273,11 +277,12 @@ const PurchaseForm: React.FC<Props> = ({
   return (
     <section
       onKeyDown={handleKeyDown}
-      className="flex flex-col items-start gap-y-3 px-3.5 pb-2 pt-3.5 xl:flex-row"
+      className="flex flex-col gap-y-2 px-3.5 pb-2 pt-3.5"
     >
+      <div className="flex flex-col items-start gap-y-3 xl:flex-row">
       {/* ==================================================
           GROUP 1
-          Branch, P.O. No., Misc. Sup., Currency
+          Branch, P.O. No.
       ================================================== */}
       <div
         id="purchase-left-group"
@@ -319,27 +324,8 @@ const PurchaseForm: React.FC<Props> = ({
           />
         </div>
 
-        {/* Currency */}
-        <div className="flex min-w-0 items-center gap-2">
-          <label htmlFor="lkpCurrency" className={`${labelClass} w-18`}>
-            Currency
-          </label>
-          <div className="min-w-0 w-[50%]">
-            <CommonTableSelect
-              inputId="lkpCurrency"
-              options={currencyOptions}
-              value={pick(currencyOptions, header.currency)}
-              onChange={(o) => onChange("currency", o?.value ?? "")}
-              columns={labelColumn}
-              width="100%"
-              menuWidth="100%"
-              isClearable={false}
-              isSearchable={false}
-              showHeader={false}
-            />
-          </div>
-        </div>
       </div>
+
 
 
       <div
@@ -411,7 +397,7 @@ const PurchaseForm: React.FC<Props> = ({
           <label htmlFor="lkpSupplierID" className={`${labelClass} w-23`}>
             Supplier
           </label>
-          <div ref={supRowRef} className="flex min-w-0 flex-1 gap-2.5 pr-9.5">
+          <div ref={supRowRef} className="flex min-w-0 flex-1 gap-1.5 pr-9.5">
             <div className="w-28 shrink-0">
               <CommonTableSelect
                 inputId="lkpSupplierID"
@@ -442,17 +428,35 @@ const PurchaseForm: React.FC<Props> = ({
             </div>
           </div>
         </div>
+      </div>
+      </div>
 
-        {/* Row 3: Misc. Supplier, full width + Add */}
-        <div className="flex min-w-0 items-center gap-3 xl:col-span-2">
-          <label htmlFor="lkpMiscSupID" className={`${labelClass} w-23`}>
-            Misc. Sup.
+      {/* ==================================================
+          Full-width rows: Misc. Sup. / Currency / Supplier Invoice
+          (wrap on small screens, same label column on every row)
+      ================================================== */}
+      <div id="purchase-bottom-group" className="flex min-w-0 flex-col gap-2">
+        {/* Row: Misc. Supplier  [Yes/No]  [ID] [Name]  (+) */}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          <label htmlFor="chkMiscSup" className={`${labelClass} w-25`}>
+            Misc Sup.
           </label>
+          {/* read-only: follows the selected supplier's Misc flag */}
+          <input
+            id="chkMiscSup"
+            type="checkbox"
+            checked={isMiscSupplier}
+            readOnly
+            tabIndex={-1}
+            onChange={() => undefined}
+            className="pointer-events-none shrink-0"
+          />
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <div ref={miscRowRef} className="flex min-w-0 flex-1 gap-1.75">
+            <div ref={miscRowRef} className="flex min-w-0 flex-1 gap-1">
               <div className="w-28 shrink-0">
                 <CommonTableSelect
                   inputId="lkpMiscSupID"
+                  isDisabled={!isMiscSupplier}
                   options={miscIdOptions}
                   value={pick(miscIdOptions, header.miscSupId)}
                   onChange={(o) => handleMiscChange(o?.value ?? "")}
@@ -469,6 +473,7 @@ const PurchaseForm: React.FC<Props> = ({
               <div className="min-w-0 flex-1">
                 <CommonTableSelect
                   inputId="lkpMiscSupName"
+                  isDisabled={!isMiscSupplier}
                   options={miscNameOptions}
                   value={pick(miscNameOptions, header.miscSupId)}
                   onChange={(o) => handleMiscChange(o?.value ?? "")}
@@ -486,6 +491,7 @@ const PurchaseForm: React.FC<Props> = ({
             <button
               id="btnAddMiscSupplier"
               type="button"
+              disabled={!isMiscSupplier}
               aria-label="Add miscellaneous supplier"
               onClick={() => setMiscOpen(true)}
               className="flex h-7.5 w-7.5 cursor-pointer shrink-0 items-center justify-center rounded-full bg-[#28a745] text-[20px] font-bold leading-none text-white hover:bg-green-700"
@@ -495,41 +501,81 @@ const PurchaseForm: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Row 4, left: Currency Rate (same row as Currency) */}
-        <div className="flex min-w-0 items-center gap-3 pr-7">
-          <label htmlFor="txtCurrencyRate" className={`${labelClass} w-23`}>
-            Currency Rate
-          </label>
-          <input
-            id="txtCurrencyRate"
-            inputMode="decimal"
-            value={header.currencyRate}
-            onFocus={(e) => e.currentTarget.select()}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === "" || /^\d*\.?\d{0,6}$/.test(v))
-                onChange("currencyRate", v);
-            }}
-            onBlur={() => {
-              const rate = Number(header.currencyRate);
-              onChange(
-                "currencyRate",
-                Number.isFinite(rate) && rate > 0
-                  ? rate.toFixed(4)
-                  : "1.000000",
-              );
-            }}
-            className="input-style min-w-0 flex-1 text-right"
-          />
+        {/* Row: Currency + Currency Rate + Sup. Amount + Purchase Expense */}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
+            <label htmlFor="lkpCurrency" className={`${labelClass} w-25`}>
+              Currency
+            </label>
+            <div className="min-w-0 flex-1">
+              <CommonTableSelect
+                inputId="lkpCurrency"
+                options={currencyOptions}
+                value={pick(currencyOptions, header.currency)}
+                onChange={(o) => onChange("currency", o?.value ?? "")}
+                columns={labelColumn}
+                width="100%"
+                menuWidth="100%"
+                isClearable={false}
+                isSearchable={false}
+                showHeader={false}
+              />
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
+            <label htmlFor="txtCurrencyRate" className={`${labelClass} w-23`}>
+              Currency Rate
+            </label>
+            <input
+              id="txtCurrencyRate"
+              inputMode="decimal"
+              value={header.currencyRate}
+              onFocus={(e) => e.currentTarget.select()}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "" || /^d*.?d{0,6}$/.test(v))
+                  onChange("currencyRate", v);
+              }}
+              onBlur={() => {
+                const rate = Number(header.currencyRate);
+                onChange(
+                  "currencyRate",
+                  Number.isFinite(rate) && rate > 0
+                    ? rate.toFixed(4)
+                    : "1.000000",
+                );
+              }}
+              className="input-style min-w-0 flex-1 text-right"
+            />
+          </div>
+
+          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
+            <label htmlFor="txtSupAmount" className={labelClass}>
+              Sup. Amount
+            </label>
+            <input
+              id="txtSupAmount"
+              value={totalSupplierAmt.toFixed(2)}
+              readOnly
+              className="input-style min-w-0 flex-1 text-right"
+            />
+          </div>
+
+          <button
+            id="btnPurchaseExpense"
+            type="button"
+            onClick={() => setExpenseOpen(true)}
+            className="h-7.5 w-30 shrink-0 whitespace-nowrap cursor-pointer rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
+          >
+            Purchase Expense
+          </button>
         </div>
 
-        {/* Row 4, right: Supplier Invoice No. and Date */}
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <label
-              htmlFor="txtSupInvoiceNo"
-              className="shrink-0 whitespace-nowrap text-[14px] text-[#263449]"
-            >
+        {/* Row: Sup. Invoice No. + Date + Calculate Unit Cost */}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex w-72 min-w-0 items-center gap-3">
+            <label htmlFor="txtSupInvoiceNo" className={`${labelClass} w-25`}>
               Sup. Invoice No.
             </label>
             <input
@@ -541,11 +587,8 @@ const PurchaseForm: React.FC<Props> = ({
           </div>
 
           {/* UI only: the backend has no column for this yet */}
-          <div className="flex min-w-0 items-center gap-2">
-            <label
-              htmlFor="dtpSupInvoiceDate"
-              className="shrink-0 whitespace-nowrap text-[14px] text-[#263449]"
-            >
+          <div className="flex w-72 min-w-0 items-center gap-3">
+            <label htmlFor="dtpSupInvoiceDate" className={labelClass}>
               Sup. Invoice Date
             </label>
             <input
@@ -556,45 +599,15 @@ const PurchaseForm: React.FC<Props> = ({
               className="input-style min-w-0 flex-1"
             />
           </div>
-        </div>
 
-        {/* Row 5, left: Purchase Expense */}
-        <div className="flex min-h-9.5 min-w-0 items-center justify-end pr-7">
-          <button
-            id="btnPurchaseExpense"
-            type="button"
-            onClick={() => setExpenseOpen(true)}
-            className="h-7.5 w-30 whitespace-nowrap cursor-pointer rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
-          >
-            Purchase Expense
-          </button>
-        </div>
-
-        {/* Row 5, right: Calculate Unit Cost and Supplier Amount */}
-        <div className="flex min-h-9.5 min-w-0 items-center justify-between gap-2">
           <button
             id="btnCalculateUnitCost"
             type="button"
             onClick={onCalcUnitCost}
-            className="ml-25 h-7.5 w-30 cursor-pointer whitespace-nowrap rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
+            className="h-7.5 w-30 shrink-0 cursor-pointer whitespace-nowrap rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
           >
             Calculate Unit Cost
           </button>
-
-          <div className="flex min-w-0 items-center justify-end gap-2">
-            <label
-              htmlFor="txtSupAmount"
-              className="shrink-0 whitespace-nowrap text-[14px] text-[#263449]"
-            >
-              Sup. Amount
-            </label>
-            <input
-              id="txtSupAmount"
-              value={totalSupplierAmt.toFixed(2)}
-              readOnly
-              className="input-style min-w-0 max-w-35 text-right"
-            />
-          </div>
         </div>
       </div>
 

@@ -94,7 +94,7 @@ const RptGeneralLedgerGroupPage: React.FC = () => {
         options={accountGroupPairOptions}
         value={accountGroupId}
         onChange={setAccountGroupId}
-        firstWidth={190}
+        firstWidth={120}
       />
 
       {/* Date mode: As On Date (one date) / For A Period (two dates) */}

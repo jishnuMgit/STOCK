@@ -133,7 +133,8 @@ const addMonthPage = (
         margin,
         { txtCoName: report.txtCoName, txtHeading: heading },
         report.txtBranch,
-        look
+        look,
+        false // the branch name not bold
       ),
   });
 };
@@ -228,7 +229,7 @@ const buildPeriodPdf = async (report: PeriodReport): Promise<Blob> => {
   ]);
 
   // company / heading / branch + report info - drawn on every page
-  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look);
+  const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look, false); // the branch name not bold
 
   autoTable(doc, {
     theme: "plain",

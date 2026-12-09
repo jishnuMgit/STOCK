@@ -17,8 +17,8 @@ export type ItemPurchaseReport = {
   items: ItemPurchaseItem[];
 };
 
-// the old report: the Qty #,#0 (whole numbers), the Unit Price n2
-const QTY_FORMAT = "#,##0";
+// the Qty 3 decimals (110.000), the Unit Price n2
+const QTY_FORMAT = "#,##0.000";
 const PRICE_FORMAT = "#,##0.00";
 
 const COLUMNS = 6;

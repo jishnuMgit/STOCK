@@ -100,7 +100,7 @@ const fixed = (value: number, decimals: number) =>
 
 export const formatAmountFC = (value: number) => fixed(value, 4); // #,#0.0000
 export const formatAmount = (value: number) => fixed(value, 2); // n2
-export const formatQty = (value: number) => fixed(value, 0); // #,#0
+export const formatQty = (value: number) => fixed(value, 3); // 3 decimals (10.000)
 export const formatPrice = (value: number) => fixed(value, 2); // #,#0.00
 export const formatCost = (value: number) => fixed(value, 4); // #,#0.0000
 

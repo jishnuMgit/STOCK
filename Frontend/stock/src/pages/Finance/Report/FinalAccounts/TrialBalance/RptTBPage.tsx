@@ -364,122 +364,122 @@ const RptTBPage: React.FC = () => {
   return (
     // "Generated Entries" is longer than the usual 150 px label column: the whole form gets a 168 px one (every panel and
     // label ends at the same place), so all its boxes still line up
-     <div className="w-full min-h-full bg-white flex justify-center items-start">
-<div className="w-140">
-    <ReportForm
-      title="Trial Balance"
-      labelWidth={168}
-      onKeyDown={handleEnterAsTab}
-      cellFocus
-      overlay={
-        // the Print Preview (after Print)
-        preview && (
-          <ReportPreview
-            showClose={false}
-            html={buildHtml(preview.report)}
-            fileBase={preview.fileBase}
-            onPrint={() => printTrialBalanceReport(preview.report)}
-            buildPdf={() => buildTrialBalancePdf(preview.report)}
-            fetchExcel={() => fetchExcel(preview.request)}
-            onClose={() => setPreview(null)}
-          />
-        )
-      }
-    >
-      {messageDialog}
-      <BranchFilter
-        mode={branchMode === "One Branch" ? "One Branch" : "All Branches"}
-        onModeChange={(mode) => setBranchMode(mode === "One Branch" ? "One Branch" : "All Branches")}
-        options={branchOptions}
-        value={branch}
-        onChange={setBranch}
-        // a user who has one branch only works with it
-        allDisabled={!canUseAllBranches}
-      />
-
-      <PeriodFilter
-        from={fromDate}
-        to={toDate}
-        onFromChange={setFromDate}
-        onToChange={setToDate}
-      />
-
-      {/* Account level */}
-      <div className="grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-center gap-x-4">
-        <FilterLabel>Account Level :</FilterLabel>
-        <input
-          id="txtAccountLevel"
-          type="number"
-          min="1"
-          max="4"
-          value={accountLevel}
-          onChange={(event) => setAccountLevel(event.target.value)}
-          // the green outline of the box the cursor is in (as the other boxes of the form)
-          className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:outline-2 focus:outline-solid focus:outline-offset-0 focus:outline-green-600"
-        />
-      </div>
-
-      <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
-
-      <LabelSelectFilter
-        label="Print 0 Balance"
-        id="lkpPrint0Balance"
-        options={yesNoOptions}
-        value={printZeroBalance}
-        onChange={setPrintZeroBalance}
-      />
-
-      <LabelSelectFilter
-        label="Print A/C Group"
-        id="lkpPrintACGroup"
-        options={yesNoOptions}
-        value={printAccountGroup}
-        onChange={setPrintAccountGroup}
-      />
-
-      {/* Entry type */}
-    <div className="mt-0 absolute right-0 top-55">
-        <FilterRow
-        panel={
-          <RadioPanel id="rdgEntryMode" className="h-22.5 w-[var(--filter-panel,9.5rem)]">
-            <CustomRadio
-              name="entryMode"
-              value="Generated"
-              label="Generated Entries"
-              checked={entryMode === "Generated"}
-              onChange={() => setEntryMode("Generated")}
-            />
-            <CustomRadio
-              name="entryMode"
-              value="Manual"
-              label="Manual Entries"
-              checked={entryMode === "Manual"}
-              onChange={() => setEntryMode("Manual")}
-            />
-            <CustomRadio
-              name="entryMode"
-              value="All"
-              label="All"
-              checked={entryMode === "All"}
-              onChange={() => setEntryMode("All")}
-            />
-          </RadioPanel>
-        }
-      />
-    </div>
-
-      <ReportPrintRow onPrint={() => void handlePrint()} disabled={loading || busy}>
-        <button
-          id="btnClear"
-          type="button"
-          onClick={handleClear}
-          title="Alt+C"
-          className="btn-style focus-visible:ring-2 focus-visible:ring-[#64d96e]"
+    <div className="w-full min-h-full bg-white flex justify-center items-start">
+      <div className="w-164">
+        <ReportForm
+          title="Trial Balance"
+          labelWidth={168}
+          onKeyDown={handleEnterAsTab}
+          cellFocus
+          overlay={
+            // the Print Preview (after Print)
+            preview && (
+              <ReportPreview
+                showClose={false}
+                html={buildHtml(preview.report)}
+                fileBase={preview.fileBase}
+                onPrint={() => printTrialBalanceReport(preview.report)}
+                buildPdf={() => buildTrialBalancePdf(preview.report)}
+                fetchExcel={() => fetchExcel(preview.request)}
+                onClose={() => setPreview(null)}
+              />
+            )
+          }
         >
-          <u>C</u>lear
-        </button>
-      </ReportPrintRow>
-    </ReportForm></div></div>
+          {messageDialog}
+          <BranchFilter
+            mode={branchMode === "One Branch" ? "One Branch" : "All Branches"}
+            onModeChange={(mode) => setBranchMode(mode === "One Branch" ? "One Branch" : "All Branches")}
+            options={branchOptions}
+            value={branch}
+            onChange={setBranch}
+            // a user who has one branch only works with it
+            allDisabled={!canUseAllBranches}
+          />
+
+          <PeriodFilter
+            from={fromDate}
+            to={toDate}
+            onFromChange={setFromDate}
+            onToChange={setToDate}
+          />
+
+          {/* Account level */}
+          <div className="grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-center gap-x-4">
+            <FilterLabel>Account Level :</FilterLabel>
+            <input
+              id="txtAccountLevel"
+              type="number"
+              min="1"
+              max="4"
+              value={accountLevel}
+              onChange={(event) => setAccountLevel(event.target.value)}
+              // the green outline of the box the cursor is in (as the other boxes of the form)
+              className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:outline-2 focus:outline-solid focus:outline-offset-0 focus:outline-green-600"
+            />
+          </div>
+
+          <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
+
+          <LabelSelectFilter
+            label="Print 0 Balance"
+            id="lkpPrint0Balance"
+            options={yesNoOptions}
+            value={printZeroBalance}
+            onChange={setPrintZeroBalance}
+          />
+
+          <LabelSelectFilter
+            label="Print A/C Group"
+            id="lkpPrintACGroup"
+            options={yesNoOptions}
+            value={printAccountGroup}
+            onChange={setPrintAccountGroup}
+          />
+
+          {/* Entry type */}
+          <div className="mt-0 absolute right-0 top-55">
+            <FilterRow
+              panel={
+                <RadioPanel id="rdgEntryMode" className="h-22.5 w-[var(--filter-panel,9.5rem)]">
+                  <CustomRadio
+                    name="entryMode"
+                    value="Generated"
+                    label="Generated Entries"
+                    checked={entryMode === "Generated"}
+                    onChange={() => setEntryMode("Generated")}
+                  />
+                  <CustomRadio
+                    name="entryMode"
+                    value="Manual"
+                    label="Manual Entries"
+                    checked={entryMode === "Manual"}
+                    onChange={() => setEntryMode("Manual")}
+                  />
+                  <CustomRadio
+                    name="entryMode"
+                    value="All"
+                    label="All"
+                    checked={entryMode === "All"}
+                    onChange={() => setEntryMode("All")}
+                  />
+                </RadioPanel>
+              }
+            />
+          </div>
+
+          <ReportPrintRow onPrint={() => void handlePrint()} disabled={loading || busy}>
+            <button
+              id="btnClear"
+              type="button"
+              onClick={handleClear}
+              title="Alt+C"
+              className="btn-style focus-visible:ring-2 focus-visible:ring-[#64d96e]"
+            >
+              <u>C</u>lear
+            </button>
+          </ReportPrintRow>
+        </ReportForm></div></div>
   );
 };
 

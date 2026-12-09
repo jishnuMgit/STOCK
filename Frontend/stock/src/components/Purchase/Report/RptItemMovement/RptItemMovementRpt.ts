@@ -33,11 +33,11 @@ export type PrintReport = {
   totals: { txtMovedQty: number; txtMovedValue: number; txtStock: number };
 };
 
-// the quantities: whole numbers with the thousands separator (the old #,#0)
+// the Moved Qty.: 3 decimals (104.000)
 export const formatQty = (value: number) =>
   value.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
   });
 
 // the Stock: 3 decimals (#,#0.000)
