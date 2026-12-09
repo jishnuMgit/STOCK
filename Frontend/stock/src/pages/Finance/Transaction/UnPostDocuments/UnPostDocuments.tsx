@@ -4,7 +4,7 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import Select, { type StylesConfig } from "react-select";
 
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
-import { FilterRow, PeriodFilter, PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";
+import { FilterRow, PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { useAltShortcuts } from "../../../../hooks/useAltShortcuts";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
@@ -66,9 +66,6 @@ const selectStyles: StylesConfig<Option, false> = {
   }),
   menu: (base) => ({ ...base, zIndex: 30 }),
 };
-
-const BTN_CLS =
-  "h-9 w-28 rounded-sm border border-gray-400 bg-gray-100 text-[14px] text-[#172b43] hover:bg-gray-200 focus:border-[#4ade80] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
 
 const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const { notify, dialog: messageDialog } = useMessageModal("Document Un-Post");
