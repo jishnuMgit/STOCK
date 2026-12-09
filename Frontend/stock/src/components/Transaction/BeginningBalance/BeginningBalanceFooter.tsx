@@ -133,7 +133,8 @@ const BeginningBalanceFooter: React.FC<Props> = ({
           items-center
         "
       >
-        <label
+      <div className="absolute bottom-8 right-82.5 flex items-center">
+          <label
           htmlFor="txtDifference"
           className="
             mr-[8px]
@@ -166,6 +167,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
             ${chkDifferent ? "text-red-600" : "text-red-600"}
           `}
         />
+      </div>
       </div>
 
       {/* ======================================================
