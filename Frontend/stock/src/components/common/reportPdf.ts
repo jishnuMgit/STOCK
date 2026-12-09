@@ -282,9 +282,11 @@ export const drawStockReportTitle = (
   branch: string,
   look: PdfLook = CLASSIC,
   // false: a report that shows the branch name in normal weight
-  boldBranch: boolean = true
+  boldBranch: boolean = true,
+  // mm: moves the heading and the branch line up (a smaller gap under the company name); 0 = the usual spacing
+  lift: number = 0
 ) => {
-  const gap = REPORT_STYLE.pdf.titleGap; // the gap between the company name and the heading
+  const gap = REPORT_STYLE.pdf.titleGap - lift; // the gap between the company name and the heading
 
   doc.setTextColor(0, 0, 0);
   doc.setFont(look.font, "normal");

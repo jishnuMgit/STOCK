@@ -69,12 +69,12 @@ export const buildGLWorkbook = async (report: GLReport): Promise<Buffer> => {
     // each account starts on a new printed page, with the company / heading / branch again
     if (index > 0) ws.lastRow?.addPageBreak();
     addTitle();
-    ws.addRow([]); // blank row before the account line
+    ws.addRow([]).height = 6; // a small blank row before the account line (a smaller gap under the branch line)
 
     // ---- account (VB group header) ----
-    const accRow = ws.addRow([`Account :  ${acc.accountId}   ${acc.accountName}`]);
+    const accRow = ws.addRow([`Account :  ${acc.accountId}  ${acc.accountName}`]);
     ws.mergeCells(`A${accRow.number}:${LAST_COL}${accRow.number}`);
-    accRow.getCell(1).font = levelFont("group", true);
+    accRow.getCell(1).font = levelFont("group", false); // plain, one string
 
     // ---- column labels ----
     const head = ws.addRow(labels);

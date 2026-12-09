@@ -65,6 +65,7 @@ export interface PurchaseHeader {
   note: string;
   discAmt: string; // no input on screen yet, kept so modify doesn't wipe it
   vatAmt: string; // no input on screen yet, kept so modify doesn't wipe it
+  supAmount: string; // Sup. Amount: follows the line totals, but can be typed over
 }
 
 /* FC columns are gone: the new sp_pagepi has only unit price / total price */
@@ -143,6 +144,7 @@ export const emptyHeader = (): PurchaseHeader => ({
   note: "",
   discAmt: "0",
   vatAmt: "0",
+  supAmount: "0.0000",
 });
 
 export interface ExpenseAccount {
@@ -394,21 +396,6 @@ export const usePurchaseInvoice = () => {
     [],
   );
 
-  /* Unit price of an item for a branch: same endpoint the Sales Invoice
-     uses (tblitemtl.funitprice by company, branch and item) */
-  const fetchItemUnitPrice = useCallback(
-    async (branchId: string, itemId: string): Promise<number> => {
-      const params = new URLSearchParams({ branchId, priceType: "", itemId });
-      const result = await apiRequest<{ unitPrice?: number | string }>(
-        "GET",
-        `/sales-invoice/getItemUnitPrice?${params}`,
-      );
-      const p = Number(result.unitPrice);
-      return Number.isFinite(p) ? p : 0;
-    },
-    [],
-  );
-
   const fetchExpenseLookups = useCallback(async (): Promise<ExpenseLookups> => {
     const result = await apiRequest<{ data: ExpenseLookupsApi }>(
       "GET",
@@ -515,6 +502,7 @@ export const usePurchaseInvoice = () => {
             note: s(h.fnote),
             discAmt: s(h.fdiscamt) || "0",
             vatAmt: s(h.fvatamt) || "0",
+            supAmount: "",
           },
           rows: result.data.lines.map((l) => ({
             itemId: s(l.fitemid),
@@ -599,6 +587,7 @@ export const usePurchaseInvoice = () => {
         note: header.note,
         discAmt: n(header.discAmt),
         vatAmt: n(header.vatAmt),
+        supAmount: n(header.supAmount),
         menuName: "frmPI",
         strSN: "S",
         lines,
@@ -714,7 +703,6 @@ export const usePurchaseInvoice = () => {
     fetchItems,
     fetchSuppliers,
     fetchSupplierMisc,
-    fetchItemUnitPrice,
     fetchExpenseLookups,
     fetchExpenseDetail,
     fetchCurrencies,
