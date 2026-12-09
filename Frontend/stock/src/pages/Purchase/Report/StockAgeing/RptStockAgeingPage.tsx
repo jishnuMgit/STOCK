@@ -366,7 +366,7 @@ const RptStockAgeingPage: React.FC<RptStockAgeingPageProps> = ({ onClose }) => {
         value={lkpItemID}
         onChange={setLkpItemID}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)
-        firstWidth={190}
+        firstWidth={142}
         range={{
           from: lkpFromItem,
           to: lkpToItem,

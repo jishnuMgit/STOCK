@@ -589,7 +589,7 @@ const DepreciationHistory: React.FC = () => {
                     secondValue={itemName?.value ?? null}
                     firstHeader="Asset ID"
                     secondHeader="Asset Name"
-                    firstWidth={190}
+                    firstWidth={142}
                     // 290 px: the Name list (Name | ID) is 190 px wider than its box, and must end inside the window
                     secondWidth={290}
                     gap={5}

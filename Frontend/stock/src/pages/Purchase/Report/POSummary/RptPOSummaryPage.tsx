@@ -70,7 +70,7 @@ const RptPOSummaryPage: React.FC = () => {
         value={itemId}
         onChange={setItemId}
         // an Item ID can be long
-        firstWidth={190}
+        firstWidth={142}
       />
 
       <PeriodFilter

@@ -90,7 +90,7 @@ const RptAgeingOfPayablesPage: React.FC = () => {
         value={parentId}
         onChange={setParentId}
         // the same ID box width as every other ID + Name pair
-        firstWidth={190}
+        firstWidth={142}
       />
 
       <DateFilter label="As On Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />

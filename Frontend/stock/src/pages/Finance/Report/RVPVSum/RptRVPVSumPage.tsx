@@ -356,7 +356,7 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
         value={lkpAccountID}
         onChange={setLkpAccountID}
         // the same ID box width as every other ID + Name pair on the report pages
-        firstWidth={190}
+        firstWidth={142}
       />
 
       <PeriodFilter
