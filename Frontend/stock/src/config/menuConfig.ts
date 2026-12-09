@@ -103,6 +103,7 @@ Sales-TRANSACTION
   mnuStkDocumentPost: "/Sales/Transaction/StockDocumentPost",
   mnuStkDocumentRePost: "/Sales/Transaction/StockDocumentRePost",
   mnuSalesInvoice: "/Sales/Transaction/SalesInvoice",
+  mnuStkDocumentUnPost:"/Sales/Transaction/StockDocumentUnPost",
 
   /*============================================================
 Sales-SETUP
