@@ -505,6 +505,9 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
         // 40px left / 20px right margin for the preview only; the room at the top is for "Page x of y" (a browser draws the
         // page margin box only when it prints, so the preview draws its own label at the top right)
         "<style>body{padding-left:40px;padding-right:20px;padding-bottom:28px}" +
+          ".acc{min-height:100vh}" +
+          ".grid th{height:30px}" +
+          ".grid td{padding-top:3.7px;padding-bottom:3.7px}" +
           // "Page x of y" at the right end of the Branch line of the first statement (the right edge of the tables), as on the
           // other reports; "Printed By : ..." stays at the bottom right while the statements scroll
           ".preview-page{position:absolute;right:20px;top:0;visibility:hidden;font:11px Inter,Arial,sans-serif;color:#000}" +
