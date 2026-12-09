@@ -144,7 +144,7 @@ export const emptyHeader = (): PurchaseHeader => ({
   note: "",
   discAmt: "0",
   vatAmt: "0",
-  supAmount: "0.00",
+  supAmount: "0.0000",
 });
 
 export interface ExpenseAccount {

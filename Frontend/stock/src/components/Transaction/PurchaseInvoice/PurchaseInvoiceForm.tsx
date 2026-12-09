@@ -116,12 +116,12 @@ const PurchaseForm: React.FC<Props> = ({
 }) => {
   const [miscOpen, setMiscOpen] = useState(false);
 
-  // Sup. SAR follows Sup. Amount and Currency Rate (empty / invalid = 0)
+  // Sup. Amount SAR = Sup. Amount x Currency Rate (empty / invalid = 0).
+  // Not rounded here; only the display is cut to 4 decimals.
   const supSar = (() => {
     const amt = Number(header.supAmount);
     const rate = Number(header.currencyRate);
-    const v = (Number.isFinite(amt) ? amt : 0) * (Number.isFinite(rate) ? rate : 0);
-    return Math.round(v * 10000) / 10000;
+    return (Number.isFinite(amt) ? amt : 0) * (Number.isFinite(rate) ? rate : 0);
   })();
 
   // Misc. Sup. ID menu ends where the Misc. Sup. Name box ends
@@ -344,7 +344,7 @@ const PurchaseForm: React.FC<Props> = ({
           id="purchase-middle-group"
           className="flex min-w-0 items-center gap-3 pr-2"
         >
-          <label htmlFor="txtDocNo" className={`${labelClass} w-23`}>
+          <label htmlFor="txtDocNo" className={`${labelClass} w-28`}>
             Entry No.
           </label>
           <input
@@ -401,7 +401,7 @@ const PurchaseForm: React.FC<Props> = ({
         {/* Row 2: Supplier, full width (right padding matches the
             Misc. Sup. row's + button so both selects end together) */}
         <div className="flex min-w-0 items-center gap-2.5 xl:col-span-2">
-          <label htmlFor="lkpSupplierID" className={`${labelClass} w-23`}>
+          <label htmlFor="lkpSupplierID" className={`${labelClass} w-28`}>
             Supplier
           </label>
           <div ref={supRowRef} className="flex min-w-0 flex-1 gap-1.5 pr-9.5">
@@ -509,8 +509,8 @@ const PurchaseForm: React.FC<Props> = ({
         </div>
 
         {/* Row: Currency + Currency Rate + Sup. Amount + Purchase Expense */}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
+        <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_7.5rem] items-center gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-center gap-3">
             <label htmlFor="lkpCurrency" className={`${labelClass} w-25`}>
               Currency
             </label>
@@ -530,8 +530,8 @@ const PurchaseForm: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
-            <label htmlFor="txtCurrencyRate" className={`${labelClass} w-23`}>
+          <div className="flex min-w-0 items-center gap-3">
+            <label htmlFor="txtCurrencyRate" className={`${labelClass} w-28`}>
               Currency Rate
             </label>
             <input
@@ -553,12 +553,12 @@ const PurchaseForm: React.FC<Props> = ({
                     : "1.000000",
                 );
               }}
-              className="input-style min-w-0 flex-1 text-right"
+              className="input-style w-32 min-w-0 text-right"
             />
           </div>
 
-          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
-            <label htmlFor="txtSupAmount" className={labelClass}>
+          <div className="flex min-w-0 items-center gap-3">
+            <label htmlFor="txtSupAmount" className={`${labelClass} w-32`}>
               Sup. Amount
             </label>
             <input
@@ -568,13 +568,13 @@ const PurchaseForm: React.FC<Props> = ({
               onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => {
                 const v = e.target.value;
-                if (v === "" || /^\d*\.?\d{0,2}$/.test(v)) onChange("supAmount", v);
+                if (v === "" || /^\d*\.?\d{0,4}$/.test(v)) onChange("supAmount", v);
               }}
               onBlur={() => {
                 const a = Number(header.supAmount);
-                onChange("supAmount", (Number.isFinite(a) ? a : 0).toFixed(2));
+                onChange("supAmount", (Number.isFinite(a) ? a : 0).toFixed(4));
               }}
-              className="input-style min-w-0 flex-1 text-right"
+              className="input-style w-32 min-w-0 text-right"
             />
           </div>
 
@@ -582,15 +582,15 @@ const PurchaseForm: React.FC<Props> = ({
             id="btnPurchaseExpense"
             type="button"
             onClick={() => setExpenseOpen(true)}
-            className="h-7.5 w-30 shrink-0 whitespace-nowrap cursor-pointer rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
+            className="h-7.5 w-full shrink-0 whitespace-nowrap cursor-pointer rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
           >
             Purchase Expense
           </button>
         </div>
 
         {/* Row: Sup. Invoice No. + Date + Calculate Unit Cost */}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex w-72 min-w-0 items-center gap-3">
+        <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_7.5rem] items-center gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-center gap-3">
             <label htmlFor="txtSupInvoiceNo" className={`${labelClass} w-25`}>
               Sup. Invoice No.
             </label>
@@ -603,8 +603,8 @@ const PurchaseForm: React.FC<Props> = ({
           </div>
 
           {/* UI only: the backend has no column for this yet */}
-          <div className="flex w-72 min-w-0 items-center gap-3">
-            <label htmlFor="dtpSupInvoiceDate" className={labelClass}>
+          <div className="flex min-w-0 items-center gap-3">
+            <label htmlFor="dtpSupInvoiceDate" className={`${labelClass} w-28`}>
               Sup. Invoice Date
             </label>
             <input
@@ -617,16 +617,16 @@ const PurchaseForm: React.FC<Props> = ({
           </div>
 
           {/* Sup. SAR = Sup. Amount x Currency Rate (saved in fsup_totalprice_sar) */}
-          <div className="flex w-64 min-w-0 items-center gap-3">
-            <label htmlFor="txtSupSAR" className={labelClass}>
-              Sup. SAR
+          <div className="flex min-w-0 items-center gap-3">
+            <label htmlFor="txtSupSAR" className={`${labelClass} w-32`}>
+              Sup. Amount SAR
             </label>
             <input
               id="txtSupSAR"
               value={supSar.toFixed(4)}
               readOnly
               tabIndex={-1}
-              className="input-style min-w-0 flex-1 text-right"
+              className="input-style w-32 min-w-0 text-right"
             />
           </div>
 
@@ -634,7 +634,7 @@ const PurchaseForm: React.FC<Props> = ({
             id="btnCalculateUnitCost"
             type="button"
             onClick={onCalcUnitCost}
-            className="h-7.5 w-30 shrink-0 cursor-pointer whitespace-nowrap rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
+            className="h-7.5 w-full shrink-0 cursor-pointer whitespace-nowrap rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
           >
             Calculate Unit Cost
           </button>

@@ -134,7 +134,7 @@ const PurchaseInvoicePage: React.FC = () => {
   /* keep header.supAmount in step with the lines; the user may type over it */
   useEffect(() => {
     setHeader((prev) => {
-      const v = supplierAmount.toFixed(2);
+      const v = supplierAmount.toFixed(4);
       return prev.supAmount === v ? prev : { ...prev, supAmount: v };
     });
   }, [supplierAmount]);
