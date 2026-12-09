@@ -220,6 +220,7 @@ export const getPurchaseInvoice = async (
           to_char(t.fsupinvdate, 'YYYY-MM-DD') AS fsupinvdate,
           t.fcsaccountid AS faccountid,
           t.fpono, t.fpino, t.fcurrency, t.fcurrencyrate, t.fnote,
+          t.fsup_totalprice_sar,
           t.fdiscamt, t.fdocamt, t.fnetdocamt, t.fvatamt,
           COALESCE(t.fpost, false) AS fpost,
           COALESCE(t.fmisccs, false) AS fmisccs,
@@ -231,7 +232,6 @@ export const getPurchaseInvoice = async (
    LEFT JOIN dbo.tblaccountmisccs c
        ON c.fcoid = t.fcoid
       AND c.fmisccsaccountid = t.fmisccsaccountid
-      AND c.fcs = 'S'
     WHERE t.fcoid=$1 AND t.fyear=$2 AND t.fbrid=$3
       AND t.fdoctype=$4 AND t.fdocno=$5`,
       params,
@@ -298,6 +298,7 @@ export const savePurchaseInvoice = async (
       miscSupId,
       currency,
       currencyRate,
+      supAmount,
       note,
       discAmt,
       vatAmt,
@@ -322,6 +323,7 @@ export const savePurchaseInvoice = async (
       miscSupId?: string;
       currency: string;
       currencyRate: number;
+      supAmount?: number;
       note?: string;
       discAmt?: number;
       vatAmt?: number;
@@ -430,6 +432,10 @@ export const savePurchaseInvoice = async (
     const totalCost = validLines.reduce((s, l) => s + num(l.totalCost), 0);
     const grossPrice = validLines.reduce((s, l) => s + num(l.totalPrice), 0);
     const supplierAmt = Number((grossPrice - num(discAmt)).toFixed(2));
+    // Sup. SAR = Sup. Amount x Currency Rate -> fsup_totalprice_sar
+    const supTotalPriceSar = Number(
+      ((supAmount ?? supplierAmt) * (num(currencyRate) || 1)).toFixed(4),
+    );
 
     /* ---------- common SP args ---------- */
     const base = {
@@ -525,7 +531,8 @@ export const savePurchaseInvoice = async (
     const miscId = (miscSupId ?? "").trim();
     await client.query(
       `UPDATE dbo.tblstocktrans
-      SET fmisccs = $6, fmisccsaccountid = $7, fsn = $8
+      SET fmisccs = $6, fmisccsaccountid = $7, fsn = $8,
+          fsup_totalprice_sar = $9
     WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5`,
       [
         coId,
@@ -536,6 +543,7 @@ export const savePurchaseInvoice = async (
         miscId !== "",
         miscId || null,
         strSN!.trim(),
+        supTotalPriceSar,
       ],
     );
 
@@ -713,7 +721,6 @@ export const getCashSuppliers = async (
           fmisccsvatno       AS fvatno
      FROM dbo.tblaccountmisccs
     WHERE fcoid = $1
-      AND fcs = 'S'
     ORDER BY fmisccsaccountid`,
       [coId],
     );
@@ -774,8 +781,7 @@ export const getCashSupplier = async (
        fmisccsvatno AS fvatno
 FROM dbo.tblaccountmisccs
 WHERE fcoid = $1
-  AND fmisccsaccountid = $2
-  AND fcs = 'S';`,
+  AND fmisccsaccountid = $2`,
       [coId, id],
     );
 

@@ -106,7 +106,6 @@ const PurchaseForm: React.FC<Props> = ({
   header,
   onChange,
   onDocNoBlur,
-  totalSupplierAmt,
   lookups,
   isMiscSupplier = false,
   miscSuppliers = [],
@@ -116,6 +115,14 @@ const PurchaseForm: React.FC<Props> = ({
   onExpenseSave,
 }) => {
   const [miscOpen, setMiscOpen] = useState(false);
+
+  // Sup. SAR follows Sup. Amount and Currency Rate (empty / invalid = 0)
+  const supSar = (() => {
+    const amt = Number(header.supAmount);
+    const rate = Number(header.currencyRate);
+    const v = (Number.isFinite(amt) ? amt : 0) * (Number.isFinite(rate) ? rate : 0);
+    return Math.round(v * 10000) / 10000;
+  })();
 
   // Misc. Sup. ID menu ends where the Misc. Sup. Name box ends
   const miscRowRef = useRef<HTMLDivElement>(null);
@@ -534,7 +541,7 @@ const PurchaseForm: React.FC<Props> = ({
               onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => {
                 const v = e.target.value;
-                if (v === "" || /^d*.?d{0,6}$/.test(v))
+                if (v === "" || /^\d*\.?\d{0,6}$/.test(v))
                   onChange("currencyRate", v);
               }}
               onBlur={() => {
@@ -556,8 +563,17 @@ const PurchaseForm: React.FC<Props> = ({
             </label>
             <input
               id="txtSupAmount"
-              value={totalSupplierAmt.toFixed(2)}
-              readOnly
+              inputMode="decimal"
+              value={header.supAmount}
+              onFocus={(e) => e.currentTarget.select()}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "" || /^\d*\.?\d{0,2}$/.test(v)) onChange("supAmount", v);
+              }}
+              onBlur={() => {
+                const a = Number(header.supAmount);
+                onChange("supAmount", (Number.isFinite(a) ? a : 0).toFixed(2));
+              }}
               className="input-style min-w-0 flex-1 text-right"
             />
           </div>
@@ -597,6 +613,20 @@ const PurchaseForm: React.FC<Props> = ({
               value={header.piDate}
               onChange={(e) => onChange("piDate", e.target.value)}
               className="input-style min-w-0 flex-1"
+            />
+          </div>
+
+          {/* Sup. SAR = Sup. Amount x Currency Rate (saved in fsup_totalprice_sar) */}
+          <div className="flex w-64 min-w-0 items-center gap-3">
+            <label htmlFor="txtSupSAR" className={labelClass}>
+              Sup. SAR
+            </label>
+            <input
+              id="txtSupSAR"
+              value={supSar.toFixed(4)}
+              readOnly
+              tabIndex={-1}
+              className="input-style min-w-0 flex-1 text-right"
             />
           </div>
 
