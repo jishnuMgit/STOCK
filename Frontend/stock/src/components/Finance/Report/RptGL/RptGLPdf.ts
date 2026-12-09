@@ -52,7 +52,10 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
     drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false, LIFT); // the branch name not bold
 
     // "Account : 1001  Cash": one plain string, 11 px, under the branch line
-    const y = margin.top + 22 + STOCK_DOCUMENT_PDF.spaceAfterHeading + REPORT_STYLE.pdf.titleGap + ACCOUNT_LINE - 1 - LIFT - BRANCH_GAP;
+    // the same space above and below the line: between the Branch line and the account text, and between the account text and the table
+    const branchY = margin.top + 22 + STOCK_DOCUMENT_PDF.spaceAfterHeading + REPORT_STYLE.pdf.titleGap - LIFT;
+    const CAP = 2.1; // mm - the height of the capital letters of the 11 px text
+    const y = branchY + (tableTop - branchY + CAP) / 2;
     doc.setFontSize(look.size.pdfBody);
     doc.setFont(look.font, "normal");
     doc.text(`Account : ${current.accountId}  ${current.accountName}`, margin.left, y);
