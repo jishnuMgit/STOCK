@@ -586,7 +586,7 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
             </div>
 
             {/* MISC. CUSTOMER */}
-            <div className="mb-2.5 flex h-7.5 items-center gap-2">
+            <div className="mb-2.5 flex h-7.5 items-center gap-2 w-200 min-w-[600]">
               <label htmlFor="chkMiscCust" className={labelClass}>
                 Misc Cust.
               </label>
@@ -609,8 +609,8 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
                 secondValue={header.miscCustId || null}
                 firstHeader="Cust. ID"
                 secondHeader="Cust. Name"
-                firstWidth={100}
-                secondWidth={260}
+                firstWidth={140}
+                secondWidth={409}
                 gap={4}
                 headerFontSize="14px"
                 isSearchable

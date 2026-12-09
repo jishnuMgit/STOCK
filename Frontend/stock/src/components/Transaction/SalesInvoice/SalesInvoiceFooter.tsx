@@ -374,7 +374,7 @@ const SalesInvoiceFooter: React.FC<SalesInvoiceFooterProps> = ({
           id="txtTotalValue2"
           type="text"
           readOnly
-          value={fmt(sums.vat, 3)}
+          value={fmt(sums.vat)}
           className={`${readOnlyInputClass} w-17.5 text-right`}
         />
 
@@ -408,25 +408,6 @@ const SalesInvoiceFooter: React.FC<SalesInvoiceFooterProps> = ({
             readOnly
             value={fmt(totals.netDocAmtWoVAT)}
             className={`${readOnlyInputClass} ml-1.75 w-31.25 text-right`}
-          />
-        </div>
-
-        {/* VAT AMOUNT */}
-
-        <div className="mb-1.5 flex h-7.5 items-center">
-          <label
-            htmlFor="txtVATAmt"
-            className="w-27.5 whitespace-nowrap text-right text-[14px] text-[#202020]"
-          >
-            VAT Amt. ({header.vatPer}%) :
-          </label>
-
-          <input
-            id="txtVATAmt"
-            type="text"
-            readOnly
-            value={fmt(totals.vatAmt)}
-            className={`${readOnlyInputClass} ml-[7px] w-[125px] text-right`}
           />
         </div>
 
