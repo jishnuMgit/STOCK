@@ -19,6 +19,7 @@ import SalesInvoiceMiscCust, {
 } from "./SalesInvoiceMiscCust";
 
 import Header from "../../common/Header";
+import MiscListModal from "../../common/MiscListModal";
 import CommonTableSelect, { type TableSelectOption } from "../../common/CommonTableSelect";
 import CustomLinkedPairSelect, {
   type PairSelectOption,
@@ -316,7 +317,9 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
     [cashCustomers],
   );
 
-  const [miscOpen, setMiscOpen] = useState(false);
+  const [miscListOpen, setMiscListOpen] = useState(false);
+  const [miscAddOpen, setMiscAddOpen] = useState(false);
+  const [miscRefresh, setMiscRefresh] = useState(0);
 
   const divisionRows = useMemo(
     () => divisionOptions.map((o) => ({ ...o, divName: o.name ?? o.label })),
@@ -626,7 +629,7 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
                 type="button"
                 aria-label="Add miscellaneous customer"
                 disabled={readOnly || !isMiscCustomer}
-                onClick={() => setMiscOpen(true)}
+                onClick={() => setMiscListOpen(true)}
                 className="flex h-7.5 w-7.5 cursor-pointer shrink-0 items-center justify-center rounded-full bg-[#28a745] text-white hover:bg-green-700 disabled:opacity-60"
               >
                 <Plus size={18} />
@@ -774,12 +777,31 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
         </div>
       </div>
 
-      <SalesInvoiceMiscCust
-        open={miscOpen}
-        onClose={() => setMiscOpen(false)}
-        onSaved={(data) => {
-          void onMiscCustomerSaved(data);
+      <MiscListModal
+        open={miscListOpen}
+        title="Misc. Customer List"
+        idLabel="Customer ID"
+        nameLabel="Customer Name"
+        fetchList={fetchCashCustomers}
+        refreshKey={miscRefresh}
+        onClose={() => {
+          if (!miscAddOpen) setMiscListOpen(false);
         }}
+        onAdd={() => setMiscAddOpen(true)}
+        onSelect={(item) => {
+          setMiscListOpen(false);
+          void onMiscCustomerSaved({
+            miscCustId: item.id,
+            miscCustName: item.name,
+            vatNo: item.vatNo,
+          });
+        }}
+      />
+
+      <SalesInvoiceMiscCust
+        open={miscAddOpen}
+        onClose={() => setMiscAddOpen(false)}
+        onSaved={() => setMiscRefresh((n) => n + 1)}
         fetchNextCashCustomerId={fetchNextCashCustomerId}
         fetchCashCustomers={fetchCashCustomers}
         saveCashCustomer={saveCashCustomer}
