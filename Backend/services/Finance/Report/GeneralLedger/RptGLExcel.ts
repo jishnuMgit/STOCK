@@ -72,9 +72,9 @@ export const buildGLWorkbook = async (report: GLReport): Promise<Buffer> => {
     ws.addRow([]); // blank row before the account line
 
     // ---- account (VB group header) ----
-    const accRow = ws.addRow([`Account :  ${acc.accountId}   ${acc.accountName}`]);
+    const accRow = ws.addRow([`Account :  ${acc.accountId}  ${acc.accountName}`]);
     ws.mergeCells(`A${accRow.number}:${LAST_COL}${accRow.number}`);
-    accRow.getCell(1).font = levelFont("group", true);
+    accRow.getCell(1).font = levelFont("group", false); // plain, one string
 
     // ---- column labels ----
     const head = ws.addRow(labels);
