@@ -112,6 +112,7 @@ import SupplierList from "../pages/Finance/Setup/Supplier/SupplierList";
 import SupplierPage from "../pages/Finance/Setup/Supplier/SupplierPage";
 import Invoice1Page from "../pages/Sales/Transaction/Invoice1Page";
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/unPostDocuments"
+import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
 
 const Login = lazy(() => import("../pages/Auth/LoginPage"));
 const ReceiptPage = lazy(
@@ -351,6 +352,10 @@ const AppRoutes = () => {
           <Route
             path="/Sales/Transaction/StockDocumentRePost"
             element={<StockDocumentRePost />}
+          />
+          <Route
+          path="/Sales/Transaction/StockDocumentUnPost"
+          element={<StockDocumentUnPost/>}
           />
 
           {/* ================= SALES - SETUP ================= */}

@@ -77,9 +77,9 @@ const splitIntoPages = (
 
 const getFillerHeightMm = (rowsOnPage: number, rowsHeight: number) => {
   const units =
-    rowsOnPage >= 1 && rowsOnPage <= 4
-      ? (5 - rowsOnPage) * 50 + 70
-      : 10;
+    rowsOnPage >= 1 && rowsOnPage <= 5
+      ? (5 - rowsOnPage) * 48
+      : -50;
 
   const baseFiller = units * 0.254;
   const bodyHeight = rowsHeight + baseFiller;
@@ -657,25 +657,25 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
                 </table>
 
                 {isLastPage && (
-                  <div className="receipt-signoff">
+                  <div className="receipt-signoff " >
                     <div>
-                      <div>
+                      <div style={{marginTop:"20px"}}>
                         Prepared By :{" "}
                         <span>
                           {data.preparedBy}
                         </span>
                       </div>
 
-                      <div className="receipt-prepared-date">
+                      <div className="receipt-prepared-date" >
                         {data.preparedDate}
                       </div>
                     </div>
 
-                    <div>
+                    <div style={{marginTop:"20px"}}>
                       Checked By :
                     </div>
 
-                    <div>
+                    <div style={{marginTop:"20px"}}>
                       Approved By :
                     </div>
                   </div>
@@ -1037,7 +1037,7 @@ line-height: 2;
   grid-template-columns: 1fr 1fr 1fr;
   align-content: start;      /* keeps the text at the top of the taller box */
 
-  min-height: 25mm;          /* was 27.3mm, change this number to taste */
+  min-height: 50mm;          /* was 27.3mm, change this number to taste */
 
   padding: 8mm 2mm 2mm;
   border: 0.25pt solid #000000;

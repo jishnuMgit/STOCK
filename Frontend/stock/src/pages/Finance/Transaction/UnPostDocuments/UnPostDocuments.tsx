@@ -1,17 +1,15 @@
 import React, { useState } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
-import Select, { type StylesConfig } from "react-select";
-
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
 import { FilterRow, PeriodFilter, PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";
+import CommonTableSelect, { type TableSelectOption } from "../../../../components/common/CommonTableSelect";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { useAltShortcuts } from "../../../../hooks/useAltShortcuts";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
-import selectComponents from "../../../../components/common/selectComponents";
 
-type Option = { value: string; label: string };
+type Option = TableSelectOption;
 type UnPostMode = "By Document No." | "By Document Date" | "Beginning Balance";
 
 dayjs.extend(customParseFormat);
@@ -39,34 +37,7 @@ const DOCUMENT_OPTIONS: Option[] = [
 const LABEL_CLS =
   "flex h-7.5 w-[var(--filter-label,13.5rem)] shrink-0 items-center justify-end rounded-sm border border-gray-300 bg-gray-100 px-2 text-[14px] text-[#172b43] select-none";
 const INPUT_CLS =
-  "h-7.5 w-full rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:border-[#4ade80] disabled:bg-gray-100 disabled:text-gray-400";
-// react-select, sized and coloured like the other 30 px form boxes
-const selectStyles: StylesConfig<Option, false> = {
-  control: (base, state) => ({
-    ...base,
-    minHeight: 30,
-    height: 30,
-    fontSize: 14,
-    color: "#172b43",
-    borderRadius: 4,
-    borderColor: state.isFocused ? "#4ade80" : "#d1d5db",
-    boxShadow: "none",
-    "&:hover": { borderColor: state.isFocused ? "#4ade80" : "#d1d5db" },
-  }),
-  valueContainer: (base) => ({ ...base, height: 30, padding: "0 8px" }),
-  input: (base) => ({ ...base, margin: 0, padding: 0 }),
-  indicatorSeparator: () => ({ display: "none" }),
-  dropdownIndicator: (base) => ({ ...base, padding: "0 6px" }),
-  option: (base, state) => ({
-    ...base,
-    fontSize: 14,
-    padding: "4px 8px",
-    color: "#172b43",
-    backgroundColor: state.isSelected ? "#bbf7d0" : state.isFocused ? "#f3f4f6" : "white",
-  }),
-  menu: (base) => ({ ...base, zIndex: 30 }),
-};
-
+  "h-7.5 w-[152px] rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:border-[#4ade80] disabled:bg-gray-100 disabled:text-gray-400";
 const BTN_CLS =
   "h-9 w-28 rounded-sm border border-gray-400 bg-gray-100 text-[14px] text-[#172b43] hover:bg-gray-200 focus:border-[#4ade80] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -151,7 +122,7 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
 
   return (
     <div className="w-full h-full flex justify-center items-start bg-white">
-      <div className="w-170">
+      <div className="w-131.5">
         <ReportForm
           title="Document Un-Post"
           labelWidth={165}
@@ -162,37 +133,57 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
           <div className="flex items-center gap-2">
             <div className={LABEL_CLS}>Branch :</div>
             <div className="w-[250px] shrink-0">
-              <Select<Option, false>
+              <CommonTableSelect
                 inputId="cboBranch"
                 options={BRANCH_OPTIONS}
                 value={branch}
-                onChange={(o) => setBranch(o)}
-                placeholder=""
-                components={selectComponents}
-                styles={selectStyles}
+                onChange={setBranch}
+                columns={[
+                  { key: "label", label: "Branch" },
+                  { key: "value", label: "ID", width: "50px" },
+                ]}
+                placeholder="Select Branch"
+                width="250px"
+                menuWidth="300px"
+                isClearable
+                headerFontSize="12px"
+                borderColor="#d7dee7"
+                hoverBorderColor="#9fdfbc"
+                noOptionsMessage={() => "No Branch Found"}
+                menuZIndex={99999}
               />
             </div>
           </div>
 
           {/* Document */}
-          <div className="mt-1.5 flex items-center gap-2">
+          <div className="-mt-1 flex items-center gap-2">
             <div className={LABEL_CLS}>Document :</div>
             <div className="w-[250px] shrink-0 ">
-              <Select<Option, false>
+              <CommonTableSelect
                 inputId="cboDocument"
                 options={DOCUMENT_OPTIONS}
                 value={document}
-                onChange={(o) => setDocument(o)}
-                placeholder=""
-                   components={selectComponents}
-                styles={selectStyles}
+                onChange={setDocument}
+                columns={[
+                  { key: "label", label: "Document" },
+                  { key: "value", label: "ID", width: "50px" },
+                ]}
+                placeholder="Select Document"
+                width="250px"
+                menuWidth="300px"
+                isClearable
+                headerFontSize="12px"
+                borderColor="#d7dee7"
+                hoverBorderColor="#9fdfbc"
+                noOptionsMessage={() => "No Document Found"}
+                menuZIndex={99999}
               />
             </div>
           </div>
 
           {/* Un-Post by: the panel on the left, its boxes on the right (as in the VB form) */}
           <FilterRow
-            className="w-full mt-1.5"
+            className="w-full -mt-1"
             panel={
               <RadioPanel id="rdgUnPost" className="h-25.5 w-[var(--filter-panel,9.5rem)]">
                 <CustomRadio
@@ -221,7 +212,7 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
           >
             <div className="flex flex-col gap-1.5 ">
               {byNo && (
-                <div className="flex gap-1.5 -ml-2">
+                <div className="flex gap-1.5 -ml-2 ">
                   <input
                     id="txtFromNo"
                     type="text"
