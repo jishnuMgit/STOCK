@@ -447,7 +447,7 @@ export const PairFilter: React.FC<{
         required ? (
           <FilterLabel>{name} :</FilterLabel>
         ) : (
-          <RadioPanel id={radioId} className="h-24.5 gap-1 w-[var(--filter-panel,9.5rem)]">
+          <RadioPanel id={radioId} className={`${range ? "h-24.5" : "h-18.5"} gap-1 w-[var(--filter-panel,9.5rem)]`}>
             <CustomRadio
               name={radioId}
               value={one}
