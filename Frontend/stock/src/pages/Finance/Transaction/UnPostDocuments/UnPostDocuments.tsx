@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
-import { FilterRow, PeriodFilter, PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";
+import { FilterRow, PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";
 import CommonTableSelect, { type TableSelectOption } from "../../../../components/common/CommonTableSelect";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { useAltShortcuts } from "../../../../hooks/useAltShortcuts";
@@ -38,8 +38,6 @@ const LABEL_CLS =
   "flex h-7.5 w-[var(--filter-label,13.5rem)] shrink-0 items-center justify-end rounded-sm border border-gray-300 bg-gray-100 px-2 text-[14px] text-[#172b43] select-none";
 const INPUT_CLS =
   "h-7.5 w-[152px] rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:border-[#4ade80] disabled:bg-gray-100 disabled:text-gray-400";
-const BTN_CLS =
-  "h-9 w-28 rounded-sm border border-gray-400 bg-gray-100 text-[14px] text-[#172b43] hover:bg-gray-200 focus:border-[#4ade80] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
 
 const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const { notify, dialog: messageDialog } = useMessageModal("Document Un-Post");

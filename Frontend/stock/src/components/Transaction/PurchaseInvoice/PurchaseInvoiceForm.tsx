@@ -10,6 +10,8 @@ import PurchaseInoviceMiscsup from "./PurchaseInoviceMiscsup";
 import { createPortal } from "react-dom";
 import PurchaseExpense from "./PurchaseInvoiceExpense";
 import CommonTableSelect from "../../common/CommonTableSelect";
+import MiscListModal from "../../common/MiscListModal";
+import { usePurchaseInvoice } from "../../../hooks/Purchase/Transaction/usePurchaseInvoice";
 
 type Option = { value: string; label: string; name?: string };
 
@@ -106,7 +108,6 @@ const PurchaseForm: React.FC<Props> = ({
   header,
   onChange,
   onDocNoBlur,
-  totalSupplierAmt,
   lookups,
   isMiscSupplier = false,
   miscSuppliers = [],
@@ -115,7 +116,18 @@ const PurchaseForm: React.FC<Props> = ({
   expenseRows,
   onExpenseSave,
 }) => {
-  const [miscOpen, setMiscOpen] = useState(false);
+  const { fetchCashSuppliers } = usePurchaseInvoice();
+  const [miscListOpen, setMiscListOpen] = useState(false);
+  const [miscAddOpen, setMiscAddOpen] = useState(false);
+  const [miscRefresh, setMiscRefresh] = useState(0);
+
+  // Sup. Amount SAR = Sup. Amount x Currency Rate (empty / invalid = 0).
+  // Not rounded here; only the display is cut to 4 decimals.
+  const supSar = (() => {
+    const amt = Number(header.supAmount);
+    const rate = Number(header.currencyRate);
+    return (Number.isFinite(amt) ? amt : 0) * (Number.isFinite(rate) ? rate : 0);
+  })();
 
   // Misc. Sup. ID menu ends where the Misc. Sup. Name box ends
   const miscRowRef = useRef<HTMLDivElement>(null);
@@ -337,7 +349,7 @@ const PurchaseForm: React.FC<Props> = ({
           id="purchase-middle-group"
           className="flex min-w-0 items-center gap-3 pr-2"
         >
-          <label htmlFor="txtDocNo" className={`${labelClass} w-23`}>
+          <label htmlFor="txtDocNo" className={`${labelClass} w-28`}>
             Entry No.
           </label>
           <input
@@ -394,7 +406,7 @@ const PurchaseForm: React.FC<Props> = ({
         {/* Row 2: Supplier, full width (right padding matches the
             Misc. Sup. row's + button so both selects end together) */}
         <div className="flex min-w-0 items-center gap-2.5 xl:col-span-2">
-          <label htmlFor="lkpSupplierID" className={`${labelClass} w-23`}>
+          <label htmlFor="lkpSupplierID" className={`${labelClass} w-28`}>
             Supplier
           </label>
           <div ref={supRowRef} className="flex min-w-0 flex-1 gap-1.5 pr-9.5">
@@ -493,7 +505,7 @@ const PurchaseForm: React.FC<Props> = ({
               type="button"
               disabled={!isMiscSupplier}
               aria-label="Add miscellaneous supplier"
-              onClick={() => setMiscOpen(true)}
+              onClick={() => setMiscListOpen(true)}
               className="flex h-7.5 w-7.5 cursor-pointer shrink-0 items-center justify-center rounded-full bg-[#28a745] text-[20px] font-bold leading-none text-white hover:bg-green-700"
             >
               <Plus />
@@ -502,8 +514,8 @@ const PurchaseForm: React.FC<Props> = ({
         </div>
 
         {/* Row: Currency + Currency Rate + Sup. Amount + Purchase Expense */}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
+        <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_7.5rem] items-center gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-center gap-3">
             <label htmlFor="lkpCurrency" className={`${labelClass} w-25`}>
               Currency
             </label>
@@ -523,8 +535,8 @@ const PurchaseForm: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
-            <label htmlFor="txtCurrencyRate" className={`${labelClass} w-23`}>
+          <div className="flex min-w-0 items-center gap-3">
+            <label htmlFor="txtCurrencyRate" className={`${labelClass} w-28`}>
               Currency Rate
             </label>
             <input
@@ -534,7 +546,7 @@ const PurchaseForm: React.FC<Props> = ({
               onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => {
                 const v = e.target.value;
-                if (v === "" || /^d*.?d{0,6}$/.test(v))
+                if (v === "" || /^\d*\.?\d{0,6}$/.test(v))
                   onChange("currencyRate", v);
               }}
               onBlur={() => {
@@ -546,19 +558,28 @@ const PurchaseForm: React.FC<Props> = ({
                     : "1.000000",
                 );
               }}
-              className="input-style min-w-0 flex-1 text-right"
+              className="input-style w-32 min-w-0 text-right"
             />
           </div>
 
-          <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
-            <label htmlFor="txtSupAmount" className={labelClass}>
+          <div className="flex min-w-0 items-center gap-3">
+            <label htmlFor="txtSupAmount" className={`${labelClass} w-32`}>
               Sup. Amount
             </label>
             <input
               id="txtSupAmount"
-              value={totalSupplierAmt.toFixed(2)}
-              readOnly
-              className="input-style min-w-0 flex-1 text-right"
+              inputMode="decimal"
+              value={header.supAmount}
+              onFocus={(e) => e.currentTarget.select()}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "" || /^\d*\.?\d{0,4}$/.test(v)) onChange("supAmount", v);
+              }}
+              onBlur={() => {
+                const a = Number(header.supAmount);
+                onChange("supAmount", (Number.isFinite(a) ? a : 0).toFixed(4));
+              }}
+              className="input-style w-32 min-w-0 text-right"
             />
           </div>
 
@@ -566,15 +587,15 @@ const PurchaseForm: React.FC<Props> = ({
             id="btnPurchaseExpense"
             type="button"
             onClick={() => setExpenseOpen(true)}
-            className="h-7.5 w-30 shrink-0 whitespace-nowrap cursor-pointer rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
+            className="h-7.5 w-full shrink-0 whitespace-nowrap cursor-pointer rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
           >
             Purchase Expense
           </button>
         </div>
 
         {/* Row: Sup. Invoice No. + Date + Calculate Unit Cost */}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex w-72 min-w-0 items-center gap-3">
+        <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_7.5rem] items-center gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-center gap-3">
             <label htmlFor="txtSupInvoiceNo" className={`${labelClass} w-25`}>
               Sup. Invoice No.
             </label>
@@ -587,8 +608,8 @@ const PurchaseForm: React.FC<Props> = ({
           </div>
 
           {/* UI only: the backend has no column for this yet */}
-          <div className="flex w-72 min-w-0 items-center gap-3">
-            <label htmlFor="dtpSupInvoiceDate" className={labelClass}>
+          <div className="flex min-w-0 items-center gap-3">
+            <label htmlFor="dtpSupInvoiceDate" className={`${labelClass} w-28`}>
               Sup. Invoice Date
             </label>
             <input
@@ -600,23 +621,56 @@ const PurchaseForm: React.FC<Props> = ({
             />
           </div>
 
+          {/* Sup. SAR = Sup. Amount x Currency Rate (saved in fsup_totalprice_sar) */}
+          <div className="flex min-w-0 items-center gap-3">
+            <label htmlFor="txtSupSAR" className={`${labelClass} w-32`}>
+              Sup. Amount SAR
+            </label>
+            <input
+              id="txtSupSAR"
+              value={supSar.toFixed(4)}
+              readOnly
+              tabIndex={-1}
+              className="input-style w-32 min-w-0 text-right"
+            />
+          </div>
+
           <button
             id="btnCalculateUnitCost"
             type="button"
             onClick={onCalcUnitCost}
-            className="h-7.5 w-30 shrink-0 cursor-pointer whitespace-nowrap rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
+            className="h-7.5 w-full shrink-0 cursor-pointer whitespace-nowrap rounded-sm border border-[#cbd1d9] bg-linear-to-b from-white to-[#e8e8e8] px-2.5 text-[11px] text-[#222] hover:bg-slate-100"
           >
             Calculate Unit Cost
           </button>
         </div>
       </div>
 
-      <PurchaseInoviceMiscsup
-        open={miscOpen}
-        onClose={() => setMiscOpen(false)}
-        onSaved={(data) => {
-          void onMiscSupplierSaved?.(data);
+      <MiscListModal
+        open={miscListOpen}
+        title="Misc. Supplier List"
+        idLabel="Supplier ID"
+        nameLabel="Supplier Name"
+        fetchList={fetchCashSuppliers}
+        refreshKey={miscRefresh}
+        onClose={() => {
+          if (!miscAddOpen) setMiscListOpen(false);
         }}
+        onAdd={() => setMiscAddOpen(true)}
+        onSelect={(item) => {
+          setMiscListOpen(false);
+          void onMiscSupplierSaved?.({
+            miscSupId: item.id,
+            miscSupName: item.name,
+            vatNo: item.vatNo,
+          });
+        }}
+      />
+
+      <PurchaseInoviceMiscsup
+        open={miscAddOpen}
+        onClose={() => setMiscAddOpen(false)}
+        onSaved={() => setMiscRefresh((n) => n + 1)}
       />
 
       {expenseOpen &&

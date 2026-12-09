@@ -73,6 +73,8 @@ export const money = (v: number | null) =>
       });
 // debit / credit stay empty when 0
 export const blankZero = (v: number) => (v ? money(v) : "");
+export const balanceWithDrCr = (v: number) =>
+  `${money(Math.abs(v))}${v < 0 ? " Cr" : v > 0 ? " Dr" : ""}`;
 
 const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: number) => {
   const last = index === total - 1;
@@ -132,7 +134,7 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
         <td>${esc(row.docNo)}</td><td>${esc(row.description)}</td>
         <td class="r">${esc(blankZero(row.debit))}</td>
         <td class="r">${esc(blankZero(row.credit))}</td>
-        <td class="r">${esc(money(row.balance))}</td>
+        <td class="r">${esc(balanceWithDrCr(row.balance))}</td>
       </tr>`,
         )
         .join("\n")}
@@ -140,7 +142,7 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
         <td colspan="4" class="r">Total :</td>
         <td class="r">${esc(money(a.totalDebit))}</td>
         <td class="r">${esc(money(a.totalCredit))}</td>
-        <td class="r">${esc(money(a.closing))}</td>
+        <td class="r">${esc(balanceWithDrCr(a.closing))}</td>
       </tr>
     </tbody>
   </table>

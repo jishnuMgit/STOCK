@@ -175,7 +175,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
       ====================================================== */}
 
       {txtUserInfo !== "" && (
-        <table className="absolute right-[82px] top-[84px] border-collapse text-left text-[12px] text-gray-500">
+        <table className="absolute right-[42px] top-[40px] border-collapse text-left text-[12px] text-gray-500">
           <tbody>
             {/* one row per line ("Created By : ..." / "Last Modified By : ..."), in
                 three columns - label, colon, text - so the colons line up */}

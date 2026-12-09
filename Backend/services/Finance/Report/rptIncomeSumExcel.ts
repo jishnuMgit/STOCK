@@ -20,8 +20,8 @@ export type IncomeSumReport = {
 // the old report: #,#.00 with the negative in brackets
 const AMOUNT_FORMAT = "#,##0.00;(#,##0.00);0.00";
 
-// the old report's colours by account level: 1 red, 2 green, 3 blue, the rest black
-const LEVEL_COLOR: Record<number, string> = { 1: "FFFF0000", 2: "FF008000", 3: "FF0000FF" };
+// account level colours: 1 green, 2 blue, 3 magenta, the rest black
+const LEVEL_COLOR: Record<number, string> = { 1: "FF00B050", 2: "FF0070C0", 3: "FFC000C0" };
 
 export const buildIncomeSumWorkbook = async (report: IncomeSumReport): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();

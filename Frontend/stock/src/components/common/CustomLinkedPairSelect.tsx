@@ -64,6 +64,10 @@ interface CustomLinkedPairSelectProps {
   listLook?: "receipt";
   // classes of the wrapper of each box (the green outline of the box the cursor is in, on the pages that ask for it)
   boxClassName?: string;
+  // each box searches ONLY its own column, from the start of the text (the ID box the ID, the Name box the name, the third box the
+  // third column) - "m" in the Name box finds the names that begin with M. Off (default): the text is looked for in every column,
+  // anywhere in it (matchesEitherColumn)
+  filterOwnColumn?: boolean;
 }
 
 // The search of both boxes looks in BOTH columns: a name typed in the ID box finds the record by its name, an ID typed in
@@ -81,6 +85,23 @@ const matchesEitherColumn = (
     (option.data.thirdLabel ?? "").toLowerCase().includes(text)
   );
 };
+
+// filterOwnColumn: the search of one box looks only in the column of that box, and only at the start of it
+const startsWithOwnColumn =
+  (column: "first" | "second" | "third") =>
+  (option: { data: PairSelectOption }, input: string): boolean => {
+    const text = input.trim().toLowerCase();
+    if (!text) return true;
+
+    const label =
+      column === "first"
+        ? option.data.firstLabel
+        : column === "second"
+          ? option.data.secondLabel
+          : (option.data.thirdLabel ?? "");
+
+    return label.toLowerCase().startsWith(text);
+  };
 
 const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   options,
@@ -117,6 +138,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   dividerAtBoxEnd = false,
   nameDividerAtBoxEnd = false,
   boxClassName = "",
+  filterOwnColumn = false,
 }) => {
   const receipt = listLook === "receipt";
   const hasThird = !!thirdHeader && thirdWidth > 0;
@@ -406,7 +428,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
           placeholder={placeholder}
           isDisabled={isDisabled}
           isSearchable={isSearchable}
-          filterOption={matchesEitherColumn}
+          filterOption={filterOwnColumn ? startsWithOwnColumn("first") : matchesEitherColumn}
           isClearable={false}
           onKeyDown={onKeyDown}
           onMenuOpen={() => {
@@ -443,7 +465,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
           placeholder={placeholder}
           isDisabled={isDisabled}
           isSearchable={isSearchable}
-          filterOption={matchesEitherColumn}
+          filterOption={filterOwnColumn ? startsWithOwnColumn("second") : matchesEitherColumn}
           isClearable={false}
           onKeyDown={onKeyDown}
           onMenuOpen={() => {
@@ -484,7 +506,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             placeholder={placeholder}
             isDisabled={isDisabled}
             isSearchable={isSearchable}
-            filterOption={matchesEitherColumn}
+            filterOption={filterOwnColumn ? startsWithOwnColumn("third") : matchesEitherColumn}
             isClearable={false}
             onKeyDown={onKeyDown}
             onMenuOpen={() => {

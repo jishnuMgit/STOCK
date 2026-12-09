@@ -1203,6 +1203,7 @@ const ItemPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   headerFontSize="12px"
                   noOptionsMessage={() => "No Item Group Found"}
+                  filterOwnColumn
                   onChange={(option) => selectItemGroup(option?.value || "")}
                 />
               </div>
@@ -1243,6 +1244,7 @@ const ItemPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   headerFontSize="12px"
                   noOptionsMessage={() => "No Supplier Found"}
+                  filterOwnColumn
                   onChange={(option) => selectSupplier(option?.value || "")}
                 />
               </div>
@@ -1711,12 +1713,16 @@ const ItemPage: React.FC = () => {
           label="Item"
           // two boxes, as the item boxes of the Sales Invoice: 665 px together, the Item ID box 200 px; the ID box's list is as
           // wide as the two, the Name box's list has a 185 px Item ID column past its box
-          // Item ID 220 px, 5 px, Item Name 420 px, 5 px, a third box (no label) with the Item Group Name of the item: 230 px
-          width="880px"
-          // the space at the right of the boxes is as wide as the one at their left (90 + 12 px); the Name box's list (Item ID 100 px) ends in it
-          pair={{ idWidth: 220, nameListIdWidth: 100, thirdWidth: 230 }}
-          // the label (90), the three boxes (880), the same space at the right (90) and the sides
-          popupWidth="1090px"
+          // Item ID 220 px, 5 px, Item Name 500 px, 5 px, a third box (no label) with the Item Group Name of the item: 300 px
+          width="1030px"
+          // the label column is 52 px. The word "Item :" starts about 15 px from the left edge of the window (12 px padding + 3);
+          // the boxes end the same 15 px from the right edge (12 px padding + rightSpace 3)
+          labelWidth={52}
+          pair={{ idWidth: 220, nameListIdWidth: 100, thirdWidth: 300, rightSpace: 3 }}
+          // each box searches only its own column, from the start of the text
+          filterOwnColumn
+          // the sides (26), the label (52), the three boxes (1030) and the space at the right (3)
+          popupWidth="1111px"
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
           // 14 rows before the scroll bar (fewer on a low screen)

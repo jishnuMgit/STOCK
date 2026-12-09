@@ -583,7 +583,7 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
       `SELECT m.fmisccsaccountname,
               dbo.getcashsalesaccountid($1::varchar, $2::varchar) AS cashaccountid
          FROM dbo.tblaccountmisccs m
-        WHERE m.fcoid = $1 AND m.fmisccsaccountid = $3 AND m.fcs = 'C'`,
+        WHERE m.fcoid = $1 AND m.fmisccsaccountid = $3`,
       [coId, brId, miscId],
     );
     if (misc.rows.length === 0)
@@ -1070,7 +1070,6 @@ export const getCashCustomers = async (ctx: Ctx) => {
             fmisccsvatno       AS fvatno
        FROM dbo.tblaccountmisccs
       WHERE fcoid = $1
-        AND fcs = 'C'
       ORDER BY fmisccsaccountid`,
     [coId],
   );
@@ -1108,7 +1107,7 @@ export const saveCashCustomer = async (
   const vat = (input.vatNo ?? "").trim();
   if (vat && vat.length < 15) throw bad("'VAT No.' Should be 15 digits width");
 
-  // sp_pagecashcustomer saves only into tblaccountmisccs (fcs = 'C')
+  // sp_pagecashcustomer saves only into tblaccountmisccs
   await pool.query(
     `CALL dbo.sp_pagecashcustomer(
        strmode => $1, gstrcoid => $2, strcashcustomerid => $3,

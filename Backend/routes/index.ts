@@ -54,6 +54,7 @@ import RptSupplierListRouter from "./Finance/Report/RptSupplierListRouter.js";
 import RptItemHistoryRouter from "./Purchase/Report/RptItemHistoryRouter.js";
 import RptItemListRouter from "./Purchase/Report/RptItemListRouter.js";
 import RptTBRouter from "./Finance/Report/FinalAccounts/RptTBRouter.js";
+import RptBSRouter from "./Finance/Report/FinalAccounts/RptBSRouter.js";
 import RptSalesPriceListRouter from "./Purchase/Report/RptSalesPriceListRouter.js";
 import RptSOARouter from "./Finance/Report/A_RandA_P/RptSOARouter.js";
 import RptStockReportRouter from "./Purchase/Report/RptStockReportRouter.js";
@@ -72,6 +73,7 @@ import TransactionDeleteRouter from "./TransactionDeleteRouter.js";
 
 import RptPayablesRouter from "./Finance/Report/A_RandA_P/RptPayablesRouter.js";
 import RptGLRouter from "./Finance/Report/GeneralLedger/RptGLRouter.js";
+import RptGLGroupRouter from "./Finance/Report/GeneralLedger/RptGLGroupRouter.js";
 import ZATCASubmissionRouter from "./ZATCA/Transaction/ZATCASubmissionRouter.js";
 import ZATCADocumentStatusRouter from "./ZATCA/Transaction/ZATCADocumentStatusRouter.js";
 import ZATCAPDFA3PendingRouter from "./ZATCA/Transaction/ZATCAPDFA3PendingRouter.js";
@@ -137,6 +139,7 @@ router.use("/RptSupplierList", RptSupplierListRouter);
 router.use("/RptItemHistory", RptItemHistoryRouter);
 router.use("/RptItemList", RptItemListRouter);
 router.use("/RptTB", RptTBRouter); // Trial Balance report
+router.use("/RptBS", RptBSRouter); // Balance Sheet report
 router.use("/RptSalesPriceList", RptSalesPriceListRouter);
 router.use("/RptSOA", RptSOARouter);
 router.use("/RptStockReport", RptStockReportRouter);
@@ -154,6 +157,7 @@ router.use("/RptReceivables", RptReceivablesRouter);
 router.use("/transaction-delete", TransactionDeleteRouter);
 router.use("/RptPayables", RptPayablesRouter);
 router.use("/RptGL", RptGLRouter);
+router.use("/RptGLGroup", RptGLGroupRouter); // General Ledger - Group report
 router.use("/zatca-submission", ZATCASubmissionRouter);
 router.use("/zatca-document-status", ZATCADocumentStatusRouter);
 router.use("/zatca-pdfa3-pending", ZATCAPDFA3PendingRouter);
