@@ -131,7 +131,6 @@ const createPairOptions = (
 
 // width of the customer pair, so the Branch box lines up with it
 const CUSTOMER_ID_WIDTH = 120;
-const CUSTOMER_NAME_WIDTH = 240; // the box and its list end before the Search button, in the same row (the window is a fixed 1170 px)
 const PAIR_GAP = 5; // the 5 px between two boxes of a row, as on every report page (FILTER_GAP)
 const BRANCH_WIDTH = 224; // lkpBranch: 320px reduced by 30%
 

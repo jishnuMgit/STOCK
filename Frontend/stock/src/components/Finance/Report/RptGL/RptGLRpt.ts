@@ -120,7 +120,7 @@ const PAGE_CSS = `
   .pg-no, .pg-foot { display: none; }
   @media screen {
     .preview-page, .preview-printed { display: none !important; }
-    div.pg { display: flex; flex-direction: column; min-height: calc((100vw - 60px) * 210 / 297); }
+    div.pg { display: flex; flex-direction: column; min-height: 100vh; }
     .pg-no { display: block; text-align: right; font-size: 11px; font-weight: 400; }
     .pg-foot { display: block; margin-top: auto; padding-top: 12px; text-align: right; font-size: 9px; color: #000; }
     div.pg + div.pg::before { content: ""; display: block; height: 14px; margin: 28px -20px 20px -40px; background: #eef1f6;

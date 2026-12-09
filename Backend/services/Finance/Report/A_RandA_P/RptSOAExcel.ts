@@ -21,6 +21,7 @@ const thin = {
 };
 
 const MONEY = "#,##0.00;-#,##0.00";
+const BALANCE = '#,##0.00" Dr";#,##0.00" Cr";#,##0.00';
 
 // ---- images (Header_<CoID>.jpg / Footer.jpg arrive as data: URIs) ----
 type Img = { b64: string; w: number; h: number };
@@ -171,7 +172,8 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
           wrapText: col === 4,
         };
       });
-      [5, 6, 7].forEach((c) => (row.getCell(c).numFmt = MONEY));
+      [5, 6].forEach((c) => (row.getCell(c).numFmt = MONEY));
+      row.getCell(7).numFmt = BALANCE;
     }
 
     const tot = ws.addRow(["", "", "", "Total :", a.totalDebit, a.totalCredit, a.closing]);
@@ -180,7 +182,8 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
       cell.border = thin;
       cell.alignment = { horizontal: col >= 4 ? "right" : "left" };
     });
-    [5, 6, 7].forEach((c) => (tot.getCell(c).numFmt = MONEY));
+    [5, 6].forEach((c) => (tot.getCell(c).numFmt = MONEY));
+    tot.getCell(7).numFmt = BALANCE;
 
     if (a.ageing) {
       ws.addRow([]);
