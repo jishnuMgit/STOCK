@@ -47,16 +47,11 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
   const drawTitle = () => {
     drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false); // the branch name not bold
 
-    // "Account : 1001   Cash": the id in bold, 11 px, under the branch line
+    // "Account : 1001  Cash": one plain string, 11 px, under the branch line
     const y = margin.top + 22 + STOCK_DOCUMENT_PDF.spaceAfterHeading + REPORT_STYLE.pdf.titleGap + ACCOUNT_LINE - 1;
-    const label = "Account : ";
     doc.setFontSize(look.size.pdfBody);
     doc.setFont(look.font, "normal");
-    doc.text(label, margin.left, y);
-    doc.setFont(look.font, "bold");
-    doc.text(current.accountId, margin.left + doc.getTextWidth(label), y);
-    doc.setFont(look.font, "normal");
-    doc.text(current.accountName, margin.left + doc.getTextWidth(label) + doc.getTextWidth(current.accountId) + 3, y);
+    doc.text(`Account : ${current.accountId}  ${current.accountName}`, margin.left, y);
   };
 
   // first page and last page of every account (for the page numbers)

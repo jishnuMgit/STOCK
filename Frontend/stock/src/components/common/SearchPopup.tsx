@@ -43,7 +43,10 @@ type Props<T> = {
   // thirdWidth: a third box with no label (columns[2], shown and searched like the other two) at the right of the Name box - its width in
   // px - and a third column in the lists; `width` then holds the three boxes. The space at the right of the boxes is then as wide as the
   // one at their left (the label column), and the Name box's list (its ID column is nameListIdWidth) ends inside it
-  pair?: { idWidth: number; nameListIdWidth: number; thirdWidth?: number };
+  // rightSpace (px): the empty space kept at the right of the boxes (default: the label column with a third box, else nameListIdWidth + 5)
+  pair?: { idWidth: number; nameListIdWidth: number; thirdWidth?: number; rightSpace?: number };
+  // with `pair`: each box searches only its own column, from the start of the text (see CustomLinkedPairSelect filterOwnColumn)
+  filterOwnColumn?: boolean;
   // a second row under the dropdown that narrows its list: "All" or one of the options, compared with the field `key` of the rows.
   // inline (with `pair` only): the same choice in the row of the two boxes, at their right
   filter?: { label: string; key: keyof T & string; options: { value: string; label: string }[]; inline?: boolean; width?: string };
@@ -59,7 +62,7 @@ type Props<T> = {
   loading?: boolean;
 };
 
-function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", bodyHeight, pair, filter, labelWidth = 90, maxVisibleRows = 7, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
+function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", bodyHeight, pair, filterOwnColumn = false, filter, labelWidth = 90, maxVisibleRows = 7, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
   const selectRef = useRef<SelectInstance<TableSelectOption, false>>(null);
   const menuOpenRef = useRef(false);
 
@@ -186,7 +189,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
             {pair ? (
               <div className="flex min-w-0 items-center">
               {/* without a box at the right, the same room is kept empty for the Name box's list */}
-              <div className="min-w-0 flex-1" style={{ maxWidth: width, marginRight: inlineFilter ? 0 : pair.thirdWidth ? labelWidth : pair.nameListIdWidth + 5 }}>
+              <div className="min-w-0 flex-1" style={{ maxWidth: width, marginRight: inlineFilter ? 0 : (pair.rightSpace ?? (pair.thirdWidth ? labelWidth : pair.nameListIdWidth + 5)) }}>
                 <CustomLinkedPairSelect
                   listLook="receipt"
                   firstInputId="lkpSearchPopup"
@@ -204,6 +207,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
                   gap={5}
                   fluid
                   nameDividerAtBoxEnd
+                  filterOwnColumn={filterOwnColumn}
                   maxVisibleRows={visibleRows}
                   menuPortalTarget={document.body}
                   noOptionsMessage={() => (loading ? "Loading..." : "No record found")}
