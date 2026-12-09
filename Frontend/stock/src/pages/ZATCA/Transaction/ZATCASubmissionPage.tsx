@@ -1,7 +1,8 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import type { SelectInstance } from "react-select";
 
 import Header from "../../../components/common/Header";
 import { useMessageModal } from "../../../hooks/useMessageModal";
@@ -241,7 +242,8 @@ const AppDatePicker: React.FC<{
   label: string;
   value: string;
   onChange: (value: string) => void;
-}> = ({ id, label, value, onChange }) => (
+  inputRef?: React.Ref<HTMLInputElement>;
+}> = ({ id, label, value, onChange, inputRef }) => (
   <LocalizationProvider dateAdapter={AdapterDayjs}>
     <DatePicker
       value={
@@ -260,6 +262,7 @@ const AppDatePicker: React.FC<{
       slotProps={{
         textField: {
           id,
+          inputRef,
           slotProps: {
             htmlInput: {
               "aria-label": label,
@@ -414,6 +417,33 @@ const ZATCASubmission: React.FC = () => {
 
   // the row the cursor is on (the ▶ of the grid): it follows the focus, a click and the arrow keys
   const [currentRow, setCurrentRow] = useState(0);
+
+  const documentSelectRef =
+    useRef<SelectInstance<TableSelectOption, false> | null>(null);
+  const branchSelectRef =
+    useRef<SelectInstance<TableSelectOption, false> | null>(null);
+  const customerSelectRef =
+    useRef<SelectInstance<PairSelectOption, false> | null>(null);
+  const documentNoRef = useRef<HTMLInputElement | null>(null);
+  const fromDateRef = useRef<HTMLInputElement | null>(null);
+
+  const focusAfterRender = (focus: () => void) => {
+    window.requestAnimationFrame(focus);
+  };
+
+  const focusNextFilterInput = () => {
+    focusAfterRender(() => {
+      if (documentMode === "One Document" && documentFilter === "By Document No.") {
+        documentNoRef.current?.focus();
+      } else {
+        fromDateRef.current?.focus();
+      }
+    });
+  };
+
+  useEffect(() => {
+    documentSelectRef.current?.focus();
+  }, []);
 
   // Enter moves to the next field / the next row of the grid, as the Tab key does (the same on every screen)
   const enterAsTab = useEnterAsTab();
@@ -669,7 +699,10 @@ const ZATCASubmission: React.FC = () => {
                 value="One Document"
                 label="One Document"
                 checked={documentMode === "One Document"}
-                onChange={() => setDocumentMode("One Document")}
+                onChange={() => {
+                  setDocumentMode("One Document");
+                  focusAfterRender(() => documentSelectRef.current?.focus());
+                }}
               />
 
               <CustomRadio
@@ -677,7 +710,10 @@ const ZATCASubmission: React.FC = () => {
                 value="All Document"
                 label="All Documents"
                 checked={documentMode === "All Document"}
-                onChange={() => setDocumentMode("All Document")}
+                onChange={() => {
+                  setDocumentMode("All Document");
+                  focusAfterRender(() => fromDateRef.current?.focus());
+                }}
               />
 
             </RadioPanel>
@@ -688,6 +724,7 @@ const ZATCASubmission: React.FC = () => {
 
               {documentMode === "One Document" && (
                 <CommonTableSelect
+                  selectRef={documentSelectRef}
                   inputId="documentType"
                   options={documentOptions}
                   value={documentType}
@@ -711,7 +748,10 @@ const ZATCASubmission: React.FC = () => {
                   value="One Branch"
                   label="One Branch"
                   checked={branchMode === "One Branch"}
-                  onChange={() => setBranchMode("One Branch")}
+                  onChange={() => {
+                    setBranchMode("One Branch");
+                    focusAfterRender(() => branchSelectRef.current?.focus());
+                  }}
                 />
 
                 <CustomRadio
@@ -719,13 +759,21 @@ const ZATCASubmission: React.FC = () => {
                   value="All Branch"
                   label="All Branches"
                   checked={branchMode === "All Branch"}
-                  onChange={() => setBranchMode("All Branch")}
+                  onChange={() => {
+                    setBranchMode("All Branch");
+                    if (customerMode === "One Customer") {
+                      focusAfterRender(() => customerSelectRef.current?.focus());
+                    } else {
+                      focusNextFilterInput();
+                    }
+                  }}
                 />
               </RadioPanel>
 
               {branchMode === "One Branch" && (
                 <div className="min-w-0 -mt-8" style={{ width: BRANCH_WIDTH }}>
                   <CommonTableSelect
+                    selectRef={branchSelectRef}
                     inputId="lkpBranch"
                     options={branchOptions}
                     value={branch}
@@ -750,7 +798,10 @@ const ZATCASubmission: React.FC = () => {
                   value="One Customer"
                   label="One Customer"
                   checked={customerMode === "One Customer"}
-                  onChange={() => setCustomerMode("One Customer")}
+                  onChange={() => {
+                    setCustomerMode("One Customer");
+                    focusAfterRender(() => customerSelectRef.current?.focus());
+                  }}
                 />
 
                 <CustomRadio
@@ -758,7 +809,10 @@ const ZATCASubmission: React.FC = () => {
                   value="All Customers"
                   label="All Customers"
                   checked={customerMode === "All Customers"}
-                  onChange={() => setCustomerMode("All Customers")}
+                  onChange={() => {
+                    setCustomerMode("All Customers");
+                    focusNextFilterInput();
+                  }}
                 />
 
               </RadioPanel>
@@ -766,6 +820,7 @@ const ZATCASubmission: React.FC = () => {
               {customerMode === "One Customer" && (
                 <div className="min-w-0 -mt-8">
                   <CustomLinkedPairSelect
+                    firstSelectRef={customerSelectRef}
                     firstInputId="lkpcustomerId"
                     secondInputId="lkpcustomerName"
                     options={customerPairOptionsById}
@@ -817,9 +872,10 @@ const ZATCASubmission: React.FC = () => {
                 value="By Document Issue Date"
                 label="By Document Issue Date"
                 checked={dateMode === "By Document Issue Date"}
-                onChange={() =>
-                  setDateMode("By Document Issue Date")
-                }
+                onChange={() => {
+                  setDateMode("By Document Issue Date");
+                  focusNextFilterInput();
+                }}
               />
 
               <CustomRadio
@@ -827,9 +883,10 @@ const ZATCASubmission: React.FC = () => {
                 value="By Document Date"
                 label="By Document Date"
                 checked={dateMode === "By Document Date"}
-                onChange={() =>
-                  setDateMode("By Document Date")
-                }
+                onChange={() => {
+                  setDateMode("By Document Date");
+                  focusNextFilterInput();
+                }}
               />
 
             </RadioPanel>
@@ -843,7 +900,10 @@ const ZATCASubmission: React.FC = () => {
                 value="By Document No."
                 label="By Document No."
                 checked={documentFilter === "By Document No."}
-                onChange={() => setDocumentFilter("By Document No.")}
+                onChange={() => {
+                  setDocumentFilter("By Document No.");
+                  focusAfterRender(() => documentNoRef.current?.focus());
+                }}
                 disabled={documentMode === "All Document"}
               />
 
@@ -852,7 +912,10 @@ const ZATCASubmission: React.FC = () => {
                 value="By Document Date"
                 label="By Document Date"
                 checked={documentFilter === "By Document Date"}
-                onChange={() => setDocumentFilter("By Document Date")}
+                onChange={() => {
+                  setDocumentFilter("By Document Date");
+                  focusAfterRender(() => fromDateRef.current?.focus());
+                }}
                 disabled={documentMode === "All Document"}
               />
 
@@ -865,6 +928,7 @@ const ZATCASubmission: React.FC = () => {
               {documentFilter === "By Document No." &&
               documentMode === "One Document" ? (
                 <input
+                  ref={documentNoRef}
                   type="text"
                   value={documentNo}
                   onChange={(e) => setDocumentNo(e.target.value)}
@@ -872,25 +936,38 @@ const ZATCASubmission: React.FC = () => {
                   className="w-full input-style -mt-9"
                 />
               ) : (
-                <>
+                <div  className="flex gap-[5px]"   onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            // to the To date - unless Enter-as-Tab has already put the cursor there. Focusing
+            // #dtpToDate itself would land on the picker's hidden input, from where the next
+            // Enter cannot leave the box, so the day part of the To date gets the cursor
+            window.setTimeout(() => {
+              const toInput = document.getElementById("dtpToDate");
+              const toBox = toInput?.parentElement;
+              if (toBox?.contains(document.activeElement)) return;
+              (toBox?.querySelector<HTMLElement>('[role="spinbutton"]') ?? toInput)?.focus();
+            }, 0);
+          }
+        }}>
                   <div className="w-[140px] mt-5">
                     <AppDatePicker
-                      id="fromDate"
+                      id="dtpfromDate"
                       label="From Date"
                       value={fromDate}
                       onChange={setFromDate}
+                      inputRef={fromDateRef}
                     />
                   </div>
 
                   <div className="w-[140px] mt-5">
                     <AppDatePicker
-                      id="toDate"
+                      id="dtpToDate"
                       label="To Date"
                       value={toDate}
                       onChange={setToDate}
                     />
                   </div>
-                </>
+                </div>
               )}
 
             </div>

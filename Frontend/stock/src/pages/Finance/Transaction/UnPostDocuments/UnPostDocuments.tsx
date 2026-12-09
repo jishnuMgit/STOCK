@@ -19,18 +19,18 @@ const TODAY = dayjs().format(DATE_FORMAT);
 
 // ---- dummy data (replace with the API later) ----
 const BRANCH_OPTIONS: Option[] = [
-  { value: "1", label: "Head Office" },
-  { value: "2", label: "Riyadh Branch" },
-  { value: "3", label: "Jeddah Branch" },
-  { value: "4", label: "Dammam Branch" },
+  
+  { value: "RH", label: "Riyadh Branch" },
+  { value: "JD", label: "Jeddah Branch" },
+  { value: "DM", label: "Dammam Branch" },
 ];
 
 const DOCUMENT_OPTIONS: Option[] = [
-  { value: "1", label: "Journal Voucher" },
-  { value: "2", label: "Payment Voucher" },
-  { value: "3", label: "Receipt Voucher" },
-  { value: "4", label: "Sales Invoice" },
-  { value: "5", label: "Purchase Invoice" },
+  { value: "JV", label: "Journal Voucher" },
+  { value: "PV", label: "Payment Voucher" },
+  { value: "RV", label: "Receipt Voucher" },
+  { value: "SI", label: "Sales Invoice" },
+  { value: "PI", label: "Purchase Invoice" },
 ];
 
 // same look as the other form boxes of the app
