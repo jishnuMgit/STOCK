@@ -133,6 +133,14 @@ const PurchaseInvoicePage: React.FC = () => {
   /* Sup. Amount = gross total - discount (same as VB txtSupplierAmt) */
   const supplierAmount = totals.supplierTotal - discAmt;
 
+  /* keep header.supAmount in step with the lines; the user may type over it */
+  useEffect(() => {
+    setHeader((prev) => {
+      const v = supplierAmount.toFixed(2);
+      return prev.supAmount === v ? prev : { ...prev, supAmount: v };
+    });
+  }, [supplierAmount]);
+
   useEffect(() => {
     fetchBranches()
       .then((list) =>
