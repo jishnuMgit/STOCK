@@ -507,7 +507,7 @@ const AssetItemList: React.FC = () => {
                     firstHeader="CC ID"
                     secondHeader="CC Name"
                   firstWidth={100}
-        secondWidth={200}
+        secondWidth={336}
                     gap={5}
                     listLook="receipt"
                     // the ID column of the Name list starts where the Name box ends
@@ -580,7 +580,7 @@ const AssetItemList: React.FC = () => {
                     secondValue={assetName?.value ?? null}
                     firstHeader="Asset ID"
                     secondHeader="Asset Name"
-                    firstWidth={190}
+                    firstWidth={142}
                     // 290 px: the Name list (Name | ID) is 190 px wider than its box, and must end inside the window
                     secondWidth={290}
                     gap={5}

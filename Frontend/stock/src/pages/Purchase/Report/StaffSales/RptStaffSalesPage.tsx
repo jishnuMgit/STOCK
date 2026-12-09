@@ -75,7 +75,7 @@ const RptStaffSalesPage: React.FC = () => {
         value={staffId}
         onChange={setStaffId}
         // the same ID box width as the Item rows of the other reports, so every ID + Name pair looks the same
-        firstWidth={190}
+        firstWidth={142}
       />
 
       <PeriodFilter
