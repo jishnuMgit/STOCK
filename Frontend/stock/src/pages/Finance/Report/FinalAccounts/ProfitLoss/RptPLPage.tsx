@@ -102,7 +102,7 @@ const RptPLPage: React.FC = () => {
         onChange={setCostCenter}
         // the same ID box width as every other ID + Name pair
         firstWidth={100}
-        secondWidth={200}
+        secondWidth={336}
       />
 
       {/* Date mode: For a Month (a month) / For a Period (two dates) */}
