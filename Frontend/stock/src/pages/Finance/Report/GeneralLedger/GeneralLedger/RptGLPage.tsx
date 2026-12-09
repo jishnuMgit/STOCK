@@ -405,9 +405,9 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
         options={accountOptions}
         value={accountId}
         onChange={setAccountId}
-        // Account ID 25% narrower (190 -> 143), the 47px given to Account Name (450 -> 497)
-        firstWidth={123}
-        secondWidth={450}
+        // Account ID widened by 15%; Account Name extends to the right edge of the radio panel.
+        firstWidth={142}
+        secondWidth={500}
         range={{
           from: fromAccount,
           to: toAccount,
@@ -426,8 +426,8 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
         value={costCenter}
         onChange={(id) => setCostCenter(id || ALL_CC)}
         firstWidth={100}
-        // C.C. Name 40% wider (200 -> 280)
-        secondWidth={280}
+        // C.C. Name widened by 20%.
+        secondWidth={336}
         ids={{ first: "lkpCCID", second: "lkpCCName" }}
       />
 
