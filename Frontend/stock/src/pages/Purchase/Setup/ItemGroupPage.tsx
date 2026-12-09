@@ -736,13 +736,16 @@ const ItemGroupPage: React.FC = () => {
         <SearchPopup
           title="Item Group - Search"
           label="Item Group"
-          labelWidth={110}
-          // Item Group ID 150 px (as on the form), 5 px, Item Group Name 420 px, 5 px, a third box (no label) with the S/N (its ID) of the group: 90 px
-          width="670px"
-          // the space at the right of the boxes is as wide as the one at their left (the label, 110 px); the Name box's list (ID 100 px) ends in it
-          pair={{ idWidth: 150, nameListIdWidth: 100, thirdWidth: 90 }}
-          // the label (110), the three boxes (670), the same space at the right (110) and the sides
-          popupWidth="920px"
+          labelWidth={98}
+          // Item Group ID 150 px (as on the form), 5 px, Item Group Name 440 px, 5 px, a third box (no label) with the S/N (its ID) of the group: 90 px
+          width="690px"
+          // the same small margin as the Item search: the word "Item Group :" (82 px wide) starts about 17 px from the left edge of the
+          // window (12 px padding + 5), and the boxes end the same 17 px from the right edge (12 px padding + rightSpace 4 + the border)
+          pair={{ idWidth: 150, nameListIdWidth: 100, thirdWidth: 90, rightSpace: 4 }}
+          // each box searches only its own column, from the start of the text
+          filterOwnColumn
+          // the sides (26), the label (98), the three boxes (690) and the space at the right (4)
+          popupWidth="818px"
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
           // 14 rows before the scroll bar (fewer on a low screen)

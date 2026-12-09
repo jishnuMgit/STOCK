@@ -7,6 +7,7 @@ import {
   type PrintReport,
 } from "../../../../components/Finance/Report/RptCustomerList/RptCustomerListRpt";
 import { buildCustomerListPdf } from "../../../../components/Finance/Report/RptCustomerList/RptCustomerListPdf";
+import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 
 const API = `${import.meta.env.VITE_API_URL}/RptCustomerList`;
@@ -126,44 +127,37 @@ const RptCustomerListPage: React.FC<RptCustomerListPageProps> = ({ onClose }) =>
 
           <section id="trlCustomer" className="px-3.5 pb-6 pt-3">
             {/* rdgFormat */}
-            <fieldset
-              className="mb-4 flex justify-center gap-8 border-0 p-0"
-              disabled={printing}
-            >
-              <legend className="sr-only">Format</legend>
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <input
-                  type="radio"
+            <div className="relative mb-4 h-17.5">
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+                <button
+                  id="btnPrint"
+                  type="button"
+                  onClick={handlePrint}
+                  disabled={printing}
+                  title="Alt+P"
+                  className="btn-style disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <u>P</u>rint
+                </button>
+              </div>
+              <RadioPanel id="rdgFormat" className="absolute right-0 top-1/2 h-17.5 w-38 -translate-y-1/2">
+                <CustomRadio
                   name="rdgFormat"
                   value="1"
+                  label="Format 1"
                   checked={format === 1}
                   onChange={() => setFormat(1)}
+                  disabled={printing}
                 />
-                Format 1
-              </label>
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <input
-                  type="radio"
+                <CustomRadio
                   name="rdgFormat"
                   value="2"
+                  label="Format 2"
                   checked={format === 2}
                   onChange={() => setFormat(2)}
+                  disabled={printing}
                 />
-                Format 2
-              </label>
-            </fieldset>
-
-            <div className="flex justify-center gap-3">
-              <button
-                id="btnPrint"
-                type="button"
-                onClick={handlePrint}
-                disabled={printing}
-                title="Alt+P"
-                className="btn-style disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <u>P</u>rint
-              </button>
+              </RadioPanel>
             </div>
           </section>
         </main>

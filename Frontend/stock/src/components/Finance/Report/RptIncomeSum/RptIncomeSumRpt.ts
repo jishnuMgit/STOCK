@@ -112,11 +112,11 @@ export const formatAmount = (value: number) => {
   return value < 0 ? `(${text})` : text;
 };
 
-// the old report's colour of a line by its account level: 1 red, 2 green, 3 blue, the rest black
+// the colour of a line by account level: 1 green, 2 blue, 3 magenta, the rest black
 export const LEVEL_COLORS: Record<number, [number, number, number]> = {
-  1: [255, 0, 0],
-  2: [0, 128, 0],
-  3: [0, 0, 255],
+  1: [0, 176, 80],
+  2: [0, 112, 192],
+  3: [192, 0, 192],
 };
 
 export const levelCssColor = (level: number) => {

@@ -93,7 +93,7 @@ const accountHtml = (r: PrintReport, a: GLAccount, index: number, total: number)
     <tr><td colspan="8" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="8" class="pagerow" style="border:0"><span class="pg-no">Page ${index + 1} of ${total}</span></td></tr>
     <tr><td colspan="8" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
-    <tr><td colspan="8" class="group">Account&nbsp; : &nbsp;<b>${esc(a.accountId)}</b>&nbsp;&nbsp;${esc(a.accountName)}</td></tr>
+    <tr><td colspan="8" class="group">Account&nbsp; : &nbsp;${esc(a.accountId)}&nbsp;&nbsp;${esc(a.accountName)}</td></tr>
     <tr>
       ${COL_LABELS.map((l, i) => `<th class="${i >= FIRST_AMOUNT_COL ? "r" : ""}">${l}</th>`).join("")}
     </tr>
@@ -120,7 +120,7 @@ const PAGE_CSS = `
   .pg-no, .pg-foot { display: none; }
   @media screen {
     .preview-page, .preview-printed { display: none !important; }
-    div.pg { display: flex; flex-direction: column; min-height: calc((100vw - 60px) * 210 / 297); }
+    div.pg { display: flex; flex-direction: column; min-height: 100vh; }
     .pg-no { display: block; text-align: right; font-size: 11px; font-weight: 400; }
     .pg-foot { display: block; margin-top: auto; padding-top: 12px; text-align: right; font-size: 9px; color: #000; }
     div.pg + div.pg::before { content: ""; display: block; height: 14px; margin: 28px -20px 20px -40px; background: #eef1f6;
@@ -134,7 +134,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
 <title>${esc(r.heading)}</title>
 <style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "landscape", marginLeft: "19mm", groupSelector: "td.group",
   extra: `
-  td.group { font-size: 11px; } /* the account line is 11 px too, as the rows */${PAGE_CSS}` })}
+  td.group { font-size: 11px; height: auto; vertical-align: top; padding-bottom: 12px; } /* the account line is 11 px too, as the rows; 12 px under it before the table - the same gap as under the Branch line */${PAGE_CSS}` })}
 </style>
 </head>
 <body>
