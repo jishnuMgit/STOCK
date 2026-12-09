@@ -28,7 +28,11 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
   const usable = PAGE_W - margin.left - margin.right;
   // the account line is under the branch line: the table starts a line lower
   const ACCOUNT_LINE = 7;
-  const tableTop = stockReportTableTop(margin) + ACCOUNT_LINE;
+  // smaller gaps (mm): LIFT under the company name (heading, page line, branch, account, table all move up),
+  // and BRANCH_GAP between the branch line and the account line (the account line and the table move up)
+  const LIFT = 2;
+  const BRANCH_GAP = 2;
+  const tableTop = stockReportTableTop(margin) + ACCOUNT_LINE - LIFT - BRANCH_GAP;
 
   const columnStyles: Record<number, { cellWidth: number; halign?: "right" }> =
     {};
@@ -45,10 +49,10 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
   let current: GLAccount = report.accounts[0];
 
   const drawTitle = () => {
-    drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false); // the branch name not bold
+    drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false, LIFT); // the branch name not bold
 
     // "Account : 1001  Cash": one plain string, 11 px, under the branch line
-    const y = margin.top + 22 + STOCK_DOCUMENT_PDF.spaceAfterHeading + REPORT_STYLE.pdf.titleGap + ACCOUNT_LINE - 1;
+    const y = margin.top + 22 + STOCK_DOCUMENT_PDF.spaceAfterHeading + REPORT_STYLE.pdf.titleGap + ACCOUNT_LINE - 1 - LIFT - BRANCH_GAP;
     doc.setFontSize(look.size.pdfBody);
     doc.setFont(look.font, "normal");
     doc.text(`Account : ${current.accountId}  ${current.accountName}`, margin.left, y);
@@ -106,7 +110,7 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
   addStockDocumentPageNumbers(doc, look, {
     right: PAGE_W - margin.right,
     pageRight: PAGE_W - margin.right - STOCK_DOCUMENT_PDF.shiftLeft,
-    pageY: margin.top + 20 + REPORT_STYLE.pdf.titleGap,
+    pageY: margin.top + 20 + REPORT_STYLE.pdf.titleGap - LIFT,
     bottomY: margin.bottom - 6,
     footer: `Printed By : ${report.reportInfo}`,
     ranges,

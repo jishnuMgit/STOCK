@@ -54,6 +54,7 @@ import RptSupplierListRouter from "./Finance/Report/RptSupplierListRouter.js";
 import RptItemHistoryRouter from "./Purchase/Report/RptItemHistoryRouter.js";
 import RptItemListRouter from "./Purchase/Report/RptItemListRouter.js";
 import RptTBRouter from "./Finance/Report/FinalAccounts/RptTBRouter.js";
+import RptBSRouter from "./Finance/Report/FinalAccounts/RptBSRouter.js";
 import RptSalesPriceListRouter from "./Purchase/Report/RptSalesPriceListRouter.js";
 import RptSOARouter from "./Finance/Report/A_RandA_P/RptSOARouter.js";
 import RptStockReportRouter from "./Purchase/Report/RptStockReportRouter.js";
@@ -138,6 +139,7 @@ router.use("/RptSupplierList", RptSupplierListRouter);
 router.use("/RptItemHistory", RptItemHistoryRouter);
 router.use("/RptItemList", RptItemListRouter);
 router.use("/RptTB", RptTBRouter); // Trial Balance report
+router.use("/RptBS", RptBSRouter); // Balance Sheet report
 router.use("/RptSalesPriceList", RptSalesPriceListRouter);
 router.use("/RptSOA", RptSOARouter);
 router.use("/RptStockReport", RptStockReportRouter);

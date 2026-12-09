@@ -134,7 +134,8 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
 <title>${esc(r.heading)}</title>
 <style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "landscape", marginLeft: "19mm", groupSelector: "td.group",
   extra: `
-  td.group { font-size: 11px; height: auto; vertical-align: top; padding-bottom: 12px; } /* the account line is 11 px too, as the rows; 12 px under it before the table - the same gap as under the Branch line */${PAGE_CSS}` })}
+  td.co { height: 28px; } /* a smaller gap between the company name and the heading (the usual row is 36 px) */
+  td.group { font-size: 11px; height: auto; vertical-align: top; padding-top: 0; padding-bottom: 12px; } /* the account line is 11 px too, as the rows; 12 px under it before the table - the same gap as under the Branch line */${PAGE_CSS}` })}
 </style>
 </head>
 <body>
