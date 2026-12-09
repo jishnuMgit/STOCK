@@ -144,7 +144,7 @@ export const emptyHeader = (): PurchaseHeader => ({
   note: "",
   discAmt: "0",
   vatAmt: "0",
-  supAmount: "0.00",
+  supAmount: "0.0000",
 });
 
 export interface ExpenseAccount {
@@ -392,21 +392,6 @@ export const usePurchaseInvoice = () => {
       }>("GET", `${SUPPLIER_DETAIL_BASE}/${encodeURIComponent(supplierId)}`);
       const m = result.data?.misc;
       return m === true || m === "true" || m === "t" || m === 1 || m === "1";
-    },
-    [],
-  );
-
-  /* Unit price of an item for a branch: same endpoint the Sales Invoice
-     uses (tblitemtl.funitprice by company, branch and item) */
-  const fetchItemUnitPrice = useCallback(
-    async (branchId: string, itemId: string): Promise<number> => {
-      const params = new URLSearchParams({ branchId, priceType: "", itemId });
-      const result = await apiRequest<{ unitPrice?: number | string }>(
-        "GET",
-        `/sales-invoice/getItemUnitPrice?${params}`,
-      );
-      const p = Number(result.unitPrice);
-      return Number.isFinite(p) ? p : 0;
     },
     [],
   );
@@ -718,7 +703,6 @@ export const usePurchaseInvoice = () => {
     fetchItems,
     fetchSuppliers,
     fetchSupplierMisc,
-    fetchItemUnitPrice,
     fetchExpenseLookups,
     fetchExpenseDetail,
     fetchCurrencies,
