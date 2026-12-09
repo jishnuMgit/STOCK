@@ -396,21 +396,6 @@ export const usePurchaseInvoice = () => {
     [],
   );
 
-  /* Unit price of an item for a branch: same endpoint the Sales Invoice
-     uses (tblitemtl.funitprice by company, branch and item) */
-  const fetchItemUnitPrice = useCallback(
-    async (branchId: string, itemId: string): Promise<number> => {
-      const params = new URLSearchParams({ branchId, priceType: "", itemId });
-      const result = await apiRequest<{ unitPrice?: number | string }>(
-        "GET",
-        `/sales-invoice/getItemUnitPrice?${params}`,
-      );
-      const p = Number(result.unitPrice);
-      return Number.isFinite(p) ? p : 0;
-    },
-    [],
-  );
-
   const fetchExpenseLookups = useCallback(async (): Promise<ExpenseLookups> => {
     const result = await apiRequest<{ data: ExpenseLookupsApi }>(
       "GET",
@@ -718,7 +703,6 @@ export const usePurchaseInvoice = () => {
     fetchItems,
     fetchSuppliers,
     fetchSupplierMisc,
-    fetchItemUnitPrice,
     fetchExpenseLookups,
     fetchExpenseDetail,
     fetchCurrencies,
