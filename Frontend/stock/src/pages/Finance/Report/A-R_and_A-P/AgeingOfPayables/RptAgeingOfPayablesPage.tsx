@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import type { SelectInstance } from "react-select";
+import type { TableSelectOption } from "../../../../../components/common/CommonTableSelect";
 import type { PairSelectOption } from "../../../../../components/common/CustomLinkedPairSelect";
 import {
   BranchFilter,
@@ -44,14 +46,32 @@ const yesNoOptions: Option[] = [
 const RptAgeingOfPayablesPage: React.FC = () => {
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(branchOptions[0]); // lkpBranch
+  const branchSelectRef = useRef<SelectInstance<TableSelectOption, false> | null>(null);
 
   const [parentMode, setParentMode] = useState("One GL Account"); // rdgParentAccount
   const [parentId, setParentId] = useState(""); // lkpParentAccountID / lkpParentAccountName
+  const parentSelectRef = useRef<SelectInstance<PairSelectOption, false> | null>(null);
+  const focusTargetRef = useRef<"branch" | "parent" | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
 
   const [asOnDate, setAsOnDate] = useState(""); // dtpAsOnDate
   const [ageingMode, setAgeingMode] = useState<Option | null>(ageingModeOptions[0]); // lkpAgeingMode
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
   const [printZeroBalance, setPrintZeroBalance] = useState<Option | null>(yesNoOptions[1]); // lkpPrint0Balance
+
+  useEffect(() => {
+    branchSelectRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (focusTargetRef.current === "branch") branchSelectRef.current?.focus();
+    if (focusTargetRef.current === "parent") parentSelectRef.current?.focus();
+  }, [focusRequest]);
+
+  const requestFocus = (target: "branch" | "parent") => {
+    focusTargetRef.current = target;
+    setFocusRequest((request) => request + 1);
+  };
 
   const handlePrint = () => {
     console.log({
@@ -72,10 +92,14 @@ const RptAgeingOfPayablesPage: React.FC = () => {
     <ReportForm title="Ageing of Payables" labelWidth={184}>
       <BranchFilter
         mode={branchMode}
-        onModeChange={setBranchMode}
+        onModeChange={(mode) => {
+          setBranchMode(mode);
+          if (mode === "One Branch") requestFocus("branch");
+        }}
         options={branchOptions}
         value={branch}
         onChange={setBranch}
+        selectRef={branchSelectRef}
       />
 
       <PairFilter
@@ -85,10 +109,12 @@ const RptAgeingOfPayablesPage: React.FC = () => {
         onModeChange={(mode) => {
           setParentMode(mode);
           setParentId("");
+          if (mode === "One GL Account") requestFocus("parent");
         }}
         options={parentPairOptions}
         value={parentId}
         onChange={setParentId}
+        firstSelectRef={parentSelectRef}
         // the same ID box width as every other ID + Name pair
         firstWidth={142}
         // the Name box ends where the right end of the form ends

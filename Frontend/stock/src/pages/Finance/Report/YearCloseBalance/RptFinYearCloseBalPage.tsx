@@ -1,5 +1,8 @@
-import React, { useState } from "react";
-import CommonTableSelect from "../../../../components/common/CommonTableSelect";
+import React, { useEffect, useRef, useState } from "react";
+import type { SelectInstance } from "react-select";
+import CommonTableSelect, {
+  type TableSelectOption,
+} from "../../../../components/common/CommonTableSelect";
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
 import {
   BranchFilter,
@@ -34,12 +37,30 @@ const yesNoOptions: Option[] = [
 const RptFinYearCloseBalPage: React.FC = () => {
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(branchOptions[0]); // lkpBranch
+  const branchSelectRef = useRef<SelectInstance<TableSelectOption, false> | null>(null);
 
   const [balanceMode, setBalanceMode] = useState("Year Close Balance"); // rdgBalance
   const [year, setYear] = useState<Option | null>(null); // lkpYear
+  const yearSelectRef = useRef<SelectInstance<TableSelectOption, false> | null>(null);
+  const focusTargetRef = useRef<"branch" | "year" | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
 
   const [accountLevel, setAccountLevel] = useState("4"); // txtAccountLevel
   const [printAccountGroup, setPrintAccountGroup] = useState<Option | null>(yesNoOptions[0]); // lkpPrintACGroup
+
+  useEffect(() => {
+    branchSelectRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (focusTargetRef.current === "branch") branchSelectRef.current?.focus();
+    if (focusTargetRef.current === "year") yearSelectRef.current?.focus();
+  }, [focusRequest]);
+
+  const requestFocus = (target: "branch" | "year") => {
+    focusTargetRef.current = target;
+    setFocusRequest((request) => request + 1);
+  };
 
   const handlePrint = () => {
     console.log({
@@ -60,10 +81,14 @@ const RptFinYearCloseBalPage: React.FC = () => {
     <ReportForm title="Beginning/Year Close Balance" labelWidth={168}>
       <BranchFilter
         mode={branchMode}
-        onModeChange={setBranchMode}
+        onModeChange={(mode) => {
+          setBranchMode(mode);
+          if (mode === "One Branch") requestFocus("branch");
+        }}
         options={branchOptions}
         value={branch}
         onChange={setBranch}
+        selectRef={branchSelectRef}
       />
 
       {/* Balance type: Beginning Balance / Year Close Balance (and its year) */}
@@ -82,7 +107,10 @@ const RptFinYearCloseBalPage: React.FC = () => {
               value="Year Close Balance"
               label="Year Close Balance"
               checked={balanceMode === "Year Close Balance"}
-              onChange={() => setBalanceMode("Year Close Balance")}
+              onChange={() => {
+                setBalanceMode("Year Close Balance");
+                requestFocus("year");
+              }}
             />
           </RadioPanel>
         }
@@ -90,6 +118,7 @@ const RptFinYearCloseBalPage: React.FC = () => {
         {balanceMode === "Year Close Balance" && (
           <div className="w-27.5">
             <CommonTableSelect
+              selectRef={yearSelectRef}
               inputId="lkpYear"
               options={yearOptions}
               value={year}

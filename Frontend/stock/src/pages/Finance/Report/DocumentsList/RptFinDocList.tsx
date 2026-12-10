@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import type { SelectInstance } from "react-select";
+import type { TableSelectOption } from "../../../../components/common/CommonTableSelect";
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
 import {
   BranchOnlyFilter,
@@ -42,8 +44,11 @@ const docNoInputClass =
 const RptFinDocList: React.FC = () => {
   const [branch, setBranch] = useState<Option | null>(branchOptions[0]); // lkpBranch
   const [documentType, setDocumentType] = useState<Option | null>(null); // lkpDocument
+  const branchSelectRef = useRef<SelectInstance<TableSelectOption, false> | null>(null);
 
   const [filterMode, setFilterMode] = useState("By Document No."); // rdgFilter
+  const [filterFocusTarget, setFilterFocusTarget] = useState<"documentNo" | "fromDate" | null>(null);
+  const fromDocNoRef = useRef<HTMLInputElement>(null);
   const [fromDocNo, setFromDocNo] = useState(""); // txtFromDocNo
   const [toDocNo, setToDocNo] = useState(""); // txtToDocNo
   const [fromDate, setFromDate] = useState(""); // dtpFromDate
@@ -52,6 +57,22 @@ const RptFinDocList: React.FC = () => {
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[1]); // lkpPostStatus
 
   const byDocNo = filterMode === "By Document No.";
+
+  useEffect(() => {
+    branchSelectRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (filterFocusTarget === "documentNo") {
+      fromDocNoRef.current?.focus();
+    } else if (filterFocusTarget === "fromDate") {
+      const fromDateInput = document.getElementById("dtpFromDate");
+      const fromDateBox = fromDateInput?.parentElement;
+      (fromDateBox?.querySelector<HTMLElement>('[role="spinbutton"]') ?? fromDateInput)?.focus();
+    }
+
+    if (filterFocusTarget) setFilterFocusTarget(null);
+  }, [filterFocusTarget]);
 
   const handlePrint = () => {
     console.log({
@@ -70,7 +91,12 @@ const RptFinDocList: React.FC = () => {
         <div className="w-full h-full bg-white flex justify-center items-start">
 <div className="w-138">
     <ReportForm title="Document List" labelWidth={176}>
-      <BranchOnlyFilter options={branchOptions} value={branch} onChange={setBranch} />
+      <BranchOnlyFilter
+        options={branchOptions}
+        value={branch}
+        onChange={setBranch}
+        selectRef={branchSelectRef}
+      />
 
       <SingleFilter
         required
@@ -91,14 +117,20 @@ const RptFinDocList: React.FC = () => {
               value="By Document No."
               label="By Document No."
               checked={byDocNo}
-              onChange={() => setFilterMode("By Document No.")}
+              onChange={() => {
+                setFilterMode("By Document No.");
+                setFilterFocusTarget("documentNo");
+              }}
             />
             <CustomRadio
               name="rdgFilter"
               value="By Document Date"
               label="By Document Date"
               checked={!byDocNo}
-              onChange={() => setFilterMode("By Document Date")}
+              onChange={() => {
+                setFilterMode("By Document Date");
+                setFilterFocusTarget("fromDate");
+              }}
             />
           </RadioPanel>
         }
@@ -107,6 +139,7 @@ const RptFinDocList: React.FC = () => {
           {byDocNo ? (
             <>
               <input
+                ref={fromDocNoRef}
                 id="txtFromDocNo"
                 type="text"
                 aria-label="From Document No."
@@ -126,7 +159,21 @@ const RptFinDocList: React.FC = () => {
               />
             </>
           ) : (
-            <div className="flex gap-[5px] mt-9">
+            <div className="flex gap-[5px] mt-9"  onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            // to the To date - unless Enter-as-Tab has already put the cursor there. Focusing
+            // #dtpToDate itself would land on the picker's hidden input, from where the next
+            // Enter cannot leave the box, so the day part of the To date gets the cursor
+            window.setTimeout(() => {
+              const toInput = document.getElementById("dtpToDate");
+              const toBox = toInput?.parentElement;
+              if (toBox?.contains(document.activeElement)) return;
+              (toBox?.querySelector<HTMLElement>('[role="spinbutton"]') ?? toInput)?.focus();
+            }, 0);
+          }
+        }}
+      >
+              
               <div className="w-38.5">
                 <ReportDatePicker id="dtpFromDate" label="From Date" value={fromDate} onChange={setFromDate} />
               </div>
