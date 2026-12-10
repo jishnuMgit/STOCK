@@ -686,6 +686,8 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
         value={divisionId?.value ?? ""}
         onChange={(id) => pickDivision(id || null)}
         firstWidth={142}
+        // the Name box ends where the SOA type panel at the right end of the form ends
+        secondWidth={498}
         disabled={!hasDivision}
         ids={{ radio: "divisionMode", first: "lkpOneDivisionID", second: "lkpOneDivisionName" }}
       />
