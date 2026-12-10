@@ -653,7 +653,7 @@ const ItemPage: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchRows, setSearchRows] = useState<{ lkpItemID: string; txtItemName: string; lkpItemGroupID: string | null }[]>([]);
-  // the Search rows with the name of the item's group (the third box shows the Item Group Name)
+  // the Search rows with the name of the item's group (the third column of both lists)
   const searchRowsWithGroup = useMemo(
     () =>
       searchRows.map((row) => ({
@@ -1709,20 +1709,21 @@ const ItemPage: React.FC = () => {
         Enter-as-Tab must not take the Enter of the Yes / No buttons */}
       {searchOpen && (
         <SearchPopup
-          title="Item - Search"
+          title="Item Search"
           label="Item"
-          // two boxes, as the item boxes of the Sales Invoice: 665 px together, the Item ID box 200 px; the ID box's list is as
-          // wide as the two, the Name box's list has a 185 px Item ID column past its box
-          // Item ID 220 px, 5 px, Item Name 500 px, 5 px, a third box (no label) with the Item Group Name of the item: 300 px
-          width="1030px"
+          // two boxes: Item ID 220 px, 5 px, Item Name 516 px (as on Item Enquiry). The columns have the same widths in both lists:
+          // Item ID 225 px (its box and the gap), Item Name 516 px (its box), Item Group Name 225 px (as Item ID). The ID box's list is
+          // "Item ID | Item Name | Item Group Name" (by ID), the Name box's list "Item Name | Item ID | Item Group Name" (by name);
+          // the room at the right of the boxes is for the Name box's list, which runs about 56 px past the 1200 px window
+          width="741px"
           // the label column is 52 px. The word "Item :" starts about 15 px from the left edge of the window (12 px padding + 3);
           // the boxes end the same 15 px from the right edge (12 px padding + rightSpace 3)
           labelWidth={52}
-          pair={{ idWidth: 220, nameListIdWidth: 100, thirdWidth: 300, rightSpace: 3 }}
+          pair={{ idWidth: 220, nameListIdWidth: 225, thirdListWidth: 450, idListThirdWidth: 225, sortNameList: true, rightSpace: 378 }}
           // each box searches only its own column, from the start of the text
           filterOwnColumn
-          // the sides (26), the label (52), the three boxes (1030) and the space at the right (3)
-          popupWidth="1111px"
+          // the sides (26), the label (52), the two boxes (741), and the room for the Name box's list (378)
+          popupWidth="1200px"
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
           // 14 rows before the scroll bar (fewer on a low screen)
