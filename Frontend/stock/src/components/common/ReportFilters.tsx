@@ -24,10 +24,12 @@ export const ReportForm: React.FC<{
   labelWidth?: number;
   // the box the cursor is in gets the green outline of the grid cells (filter boxes, date boxes, radio panels)
   cellFocus?: boolean;
+  // a wider form (max 960 px instead of 880 px): the forms with the wide Item lookup (ID 228 px + Name 516 px)
+  wide?: boolean;
   children: React.ReactNode;
-}> = ({ title, onKeyDown, overlay, labelWidth, cellFocus = false, children }) => (
+}> = ({ title, onKeyDown, overlay, labelWidth, cellFocus = false, wide = false, children }) => (
   <div onKeyDown={onKeyDown} className="min-h-full w-full bg-white px-1 pb-1 pt-6 sm:px-2 sm:pb-2">
-    <main className="mx-auto w-full max-w-220 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
+    <main className={`mx-auto w-full ${wide ? "max-w-240" : "max-w-220"} overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm`}>
       <Header Name={title} />
 
       <section className="relative px-3.5 pb-3.5 pt-3.5">
