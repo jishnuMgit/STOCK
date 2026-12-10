@@ -42,7 +42,7 @@ const SalesInvoiceMiscCust: React.FC<Props> = ({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [customers, setCustomers] = useState<CashCustomer[]>([]);
-  const [searchText, setSearchText] = useState("");
+  // const [searchText, setSearchText] = useState("");
 
   const nameInputRef = useRef<HTMLInputElement>(null);
   const vatInputRef = useRef<HTMLInputElement>(null);
@@ -55,7 +55,7 @@ const SalesInvoiceMiscCust: React.FC<Props> = ({
     setMiscCustName(editRecord?.miscCustName ?? "");
     setVatNo(editRecord?.vatNo ?? "");
     setError("");
-    setSearchText("");
+    // setSearchText("");
     nameInputRef.current?.focus();
 
     let cancelled = false;
@@ -96,11 +96,11 @@ const SalesInvoiceMiscCust: React.FC<Props> = ({
   }, [open, onClose]);
 
   /* names matching the search box */
-  const searchResults = useMemo(() => {
-    const q = searchText.trim().toUpperCase();
-    if (!q) return [];
-    return customers.filter((x) => x.name.toUpperCase().includes(q));
-  }, [customers, searchText]);
+  // const searchResults = useMemo(() => {
+  //   const q = searchText.trim().toUpperCase();
+  //   if (!q) return [];
+  //   return customers.filter((x) => x.name.toUpperCase().includes(q));
+  // }, [customers, searchText]);
 
   /* typed name already exists */
   const nameExists = useMemo(() => {
