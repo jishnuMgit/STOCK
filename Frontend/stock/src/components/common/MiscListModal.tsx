@@ -101,7 +101,7 @@ const MiscListModal: React.FC<Props> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="miscListTitle"
-        className="w-170 max-w-full border border-slate-400 bg-white text-[12px] text-slate-800 shadow-xl"
+        className="w-225 max-w-full border border-slate-400 bg-white text-[12px] text-slate-800 shadow-xl"
       >
         {/* TITLE */}
         <div className="relative flex h-7.5 w-full items-center border-b border-slate-300 bg-[#78d4a4]">
@@ -161,7 +161,7 @@ const MiscListModal: React.FC<Props> = ({
                 <tr className="h-8 bg-[#f4f8fb]">
                   <th className={`${TH} w-24 border-r text-left`}>{idLabel}</th>
                   <th className={`${TH} border-r text-left`}>{nameLabel}</th>
-                  <th className={`${TH} w-40 text-left`}>VAT No.</th>
+                  <th className={`${TH} w-28 !px-1.5 text-left`}>VAT No.</th>
                 </tr>
               </thead>
               <tbody>
@@ -213,7 +213,7 @@ const MiscListModal: React.FC<Props> = ({
                       <td title={x.name} className={`${TD} border-r`}>
                         {x.name}
                       </td>
-                      <td className={TD}>{x.vatNo}</td>
+                      <td className={`${TD} !px-1.5`}>{x.vatNo}</td>
                     </tr>
                   ))}
               </tbody>
