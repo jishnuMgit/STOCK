@@ -1,11 +1,12 @@
 import React from "react";
+import type { SelectInstance } from "react-select";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 
 import { useAdvanceAfterSelect } from "../../hooks/useAdvanceAfterSelect";
-import CommonTableSelect from "./CommonTableSelect";
+import CommonTableSelect, { type TableSelectOption } from "./CommonTableSelect";
 import CustomLinkedPairSelect, { type PairSelectOption } from "./CustomLinkedPairSelect";
 import { CustomRadio, RadioPanel, ReportCellFocusContext, useReportCellFocus } from "./ReportFormParts";
 import Header from "./Header";
@@ -99,15 +100,17 @@ export const BranchFilter: React.FC<{
   aside?: React.ReactNode;
   // the words in the empty Branch box: "Select Branch" unless the page gives others ("" = none)
   placeholder?: string;
-}> = ({ mode, onModeChange, options, value, onChange, withSelected = false, selectedIds = [], onTick, allDisabled = false, aside, placeholder = "Select Branch" }) => {
+  selectRef?: React.Ref<SelectInstance<TableSelectOption, false>>;
+}> = ({ mode, onModeChange, options, value, onChange, withSelected = false, selectedIds = [], onTick, allDisabled = false, aside, placeholder = "Select Branch", selectRef }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
   const content = (
     <>
       {mode === "One Branch" && (
-        <div className={`w-62.5 max-w-full ${cellFocus}`} onKeyDown={(event) => advanceOnEnter(event)}>
+        <div className={`w-62.5 max-w-full mt-1.5 ${cellFocus}`} onKeyDown={(event) => advanceOnEnter(event)}>
           <CommonTableSelect
+            selectRef={selectRef}
             inputId="lkpBranch"
             options={options}
             value={value}
@@ -198,7 +201,8 @@ export const BranchOnlyFilter: React.FC<{
   options: BranchOption[];
   value: BranchOption | null; // lkpBranch
   onChange: (option: BranchOption | null) => void;
-}> = ({ options, value, onChange }) => {
+  selectRef?: React.Ref<SelectInstance<TableSelectOption, false>>;
+}> = ({ options, value, onChange, selectRef }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
@@ -208,6 +212,7 @@ export const BranchOnlyFilter: React.FC<{
 
       <div className={`w-62.5 max-w-full ${cellFocus}`} onKeyDown={(event) => advanceOnEnter(event)}>
         <CommonTableSelect
+          selectRef={selectRef}
           inputId="lkpBranch"
           options={options}
           value={value}
@@ -341,7 +346,8 @@ export const PairFilter: React.FC<{
   headingName?: string;
   // One <name>: this box instead of the ID and Name boxes (Customer Sales: the Customer Name text box when Cash is ticked)
   oneContent?: React.ReactNode;
-}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, oneContent, nameOptions, }) => {
+  firstSelectRef?: React.Ref<SelectInstance<PairSelectOption, false>>;
+}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, oneContent, nameOptions, firstSelectRef, }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
@@ -379,9 +385,10 @@ export const PairFilter: React.FC<{
             advanceOnEnter(event, (event.target as HTMLElement).id === firstId ? [secondId] : undefined)
           }
         >
-         <div className={required ? "" : range ? "" : ""}>
+         <div className={`${required ? "" : range ? "mt-1.5" : "" } `}>
 
            <CustomLinkedPairSelect
+            firstSelectRef={firstSelectRef}
             firstInputId={firstId}
             secondInputId={secondId}
             options={options}
