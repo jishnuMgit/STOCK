@@ -140,7 +140,7 @@ const RptCustomerListPage: React.FC<RptCustomerListPageProps> = ({ onClose }) =>
                   <u>P</u>rint
                 </button>
               </div>
-              <RadioPanel id="rdgFormat" className="absolute right-0 top-1/2 h-17.5 w-38 -translate-y-1/2">
+              <RadioPanel id="rdgFormat" className="absolute right-0 top-1/2 h-17.5 w-28 -translate-y-1/2">
                 <CustomRadio
                   name="rdgFormat"
                   value="1"
