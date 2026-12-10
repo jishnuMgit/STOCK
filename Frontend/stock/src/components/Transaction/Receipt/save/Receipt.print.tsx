@@ -158,7 +158,7 @@ const PageHeader: React.FC<{
   data: ReceiptPrintData;
 }> = ({ data }) => (
   <>
-    <div className="receipt-company-header">
+    <div className="receipt-company-header " style={{marginTop:"20px"}}>
       <div className="receipt-company-left">
         <div className="receipt-company-name">
           {data.company.nameEn}
@@ -195,7 +195,7 @@ const PageHeader: React.FC<{
     </div>
 
     <div className="receipt-title">
-     <span className="" style={{marginTop:'25px'}}>
+     <span className="" style={{marginTop:'-20px'}}>
        {data.heading}
      </span>
     </div>
@@ -209,7 +209,7 @@ const PageHeader: React.FC<{
 const InfoBox: React.FC<{
   data: ReceiptPrintData;
 }> = ({ data }) => (
-  <div className="receipt-info">
+  <div className="receipt-info" style={{marginTop:"-20px"}}>
     <div className="receipt-info-top">
       <div className="receipt-info-left">
         <div className="receipt-info-row">
@@ -1024,7 +1024,7 @@ line-height: 2;
   grid-template-columns: 1fr 1fr 1fr;
   align-content: start;      /* keeps the text at the top of the taller box */
 
-  min-height: 40mm;          /* was 27.3mm, change this number to taste */
+  min-height: 45mm;          /* was 27.3mm, change this number to taste */
 
   padding: 8mm 2mm 2mm;
   border: 0.25pt solid #000000;

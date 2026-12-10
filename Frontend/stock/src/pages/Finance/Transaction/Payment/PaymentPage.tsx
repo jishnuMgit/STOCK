@@ -28,18 +28,13 @@ import {
   type CostCenter,
   type ReceiptRow,
   type AccountData,
+  type ReceiptPrintData,
 } from "../../../../types/receiptypes";
 
 import AttachPopup from "../../../../components/common/AttachPopup";
 import { useDocAttachments } from "../../../../hooks/useDocAttachments";
-
-/*
- * TODO (Payment Print / Excel):
- * The backend has no /Payment/print or /Payment/excel yet.
- * When it exists, restore: the print/excel state, handlePrint,
- * fetchPaymentExcel, the print preview component + PDF builder,
- * and the ReceiptPrintData / ReceiptPrintResponse types.
- */
+import PaymentPrint from "../../../../components/Transaction/Receipt/save/Payment.print";
+import { buildReceiptPdf } from "../../../../components/Transaction/Receipt/save/ReceiptPdf";
 
 import { apiFetch, getSession } from "../../../../utils/session";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
@@ -228,6 +223,7 @@ const PaymentPage: React.FC = () => {
   const [focusPaymentNoAfterClear, setFocusPaymentNoAfterClear] = useState(0);
   const [dtpDate, setDtpDate] = useState(getTodayDate);
   const [showAttach, setShowAttach] = useState(false);
+  const [printData, setPrintData] = useState<ReceiptPrintData | null>(null);
   const docAttach = useDocAttachments("/Payment");
 
   /* =======================================================
@@ -382,16 +378,62 @@ const PaymentPage: React.FC = () => {
   }, []);
 
   /* =======================================================
-     PRINT (NOT AVAILABLE YET)
-
-     TODO: Payment print / Excel backend does not exist yet.
-     Do NOT call /Payment/print or /Payment/excel until it does.
-     The Print button stays in the layout but only shows a notice.
+     PAYMENT PRINT PREVIEW
   ======================================================= */
 
   const handlePrint = useCallback(() => {
-    notify.info("Print is not available for Payment yet.");
-  }, []);
+    const printRows = rows
+      .filter(
+        (row) =>
+          row.accountId ||
+          row.accountName ||
+          row.description?.trim() ||
+          Number(row.txtDebitCredit),
+      )
+      .map((row) => ({
+        slNo: row.slNo,
+        accountId: row.accountId,
+        accountName: row.accountName,
+        description: row.description ?? "",
+        amount: Number(row.txtDebitCredit) || 0,
+      }));
+
+    const { pstrCoID, pstrUserID } = getSession();
+    setPrintData({
+      coId: pstrCoID,
+      lkpType: getPaymentStrDocType(lkpType),
+      heading: "PAYMENT VOUCHER",
+      branchId: lkpBranch,
+      docNo: txtDocNo.trim(),
+      date: dtpDate,
+      fop: cbAccountName,
+      receivedFrom: paidTo,
+      reference,
+      note,
+      currency: "",
+      total: printRows.reduce((sum, row) => sum + row.amount, 0),
+      amountInWords: "",
+      preparedBy: pstrUserID,
+      preparedDate: getTodayDate(),
+      company: {
+        nameEn: "",
+        nameAr: "",
+        addressEn: [],
+        addressAr: [],
+      },
+      rows: printRows,
+    });
+  }, [
+    rows,
+    lkpType,
+    lkpBranch,
+    txtDocNo,
+    dtpDate,
+    cbAccountName,
+    paidTo,
+    reference,
+    note,
+  ]);
 
   const handleAttach = useCallback(async () => {
     if (!lkpBranch || !lkpType || !txtDocNo.trim()) {
@@ -1799,8 +1841,7 @@ const PaymentPage: React.FC = () => {
           />
         </div>
 
-        {/* ACTIONS
-            TODO: Print is a placeholder until /Payment/print exists. */}
+        {/* ACTIONS */}
 
         <div className="-mb-3">
           <PaymentActions
@@ -1818,7 +1859,17 @@ const PaymentPage: React.FC = () => {
         </div>
       </div>
 
-      {/* TODO: Payment print preview goes here once the backend exists. */}
+      {printData && (
+        <PaymentPrint
+          data={printData}
+          fileBase={`Payment-${printData.branchId}-${printData.docNo}`.replace(
+            /[^\w.-]+/g,
+            "_",
+          )}
+          buildPdf={buildReceiptPdf}
+          onClose={() => setPrintData(null)}
+        />
+      )}
       {dialog}
       {showAttach && (
         <AttachPopup
