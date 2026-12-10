@@ -260,71 +260,71 @@ const RptBalanceSheetPage: React.FC = () => {
 
   return (
     <div className="w-full h-full bg-white flex justify-center items-start">
-<div className="w-115">
-    <ReportForm
-      title="Balance Sheet"
-      onKeyDown={handleEnterAsTab}
-      cellFocus
-      overlay={
-        // the Print Preview (after Print)
-        preview && (
-          <ReportPreview
-            showClose={false}
-            html={buildHtml(preview.report)}
-            fileBase={preview.fileBase}
-            onPrint={() => printBalanceSheetReport(preview.report)}
-            buildPdf={() => buildBalanceSheetPdf(preview.report)}
-            fetchExcel={() => fetchExcel(preview.request)}
-            onClose={() => setPreview(null)}
+      <div className="w-116">
+        <ReportForm
+          title="Balance Sheet"
+          onKeyDown={handleEnterAsTab}
+          cellFocus
+          overlay={
+            // the Print Preview (after Print)
+            preview && (
+              <ReportPreview
+                showClose={false}
+                html={buildHtml(preview.report)}
+                fileBase={preview.fileBase}
+                onPrint={() => printBalanceSheetReport(preview.report)}
+                buildPdf={() => buildBalanceSheetPdf(preview.report)}
+                fetchExcel={() => fetchExcel(preview.request)}
+                onClose={() => setPreview(null)}
+              />
+            )
+          }
+        >
+          {messageDialog}
+          <BranchFilter
+            mode={branchMode}
+            onModeChange={setBranchMode}
+            options={branchOptions}
+            value={branch}
+            onChange={setBranch}
           />
-        )
-      }
-    >
-      {messageDialog}
-      <BranchFilter
-        mode={branchMode}
-        onModeChange={setBranchMode}
-        options={branchOptions}
-        value={branch}
-        onChange={setBranch}
-      />
 
-      <DateFilter label="As On Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />
+          <DateFilter label="As On Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />
 
-      {/* Account level */}
-      <div className="grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-center gap-x-4">
-        <FilterLabel>Account Level :</FilterLabel>
-        <input
-          id="txtAccountLevel"
-          type="number"
-          min="2"
-          max="4"
-          value={accountLevel}
-          onChange={(event) => setAccountLevel(event.target.value)}
-          className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:outline-2 focus:outline-solid focus:outline-offset-0 focus:outline-green-600"
-        />
-      </div>
+          {/* Account level */}
+          <div className="grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-center gap-x-4">
+            <FilterLabel>Account Level :</FilterLabel>
+            <input
+              id="txtAccountLevel"
+              type="number"
+              min="2"
+              max="4"
+              value={accountLevel}
+              onChange={(event) => setAccountLevel(event.target.value)}
+              className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:outline-2 focus:outline-solid focus:outline-offset-0 focus:outline-green-600"
+            />
+          </div>
 
-      <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
+          <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
 
-      <LabelSelectFilter
-        label="Print 0 Balance"
-        id="lkpPrint0Balance"
-        options={yesNoOptions}
-        value={printZeroBalance}
-        onChange={setPrintZeroBalance}
-      />
+          <LabelSelectFilter
+            label="Print 0 Balance"
+            id="lkpPrint0Balance"
+            options={yesNoOptions}
+            value={printZeroBalance}
+            onChange={setPrintZeroBalance}
+          />
 
-      <LabelSelectFilter
-        label="Print A/c Group"
-        id="lkpPrintACGroup"
-        options={yesNoOptions}
-        value={printAccountGroup}
-        onChange={setPrintAccountGroup}
-      />
+          <LabelSelectFilter
+            label="Print A/c Group"
+            id="lkpPrintACGroup"
+            options={yesNoOptions}
+            value={printAccountGroup}
+            onChange={setPrintAccountGroup}
+          />
 
-      <ReportPrintRow onPrint={() => void handlePrint()} disabled={printing} />
-    </ReportForm></div></div>
+          <ReportPrintRow onPrint={() => void handlePrint()} disabled={printing} />
+        </ReportForm></div></div>
   );
 };
 
