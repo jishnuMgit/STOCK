@@ -68,7 +68,6 @@ const MatchFooter: React.FC<MatchFooterProps> = ({
           items-center
           px-6.75
           pt-2.5
-          gap-3
           max-[900px]:flex-wrap
           max-[900px]:px-2
         "
@@ -93,7 +92,7 @@ const MatchFooter: React.FC<MatchFooterProps> = ({
           <input
             id="txtNote"
             ref={noteRef}
-            className="h-6.5 min-w-0 max-w-132 flex-1 rounded-[3px] border border-[#b7c7d7] px-2 text-[13px] outline-none focus:border-[#20884e] focus:ring-0"
+            className="h-6.5 min-w-0 max-w-160 flex-1 rounded-[3px] border border-[#b7c7d7] px-2 text-[13px] outline-none focus:border-[#20884e] focus:ring-0"
             onKeyDown={(event) =>
               handleKeyboardAction(event, {
                 onEnter: focusSave,

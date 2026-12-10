@@ -67,79 +67,83 @@ const RptDocumentPrintPage: React.FC = () => {
   };
 
   return (
-    <ReportForm title="Document Print">
-      <BranchOnlyFilter options={branchOptions} value={branch} onChange={setBranch} />
+    <div className="w-full h-full bg-white flex justify-center items-start">
+      <div className="w-146">
+        <ReportForm title="Document Print" labelWidth={164}>
+          <BranchOnlyFilter options={branchOptions} value={branch} onChange={setBranch} />
 
-      <SingleFilter
-        required
-        name="Document"
-        mode="One Document"
-        onModeChange={() => undefined}
-        options={documentOptions}
-        value={documentType}
-        onChange={setDocumentType}
-      />
+          <SingleFilter
+            required
+            name="Document"
+            mode="One Document"
+            onModeChange={() => undefined}
+            options={documentOptions}
+            value={documentType}
+            onChange={setDocumentType}
+          />
 
-      {/* Filter mode: by document number or by document date */}
-      <FilterRow
-        panel={
-          <RadioPanel id="rdgFilter" className="h-17.5 w-38">
-            <CustomRadio
-              name="rdgFilter"
-              value="By Document No."
-              label="By Document No."
-              checked={byDocNo}
-              onChange={() => setFilterMode("By Document No.")}
-            />
-            <CustomRadio
-              name="rdgFilter"
-              value="By Document Date"
-              label="By Document Date"
-              checked={!byDocNo}
-              onChange={() => setFilterMode("By Document Date")}
-            />
-          </RadioPanel>
-        }
-      >
-        <div className="flex min-w-0 flex-wrap items-center" style={{ gap: FILTER_GAP }}>
-          {byDocNo ? (
-            <>
-              <input
-                id="txtFromDocNo"
-                type="text"
-                aria-label="From Document No."
-                autoComplete="off"
-                value={fromDocNo}
-                onChange={(event) => setFromDocNo(event.target.value)}
-                className={docNoInputClass}
-              />
-              <input
-                id="txtToDocNo"
-                type="text"
-                aria-label="To Document No."
-                autoComplete="off"
-                value={toDocNo}
-                onChange={(event) => setToDocNo(event.target.value)}
-                className={docNoInputClass}
-              />
-            </>
-          ) : (
-            <>
-              <div className="w-38.5">
-                <ReportDatePicker id="dtpFromDate" label="From Date" value={fromDate} onChange={setFromDate} />
-              </div>
-              <div className="w-38.5">
-                <ReportDatePicker id="dtpToDate" label="To Date" value={toDate} onChange={setToDate} />
-              </div>
-            </>
-          )}
-        </div>
-      </FilterRow>
+          {/* Filter mode: by document number or by document date */}
+          <FilterRow
+            panel={
+              <RadioPanel id="rdgFilter" className="h-17.5 w-41">
+                <CustomRadio
+                  name="rdgFilter"
+                  value="By Document No."
+                  label="By Document No."
+                  checked={byDocNo}
+                  onChange={() => setFilterMode("By Document No.")}
+                />
+                <CustomRadio
+                  name="rdgFilter"
+                  value="By Document Date"
+                  label="By Document Date"
+                  checked={!byDocNo}
+                  onChange={() => setFilterMode("By Document Date")}
+                />
+              </RadioPanel>
+            }
+          >
+            <div className="flex min-w-0 flex-wrap items-center" style={{ gap: FILTER_GAP }}>
+              {byDocNo ? (
+                <>
+                  <input
+                    id="txtFromDocNo"
+                    type="text"
+                    aria-label="From Document No."
+                    autoComplete="off"
+                    value={fromDocNo}
+                    onChange={(event) => setFromDocNo(event.target.value)}
+                    className={docNoInputClass}
+                  />
+                  <input
+                    id="txtToDocNo"
+                    type="text"
+                    aria-label="To Document No."
+                    autoComplete="off"
+                    value={toDocNo}
+                    onChange={(event) => setToDocNo(event.target.value)}
+                    className={docNoInputClass}
+                  />
+                </>
+              ) : (
+                <>
+                  <div className="w-38.5">
+                    <ReportDatePicker id="dtpFromDate" label="From Date" value={fromDate} onChange={setFromDate} />
+                  </div>
+                  <div className="w-38.5">
+                    <ReportDatePicker id="dtpToDate" label="To Date" value={toDate} onChange={setToDate} />
+                  </div>
+                </>
+              )}
+            </div>
+          </FilterRow>
 
-      <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
+          <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
 
-      <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+          <ReportPrintRow onPrint={handlePrint} />
+        </ReportForm>
+      </div>
+    </div>
   );
 };
 

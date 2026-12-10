@@ -187,7 +187,7 @@ const SalesInvoiceMiscCust: React.FC<Props> = ({
         {/* FORM */}
         <div className="px-[25px] py-[22px]">
           {/* Search existing */}
-          <div className="mb-[12px] flex items-start">
+          {/* <div className="mb-[12px] flex items-start">
             <label
               htmlFor="txtMiscCustSearch"
               className="w-[170px] shrink-0 whitespace-nowrap pt-[6px] text-right text-[13px] text-slate-700"
@@ -226,7 +226,7 @@ const SalesInvoiceMiscCust: React.FC<Props> = ({
                 </div>
               )}
             </div>
-          </div>
+          </div> */}
 
           {/* Customer ID (auto, read-only) */}
           <div className="mb-[12px] flex items-center">
