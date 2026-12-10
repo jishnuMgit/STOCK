@@ -105,7 +105,7 @@ const TreeRow: React.FC<TreeRowProps> = ({
 
   return (
     <>
-      <div className="grid min-h-[30px] grid-cols-[minmax(0,1fr)_84px_55px_55px_52px] border-b border-slate-300 bg-white text-[12px]">
+      <div className="grid min-h-[30px] grid-cols-[minmax(0,1fr)_84px_60px_55px_55px_52px] border-b border-slate-300 bg-white text-[12px]">
         {/* ACCOUNT NAME */}
         <div className="flex min-w-0 items-center border-r border-slate-300">
           <div
@@ -153,6 +153,13 @@ const TreeRow: React.FC<TreeRowProps> = ({
           className={`flex items-center border-r border-slate-300 px-2 ${textClass}`}
         >
           {node.accountId}
+        </div>
+
+        {/* G/P/H */}
+        <div
+          className={`flex items-center justify-center border-r border-slate-300 px-2 ${textClass}`}
+        >
+          {node.gph}
         </div>
 
         {/* ADD */}
@@ -369,7 +376,7 @@ const COAListPage: React.FC = () => {
             </div>
 
             {/* TABLE HEADER */}
-            <div className="mx-3.5 grid grid-cols-[minmax(0,1fr)_84px_55px_55px_52px] border border-slate-300 bg-[#f4f8fb]">
+            <div className="mx-3.5 grid grid-cols-[minmax(0,1fr)_84px_60px_55px_55px_52px] border border-slate-300 bg-[#f4f8fb]">
               <div
                 id="trvChartOfAccount"
                 className="flex h-[23px] items-center border-r border-slate-300 px-2 text-[12px] font-semibold text-slate-700"
@@ -378,6 +385,9 @@ const COAListPage: React.FC = () => {
               </div>
               <div className="flex h-[23px] items-center border-r border-slate-300 px-2 text-[12px] font-semibold text-slate-700">
                 Account ID
+              </div>
+              <div className="flex h-[23px] items-center justify-center border-r border-slate-300 px-2 text-[12px] font-semibold text-slate-700">
+                G/P/H
               </div>
               <div
                 id="Addbtn"
