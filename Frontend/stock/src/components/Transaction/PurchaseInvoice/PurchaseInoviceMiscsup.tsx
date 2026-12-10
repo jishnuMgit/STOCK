@@ -184,7 +184,7 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
         {/* FORM */}
         <div className="px-[25px] py-[22px]">
           {/* Search existing */}
-          <div className="mb-[12px] flex items-start">
+          {/* <div className="mb-[12px] flex items-start">
             <label
               htmlFor="txtMiscSearch"
               className="w-[170px] shrink-0 whitespace-nowrap pt-[6px] text-right text-[13px] text-slate-700"
@@ -223,7 +223,7 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
                 </div>
               )}
             </div>
-          </div>
+          </div> */}
 
           {/* Supplier ID (auto, read-only) */}
           <div className="mb-[12px] flex items-center">

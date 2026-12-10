@@ -658,7 +658,8 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
         options={accountPairOptions}
         value={customerId?.value ?? ""}
         onChange={(id) => pickOneAccount(id || null)}
-        firstWidth={190}
+        firstWidth={142}
+        secondWidth={500}
         range={{
           from: customerId?.value ?? "",
           to: rangeCustomerId?.value ?? "",
@@ -684,7 +685,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
         options={divisionPairOptions}
         value={divisionId?.value ?? ""}
         onChange={(id) => pickDivision(id || null)}
-        firstWidth={190}
+        firstWidth={142}
         disabled={!hasDivision}
         ids={{ radio: "divisionMode", first: "lkpOneDivisionID", second: "lkpOneDivisionName" }}
       />

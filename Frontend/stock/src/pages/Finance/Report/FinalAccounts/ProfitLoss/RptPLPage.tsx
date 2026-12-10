@@ -80,103 +80,103 @@ const RptPLPage: React.FC = () => {
 
   return (
     <div className="w-full h-full bg-white flex justify-center items-start">
-<div className="w-131">
-    <ReportForm title="Profit & Loss">
-      <BranchFilter
-        mode={branchMode}
-        onModeChange={setBranchMode}
-        options={branchOptions}
-        value={branch}
-        onChange={setBranch}
-      />
+      <div className="w-166">
+        <ReportForm title="Profit & Loss">
+          <BranchFilter
+            mode={branchMode}
+            onModeChange={setBranchMode}
+            options={branchOptions}
+            value={branch}
+            onChange={setBranch}
+          />
 
-      <PairFilter
-        name="Cost Center"
-        mode={costCenterMode}
-        onModeChange={(mode) => {
-          setCostCenterMode(mode);
-          setCostCenter("");
-        }}
-        options={costCenterPairOptions}
-        value={costCenter}
-        onChange={setCostCenter}
-        // the same ID box width as every other ID + Name pair
-        firstWidth={100}
-        secondWidth={200}
-      />
+          <PairFilter
+            name="Cost Center"
+            mode={costCenterMode}
+            onModeChange={(mode) => {
+              setCostCenterMode(mode);
+              setCostCenter("");
+            }}
+            options={costCenterPairOptions}
+            value={costCenter}
+            onChange={setCostCenter}
+            // the same ID box width as every other ID + Name pair
+            firstWidth={100}
+            secondWidth={336}
+          />
 
-      {/* Date mode: For a Month (a month) / For a Period (two dates) */}
-      <FilterRow
-        panel={
-          <RadioPanel id="rdgDate" className="h-17.5 w-38">
-            <CustomRadio
-              name="rdgDate"
-              value="For A Month"
-              label="For A Month"
-              checked={dateMode === "For A Month"}
-              onChange={() => setDateMode("For A Month")}
-            />
-            <CustomRadio
-              name="rdgDate"
-              value="For A Period"
-              label="For A Period"
-              checked={dateMode === "For A Period"}
-              onChange={() => setDateMode("For A Period")}
-            />
-          </RadioPanel>
-        }
-      >
-        <div className="flex min-w-0 flex-wrap items-center" style={{ gap: FILTER_GAP }}>
-          {isPeriod ? (
-            <div className="mt-9 flex gap-[5px]">
-              <div className="w-38.5">
-                <ReportDatePicker id="dtpFromDate" label="From Date" value={fromDate} onChange={setFromDate} />
-              </div>
-              <div className="w-38.5">
-                <ReportDatePicker id="dtpToDate" label="To Date" value={toDate} onChange={setToDate} />
-              </div>
+          {/* Date mode: For a Month (a month) / For a Period (two dates) */}
+          <FilterRow
+            panel={
+              <RadioPanel id="rdgDate" className="h-17.5 w-38">
+                <CustomRadio
+                  name="rdgDate"
+                  value="For A Month"
+                  label="For A Month"
+                  checked={dateMode === "For A Month"}
+                  onChange={() => setDateMode("For A Month")}
+                />
+                <CustomRadio
+                  name="rdgDate"
+                  value="For A Period"
+                  label="For A Period"
+                  checked={dateMode === "For A Period"}
+                  onChange={() => setDateMode("For A Period")}
+                />
+              </RadioPanel>
+            }
+          >
+            <div className="flex min-w-0 flex-wrap items-center" style={{ gap: FILTER_GAP }}>
+              {isPeriod ? (
+                <div className="mt-9 flex gap-[5px]">
+                  <div className="w-38.5">
+                    <ReportDatePicker id="dtpFromDate" label="From Date" value={fromDate} onChange={setFromDate} />
+                  </div>
+                  <div className="w-38.5">
+                    <ReportDatePicker id="dtpToDate" label="To Date" value={toDate} onChange={setToDate} />
+                  </div>
+                </div>
+              ) : (
+                <div className="w-38.5">
+                  <ReportDatePicker id="dtpMonth" label="Month" value={month} onChange={setMonth} monthOnly />
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="w-38.5">
-              <ReportDatePicker id="dtpMonth" label="Month" value={month} onChange={setMonth} monthOnly />
-            </div>
-          )}
-        </div>
-      </FilterRow>
+          </FilterRow>
 
-      {/* Account level */}
-      <div className="grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-center gap-x-4">
-        <FilterLabel>Account Level :</FilterLabel>
-        <input
-          id="txtAccountLevel"
-          type="number"
-          min="1"
-          value={accountLevel}
-          onChange={(event) => setAccountLevel(event.target.value)}
-          className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none"
-        />
-      </div>
+          {/* Account level */}
+          <div className="grid grid-cols-[var(--filter-label,150px)_minmax(0,1fr)] items-center gap-x-4">
+            <FilterLabel>Account Level :</FilterLabel>
+            <input
+              id="txtAccountLevel"
+              type="number"
+              min="1"
+              value={accountLevel}
+              onChange={(event) => setAccountLevel(event.target.value)}
+              className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none"
+            />
+          </div>
 
-      <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
+          <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
 
-      <LabelSelectFilter
-        label="Print 0 Balance"
-        id="lkpPrint0Balance"
-        options={yesNoOptions}
-        value={printZeroBalance}
-        onChange={setPrintZeroBalance}
-      />
+          <LabelSelectFilter
+            label="Print 0 Balance"
+            id="lkpPrint0Balance"
+            options={yesNoOptions}
+            value={printZeroBalance}
+            onChange={setPrintZeroBalance}
+          />
 
-      <LabelSelectFilter
-        label="Print A/c Group"
-        id="lkpPrintACGroup"
-        options={yesNoOptions}
-        value={printAccountGroup}
-        onChange={setPrintAccountGroup}
-      />
+          <LabelSelectFilter
+            label="Print A/c Group"
+            id="lkpPrintACGroup"
+            options={yesNoOptions}
+            value={printAccountGroup}
+            onChange={setPrintAccountGroup}
+          />
 
-      <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm></div></div>
+          <ReportPrintRow onPrint={handlePrint} />
+        </ReportForm></div></div>
   );
 };
 

@@ -45,7 +45,7 @@ const FORMAT1: Def[] = [
   ["Legal Name", "Legal Name", "text", 40],
   ["GL AccountID", "GL Account ID", "text", 14],
   ["VATNo", "VAT No.", "text", 18],
-  ["Credit Limit", "Credit Limit", "money", 14],
+  ["Credit Limit", "Credit Limit", "whole", 14],
   ["Credit Days", "Credit Days", "whole", 12],
 ];
 
@@ -82,7 +82,7 @@ const FORMAT2: Def[] = [
   ["femail", "Email", "text", 30],
   ["fhavedivision", "Has Division", "bool", 10],
   ["fbrid", "Branch ID", "text", 10],
-  ["fcreditlimit", "Credit Limit", "money", 14],
+  ["fcreditlimit", "Credit Limit", "whole", 14],
   ["fcreditdays", "Credit Days", "whole", 12],
   ["fstatus", "Active", "bool", 10],
 ];

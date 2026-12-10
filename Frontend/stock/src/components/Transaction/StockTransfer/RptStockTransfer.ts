@@ -86,16 +86,13 @@ export const buildHtml = (r: PrintReport) => {
   look: "inter",
   orientation: "landscape",
   margin: "12mm 10mm 14mm 15mm",
-  // the space left and right inside a cell: 5 px (the common one is 8 px)
-  cellPaddingX: 0,
   // the bottom right of every page: "Created By : <user> <time of the save>" (the print's own user and time when none is saved)
   reportInfo: cssStr(r.txtSavedBy || r.txtReportInfo),
   infoLabel: r.txtSavedBy ? "Created By" : "Printed By",
   // the stock document look (common/reportStyle.ts, STOCK_DOCUMENT_CSS): the 11 px text, the line colour and the row spaces
   stockLook: true,
-  // a quantity or an amount is never split over two lines
-  // th.u: the "Unit" label starts where the units under it start
-  extra: "td.r { white-space: nowrap; } th.u { padding: 0 4px; }",
+  // a quantity or an amount is never split over two lines (the space inside a cell is the same as in the Stock Adjustment print)
+  extra: "td.r { white-space: nowrap; }",
 })}
 </style>
 </head>

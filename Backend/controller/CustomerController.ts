@@ -12,7 +12,9 @@ import {
 
 export const getCustomerList = async (req: Request, res: Response) => {
   try {
-    const result = await pool.query("SELECT * FROM dbo.getcustomerlist()");
+    const result = await pool.query(
+      "SELECT * FROM dbo.getcustomerlist() ORDER BY (fcsaccountid !~ '^[0-9]+$'), CASE WHEN fcsaccountid ~ '^[0-9]+$' THEN fcsaccountid::numeric END, fcsaccountid"
+    );
 
     const data = result.rows.map((r) => ({
       csAccountId: r.fcsaccountid,

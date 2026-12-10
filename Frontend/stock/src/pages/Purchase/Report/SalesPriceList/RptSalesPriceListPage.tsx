@@ -346,7 +346,7 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
         value={groupId ?? ""}
         onChange={(id) => handleGroupChange(id || null)}
         // the same ID box width as the Item row below it, so the two Name boxes start at the same place
-        firstWidth={190}
+        firstWidth={142}
         ids={{ radio: "rdgItemGroup", first: "lkpItemGroupID", second: "lkpItemGroupName" }}
       />
 
@@ -368,7 +368,7 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
         value={itemId ?? ""}
         onChange={(id) => setItemId(id || null)}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)
-        firstWidth={190}
+        firstWidth={142}
         ids={{ radio: "rdgItem", first: "lkpItemID", second: "lkpItemName" }}
         range={{
           from: itemFrom ?? "",
