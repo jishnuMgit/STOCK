@@ -1203,7 +1203,7 @@ const ItemPage: React.FC = () => {
                   menuPortalTarget={document.body}
                   headerFontSize="12px"
                   noOptionsMessage={() => "No Item Group Found"}
-                  filterOwnColumn
+                  // no filterOwnColumn: the text typed is looked for anywhere in the ID or the name (the groups that contain it)
                   onChange={(option) => selectItemGroup(option?.value || "")}
                 />
               </div>
@@ -1720,8 +1720,8 @@ const ItemPage: React.FC = () => {
           // the boxes end the same 15 px from the right edge (12 px padding + rightSpace 3)
           labelWidth={52}
           pair={{ idWidth: 220, nameListIdWidth: 225, thirdListWidth: 450, idListThirdWidth: 225, sortNameList: true, rightSpace: 378 }}
-          // each box searches only its own column, from the start of the text
-          filterOwnColumn
+          // no filterOwnColumn: the text typed in either box is looked for anywhere in the Item ID, the Item Name or the Item Group
+          // Name, so every item that contains it is listed
           // the sides (26), the label (52), the two boxes (741), and the room for the Name box's list (378)
           popupWidth="1200px"
           // the window ends where the heading row of the open list ends (as on the Company page)
