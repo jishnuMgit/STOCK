@@ -285,7 +285,7 @@ export const getChartOfAccountTree = async (
     if (!CoID) return noCompany(res);
 
     const result = await pool.query(
-      `SELECT faccountid, faccountname, faccountgroupid, faccountlevel
+      `SELECT faccountid, faccountname, faccountgroupid, faccountlevel, fgph
      FROM dbo.tblaccount
     WHERE fcoid = $1
       AND COALESCE(fgcs, 'G') = 'G'
@@ -298,6 +298,7 @@ export const getChartOfAccountTree = async (
       accountName: r.faccountname,
       accountGroupId: r.faccountgroupid,
       accountLevel: r.faccountlevel,
+      gph: r.fgph ?? "",
     }));
 
     return res.status(200).json({ success: true, count: data.length, data });
