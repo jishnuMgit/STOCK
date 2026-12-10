@@ -147,14 +147,14 @@ const RptSupplierListPage: React.FC<RptSupplierListPageProps> = ({ onClose }) =>
   return (
     <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4">
       {messageDialog}
-      <div className="min-h-fit w-150 max-w-full bg-white p-0">
+      <div className="min-h-fit w-120 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-[#d5dce2] bg-white">
           <Header Name="Supplier List" />
 
-          <section id="trlSupplier" className="px-3.5 pb-6 pt-3">
+          <section id="trlSupplier" className="px-3.5 pb-3 pt-3">
             {/* rdgFormat */}
-            <div className="relative mb-4 h-17.5">
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+            <div className="relative mb-2 h-17.5">
+              <div className="absolute left-1/2 mt-3.5 top-1/2 -translate-x-1/2 -translate-y-1/2">
                 <button
                   id="btnPrint"
                   type="button"
