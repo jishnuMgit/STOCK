@@ -603,7 +603,7 @@ const PurchaseForm: React.FC<Props> = ({
               id="txtSupInvoiceNo"
               value={header.piNo}
               onChange={(e) => onChange("piNo", e.target.value)}
-              className="input-style min-w-0 flex-1"
+              className="input-style ml-2 min-w-0 flex-1"
             />
           </div>
 

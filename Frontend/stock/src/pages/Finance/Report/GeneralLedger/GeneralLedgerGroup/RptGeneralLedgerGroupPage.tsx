@@ -333,6 +333,8 @@ const RptGeneralLedgerGroupPage: React.FC = () => {
         value={accountGroupId}
         onChange={setAccountGroupId}
         firstWidth={142}
+        // the Name box ends where the right end of the form ends
+        secondWidth={498}
       />
 
       {/* Date mode: As On Date (one date) / For A Period (two dates) */}

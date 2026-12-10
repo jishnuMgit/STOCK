@@ -17,6 +17,7 @@ import SetDefaultBranchRouter from "./SettingRoutes/SetDefaultBranchRouter.js";
 import SetActivePeriodRouter from "./SettingRoutes/SetActivePeriodRouter.js";
 import SetReceivableAgeingPeriodRouter from "./SettingRoutes/SetReceivableAgeingPeriodRouter.js";
 import customerRouter from "./CustomerRoute.js";
+import miscAccountRouter from "./MiscAccountRoute.js";
 import menuRoutes from "./MenuRoute.js";
 import ItemRouter from "./Purchase/Setup/ItemRouter.js";
 import ItemGroupRouter from "./Purchase/Setup/ItemGroupRouter.js";
@@ -55,6 +56,7 @@ import RptItemHistoryRouter from "./Purchase/Report/RptItemHistoryRouter.js";
 import RptItemListRouter from "./Purchase/Report/RptItemListRouter.js";
 import RptTBRouter from "./Finance/Report/FinalAccounts/RptTBRouter.js";
 import RptBSRouter from "./Finance/Report/FinalAccounts/RptBSRouter.js";
+import RptPLRouter from "./Finance/Report/FinalAccounts/RptPLRouter.js";
 import RptSalesPriceListRouter from "./Purchase/Report/RptSalesPriceListRouter.js";
 import RptSOARouter from "./Finance/Report/A_RandA_P/RptSOARouter.js";
 import RptStockReportRouter from "./Purchase/Report/RptStockReportRouter.js";
@@ -108,6 +110,7 @@ router.use("/ItemGroup", ItemGroupRouter);
 router.use("/Unit", UnitRouter);
 router.use("/Staff", StaffRouter);
 router.use("/customer", customerRouter);
+router.use("/misc-account", miscAccountRouter);
 router.use("/UserLogin", UserLoginRouter);
 router.use("/UserAudit", UserAuditRouter);
 router.use("/user-permission", userpermission);
@@ -140,6 +143,7 @@ router.use("/RptItemHistory", RptItemHistoryRouter);
 router.use("/RptItemList", RptItemListRouter);
 router.use("/RptTB", RptTBRouter); // Trial Balance report
 router.use("/RptBS", RptBSRouter); // Balance Sheet report
+router.use("/RptPL", RptPLRouter); // Profit & Loss report
 router.use("/RptSalesPriceList", RptSalesPriceListRouter);
 router.use("/RptSOA", RptSOARouter);
 router.use("/RptStockReport", RptStockReportRouter);

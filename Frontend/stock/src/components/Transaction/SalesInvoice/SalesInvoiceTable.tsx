@@ -9,6 +9,7 @@ import {
 import selectComponents from "../../sharecomponents/selectComponents";
 import type { ItemLookup, SalesRow } from "../../../hooks/useSalesInvoice"; 
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
+import { sortItemsById, sortItemsByName } from "../../../utils/itemSort";
 import SingleSelect, {
   SingleSelectMenuColumns,
 } from "../../common/SingleSelect";
@@ -356,12 +357,14 @@ const SalesInvoiceTable: React.FC<SalesInvoiceTableProps> = ({
   // ==========================================================
 
   const itemIdOptions = useMemo<Option[]>(
-    () => items.map((i) => ({ value: i.id, label: i.id, name: i.name })),
+    () =>
+      sortItemsById(items).map((i) => ({ value: i.id, label: i.id, name: i.name })),
     [items],
   );
 
   const itemNameOptions = useMemo<Option[]>(
-    () => items.map((i) => ({ value: i.id, label: i.name, name: i.name })),
+    () =>
+      sortItemsByName(items).map((i) => ({ value: i.id, label: i.name, name: i.name })),
     [items],
   );
 

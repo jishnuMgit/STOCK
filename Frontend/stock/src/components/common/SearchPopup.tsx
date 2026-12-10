@@ -44,7 +44,11 @@ type Props<T> = {
   // px - and a third column in the lists; `width` then holds the three boxes. The space at the right of the boxes is then as wide as the
   // one at their left (the label column), and the Name box's list (its ID column is nameListIdWidth) ends inside it
   // rightSpace (px): the empty space kept at the right of the boxes (default: the label column with a third box, else nameListIdWidth + 5)
-  pair?: { idWidth: number; nameListIdWidth: number; thirdWidth?: number; rightSpace?: number };
+  // thirdListWidth: columns[2] only as a third column of both lists (no third box); the lists reach that many px past the two boxes
+  // (give the same room with rightSpace)
+  // idListThirdWidth: a narrower third column in the ID box's list (px, default: all the room past the boxes)
+  // sortNameList: the Name box's list is in the order of the names (A to Z); the ID box's list keeps the order of the rows
+  pair?: { idWidth: number; nameListIdWidth: number; thirdWidth?: number; thirdListWidth?: number; idListThirdWidth?: number; sortNameList?: boolean; rightSpace?: number };
   // with `pair`: each box searches only its own column, from the start of the text (see CustomLinkedPairSelect filterOwnColumn)
   filterOwnColumn?: boolean;
   // a second row under the dropdown that narrows its list: "All" or one of the options, compared with the field `key` of the rows.
@@ -90,10 +94,16 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
             value: getKey(row),
             firstLabel: String(row[columns[0].key] ?? ""),
             secondLabel: String(row[columns[1].key] ?? ""),
-            thirdLabel: pair.thirdWidth && columns[2] ? String(row[columns[2].key] ?? "") : undefined,
+            thirdLabel: (pair.thirdWidth || pair.thirdListWidth) && columns[2] ? String(row[columns[2].key] ?? "") : undefined,
           }))
         : [],
     [pair, shownRows, columns, getKey]
+  );
+
+  // the Name box's list in name order (only when asked for)
+  const nameSortedOptions = useMemo(
+    () => (pair?.sortNameList ? [...pairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel, undefined, { sensitivity: "base", numeric: true })) : undefined),
+    [pair, pairOptions]
   );
 
   const pick = (value?: string) => {
@@ -196,12 +206,15 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
                   secondInputId="lkpSearchPopupName"
                   firstSelectRef={selectRef as unknown as React.Ref<SelectInstance<PairSelectOption, false>>}
                   options={pairOptions}
+                  secondOptions={nameSortedOptions}
                   firstValue={null}
                   secondValue={null}
                   firstHeader={columns[0].label}
                   secondHeader={columns[1].label}
-                  thirdHeader={pair.thirdWidth ? columns[2]?.label : undefined}
+                  thirdHeader={pair.thirdWidth || pair.thirdListWidth ? columns[2]?.label : undefined}
                   thirdWidth={pair.thirdWidth}
+                  thirdListWidth={pair.thirdListWidth}
+                  idListThirdWidth={pair.idListThirdWidth}
                   firstWidth={pair.idWidth}
                   nameListIdColumnWidth={pair.nameListIdWidth}
                   gap={5}

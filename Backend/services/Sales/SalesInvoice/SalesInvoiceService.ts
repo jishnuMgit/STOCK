@@ -301,7 +301,6 @@ const validateInvoice = (input: ValidateInput) => {
   if (new Date(input.date).getFullYear() !== Number(input.year))
     throw bad("'Login Year' should be same as 'Transaction Year'");
   if (!input.customerId) throw bad("Please select 'Customer ID'");
-  if (!input.phone?.trim()) throw bad("Please input 'Phone No.'");
   if (
     input.vatPer === undefined ||
     input.vatPer === null ||
@@ -702,7 +701,7 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
       straccountname: customerName ?? "",
       strdivid: divId?.trim() || null,
       straddress1: address ?? "",
-      strphone: phone.trim(),
+      strphone: (phone ?? "").trim(),
       strcustref: customerRef ?? "",
       strcustpricelevel: custPriceLevel ?? "",
       strnote: note ?? "",
@@ -1114,6 +1113,16 @@ export const saveCashCustomer = async (
        strcashcustomername => $4, strvatno => $5, gstruserid => $6)`,
     [mode, coId, id, name.toUpperCase(), vat, userId],
   );
+
+  // the procedure's Modify branch only updates tblcashcustomer: keep tblaccountmisccs in step
+  if (mode === "M") {
+    await pool.query(
+      `UPDATE dbo.tblaccountmisccs
+          SET fmisccsaccountname = $3, fmisccsvatno = $4
+        WHERE fcoid = $1 AND fmisccsaccountid = $2`,
+      [coId, id, name.toUpperCase(), vat],
+    );
+  }
 
   return {
     message: mode === "S" ? "Saved" : "Modified",

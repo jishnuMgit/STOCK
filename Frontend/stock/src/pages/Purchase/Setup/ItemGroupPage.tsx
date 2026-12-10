@@ -734,18 +734,21 @@ const ItemGroupPage: React.FC = () => {
         Enter-as-Tab must not take the Enter of the Yes / No buttons */}
       {searchOpen && (
         <SearchPopup
-          title="Item Group - Search"
+          title="Item Group Search"
           label="Item Group"
           labelWidth={98}
-          // Item Group ID 150 px (as on the form), 5 px, Item Group Name 440 px, 5 px, a third box (no label) with the S/N (its ID) of the group: 90 px
-          width="690px"
+          // two boxes: Item Group ID 150 px (as on the form), 5 px, Item Group Name 440 px. The columns have the same widths in both
+          // lists: Item Group ID 155 px (its box and the gap), Item Group Name 440 px (its box), S/N 60 px. The ID box's list is
+          // "Item Group ID | Item Group Name | S/N" (by ID), the Name box's list "Item Group Name | Item Group ID | S/N" (by name);
+          // 215 px of room at the right of the boxes is for the Name box's list
+          width="595px"
           // the same small margin as the Item search: the word "Item Group :" (82 px wide) starts about 17 px from the left edge of the
-          // window (12 px padding + 5), and the boxes end the same 17 px from the right edge (12 px padding + rightSpace 4 + the border)
-          pair={{ idWidth: 150, nameListIdWidth: 100, thirdWidth: 90, rightSpace: 4 }}
-          // each box searches only its own column, from the start of the text
-          filterOwnColumn
-          // the sides (26), the label (98), the three boxes (690) and the space at the right (4)
-          popupWidth="818px"
+          // window (12 px padding + 5)
+          pair={{ idWidth: 150, nameListIdWidth: 155, thirdListWidth: 215, idListThirdWidth: 60, sortNameList: true, rightSpace: 219 }}
+          // no filterOwnColumn: the text typed in either box is looked for anywhere in the Item Group ID, the Item Group Name or the
+          // S/N, so every group that contains it is listed
+          // the sides (26), the label (98), the two boxes (595), the room for the lists (215) and the space at the right (4)
+          popupWidth="938px"
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
           // 14 rows before the scroll bar (fewer on a low screen)

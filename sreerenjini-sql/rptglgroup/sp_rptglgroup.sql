@@ -40,35 +40,35 @@ CREATE OR REPLACE PROCEDURE dbo.sp_rptglgroup(
 LANGUAGE plpgsql
 AS $procedure$
 DECLARE
-    v_from   date;
-    v_to     date;
-    v_year   varchar(4);
-    v_level  integer;
-    v_child  integer;
+    v_fromdate date;
+    v_todate   date;
+    v_year     varchar(4);
+    v_level    integer;
+    v_child    integer;
 BEGIN
     IF p_strfromdate IS NULL THEN
         RAISE EXCEPTION 'date is required';
     END IF;
 
-    v_from := to_date(p_strfromdate, 'DD/MM/YYYY');
+    v_fromdate := to_date(p_strfromdate, 'DD/MM/YYYY');
 
     IF p_rdgperiod = 0 THEN
-        v_to := v_from;                       -- As On Date
+        v_todate := v_fromdate;                       -- As On Date
     ELSE
         IF p_strtodate IS NULL THEN
             RAISE EXCEPTION 'to date is required';
         END IF;
-        v_to := to_date(p_strtodate, 'DD/MM/YYYY');
+        v_todate := to_date(p_strtodate, 'DD/MM/YYYY');
 
-        IF v_from > v_to THEN
+        IF v_fromdate > v_todate THEN
             RAISE EXCEPTION 'from date cannot be greater than to date';
         END IF;
-        IF extract(year FROM v_from) <> extract(year FROM v_to) THEN
+        IF extract(year FROM v_fromdate) <> extract(year FROM v_todate) THEN
             RAISE EXCEPTION 'the period must be within one year';
         END IF;
     END IF;
 
-    v_year := extract(year FROM v_from)::varchar(4);
+    v_year := extract(year FROM v_fromdate)::varchar(4);
 
     v_level := dbo.getaccountlevel(p_pstrcoid, p_straccountgroupid);
 
@@ -108,13 +108,13 @@ BEGIN
             -- Period    : the opening = BG / OP entries + everything before the From Date
             SUM(CASE
                     WHEN p_rdgperiod = 0 THEN
-                        CASE WHEN t.is_open OR t.d <= v_to THEN t.dr - t.cr ELSE 0 END
+                        CASE WHEN t.is_open OR t.d <= v_todate THEN t.dr - t.cr ELSE 0 END
                     ELSE
-                        CASE WHEN t.is_open OR t.d < v_from THEN t.dr - t.cr ELSE 0 END
+                        CASE WHEN t.is_open OR t.d < v_fromdate THEN t.dr - t.cr ELSE 0 END
                 END) AS op,
-            SUM(CASE WHEN p_rdgperiod <> 0 AND NOT t.is_open AND t.d >= v_from AND t.d <= v_to
+            SUM(CASE WHEN p_rdgperiod <> 0 AND NOT t.is_open AND t.d >= v_fromdate AND t.d <= v_todate
                      THEN t.dr ELSE 0 END) AS pdr,
-            SUM(CASE WHEN p_rdgperiod <> 0 AND NOT t.is_open AND t.d >= v_from AND t.d <= v_to
+            SUM(CASE WHEN p_rdgperiod <> 0 AND NOT t.is_open AND t.d >= v_fromdate AND t.d <= v_todate
                      THEN t.cr ELSE 0 END) AS pcr
         FROM tr t
         GROUP BY t.childid

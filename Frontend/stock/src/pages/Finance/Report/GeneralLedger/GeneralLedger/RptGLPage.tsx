@@ -96,7 +96,9 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
   const handleEnterAsTab = useEnterAsTab();
   const [branchOptions, setBranchOptions] = useState<Option[]>([]);
   const [accountOptions, setAccountOptions] = useState<PairSelectOption[]>([]);
+  const [accountNameOptions, setAccountNameOptions] = useState<PairSelectOption[]>([]); // lkpAccountName's list
   const [ccOptions, setCcOptions] = useState<PairSelectOption[]>([ALL_CC_OPTION]);
+  const [ccNameOptions, setCcNameOptions] = useState<PairSelectOption[]>([ALL_CC_OPTION]); // lkpCCName's list
 
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(null); // lkpBranch
@@ -158,23 +160,24 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
         setBranchOptions(branches);
         setBranch(branches[0] ?? null);
 
-        // one list for both boxes: "ID | Name" in the ID box and "Name | ID" in the Name box
-        setAccountOptions(
-          (data.accountsById as { accountId: string; accountName: string }[]).map((a) => ({
+        // two lists of the same accounts: "ID | Name" in the ID box, in ID order, and "Name | ID" in the Name box, in name order
+        const accountPairs = (rows: { accountId: string; accountName: string }[]) =>
+          rows.map((a) => ({
             value: a.accountId,
             firstLabel: a.accountId,
             secondLabel: a.accountName,
-          })),
-        );
+          }));
+        setAccountOptions(accountPairs(data.accountsById));
+        setAccountNameOptions(accountPairs(data.accountsByName));
 
-        setCcOptions([
-          ALL_CC_OPTION,
-          ...(data.costCenters as { ccId: string; ccName: string }[]).map((c) => ({
-            value: c.ccId,
-            firstLabel: c.ccId,
-            secondLabel: c.ccName,
-          })),
-        ]);
+        // the ID box lists the cost centers in their position order, the Name box in name order; "All C.C." is first in both
+        const costCenters = (data.costCenters as { ccId: string; ccName: string }[]).map((c) => ({
+          value: c.ccId,
+          firstLabel: c.ccId,
+          secondLabel: c.ccName,
+        }));
+        setCcOptions([ALL_CC_OPTION, ...costCenters]);
+        setCcNameOptions([ALL_CC_OPTION, ...[...costCenters].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel))]);
       } catch {
         if (!cancelled) notify.error("Failed to load the lookups");
       }
@@ -403,6 +406,7 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
           setToAccount("");
         }}
         options={accountOptions}
+        nameOptions={accountNameOptions}
         value={accountId}
         onChange={setAccountId}
         // Account ID widened by 15%; Account Name extends to the right edge of the radio panel.
@@ -423,6 +427,7 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
         mode="One Cost Center"
         onModeChange={() => undefined}
         options={ccOptions}
+        nameOptions={ccNameOptions}
         value={costCenter}
         onChange={(id) => setCostCenter(id || ALL_CC)}
         firstWidth={100}

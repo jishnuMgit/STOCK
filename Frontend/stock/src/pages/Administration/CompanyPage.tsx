@@ -383,7 +383,7 @@ const CompanyPage: React.FC = () => {
   const { confirm, dialog } = useConfirmModal();
   const { notify, dialog: messageDialog } = useMessageModal("Company");
 
-  // Search button: the window "Company - Search" with the companies (ID and name); the text typed in it filters the list,
+  // Search button: the window "Company Search" with the companies (ID and name); the text typed in it filters the list,
   // the company picked is loaded into the form (as when its ID is typed in the Company ID box)
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -525,18 +525,18 @@ const CompanyPage: React.FC = () => {
       {messageDialog}
       {searchOpen && (
         <SearchPopup
-          title="Company - Search"
+          title="Company Search"
           label="Company"
-          // small, like the old app's "Company Find" window. The list is wider than the box by the ID column (55px), so the ID column
-          // starts exactly where the box ends; the window is wide enough to hold the whole open list
-          width="398px"
-          menuWidth="453px"
-          popupWidth="570px"
+          // as wide as the Company form behind it (870 px), so their edges line up. The list is wider than the box by the ID column
+          // (80px), so the ID column starts exactly where the box ends; the window is wide enough to hold the whole open list
+          width="673px"
+          menuWidth="753px"
+          popupWidth="870px"
           // the window ends where the heading row of the open list ("Company Name | ID") ends
           bodyHeight="92px"
           columns={[
             { key: "name", label: "Company Name" },
-            { key: "id", label: "ID", width: "55px" },
+            { key: "id", label: "ID", width: "80px" },
           ]}
           rows={searchRows}
           getKey={(row) => row.id}

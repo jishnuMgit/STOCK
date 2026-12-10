@@ -14,6 +14,8 @@ interface CustomerPageProps {
   onClose?: () => void;
   /** Called after a successful save / update / delete (e.g. refresh the list). */
   onSaved?: () => void;
+  /** Misc. Customer/Supplier screen: the Misc box is on and locked, so the record stays Misc. */
+  miscOnly?: boolean;
 }
 
 // TODO: confirm these two values
@@ -46,6 +48,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   mode,
   onClose,
   onSaved,
+  miscOnly = false,
 }) => {
   const { notify, dialog: messageDialog } = useMessageModal("Customer");
   const isEdit = !!customerId;
@@ -113,7 +116,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   const [lkpBranch, setLkpBranch] = useState("");
   const [txtEMail, setTxtEMail] = useState("");
   const [txtPhone, setTxtPhone] = useState("");
-  const [chkMisc, setChkMisc] = useState(false);
+  const [chkMisc, setChkMisc] = useState(miscOnly);
 
   // ============================================================
   // FOOTER
@@ -220,7 +223,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     setLkpBranch(d.brId ?? "");
     setTxtEMail(d.email ?? "");
     setTxtPhone(d.phone ?? "");
-    setChkMisc(!!d.misc);
+    setChkMisc(!!d.misc || miscOnly);
 
     // fcsdet: 100 = customer, 110 = customer + supplier, 010 = supplier
     // char 1 = customer, char 2 = supplier, char 3 = untouched here
@@ -445,7 +448,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
       interCompany: chkInterCompany,
       status: chkInactiveCustomer, // ASSUMPTION: fstatus true = inactive
       exclFromAgeing: chkExcludeFromAgeing,
-      misc: chkMisc,
+      misc: chkMisc || miscOnly,
     };
 
     try {
@@ -554,7 +557,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     setLkpBranch("");
     setTxtEMail("");
     setTxtPhone("");
-    setChkMisc(false);
+    setChkMisc(miscOnly);
 
     setChkCustomer(true);
     setChkSupplier(false);
@@ -720,6 +723,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
             setTxtPhone={setTxtPhone}
             chkMisc={chkMisc}
             setChkMisc={setChkMisc}
+            miscLocked={miscOnly}
           />
         </fieldset>
 

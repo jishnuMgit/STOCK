@@ -49,8 +49,8 @@ const RptPOSummaryPage: React.FC = () => {
 
   return (
    <div className="bg-white w-full h-full flex justify-center items-start">
-    <div className="w-214">
-       <ReportForm title="P.O. Summary">
+    <div className="w-240">
+       <ReportForm wide title="P.O. Summary">
       <BranchFilter
         mode={branchMode}
         onModeChange={setBranchMode}
@@ -70,7 +70,9 @@ const RptPOSummaryPage: React.FC = () => {
         value={itemId}
         onChange={setItemId}
         // an Item ID can be long
-        firstWidth={142}
+        // the Item lookup: the same box widths as the Item Enquiry (ID 228 px, Name 516 px); the form is widened to fit
+        firstWidth={228}
+        secondWidth={516}
       />
 
       <PeriodFilter
