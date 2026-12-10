@@ -58,8 +58,8 @@ const RptItemSalesPage: React.FC = () => {
 
   return (
      <div className="w-full h-full bg-white flex justify-center items-start">
-<div className="w-214">
-    <ReportForm title="Item Sales">
+<div className="w-240">
+    <ReportForm wide title="Item Sales">
       <BranchFilter
         mode={branchMode}
         onModeChange={setBranchMode}
@@ -79,8 +79,9 @@ const RptItemSalesPage: React.FC = () => {
         value={itemId}
         onChange={setItemId}
         // the same ID box width as the Item rows of the other reports
-        firstWidth={142}
-        secondWidth={450}
+        // the Item lookup: the same box widths as the Item Enquiry (ID 228 px, Name 516 px); the form is widened to fit
+        firstWidth={228}
+        secondWidth={516}
       />
 
       <PeriodFilter

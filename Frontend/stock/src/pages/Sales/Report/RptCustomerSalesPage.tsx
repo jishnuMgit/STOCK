@@ -323,8 +323,8 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
 
   return (
       <div className="w-full min-h-full bg-white flex justify-center items-start">
-<div className="w-197">
-    <ReportForm
+<div className="w-240">
+    <ReportForm wide
       title="Customer Sales"
       onKeyDown={handleEnterAsTab}
       cellFocus
@@ -403,8 +403,9 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
         options={itemPairOptions}
         value={itemId}
         onChange={setItemId}
-        firstWidth={142}
-        secondWidth={380}
+        // the Item lookup: the same box widths as the Item Enquiry (ID 228 px, Name 516 px); the form is widened to fit
+        firstWidth={228}
+        secondWidth={516}
         range={{ from: fromItem, to: toItem, onFromChange: setFromItem, onToChange: setToItem }}
       />
 
