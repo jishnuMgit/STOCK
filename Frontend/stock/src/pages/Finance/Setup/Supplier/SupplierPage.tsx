@@ -14,6 +14,8 @@ interface SupplierPageProps {
     onClose?: () => void;
     /** Called after a successful save / update / delete (e.g. refresh the list). */
     onSaved?: () => void;
+    /** Misc. Customer/Supplier screen: the Misc box is on and locked, so the record stays Misc. */
+    miscOnly?: boolean;
 }
 
 // TODO: confirm these two values (customer uses "60"; supplier prefix is different)
@@ -47,6 +49,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     mode,
     onClose,
     onSaved,
+    miscOnly = false,
 }) => {
     const { notify, dialog: messageDialog } = useMessageModal("Supplier");
     const isEdit = !!supplierId;
@@ -114,7 +117,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     const [lkpBranch, setLkpBranch] = useState("");
     const [txtEMail, setTxtEMail] = useState("");
     const [txtPhone, setTxtPhone] = useState("");
-    const [chkMisc, setChkMisc] = useState(false);
+    const [chkMisc, setChkMisc] = useState(miscOnly);
 
     // ============================================================
     // FOOTER
@@ -229,7 +232,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         setChkInterCompany(!!d.interCompany);
         setChkInactiveSupplier(!!d.status);
         setChkExcludeFromAgeing(!!d.exclFromAgeing);
-        setChkMisc(!!d.misc);
+        setChkMisc(!!d.misc || miscOnly);
 
         // keep the columns this screen doesn't edit
         const keep: Record<string, unknown> = {};
@@ -441,7 +444,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
             interCompany: chkInterCompany,
             status: chkInactiveSupplier, // ASSUMPTION: fstatus true = inactive
             exclFromAgeing: chkExcludeFromAgeing,
-            misc: chkMisc,
+            misc: chkMisc || miscOnly,
         };
 
         try {
@@ -556,7 +559,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         setChkInterCompany(false);
         setChkInactiveSupplier(false);
         setChkExcludeFromAgeing(false);
-        setChkMisc(false);
+        setChkMisc(miscOnly);
     };
 
     // ============================================================
@@ -720,6 +723,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
                         setTxtPhone={setTxtPhone}
                         chkMisc={chkMisc}
                         setChkMisc={setChkMisc}
+                        miscLocked={miscOnly}
                     />
                 </fieldset>
 

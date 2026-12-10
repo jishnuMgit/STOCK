@@ -109,6 +109,7 @@ import RptZatcaPdfA3Generation from "../pages/ZATCA/Transaction/RptZatcaPdfA3Gen
 import RptZatcaDocumentStatus from "../pages/ZATCA/Transaction/RptZatcaDocumentStatusPage";
 import SetZATCADocumentPath from "../pages/ZATCA/Setup/SetZATCADocumentPathPage";
 import SupplierList from "../pages/Finance/Setup/Supplier/SupplierList";
+import MiscCustomerSupplierList from "../pages/Finance/Setup/MiscCustomerSupplierListPage";
 import SupplierPage from "../pages/Finance/Setup/Supplier/SupplierPage";
 import Invoice1Page from "../pages/Sales/Transaction/Invoice1Page";
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPostDocuments";
@@ -240,6 +241,10 @@ const AppRoutes = () => {
           <Route
             path="/Finance/Setup/Add/Supplier"
             element={<SupplierPage />}
+          />
+          <Route
+            path="/Finance/Setup/MiscCustomerSupplier"
+            element={<MiscCustomerSupplierList />}
           />
           <Route
             path="/Finance/Setup/ChartOfAccountList"

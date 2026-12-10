@@ -161,6 +161,7 @@ Sales-REPORT
   mnuCustomer: "/Finance/Setup/CustomerPage",
   mnuCustomerDivision: "/Finance/Setup/CustomerDivision",
   mnuSupplier: "/Finance/Setup/SupplierPage",
+  mnuMiscCustomerorSupplier: "/Finance/Setup/MiscCustomerSupplier",
   mnuChartOfAccount: "/Finance/Setup/ChartOfAccountList",
   mnuCostCenter: "/Finance/Setup/CostCenter",
   "mnuCustomer/Supplier Country": "/Finance/Setup/CustomerSupplierCountry",
