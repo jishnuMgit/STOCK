@@ -31,6 +31,13 @@ interface CustomLinkedPairSelectProps {
   thirdHeader?: string;
   thirdWidth?: number;
   thirdInputId?: string;
+  // a third column in the lists WITHOUT a third box (thirdHeader + this width in px). Both lists reach this far past the Name box and end
+  // at the same place: the ID box's list "ID | Name (as wide as the Name box) | third", the Name box's list (under its box)
+  // "Name (as wide as the box) | ID (nameListIdColumnWidth) | third (the rest)"
+  thirdListWidth?: number;
+  // the third column of the ID box's list when it is to be narrower than the room past the Name box (px, default thirdListWidth):
+  // that list then ends sooner
+  idListThirdWidth?: number;
   firstWidth?: number;
   secondWidth?: number;
   gap?: number;
@@ -116,6 +123,8 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   thirdHeader,
   thirdWidth = 0,
   thirdInputId,
+  thirdListWidth = 0,
+  idListThirdWidth,
   firstWidth = 140,
   secondWidth = 450,
   gap = 4,
@@ -146,6 +155,9 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   const receipt = listLook === "receipt";
   const hasThird = !!thirdHeader && thirdWidth > 0;
   const third = hasThird ? thirdWidth : 0;
+  // the third column of the lists when there is no third box
+  const listThird = !hasThird && !!thirdHeader && thirdListWidth > 0;
+  const idThird = idListThirdWidth ?? thirdListWidth;
   const nameOptions = secondOptions ?? options;
   const menuWidth = firstWidth + gap + secondWidth + (hasThird ? gap + third : 0);
   // the Name box's list: its Name column is as wide as the box and the ID column hangs out to the right. When that is past the right
@@ -196,8 +208,18 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   const selectedThird = nameOptions.find((option) => option.value === secondValue) ?? null;
 
   const createComponents = (reverse: boolean) => {
-    const atBoxEnd = dividerAtBoxEnd || (reverse && nameDividerAtBoxEnd);
-    const gridColumns = atBoxEnd
+    const atBoxEnd = listThird || dividerAtBoxEnd || (reverse && nameDividerAtBoxEnd);
+    // a third column without a box: the Name column is as wide as the Name box, the columns after it are past the box
+    const listThirdColumns = reverse
+      ? nameColumnWidth
+        ? `${nameColumnWidth}px ${fullIdColumn}px minmax(0,1fr)`
+        : `minmax(0,1fr) ${fullIdColumn}px ${thirdListWidth - fullIdColumn}px`
+      : rowWidth
+        ? `${firstWidth + gap}px ${rowWidth - firstWidth - gap}px minmax(0,1fr)`
+        : `${firstWidth + gap}px minmax(0,1fr) ${idThird}px`;
+    const gridColumns = listThird
+      ? listThirdColumns
+      : atBoxEnd
       ? reverse
         ? reverseColumnsAtEnd
         : normalColumnsAtEnd
@@ -213,7 +235,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
       Option: (props: OptionProps<PairSelectOption, false>) => (
         <components.Option {...props}>
           <div
-            className="grid w-full items-center overflow-hidden"
+            className="grid w-full items-stretch overflow-hidden" /* stretch: an empty cell keeps its full divider line */
             style={{ gridTemplateColumns: gridColumns }}
           >
             <span
@@ -229,7 +251,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             >
               {reverse ? props.data.firstLabel : props.data.secondLabel}
             </span>
-            {hasThird && (
+            {(hasThird || listThird) && (
               <span
                 className={`min-w-0 truncate border-l pl-1.25 pr-1.25 py-1.75 ${receipt ? "border-[#EEEEEE]" : "border-[#E5E7EB]"}`}
                 style={{ gridColumn: secondColumn + 1, ...optionCellPad }}
@@ -265,7 +287,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
             >
               {secondColumnLabel}
             </span>
-            {hasThird && (
+            {(hasThird || listThird) && (
               <span
                 className={`min-w-0 truncate border-l pl-1.25 pr-1.25 py-1.75 ${receipt ? "border-[#CCCCCC]" : "border-[#CBD5E1]"}`}
                 style={{ gridColumn: secondColumn + 1 }}
@@ -346,7 +368,13 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
       position: "absolute",
       left: thirdBox ? "auto" : rowList ? -(firstWidth + gap) : 0,
       right: thirdBox ? 0 : "auto",
-      ...(fluid
+      ...(listThird && fluid
+        ? (() => {
+            // the Name box's list ends thirdListWidth past the box, the ID box's list idThird past it
+            const w = menuReverse ? `calc(100% + ${thirdListWidth}px)` : `${(rowWidth || menuWidth) + idThird}px`;
+            return { width: w, minWidth: w, maxWidth: "none" };
+          })()
+        : fluid
         ? menuReverse
           ? // the Name box's list: its own width, and the ID column hangs out to the right
             { width: `calc(100% + ${idColumn + gap + third}px)`, minWidth: `calc(100% + ${idColumn + gap + third}px)`, maxWidth: "none" }

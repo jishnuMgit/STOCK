@@ -321,8 +321,8 @@ const RptStockReportPage: React.FC = () => {
 
   return (
     <div className="w-full min-h-full bg-white flex justify-center items-start">
-<div className="w-214">
-    <ReportForm
+<div className="w-240">
+    <ReportForm wide
       title="Stock"
       onKeyDown={handleEnterAsTab}
       cellFocus
@@ -395,6 +395,8 @@ const RptStockReportPage: React.FC = () => {
         disabled={groupRadioDisabled}
         // the same ID box width as the Item row below it, so the two Name boxes start at the same place
         firstWidth={142}
+        // the Name box ends where the radio panel / checkbox at the right end of the form ends
+        secondWidth={602}
         ids={{ radio: "rdgItemGroup", first: "lkpOneItemGroupID", second: "lkpOneItemGroupName" }}
       />
 
@@ -408,7 +410,10 @@ const RptStockReportPage: React.FC = () => {
         onChange={setOneItemId}
         disabled={itemRadioDisabled}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)
-        firstWidth={142}
+        // the Item lookup: the same box widths as the Item Enquiry (ID 228 px, Name 516 px); the form is widened to fit
+        firstWidth={228}
+        // the Name box ends where the radio panel / checkbox at the right end of the form ends
+        secondWidth={516}
         ids={{ radio: "rdgItem", first: "lkpOneItemID", second: "lkpOneItemName" }}
         range={{
           from: fromItem,

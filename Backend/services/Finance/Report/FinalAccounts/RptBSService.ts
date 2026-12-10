@@ -63,7 +63,7 @@ const round2 = (n: number) => Number(n.toFixed(2));
 // ------------------------------------------------------------
 let cursorSeq = 0;
 
-const callCursor = async (
+export const callCursor = async (
   name: string,
   args: unknown[],
   casts: string[],

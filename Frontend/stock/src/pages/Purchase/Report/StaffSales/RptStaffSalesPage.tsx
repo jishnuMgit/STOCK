@@ -76,6 +76,8 @@ const RptStaffSalesPage: React.FC = () => {
         onChange={setStaffId}
         // the same ID box width as the Item rows of the other reports, so every ID + Name pair looks the same
         firstWidth={142}
+        // the Name box ends where the radio panel / checkbox at the right end of the form ends
+        secondWidth={498}
       />
 
       <PeriodFilter

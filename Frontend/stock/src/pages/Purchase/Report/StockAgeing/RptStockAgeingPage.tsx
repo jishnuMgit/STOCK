@@ -323,8 +323,8 @@ const RptStockAgeingPage: React.FC<RptStockAgeingPageProps> = ({ onClose }) => {
 
   return (
      <div className="bg-white w-full h-full flex justify-center items-start">
-    <div className="w-214">
-    <ReportForm
+    <div className="w-240">
+    <ReportForm wide
       title="Stock Ageing"
       onKeyDown={handleEnterAsTab}
       cellFocus
@@ -366,7 +366,9 @@ const RptStockAgeingPage: React.FC<RptStockAgeingPageProps> = ({ onClose }) => {
         value={lkpItemID}
         onChange={setLkpItemID}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)
-        firstWidth={142}
+        // the Item lookup: the same box widths as the Item Enquiry (ID 228 px, Name 516 px); the form is widened to fit
+        firstWidth={228}
+        secondWidth={516}
         range={{
           from: lkpFromItem,
           to: lkpToItem,

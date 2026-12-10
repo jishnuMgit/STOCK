@@ -88,6 +88,8 @@ const RptGeneralLedgerSummaryPage: React.FC = () => {
         value={accountId}
         onChange={setAccountId}
         firstWidth={142}
+        // the Name box ends where the right end of the form ends
+        secondWidth={500}
         ids={{ first: "lkpAccountID", second: "lkpAccountName" }}
       />
 

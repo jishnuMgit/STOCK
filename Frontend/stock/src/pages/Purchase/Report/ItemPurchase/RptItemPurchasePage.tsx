@@ -273,8 +273,8 @@ const RptItemPurchasePage: React.FC<RptItemPurchasePageProps> = ({
 
   return (
   <div className="w-full h-full bg-white flex justify-center items-start">
-<div className="w-214">
-    <ReportForm
+<div className="w-240">
+    <ReportForm wide
       title="Item Purchase"
       onKeyDown={handleEnterAsTab}
       cellFocus
@@ -320,7 +320,9 @@ const RptItemPurchasePage: React.FC<RptItemPurchasePageProps> = ({
         value={lkpItemID}
         onChange={setLkpItemID}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)
-        firstWidth={142}
+        // the Item lookup: the same box widths as the Item Enquiry (ID 228 px, Name 516 px); the form is widened to fit
+        firstWidth={228}
+        secondWidth={516}
       />
 
       <PeriodFilter

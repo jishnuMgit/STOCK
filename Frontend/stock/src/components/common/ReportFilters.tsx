@@ -24,10 +24,12 @@ export const ReportForm: React.FC<{
   labelWidth?: number;
   // the box the cursor is in gets the green outline of the grid cells (filter boxes, date boxes, radio panels)
   cellFocus?: boolean;
+  // a wider form (max 960 px instead of 880 px): the forms with the wide Item lookup (ID 228 px + Name 516 px)
+  wide?: boolean;
   children: React.ReactNode;
-}> = ({ title, onKeyDown, overlay, labelWidth, cellFocus = false, children }) => (
+}> = ({ title, onKeyDown, overlay, labelWidth, cellFocus = false, wide = false, children }) => (
   <div onKeyDown={onKeyDown} className="min-h-full w-full bg-white px-1 pb-1 pt-6 sm:px-2 sm:pb-2">
-    <main className="mx-auto w-full max-w-220 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
+    <main className={`mx-auto w-full ${wide ? "max-w-240" : "max-w-220"} overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm`}>
       <Header Name={title} />
 
       <section className="relative px-3.5 pb-3.5 pt-3.5">
@@ -310,6 +312,8 @@ export const PairFilter: React.FC<{
   mode: string; // "One <name>" | "All <name>"
   onModeChange: (mode: string) => void;
   options: PairSelectOption[]; // { value: id, firstLabel: id, secondLabel: name }
+  // the same records in the order of the Name box's list (General Ledger: by name); without it, the order of `options`
+  nameOptions?: PairSelectOption[];
   value: string;
   onChange: (id: string) => void;
   // the ID box is 120 px; a page whose IDs are long (the Item ID) gives more
@@ -337,7 +341,7 @@ export const PairFilter: React.FC<{
   headingName?: string;
   // One <name>: this box instead of the ID and Name boxes (Customer Sales: the Customer Name text box when Cash is ticked)
   oneContent?: React.ReactNode;
-}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, oneContent, }) => {
+}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, oneContent, nameOptions, }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
@@ -381,6 +385,7 @@ export const PairFilter: React.FC<{
             firstInputId={firstId}
             secondInputId={secondId}
             options={options}
+            secondOptions={nameOptions}
             firstValue={value || null}
             secondValue={value || null}
             firstHeader={`${headingName ==="Cost Center"?"CC":headingName } ID`}
