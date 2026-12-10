@@ -188,6 +188,7 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
     branchId,
     allCostCenters,
     costCenterId,
+    monthly,
     fromDate: fromText,
     toDate: toText,
     accountLevel,

@@ -745,8 +745,8 @@ const ItemGroupPage: React.FC = () => {
           // the same small margin as the Item search: the word "Item Group :" (82 px wide) starts about 17 px from the left edge of the
           // window (12 px padding + 5)
           pair={{ idWidth: 150, nameListIdWidth: 155, thirdListWidth: 215, idListThirdWidth: 60, sortNameList: true, rightSpace: 219 }}
-          // each box searches only its own column, from the start of the text
-          filterOwnColumn
+          // no filterOwnColumn: the text typed in either box is looked for anywhere in the Item Group ID, the Item Group Name or the
+          // S/N, so every group that contains it is listed
           // the sides (26), the label (98), the two boxes (595), the room for the lists (215) and the space at the right (4)
           popupWidth="938px"
           // the window ends where the heading row of the open list ends (as on the Company page)

@@ -310,6 +310,8 @@ export const PairFilter: React.FC<{
   mode: string; // "One <name>" | "All <name>"
   onModeChange: (mode: string) => void;
   options: PairSelectOption[]; // { value: id, firstLabel: id, secondLabel: name }
+  // the same records in the order of the Name box's list (General Ledger: by name); without it, the order of `options`
+  nameOptions?: PairSelectOption[];
   value: string;
   onChange: (id: string) => void;
   // the ID box is 120 px; a page whose IDs are long (the Item ID) gives more
@@ -337,7 +339,7 @@ export const PairFilter: React.FC<{
   headingName?: string;
   // One <name>: this box instead of the ID and Name boxes (Customer Sales: the Customer Name text box when Cash is ticked)
   oneContent?: React.ReactNode;
-}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, oneContent, }) => {
+}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, oneContent, nameOptions, }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
@@ -381,6 +383,7 @@ export const PairFilter: React.FC<{
             firstInputId={firstId}
             secondInputId={secondId}
             options={options}
+            secondOptions={nameOptions}
             firstValue={value || null}
             secondValue={value || null}
             firstHeader={`${headingName ==="Cost Center"?"CC":headingName } ID`}
