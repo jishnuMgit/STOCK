@@ -16,6 +16,8 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onSaved?: (data: MiscSupplierData) => void;
+  /* Misc. Customer/Supplier list: open the popup for this existing record (Modify) */
+  editRecord?: MiscSupplierData | null;
 }
 
 const inputClassmiscName = "w-[456px] input-style";
@@ -26,6 +28,7 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
   open,
   onClose,
   onSaved,
+  editRecord = null,
 }) => {
   const { fetchNextCashSupplierId, saveCashSupplier, fetchCashSuppliers } =
     usePurchaseInvoice();
@@ -45,23 +48,26 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
   /* Each time the popup opens: reset, load the next ID + existing list, focus the name */
   useEffect(() => {
     if (!open) return;
-    setMiscSupId("");
-    setMiscSupName("");
-    setVatNo("");
+    setMiscSupId(editRecord?.miscSupId ?? "");
+    setMiscSupName(editRecord?.miscSupName ?? "");
+    setVatNo(editRecord?.vatNo ?? "");
     setError("");
     setSearchText("");
     nameInputRef.current?.focus();
 
     let cancelled = false;
 
-    fetchNextCashSupplierId()
-      .then((id) => {
-        if (!cancelled) setMiscSupId(id);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled)
-          setError(err instanceof Error ? err.message : "Failed to get ID");
-      });
+    // Modify keeps the record's own ID; Add gets the next one
+    if (!editRecord) {
+      fetchNextCashSupplierId()
+        .then((id) => {
+          if (!cancelled) setMiscSupId(id);
+        })
+        .catch((err: unknown) => {
+          if (!cancelled)
+            setError(err instanceof Error ? err.message : "Failed to get ID");
+        });
+    }
 
     fetchCashSuppliers()
       .then((list) => {
@@ -74,7 +80,7 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
     return () => {
       cancelled = true;
     };
-  }, [open, fetchNextCashSupplierId, fetchCashSuppliers]);
+  }, [open, editRecord, fetchNextCashSupplierId, fetchCashSuppliers]);
 
   /* Esc closes the popup */
   useEffect(() => {
@@ -96,8 +102,13 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
   /* typed name already exists */
   const nameExists = useMemo(() => {
     const q = miscSupName.trim().toUpperCase();
-    return !!q && suppliers.some((x) => x.name.trim().toUpperCase() === q);
-  }, [suppliers, miscSupName]);
+    return (
+      !!q &&
+      suppliers.some(
+        (x) => x.id !== miscSupId && x.name.trim().toUpperCase() === q,
+      )
+    );
+  }, [suppliers, miscSupName, miscSupId]);
 
   if (!open) return null;
 
@@ -131,7 +142,7 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
       setSaving(true);
       setError("");
       await saveCashSupplier({
-        mode: "S",
+        mode: editRecord ? "M" : "S",
         cashSupplierId: data.miscSupId,
         cashSupplierName: data.miscSupName,
         vatNo: data.vatNo,
