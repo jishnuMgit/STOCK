@@ -335,7 +335,6 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
   data,
   fileBase,
   buildPdf,
-  fetchExcel,
   onClose,
 }) => {
   const { notify, dialog: messageDialog } = useMessageModal();
@@ -343,7 +342,6 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const downloading = useRef(false);
-  const [fileFormat, setFileFormat] = useState<"Excel" | "PDF">("Excel");
   const [busy, setBusy] = useState(false);
   const [mountNode, setMountNode] =
     useState<HTMLElement | null>(null);
@@ -419,36 +417,25 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
     setBusy(true);
 
     try {
-      const isPdf = fileFormat === "PDF";
-      let blob: Blob | null;
-      if (isPdf) {
-        await waitForPreviewImages();
-        const previewRoot =
-          frameRef.current?.contentDocument?.querySelector<HTMLElement>(
-            ".receipt-preview-root",
-          );
-        if (!previewRoot) {
-          throw new Error("The receipt preview is not ready for PDF export.");
-        }
-        blob = await buildPdf(previewRoot);
-      } else {
-        blob = await fetchExcel();
+      await waitForPreviewImages();
+      const previewRoot =
+        frameRef.current?.contentDocument?.querySelector<HTMLElement>(
+          ".receipt-preview-root",
+        );
+      if (!previewRoot) {
+        throw new Error("The receipt preview is not ready for PDF export.");
       }
+      const blob = await buildPdf(previewRoot);
       if (!blob) return;
 
-      const kind = isPdf ? "pdf" : "xlsx";
-      const saved = await saveFile(blob, `${fileBase}.${kind}`, kind);
+      const saved = await saveFile(blob, `${fileBase}.pdf`, "pdf");
       if (saved) {
-        notify.success(isPdf ? "PDF file downloaded" : "Excel file downloaded");
+        notify.success("PDF file downloaded");
         onClose();
       }
     } catch (error) {
       console.error("Receipt download error:", error);
-      notify.error(
-        fileFormat === "PDF"
-          ? "Could not create the PDF file."
-          : "Could not create the Excel file.",
-      );
+      notify.error("Could not create the PDF file.");
     } finally {
       downloading.current = false;
       setBusy(false);
@@ -543,19 +530,19 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
                   <colgroup>
                     <col
                       style={{
-                        width: "17.6%",
+                        width: "15.6%",
                       }}
                     />
 
                     <col
                       style={{
-                        width: "62.9%",
+                        width: "66.9%",
                       }}
                     />
 
                     <col
                       style={{
-                        width: "19.5%",
+                        width: "17.5%",
                       }}
                     />
                   </colgroup>
@@ -659,7 +646,7 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
                 {isLastPage && (
                   <div className="receipt-signoff " >
                     <div>
-                      <div style={{marginTop:"20px"}}>
+                      <div style={{marginTop:"70px"}}>
                         Prepared By :{" "}
                         <span>
                           {data.preparedBy}
@@ -671,11 +658,11 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
                       </div>
                     </div>
 
-                    <div style={{marginTop:"20px"}}>
+                    <div style={{marginTop:"70px"}}>
                       Checked By :
                     </div>
 
-                    <div style={{marginTop:"20px"}}>
+                    <div style={{marginTop:"70px"}}>
                       Approved By :
                     </div>
                   </div>
@@ -803,7 +790,7 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
 
           padding: 2mm 0 0;
 
-          border-top: 0.5pt solid #b5b5b5;
+          //  border-top: 0.5pt solid #b5b5b5;
 
           font-family:
             "Segoe UI",
@@ -1037,7 +1024,7 @@ line-height: 2;
   grid-template-columns: 1fr 1fr 1fr;
   align-content: start;      /* keeps the text at the top of the taller box */
 
-  min-height: 50mm;          /* was 27.3mm, change this number to taste */
+  min-height: 40mm;          /* was 27.3mm, change this number to taste */
 
   padding: 8mm 2mm 2mm;
   border: 0.25pt solid #000000;
@@ -1168,7 +1155,7 @@ line-height: 2;
           >
            <u> D</u>ownload
           </button>
-          <fieldset
+          {/* <fieldset
             style={{
               display: "flex",
               alignItems: "center",
@@ -1211,7 +1198,7 @@ line-height: 2;
     {format}
   </label>
 ))}
-          </fieldset>
+          </fieldset> */}
 
          
         </div>
