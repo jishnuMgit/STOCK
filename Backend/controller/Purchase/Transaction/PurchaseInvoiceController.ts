@@ -853,6 +853,16 @@ export const saveCashSupplier = async (
       ],
     );
 
+    // the procedure's Modify branch only updates tblcashsupplier: keep tblaccountmisccs in step
+    if (mode === "M") {
+      await pool.query(
+        `UPDATE dbo.tblaccountmisccs
+            SET fmisccsaccountname = $3, fmisccsvatno = $4
+          WHERE fcoid = $1 AND fmisccsaccountid = $2`,
+        [coId, cashSupplierId.trim(), cashSupplierName.trim().toUpperCase(), vat],
+      );
+    }
+
     return res.status(200).json({
       success: true,
       message: mode === "S" ? "Saved" : "Modified",

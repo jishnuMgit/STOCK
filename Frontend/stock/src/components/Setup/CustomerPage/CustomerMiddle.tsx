@@ -110,6 +110,8 @@ interface CustomerMiddleProps {
 
   chkMisc: boolean;
   setChkMisc: (value: boolean) => void;
+  /** Misc. Customer/Supplier screen: the Misc box is always on and cannot be changed */
+  miscLocked?: boolean;
 }
 
 
@@ -251,6 +253,7 @@ const CustomerMiddle: React.FC<CustomerMiddleProps> = ({
 
   chkMisc,
   setChkMisc,
+  miscLocked = false,
 }) => {
 
   const commonProps = {
@@ -998,7 +1001,8 @@ const CustomerMiddle: React.FC<CustomerMiddleProps> = ({
               name="chkMisc"
               type="checkbox"
               checked={chkMisc}
-              onChange={(e) => setChkMisc(e.target.checked)}
+              disabled={miscLocked}
+onChange={(e) => setChkMisc(e.target.checked)}
               className="h-4 w-4 cursor-pointer accent-green-600"
             />
           </div>
