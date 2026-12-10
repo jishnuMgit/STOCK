@@ -133,28 +133,32 @@ const RptDocumentsAfterYearClosePage: React.FC = () => {
   };
 
   return (
-    <ReportForm title="Documents After Year Close">
-      {messageDialog}
-      <BranchFilter
-        mode={branchMode}
-        onModeChange={setBranchMode}
-        options={branchOptions}
-        value={branch}
-        onChange={setBranch}
-      />
+    <div className="w-full h-full bg-white flex justify-center items-start">
+      <div className="w-138">
+        <ReportForm title="Documents After Year Close">
+          {messageDialog}
+          <BranchFilter
+            mode={branchMode}
+            onModeChange={setBranchMode}
+            options={branchOptions}
+            value={branch}
+            onChange={setBranch}
+          />
 
-      <LabelSelectFilter
-        label="Year"
-        id="lkpYear"
-        options={yearOptions}
-        value={year}
-        onChange={setYear}
-        boxWidth={110}
-        noOptionsMessage="No Year Found"
-      />
+          <LabelSelectFilter
+            label="Year"
+            id="lkpYear"
+            options={yearOptions}
+            value={year}
+            onChange={setYear}
+            boxWidth={110}
+            noOptionsMessage="No Year Found"
+          />
 
-      <ReportPrintRow onPrint={handlePrint} />
-    </ReportForm>
+          <ReportPrintRow onPrint={handlePrint} />
+        </ReportForm>
+      </div>
+    </div>
   );
 };
 
