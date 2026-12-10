@@ -110,6 +110,8 @@ interface SupplierMiddleProps {
 
     chkMisc: boolean;
     setChkMisc: (value: boolean) => void;
+    /** Misc. Customer/Supplier screen: the Misc box is always on and cannot be changed */
+    miscLocked?: boolean;
 }
 
 const inputClass = ` w-full md:w-[80%] input-style`;
@@ -209,6 +211,7 @@ const SupplierMiddle: React.FC<SupplierMiddleProps> = ({
     setLkpBranch,
     chkMisc,
     setChkMisc,
+    miscLocked = false,
 }) => {
     const commonProps = {
         controlHeight: 30,
@@ -950,7 +953,8 @@ const SupplierMiddle: React.FC<SupplierMiddleProps> = ({
                             name="chkMisc"
                             type="checkbox"
                             checked={chkMisc}
-                            onChange={(e) => setChkMisc(e.target.checked)}
+                            disabled={miscLocked}
+onChange={(e) => setChkMisc(e.target.checked)}
                             className="h-4 w-4 cursor-pointer accent-green-600"
                         />
                     </div>

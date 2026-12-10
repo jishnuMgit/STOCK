@@ -24,6 +24,7 @@ import {
 } from "../../../hooks/Purchase/Transaction/usePurchaseInvoice";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import Header from "../../../components/common/Header";
+import { sortItemsById, sortItemsByName } from "../../../utils/itemSort";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 
 const ROW_COUNT = 11;
@@ -236,13 +237,13 @@ const PurchaseInvoicePage: React.FC = () => {
 
   const itemLookups = useMemo(
     () => ({
-      itemIds: items.map((i) => ({
+      itemIds: sortItemsById(items).map((i) => ({
         value: i.id,
         label: i.id,
         name: i.name,
         unit: i.unit,
       })),
-      itemNames: items.map((i) => ({
+      itemNames: sortItemsByName(items).map((i) => ({
         value: i.id,
         label: i.name,
         name: i.name,
