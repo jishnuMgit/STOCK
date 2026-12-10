@@ -71,7 +71,7 @@ export const buildTrialBalanceWorkbook = async (
 
   // ---- two-line grouped column labels (rows 4-5) ----
   //   blank | blank | Opening | Transactions            | Closing
-  //   Account ID | Account Name | Debit/Credit | Debit | Credit | Movement | Debit/Credit
+  //   Account ID | Account Name | Debit/(Credit) | Debit | Credit | Movement | Debit/(Credit)
   ws.mergeCells("D4:F4");
   ws.getRow(4).height = (ws.getRow(4).height ?? 15) * 1.03;
 
@@ -101,11 +101,11 @@ export const buildTrialBalanceWorkbook = async (
   label("G4", "Closing", "center", "top");
   label("A5", "Account ID", "left");
   label("B5", "Account Name", "left");
-  label("C5", "Debit/Credit", "right");
+  label("C5", "Debit/(Credit)", "right");
   label("D5", "Debit", "right");
   label("E5", "Credit", "right");
   label("F5", "Movement", "right");
-  label("G5", "Debit/Credit", "right");
+  label("G5", "Debit/(Credit)", "right");
 
   // ---- detail ----
   for (const r of report.rows) {

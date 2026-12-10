@@ -601,8 +601,8 @@ const RptChartOfAccountPage: React.FC<RptChartOfAccountPageProps> = ({
               className="min-h-0 flex-1 border-0 bg-white"
             />
 
-            <footer className="flex shrink-0 flex-wrap items-center justify-center gap-4 border-t border-[#e0e5ea] px-3 py-4">
-              <div className="flex gap-3">
+            <footer className="flex shrink-0  relative items-center  gap-4 border-t border-[#e0e5ea] px-3 py-4">
+              <div className="flex gap-3 ml-95 ">
                 <button
                   id="btnPreviewPrint"
                   type="button"
@@ -627,9 +627,10 @@ const RptChartOfAccountPage: React.FC<RptChartOfAccountPageProps> = ({
               {/* Report File: what Download saves */}
               <div
                 id="rdgReportFile"
-                className="relative flex items-center gap-5 border border-[#e0e5ea] bg-white px-10.5 py-2.5"
+                className="relative flex items-center gap-5 border border-[#e0e5ea] bg-white px-3 py-2.5 ml-45"
               >
-                <span className="absolute -top-2.5 left-2.5 bg-white px-1 text-[13px] text-[#405066]">
+              <div className="flex items-center gap-5 ">
+                  <span className="absolute -top-2.5 left-2.5 bg-white px-1 text-[13px] text-[#405066]">
                  File Format
                 </span>
                 <CustomRadio
@@ -646,6 +647,7 @@ const RptChartOfAccountPage: React.FC<RptChartOfAccountPageProps> = ({
                   checked={reportFile === "PDF"}
                   onChange={() => setReportFile("PDF")}
                 />
+              </div>
               </div>
             </footer>
           </div>

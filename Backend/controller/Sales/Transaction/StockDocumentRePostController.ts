@@ -193,7 +193,7 @@ export const rePost = async (
 
     return res.status(200).json({
       success: true,
-      message: `${SCREEN_NAME} posted successfully\n${result.count} document(s) in ${timeTakenSec} sec`,
+      message: `Repost done successfully.\n${result.count} document(s) reposted.`,
       txtRePostedCount: result.count,
       txtProcessingDoc: result.processingDoc || lastDoc,
       txtTimeTakenSec: timeTakenSec,
