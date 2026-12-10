@@ -70,21 +70,18 @@ const SetDefaultBranchPage: React.FC = () => {
 
   // ============================================================
   // LOAD THE BRANCHES A USER MAY USE (the Default Branch dropdown)
-  // Loaded when the page opens for the users that already have a default
-  // (so the branch name shows), and for the others when their dropdown is
-  // entered.
+  // Loaded for every user when the page opens, before the rows are drawn.
   // ============================================================
 
-  const loadBranchesForUser = async (txtUserID: string, force = false) => {
-    if (!txtUserID || (!force && branchOptionsByUser[txtUserID])) {
-      return;
-    }
-
+  // the branches of one user, or null after showing the message
+  const fetchBranchesForUser = async (
+    txtUserID: string,
+  ): Promise<Option[] | null> => {
     try {
       const PstrCoID = localStorage.getItem("PstrCoID");
 
       if (!PstrCoID) {
-        return;
+        return null;
       }
 
       const response = await fetch(
@@ -96,23 +93,37 @@ const SetDefaultBranchPage: React.FC = () => {
 
       if (!response.ok || !result.success) {
         notify.error(`getBranchList failed: ${result.message}`);
-        return;
+        return null;
       }
 
-      setBranchOptionsByUser((previous) => ({
-        ...previous,
-        [txtUserID]: (result.data || []).map(
-          (branch: { lkpBranch: string; txtBranchName: string }) => ({
-            value: branch.lkpBranch,
-            label: branch.txtBranchName,
-          }),
-        ),
-      }));
+      return (result.data || []).map(
+        (branch: { lkpBranch: string; txtBranchName: string }) => ({
+          value: branch.lkpBranch,
+          label: branch.txtBranchName,
+        }),
+      );
     } catch (error) {
       console.error("getBranchList error:", error);
       notify.error(
         `getBranchList error: ${error instanceof Error ? error.message : String(error)}`,
       );
+      return null;
+    }
+  };
+
+  // when a box is entered: only needed if its list did not load with the page
+  const loadBranchesForUser = async (txtUserID: string) => {
+    if (!txtUserID || branchOptionsByUser[txtUserID]) {
+      return;
+    }
+
+    const options = await fetchBranchesForUser(txtUserID);
+
+    if (options) {
+      setBranchOptionsByUser((previous) => ({
+        ...previous,
+        [txtUserID]: options,
+      }));
     }
   };
 
@@ -192,17 +203,19 @@ const SetDefaultBranchPage: React.FC = () => {
           };
         });
 
+        // every user's branches BEFORE the rows are drawn, so the branch names are there at once (no ID shown first,
+        // and no empty list when a box is opened)
+        const loadedOptions: Record<string, Option[]> = {};
+
+        await Promise.all(
+          loadedRows.map(async (row) => {
+            const options = await fetchBranchesForUser(row.txtUserID);
+            if (options) loadedOptions[row.txtUserID] = options;
+          }),
+        );
+
+        setBranchOptionsByUser(loadedOptions);
         setRows(loadedRows);
-
-        // the branches of the users that already have a default (so the branch
-        // names show); the others load when their dropdown is entered
-        setBranchOptionsByUser({});
-
-        loadedRows
-          .filter((row) => row.lkpOriginalDefaultBranch !== "")
-          .forEach((row) => {
-            loadBranchesForUser(row.txtUserID, true);
-          });
 
         // the cursor goes to the first Default Branch box
         requestAnimationFrame(() => {
