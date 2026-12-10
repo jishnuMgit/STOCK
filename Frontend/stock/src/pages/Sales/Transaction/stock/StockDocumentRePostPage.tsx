@@ -450,7 +450,7 @@ const StockDocumentRePost: React.FC = () => {
                 disabled:opacity-60
               "
             >
-              <u>R</u>epost
+              <u>R</u>e-Post
             </button>
 
             {/* CLEAR */}

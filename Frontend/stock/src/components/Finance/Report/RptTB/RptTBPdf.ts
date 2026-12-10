@@ -126,11 +126,11 @@ export const buildTrialBalancePdf = async (report: PrintReport): Promise<Blob> =
       [
         { content: "Account ID", styles: { halign: "left" } },
         { content: "Account Name", styles: { halign: "left" } },
-        { content: "Debit/Credit", styles: { halign: "right" } },
+        { content: "Debit/(Credit)", styles: { halign: "right" } },
         { content: "Debit", styles: { halign: "right" } },
         { content: "Credit", styles: { halign: "right" } },
         { content: "Movement", styles: { halign: "right" } },
-        { content: "Debit/Credit", styles: { halign: "right" } },
+        { content: "Debit/(Credit)", styles: { halign: "right" } },
       ],
     ],
     body: [...report.rows.map(bodyRow), totalRow],
