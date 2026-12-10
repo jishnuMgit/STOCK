@@ -55,7 +55,7 @@ const RptPLPage: React.FC = () => {
   const [toDate, setToDate] = useState(""); // dtpToDate
 
   const [accountLevel, setAccountLevel] = useState("4"); // txtAccountLevel
-  const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[1]); // lkpPostStatus
+  const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
   const [printZeroBalance, setPrintZeroBalance] = useState<Option | null>(yesNoOptions[1]); // lkpPrint0Balance
   const [printAccountGroup, setPrintAccountGroup] = useState<Option | null>(yesNoOptions[0]); // lkpPrintACGroup
 
@@ -102,7 +102,7 @@ const RptPLPage: React.FC = () => {
         onChange={setCostCenter}
         // the same ID box width as every other ID + Name pair
         firstWidth={100}
-        secondWidth={200}
+        secondWidth={336}
       />
 
       {/* Date mode: For a Month (a month) / For a Period (two dates) */}

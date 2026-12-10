@@ -41,6 +41,8 @@ interface CustomLinkedPairSelectProps {
   placeholder?: string;
   headerFontSize?: string;
   optionFontSize?: string;
+  // fixed height of one list row in px (default: the 38px react-select minimum); the report forms use 32
+  optionRowHeight?: number;
   // rows shown before the list scrolls; the list is as high as the header plus that many rows
   maxVisibleRows?: number;
   // the Name box takes the rest of the row (the row is as wide as its container) instead of secondWidth: the form pages
@@ -123,6 +125,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   placeholder = "",
   headerFontSize = "14px",
   optionFontSize = "14px",
+  optionRowHeight,
   maxVisibleRows = 7,
   fluid = false,
   isDisabled = false,
@@ -215,21 +218,21 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
           >
             <span
               className="min-w-0 truncate pl-1.25 pr-1.25 py-1.75"
-              style={{ gridColumn: 1 }}
+              style={{ gridColumn: 1, ...optionCellPad }}
             >
               {reverse ? props.data.secondLabel : props.data.firstLabel}
             </span>
             {/* Divider sits at the start of the second column (column 3) */}
             <span
               className={`min-w-0 truncate border-l pl-1.25 pr-1.25 py-1.75 ${receipt ? "border-[#EEEEEE]" : "border-[#E5E7EB]"}`}
-              style={{ gridColumn: secondColumn }}
+              style={{ gridColumn: secondColumn, ...optionCellPad }}
             >
               {reverse ? props.data.firstLabel : props.data.secondLabel}
             </span>
             {hasThird && (
               <span
                 className={`min-w-0 truncate border-l pl-1.25 pr-1.25 py-1.75 ${receipt ? "border-[#EEEEEE]" : "border-[#E5E7EB]"}`}
-                style={{ gridColumn: secondColumn + 1 }}
+                style={{ gridColumn: secondColumn + 1, ...optionCellPad }}
               >
                 {props.data.thirdLabel}
               </span>
@@ -280,7 +283,12 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
   // The option has react-select's 38px minimum; the header and rows use the
   // configured font sizes and vertical padding.
   const px = (size: string, fallback: number) => parseFloat(size) || fallback;
-  const rowHeight = Math.max(38, Math.round(px(optionFontSize, 14) * 1.5) + 14);
+  const rowHeight =
+    optionRowHeight ?? Math.max(38, Math.round(px(optionFontSize, 14) * 1.5) + 14);
+  // with a fixed row height the cells are padded so that the text sits in the middle of it
+  const optionCellPad: React.CSSProperties = optionRowHeight
+    ? { paddingBlock: Math.max(0, (optionRowHeight - Math.round(px(optionFontSize, 14) * 1.5)) / 2) }
+    : {};
   const headerHeight = Math.round(px(headerFontSize, 14) * 1.5) + 14 + 1;
   const listHeight = headerHeight + maxVisibleRows * rowHeight + 1;
 
@@ -374,6 +382,7 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
       ...base,
       padding: 0,
       fontSize: optionFontSize,
+      ...(optionRowHeight ? { height: optionRowHeight, minHeight: optionRowHeight } : {}),
       color: "#344054",
       backgroundColor: receipt
         ? state.isFocused
