@@ -597,7 +597,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
               />
 
               <footer className="flex shrink-0  items-center gap-4 border-t border-[#e0e5ea] px-3 py-4 ">
-                <div className="flex gap-3 ml-110">
+                <div className="flex gap-3 ml-120">
                   <button id="btnPreviewPrint" type="button" onClick={handlePreviewPrint}
                     disabled={printing}
                     className="btn-style focus-visible:ring-2 focus-visible:ring-[#64d96e] disabled:cursor-not-allowed disabled:opacity-40">
@@ -612,7 +612,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
 
                 {/* File Format: what Download saves */}
                 <div id="rdgReportFile"
-                  className="relative flex items-center gap-5 border border-[#e0e5ea] bg-white px-3.5 py-2.5 ml-80">
+                  className="relative flex items-center gap-5 border border-[#e0e5ea] bg-white px-3.5 py-2.5 ml-70">
                   <span className="absolute -top-2.5 left-2.5 bg-white px-1 text-[13px] text-[#405066]">
                     File Format
                   </span>
