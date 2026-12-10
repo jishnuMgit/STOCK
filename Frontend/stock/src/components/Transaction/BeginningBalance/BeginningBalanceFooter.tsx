@@ -127,7 +127,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
         className="
           absolute
           right-[37px]
-          top-[48px]
+          top-[44.5px]
           flex
           h-[25px]
           items-center
