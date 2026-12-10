@@ -10,6 +10,7 @@ export interface CoaNode {
   name: string;
   accountId: string;
   level: number; // account level 1..4 (from the DB)
+  gph?: string; // tblaccount.fgph: G / P / H
   children?: CoaNode[];
   color?: string;
   bold?: boolean;
@@ -21,6 +22,7 @@ interface CoaApiRow {
   accountName: string | null;
   accountGroupId: string | null;
   accountLevel: number | string | null;
+  gph?: string | null;
 }
 
 // GET /chart-of-accounts/:accountId
@@ -76,6 +78,7 @@ const buildTree = (rows: CoaApiRow[]): CoaNode[] => {
       accountId: r.accountId,
       name: r.accountName ?? "",
       level,
+      gph: r.gph ?? "",
       children: [],
       ...levelStyle(level),
     });

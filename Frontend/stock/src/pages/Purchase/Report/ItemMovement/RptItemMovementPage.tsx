@@ -359,6 +359,8 @@ const RptItemMovementPage: React.FC<RptItemMovementPageProps> = ({ onClose }) =>
         onChange={setLkpItemID}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)
         firstWidth={142}
+        // the Name box ends where the radio panel / checkbox at the right end of the form ends
+        secondWidth={498}
         range={{
           from: lkpFromItem,
           to: lkpToItem,
