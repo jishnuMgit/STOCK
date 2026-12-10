@@ -22,6 +22,7 @@ const thin = {
 
 const MONEY = "#,##0.00;-#,##0.00";
 const BALANCE = '#,##0.00" Dr";#,##0.00" Cr";#,##0.00';
+const INFO_ROW_HEIGHT = 18;
 
 // ---- images (Header_<CoID>.jpg / Footer.jpg arrive as data: URIs) ----
 type Img = { b64: string; w: number; h: number };
@@ -123,13 +124,14 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
     ws.addRow([]).height = 6; // small gap between the two headings
     merged(report.heading2, levelFont("columnHead", false), "center");
     if (report.branchLabel) merged(report.branchLabel, levelFont("group", false), "left");
-    ws.addRow([]);
+    ws.addRow([]).height = report.branchLabel ? 18 : 15;
 
     // left block : Customer ID / Customer Name / Division    (label in A, value in B:E)
     // right block: Payment Terms / Credit Limit / Currency   (label in F, value in G:H, right aligned)
     // the colon is part of the label text, so there is no gap before it
     const info = (l1: string, v1: string | number, l2: string, v2: string | number) => {
       const r = ws.addRow([`${l1} :`, v1, "", "", `${l2} :`, v2]);
+      r.height = INFO_ROW_HEIGHT;
       ws.mergeCells(r.number, 2, r.number, 4); // left value
       ws.mergeCells(r.number, 6, r.number, 7); // right value
       r.getCell(1).font = levelFont("group", true);

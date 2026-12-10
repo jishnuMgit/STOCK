@@ -1,6 +1,6 @@
 // RptTBPdf.ts
 // The Trial Balance as a PDF (returned as a Blob; saveFile.ts saves it): the same layout as the printed report (RptTBRpt.ts) -
-// A4 landscape, company name, heading, branch, two-line column header (repeated on every page), rows coloured by account level,
+// A4 landscape, company name, heading, branch, two-line grouped column header (repeated on every page), rows coloured by account level,
 // "Total :" row at the end. "Page x of y" on a line of its own under the heading; "Printed By : ..." at the bottom right (the stock
 // look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
@@ -43,6 +43,12 @@ export const buildTrialBalancePdf = async (report: PrintReport): Promise<Blob> =
   doc.setFontSize(look.size.pdfBody);
   const spaceW = doc.getTextWidth(" ");
   const PAD = REPORT_STYLE.pdf.cellPadding;
+  const groupHeadingPadding = {
+    top: PAD,
+    bottom: PAD * 1.03,
+    left: STOCK_DOCUMENT_PDF.cellPaddingX,
+    right: STOCK_DOCUMENT_PDF.cellPaddingX,
+  };
 
   const bodyRow = (r: TBRow): CellDef[] => {
     const color = LEVEL_COLOR[r.level] ?? DETAIL_COLOR;
@@ -111,16 +117,20 @@ export const buildTrialBalancePdf = async (report: PrintReport): Promise<Blob> =
     },
     head: [
       [
-        { content: "Account ID", rowSpan: 2, styles: { halign: "left", valign: "middle" } },
-        { content: "Account Name", rowSpan: 2, styles: { halign: "left", valign: "middle" } },
-        { content: "Opening", rowSpan: 2, styles: { halign: "right" } },
-        { content: "Transactions", colSpan: 3, styles: { halign: "center" } },
-        { content: "Closing", rowSpan: 2, styles: { halign: "right" } },
+        { content: "" },
+        { content: "" },
+        { content: "Opening", styles: { halign: "center", cellPadding: groupHeadingPadding } },
+        { content: "Transactions", colSpan: 3, styles: { halign: "center", cellPadding: groupHeadingPadding } },
+        { content: "Closing", styles: { halign: "center", cellPadding: groupHeadingPadding } },
       ],
       [
+        { content: "Account ID", styles: { halign: "left" } },
+        { content: "Account Name", styles: { halign: "left" } },
+        { content: "Debit/Credit", styles: { halign: "right" } },
         { content: "Debit", styles: { halign: "right" } },
         { content: "Credit", styles: { halign: "right" } },
         { content: "Movement", styles: { halign: "right" } },
+        { content: "Debit/Credit", styles: { halign: "right" } },
       ],
     ],
     body: [...report.rows.map(bodyRow), totalRow],

@@ -659,6 +659,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
         value={customerId?.value ?? ""}
         onChange={(id) => pickOneAccount(id || null)}
         firstWidth={142}
+        secondWidth={500}
         range={{
           from: customerId?.value ?? "",
           to: rangeCustomerId?.value ?? "",

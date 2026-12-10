@@ -69,14 +69,11 @@ export const buildTrialBalanceWorkbook = async (
   // the user and the time: bottom right of every printed page
   setPrintedFooter(ws, report.reportInfo);
 
-  // ---- two-line column labels (rows 4-5) ----
-  //   Account ID | Account Name | Opening | Transactions            | Closing
-  //                                        | Debit | Credit | Movement |
-  ws.mergeCells("A4:A5");
-  ws.mergeCells("B4:B5");
-  ws.mergeCells("C4:C5");
+  // ---- two-line grouped column labels (rows 4-5) ----
+  //   blank | blank | Opening | Transactions            | Closing
+  //   Account ID | Account Name | Debit/Credit | Debit | Credit | Movement | Debit/Credit
   ws.mergeCells("D4:F4");
-  ws.mergeCells("G4:G5");
+  ws.getRow(4).height = (ws.getRow(4).height ?? 15) * 1.03;
 
   // the same look on every cell of the header block (merged cells included)
   for (let r = 4; r <= 5; r++) {
@@ -99,15 +96,16 @@ export const buildTrialBalanceWorkbook = async (
     cell.alignment = { horizontal, vertical };
   };
 
-  // Account ID / Account Name: centred between the two lines
-  label("A4", "Account ID", "left", "middle");
-  label("B4", "Account Name", "left", "middle");
-  label("C4", "Opening", "right");
-  label("D4", "Transactions", "center");
-  label("G4", "Closing", "right");
+  label("C4", "Opening", "center", "top");
+  label("D4", "Transactions", "center", "top");
+  label("G4", "Closing", "center", "top");
+  label("A5", "Account ID", "left");
+  label("B5", "Account Name", "left");
+  label("C5", "Debit/Credit", "right");
   label("D5", "Debit", "right");
   label("E5", "Credit", "right");
   label("F5", "Movement", "right");
+  label("G5", "Debit/Credit", "right");
 
   // ---- detail ----
   for (const r of report.rows) {
