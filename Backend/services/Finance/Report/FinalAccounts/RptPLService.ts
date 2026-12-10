@@ -1,6 +1,6 @@
 // services/Finance/Report/FinalAccounts/RptPLService.ts
 // Data access for the Profit & Loss REPORT page
-// (port of the rptPL form + rptPL_PRpt / rptPL_MRpt and SP_rptPL_P / SP_rptPL_M -> dbo.sp_rptpl).
+// (port of the rptPL form + rptPL_PRpt / rptPL_MRpt and SP_rptPL_P / SP_rptPL_M -> dbo.sp_rptpl_p / dbo.sp_rptpl_m).
 import pool from "../../../../DB/db.js";
 import { callCursor } from "./RptBSService.js";
 
@@ -36,6 +36,7 @@ export type PLParams = {
   branchId: string;
   allCostCenters: boolean;
   costCenterId: string;
+  monthly: boolean; // For A Month (sp_rptpl_m, as on toDate) or For A Period (sp_rptpl_p)
   fromDate: string; // DD/MM/YYYY (what the procedure expects)
   toDate: string; // DD/MM/YYYY
   accountLevel: number; // 1 - 4
@@ -66,39 +67,43 @@ export const getCostCenters = async (coId: string): Promise<CostCenter[]> => {
 };
 
 // ------------------------------------------------------------
-// THE REPORT - dbo.sp_rptpl (PROCEDURE with an INOUT refcursor)
+// THE REPORT - two procedures with an INOUT refcursor, as the old app had:
+//   For A Month  : dbo.sp_rptpl_m (as on the last day of the month) -> ffm_drcr, fum_drcr
+//   For A Period : dbo.sp_rptpl_p (From Date, To Date)              -> fop_drcr, fcu_drcr, fcl_drcr
 //   rdgbranch: 0 one branch, 1 all branches;  rdgcc: 0 one cost center, 1 all
 // ------------------------------------------------------------
 export const getProfitLoss = async (p: PLParams): Promise<PLAccountRow[]> => {
-  const rows = await callCursor(
-    "sp_rptpl",
-    [
-      p.coId,
-      p.allBranches ? 1 : 0,
-      p.allBranches ? null : p.branchId,
-      p.allCostCenters ? 1 : 0,
-      p.allCostCenters ? null : p.costCenterId,
-      p.fromDate,
-      p.toDate,
-      p.accountLevel,
-      p.postStatus,
-      p.print0Bal,
-      p.printAcGroup,
-    ],
-    [
-      "varchar", "smallint", "varchar", "smallint", "varchar", "varchar", "varchar",
-      "smallint", "smallint", "boolean", "boolean",
-    ],
-  );
+  const filters = [
+    p.coId,
+    p.allBranches ? 1 : 0,
+    p.allBranches ? null : p.branchId,
+    p.allCostCenters ? 1 : 0,
+    p.allCostCenters ? null : p.costCenterId,
+  ];
+  const filterTypes = ["varchar", "smallint", "varchar", "smallint", "varchar"];
+  const options = [p.accountLevel, p.postStatus, p.print0Bal, p.printAcGroup];
+  const optionTypes = ["smallint", "smallint", "boolean", "boolean"];
+
+  const rows = p.monthly
+    ? await callCursor(
+        "sp_rptpl_m",
+        [...filters, p.toDate, ...options],
+        [...filterTypes, "varchar", ...optionTypes],
+      )
+    : await callCursor(
+        "sp_rptpl_p",
+        [...filters, p.fromDate, p.toDate, ...options],
+        [...filterTypes, "varchar", "varchar", ...optionTypes],
+      );
 
   return rows.map((r) => ({
     groupBy: Number(r.fgroupby),
     accountId: text(r.faccountid).trim(),
     accountName: text(r.faccountname).trim(),
     level: Number(r.faccountlevel),
-    opening: money(r.fop_drcr),
-    current: money(r.fcu_drcr),
-    closing: money(r.fcl_drcr),
+    opening: p.monthly ? 0 : money(r.fop_drcr), // a month has no Opening column
+    current: money(p.monthly ? r.ffm_drcr : r.fcu_drcr),
+    closing: money(p.monthly ? r.fum_drcr : r.fcl_drcr),
   }));
 };
 
