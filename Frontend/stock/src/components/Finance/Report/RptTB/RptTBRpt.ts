@@ -1,7 +1,7 @@
 // RptTBRpt.ts
 // The printed Trial Balance (port of rptTB_MRpt): A4 landscape, company name, heading,
 // branch, then a two-line grouped header: Opening, Transactions, Closing;
-// Account ID, Account Name, Debit/Credit, Debit, Credit, Movement, Debit/Credit.
+// Account ID, Account Name, Debit/(Credit), Debit, Credit, Movement, Debit/(Credit).
 // Rows are coloured by account level (1 green, 2 blue, 3 magenta, 4 slate).
 // Opens the browser print dialog from a hidden iframe (no pop-up to block).
 // The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents - "Page x of y" on a line of its
@@ -104,8 +104,8 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     </tr>
     <tr>
       <th>Account ID</th><th>Account Name</th>
-      <th class="r">Debit/Credit</th><th class="r">Debit</th><th class="r">Credit</th>
-      <th class="r">Movement</th><th class="r">Debit/Credit</th>
+      <th class="r">Debit/(Credit)</th><th class="r">Debit</th><th class="r">Credit</th>
+      <th class="r">Movement</th><th class="r">Debit/(Credit)</th>
     </tr>
   </thead>
   <tbody>

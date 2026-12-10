@@ -68,7 +68,7 @@ type ApiResult = {
 const RptZatcaDocumentStatus: React.FC = () => {
   // the messages (warnings, errors ...) are the common message window, as on the Payment screen - not a toast
   const { notify, dialog: messageDialog } = useMessageModal("ZATCA Submission Status");
-  const [branchMode, setBranchMode] = useState("All Branch");
+  const [branchMode, setBranchMode] = useState("All Branches");
   const [branch, setBranch] = useState<Option | null>(null);
 
   const [documentStatus, setDocumentStatus] = useState("Not Cleared");
