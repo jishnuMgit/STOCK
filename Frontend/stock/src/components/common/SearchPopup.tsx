@@ -32,6 +32,8 @@ type Props<T> = {
   // where the box ends)
   width?: string;
   menuWidth?: string;
+  // height of one list row in px (the select's own default when not given)
+  optionRowHeight?: number;
   // the width of the whole window (default 480px)
   popupWidth?: string;
   // id of an element of the page: the window starts at that element's left edge (default: centred). With `pair`, it starts further
@@ -71,7 +73,7 @@ type Props<T> = {
   loading?: boolean;
 };
 
-function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", leftEdgeId, leftEdgeShift = 0, bodyHeight, pair, filterOwnColumn = false, filter, labelWidth = 90, maxVisibleRows = 7, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
+function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", optionRowHeight, popupWidth = "480px", leftEdgeId, leftEdgeShift = 0, bodyHeight, pair, filterOwnColumn = false, filter, labelWidth = 90, maxVisibleRows = 7, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
   const selectRef = useRef<SelectInstance<TableSelectOption, false>>(null);
   const menuOpenRef = useRef(false);
 
@@ -170,6 +172,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
   // the box of the second choice (under the dropdown, or at its right with filter.inline)
   const filterSelect = (boxWidth: string) => (
         <CommonTableSelect
+          optionRowHeight={optionRowHeight}
           listLook="receipt"
           inputId="lkpSearchPopupFilter"
           options={filterOptions}
@@ -230,6 +233,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
               {/* without a box at the right, the same room is kept empty for the Name box's list */}
               <div className="min-w-0 flex-1" style={{ maxWidth: width, marginRight: inlineFilter ? 0 : (pair.rightSpace ?? (pair.thirdWidth ? labelWidth : pair.nameListIdWidth + 5)) }}>
                 <CustomLinkedPairSelect
+                  optionRowHeight={optionRowHeight}
                   listLook="receipt"
                   firstInputId="lkpSearchPopup"
                   secondInputId="lkpSearchPopupName"
@@ -273,6 +277,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
               </div>
             ) : (
             <CommonTableSelect
+              optionRowHeight={optionRowHeight}
               inputId="lkpSearchPopup"
               selectRef={selectRef}
               options={options}

@@ -1111,6 +1111,7 @@ const ItemPage: React.FC = () => {
                 {/* as wide as the box, so the list ends where the box ends */}
                 <div className="w-35">
                   <CommonTableSelect
+                    optionRowHeight={28}
                     listLook="receipt"
                     inputId="lkpUnit"
                     options={unitOptions}
@@ -1186,6 +1187,7 @@ const ItemPage: React.FC = () => {
                 </label>
 
                 <CustomLinkedPairSelect
+                  optionRowHeight={28}
                   listLook="receipt"
                   maxVisibleRows={7}
                   firstInputId="lkpItemGroupID"
@@ -1227,6 +1229,7 @@ const ItemPage: React.FC = () => {
                 </label>
 
                 <CustomLinkedPairSelect
+                  optionRowHeight={28}
                   listLook="receipt"
                   maxVisibleRows={7}
                   firstInputId="lkpSupplierID"
@@ -1536,6 +1539,7 @@ const ItemPage: React.FC = () => {
                           <div className="flex h-8 items-stretch">
                             <div className="flex-1 overflow-hidden">
                               <CommonTableSelect
+                                optionRowHeight={28}
                                 listLook="receipt"
                                 inputId={`lkpBranch_${row.id}`}
                                 options={branchOptions}
@@ -1710,6 +1714,7 @@ const ItemPage: React.FC = () => {
         Enter-as-Tab must not take the Enter of the Yes / No buttons */}
       {searchOpen && (
         <SearchPopup
+          optionRowHeight={28}
           title="Item Search"
           label="Item"
           // two boxes: Item ID 220 px, 5 px, Item Name 435 px. The columns have the same widths in both lists:

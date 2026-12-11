@@ -734,6 +734,7 @@ const ItemGroupPage: React.FC = () => {
         Enter-as-Tab must not take the Enter of the Yes / No buttons */}
       {searchOpen && (
         <SearchPopup
+          optionRowHeight={28}
           title="Item Group Search"
           label="Item Group"
           labelWidth={98}
