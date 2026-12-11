@@ -230,7 +230,7 @@ const ReportPreview: React.FC<Props> = ({
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/40 p-4">
       {messageDialog}
       <div className="flex h-[90vh] w-full max-w-250 flex-col overflow-hidden border border-gray-400 bg-white shadow-xl">
-        <Header Name="Print Preview" />
+        <Header Name="Print Preview" onClose={onClose} />
 
         <iframe
           id="frmPrintPreview"

@@ -299,37 +299,37 @@ export async function validateStockAdjustment(
       !isNumberOrEmpty(row.txtUnitCost, unitCost)
     ) {
       return failed(
-        ` Sl.# : ${position + 1} - Qty. and UnitCost must be numbers.`,
+        `Line ${index + 1} - Qty. and UnitCost must be numbers.`,
         `txtQtyIn-${index}`
       );
     }
 
     if ((qtyIn || 0) < 0) {
-      return failed(`Sl.# : ${position + 1} - Qty. In can't be negative`, `txtQtyIn-${index}`);
+      return failed(`Line ${index + 1} - Qty. In can't be negative`, `txtQtyIn-${index}`);
     }
 
     if ((qtyOut || 0) < 0) {
-      return failed(`Sl.# : ${position + 1} - Qty. Out can't be negative`, `txtQtyOut-${index}`);
+      return failed(`Line ${index + 1} - Qty. Out can't be negative`, `txtQtyOut-${index}`);
     }
 
     // the old ValidateGrid: either 'Qty. Out' or 'Qty. In'
     if ((qtyIn || 0) !== 0 && (qtyOut || 0) !== 0) {
       return failed(
-        `Sl.# : ${position + 1} - Please input either 'Qty. Out' or 'Qty. In'`,
+        `Line ${index + 1} - Please input either 'Qty. In' or 'Qty. Out'`,
         `txtQtyOut-${index}`
       );
     }
 
     if ((qtyIn || 0) === 0 && (qtyOut || 0) === 0) {
       return failed(
-        `Sl.# : ${position + 1} - Please enter 'Qty. In' or 'Qty. Out'`,
+        `Line ${index + 1} - Please enter 'Qty. In' or 'Qty. Out'`,
         `txtQtyIn-${index}`
       );
     }
 
     if ((unitCost || 0) < 0) {
       return failed(
-        ` Sl.# : ${position + 1} - UnitCost can't be less than 0.`,
+        `Line ${index + 1} - UnitCost can't be less than 0.`,
         `txtQtyIn-${index}`
       );
     }

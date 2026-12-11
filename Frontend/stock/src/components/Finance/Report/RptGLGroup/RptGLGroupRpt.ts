@@ -48,7 +48,7 @@ export const drCr = (v: number) => `${amount(v)} ${v < 0 ? "Cr" : "Dr"}`;
 
 // the column weights (Account Name gets the rest)
 export const colWidths = (period: boolean) =>
-  period ? [0.12, 0.3, 0.14, 0.14, 0.14, 0.16] : [0.13, 0.39, 0.16, 0.16, 0.16];
+  period ? [0.1, 0.4, 0.12, 0.12, 0.12, 0.14] : [0.13, 0.39, 0.16, 0.16, 0.16];
 
 const rowHtml = (r: GLGroupRow, period: boolean) => `<tr>
   <td>${esc(r.accountId)}</td>
@@ -70,7 +70,6 @@ export const buildHtml = (r: PrintReport) => {
 <title>${esc(r.heading)}</title>
 <style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "portrait", marginLeft: "15mm", groupSelector: "td.group",
   extra: `
-  th { vertical-align: bottom; }
   td.name { white-space: pre-wrap; }` })}
 </style>
 </head>

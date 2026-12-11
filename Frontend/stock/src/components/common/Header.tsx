@@ -2,7 +2,8 @@ import { useNavigate } from "react-router-dom";
 import CloseButton from "./CloseButton";
 
 
-const Header = ({ Name }: { Name: string }) => {
+// onClose: what the X does instead of leaving the page (a window on top of a page, e.g. the Print Preview). Without it the X goes home
+const Header = ({ Name, onClose }: { Name: string; onClose?: () => void }) => {
   const navigate = useNavigate();
 
   return (
@@ -12,7 +13,7 @@ const Header = ({ Name }: { Name: string }) => {
       </h1>
 
       <div className="ml-auto">
-        <CloseButton onClose={() => navigate("/")} />
+        <CloseButton onClose={onClose ?? (() => navigate("/"))} />
       </div>
     </header>
   );

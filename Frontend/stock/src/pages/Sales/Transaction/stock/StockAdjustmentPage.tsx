@@ -99,35 +99,80 @@ const todayLocal = () => new Date().toLocaleDateString("en-CA");
 // The lists are the Receipt screen's Account ID / Account Name lists (components/Transaction/Receipt/save): 663 px wide, a grey
 // header "ID | Name", rows of 30 px with a thin line between the two columns (ID 105 px, Name 558 px). The Item ID list is "ID |
 // Name", the Item Name list "Name | ID".
+// the lists show 14 rows, with a scroll bar only when there are more. The rows are 25 px (30 on the Receipt screen), so that more
+// of them fit on the screen; fewer show when the screen has less room
+const LIST_ROWS = 14;
+const LIST_ROW_HEIGHT = 25;
+const LIST_HEADER_HEIGHT = 30;
+const LIST_MAX_HEIGHT = LIST_HEADER_HEIGHT + LIST_ROWS * LIST_ROW_HEIGHT;
+const LIST_ROW_SIZE = {
+  height: `${LIST_ROW_HEIGHT}px`,
+  minHeight: `${LIST_ROW_HEIGHT}px`,
+  maxHeight: `${LIST_ROW_HEIGHT}px`,
+  lineHeight: `${LIST_ROW_HEIGHT}px`,
+};
+
+// the line between the two columns: the Receipt style draws it on the ID cell only, so in the Name | ID list (Item Name box) it
+// is moved to the Name cell - it must sit BETWEEN the two columns, as in the Beginning Stock list
+const LIST_HEADER_DIVIDER = "1px solid #cccccc";
+const LIST_ROW_DIVIDER = "1px solid #eeeeee";
+
 const ITEM_LIST_ROW_TITLE = (data: SelectOption) => `${data.id ?? data.value} - ${data.name ?? data.label}`;
 
 const ItemDropdownOption = ({
   displayMode,
   ...props
-}: OptionProps<SelectOption, false> & { displayMode: "id" | "name" }) => (
-  <components.Option {...props}>
-    <div className="account-dropdown-row" title={ITEM_LIST_ROW_TITLE(props.data)}>
-      {displayMode === "id" ? (
-        <>
-          <div className="account-dropdown-id">{props.data.id ?? props.data.value}</div>
-          <div className="account-dropdown-name">{props.data.name ?? props.data.label}</div>
-        </>
-      ) : (
-        <>
-          <div className="account-dropdown-name">{props.data.name ?? props.data.label}</div>
-          <div className="account-dropdown-id">{props.data.id ?? props.data.value}</div>
-        </>
-      )}
-    </div>
-  </components.Option>
-);
+}: OptionProps<SelectOption, false> & { displayMode: "id" | "name" }) => {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const shownRef = useRef(false);
+
+  // the rows scroll in their own box (under the header), which react-select does not know about: the highlighted row is
+  // brought into view here: the chosen item at the top when the list opens, then with the arrow keys. Not under the mouse: it is
+  // in view already
+  useEffect(() => {
+    const justShown = !shownRef.current;
+    shownRef.current = true;
+    const row = rowRef.current;
+    const box = row?.closest(".item-dropdown-options");
+    if (!props.isFocused || !row || !box || row.matches(":hover")) return;
+    const rowRect = row.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    if (justShown && props.isSelected) box.scrollTop += rowRect.top - boxRect.top;
+    else if (rowRect.top < boxRect.top) box.scrollTop -= boxRect.top - rowRect.top;
+    else if (rowRect.bottom > boxRect.bottom) box.scrollTop += rowRect.bottom - boxRect.bottom;
+  }, [props.isFocused]);
+
+  return (
+    <components.Option {...props}>
+      <div ref={rowRef} className="account-dropdown-row" title={ITEM_LIST_ROW_TITLE(props.data)}>
+        {displayMode === "id" ? (
+          <>
+            <div className="account-dropdown-id">{props.data.id ?? props.data.value}</div>
+            <div className="account-dropdown-name">{props.data.name ?? props.data.label}</div>
+          </>
+        ) : (
+          <>
+            <div className="account-dropdown-name" style={{ borderRight: LIST_ROW_DIVIDER }}>
+              {props.data.name ?? props.data.label}
+            </div>
+            <div className="account-dropdown-id" style={{ borderRight: "none" }}>
+              {props.data.id ?? props.data.value}
+            </div>
+          </>
+        )}
+      </div>
+    </components.Option>
+  );
+};
 
 const ItemDropdownMenuList = ({
   displayMode,
   ...props
 }: MenuListProps<SelectOption, false> & { displayMode: "id" | "name" }) => {
-  const HEADER_HEIGHT = 30;
-  const optionsMaxHeight = Math.max(Math.min(210, (props.maxHeight ?? 240) - HEADER_HEIGHT), 81);
+  const optionsMaxHeight = Math.max(
+    Math.min(LIST_ROWS * LIST_ROW_HEIGHT, (props.maxHeight ?? LIST_MAX_HEIGHT) - LIST_HEADER_HEIGHT),
+    81,
+  );
 
   return (
     <components.MenuList {...props}>
@@ -139,13 +184,17 @@ const ItemDropdownMenuList = ({
           </>
         ) : (
           <>
-            <div className="account-dropdown-header-name">Item Name</div>
-            <div className="account-dropdown-header-id">Item ID</div>
+            <div className="account-dropdown-header-name" style={{ borderRight: LIST_HEADER_DIVIDER }}>
+              Item Name
+            </div>
+            <div className="account-dropdown-header-id" style={{ borderRight: "none" }}>
+              Item ID
+            </div>
           </>
         )}
       </div>
 
-      <div className="account-dropdown-options" style={{ maxHeight: optionsMaxHeight }}>
+      <div className="item-dropdown-options" style={{ maxHeight: optionsMaxHeight }}>
         {props.children}
       </div>
     </components.MenuList>
@@ -281,9 +330,9 @@ const tableSelectStyles: StylesConfig<SelectOption, false> = {
 // column is exactly as wide as the cell the list opens from (so the Name values of the Item ID list start where the Item Name
 // column starts), and the second column is the rest.
 //   Item ID list:   ID (the Item ID cell)   | Name (the rest, 663 px in all)
-//   Item Name list: Name (the Item Name cell) | ID (a 150 px column that hangs out past the cell)
+//   Item Name list: Name (the Item Name cell) | ID (a 185 px column that hangs out past the cell: long Item IDs show in full)
 const ITEM_LIST_TOTAL = 663;
-const ITEM_LIST_HANG_ID = 150;
+const ITEM_LIST_HANG_ID = 185;
 
 // the Receipt style of a column, with the width of this screen
 const withColumnWidth = (style: any, width: number) => ({
@@ -294,6 +343,12 @@ const withColumnWidth = (style: any, width: number) => ({
   maxWidth: `${width}px`,
 });
 
+// the browser's own scroll bar, as in the Purchase Invoice item list: the Receipt style draws a square one, taken out here. The
+// rows' box is also named item-dropdown-options, not the Receipt's account-dropdown-options, which commanReceipt.css (loaded for
+// the whole app) gives an 8 px bar of its own
+const withBrowserScrollbar = (style: object) =>
+  Object.fromEntries(Object.entries(style).filter(([key]) => !key.startsWith("&::-webkit-scrollbar")));
+
 const makeItemListStyles = (firstWidth: number, secondWidth: number, idFirst: boolean) => {
   const total = firstWidth + secondWidth;
   const idWidth = idFirst ? firstWidth : secondWidth;
@@ -301,34 +356,37 @@ const makeItemListStyles = (firstWidth: number, secondWidth: number, idFirst: bo
 
   return {
     ...tableSelectStyles,
-    menu: (base: any) => withColumnWidth({ ...accountDropdownStyles.menu(base), flex: undefined }, total),
+    // no space under the list: the 14 rows need all of it
+    menu: (base: any) => ({ ...withColumnWidth({ ...accountDropdownStyles.menu(base), flex: undefined }, total), marginBottom: 0 }),
     menuPortal: accountDropdownStyles.menuPortal,
     menuList: (base: any) => {
       const list = accountDropdownStyles.menuList(base) as any;
       return {
         ...withColumnWidth(list, total),
+        maxHeight: LIST_MAX_HEIGHT,
         "& .account-dropdown-header": withColumnWidth(list["& .account-dropdown-header"], total),
         "& .account-dropdown-header-id": withColumnWidth(list["& .account-dropdown-header-id"], idWidth),
         "& .account-dropdown-header-name": withColumnWidth(list["& .account-dropdown-header-name"], nameWidth),
-        "& .account-dropdown-options": withColumnWidth(list["& .account-dropdown-options"], total),
-        "& .account-dropdown-row": withColumnWidth(list["& .account-dropdown-row"], total),
-        "& .account-dropdown-row .account-dropdown-id": withColumnWidth(
-          list["& .account-dropdown-row .account-dropdown-id"],
-          idWidth,
-        ),
-        "& .account-dropdown-row .account-dropdown-name": withColumnWidth(
-          list["& .account-dropdown-row .account-dropdown-name"],
-          nameWidth,
-        ),
+        "& .item-dropdown-options": withColumnWidth(withBrowserScrollbar(list["& .account-dropdown-options"]), total),
+        "& .account-dropdown-row": { ...withColumnWidth(list["& .account-dropdown-row"], total), ...LIST_ROW_SIZE },
+        "& .account-dropdown-row .account-dropdown-id": {
+          ...withColumnWidth(list["& .account-dropdown-row .account-dropdown-id"], idWidth),
+          ...LIST_ROW_SIZE,
+        },
+        "& .account-dropdown-row .account-dropdown-name": {
+          ...withColumnWidth(list["& .account-dropdown-row .account-dropdown-name"], nameWidth),
+          ...LIST_ROW_SIZE,
+        },
       };
     },
     option: (base: any, state: any) => {
       const option = accountDropdownStyles.option(base, state) as any;
       return {
         ...withColumnWidth(option, total),
-        "& .account-dropdown-row": withColumnWidth(option["& .account-dropdown-row"], total),
-        "& .account-dropdown-id": withColumnWidth(option["& .account-dropdown-id"], idWidth),
-        "& .account-dropdown-name": withColumnWidth(option["& .account-dropdown-name"], nameWidth),
+        ...LIST_ROW_SIZE,
+        "& .account-dropdown-row": { ...withColumnWidth(option["& .account-dropdown-row"], total), ...LIST_ROW_SIZE },
+        "& .account-dropdown-id": { ...withColumnWidth(option["& .account-dropdown-id"], idWidth), ...LIST_ROW_SIZE },
+        "& .account-dropdown-name": { ...withColumnWidth(option["& .account-dropdown-name"], nameWidth), ...LIST_ROW_SIZE },
       };
     },
   } as StylesConfig<SelectOption, false>;
@@ -441,20 +499,24 @@ const StockAdjustmentPage: React.FC = () => {
 
   // the two item boxes: Item ID shows the ID, Item Name shows the name; both
   // carry the item's ID as their value, so choosing one fills the other
-  const itemOptions: SelectOption[] = items.map((item) => ({
+  const itemOptions = useMemo<SelectOption[]>(() => items.map((item) => ({
     value: item.lkpItemID,
     label: item.lkpItemID,
     id: item.lkpItemID,
     name: item.txtItemName,
-  }));
+  })), [items]);
 
   // the Item Name list is in name order; the Item ID list keeps the ID order of the server
-  const itemNameOptions: SelectOption[] = items.map((item) => ({
+  const itemNameOptions = useMemo<SelectOption[]>(() => items.map((item) => ({
     value: item.lkpItemID,
     label: item.txtItemName,
     id: item.lkpItemID,
     name: item.txtItemName,
-  })).sort((a, b) => a.label.localeCompare(b.label));
+  })).sort((a, b) => a.label.localeCompare(b.label)), [items]);
+
+  // a box's value must be the very object that is in its list, or the list cannot find it and opens at the top
+  const itemIdByValue = useMemo(() => new Map(itemOptions.map((option) => [option.value, option])), [itemOptions]);
+  const itemNameByValue = useMemo(() => new Map(itemNameOptions.map((option) => [option.value, option])), [itemNameOptions]);
 
   // ----------------------------------------------------------
   // LOAD THE BRANCHES once
@@ -1108,7 +1170,7 @@ const StockAdjustmentPage: React.FC = () => {
       return;
     }
 
-    for (const [position, { row, index }] of filledRows.entries()) {
+    for (const { row, index } of filledRows) {
       const qtyIn = Number(row.txtQtyIn) || 0;
       const qtyOut = Number(row.txtQtyOut) || 0;
 
@@ -1810,13 +1872,13 @@ const StockAdjustmentPage: React.FC = () => {
                 <colgroup>
                   <col style={{ width: "17px" }} />
                   <col style={{ width: "43px" }} />
-                  <col style={{ width: "200px" }} />
+                  <col style={{ width: "170px" }} />
                   <col style={{ width: "auto" }} />
                   <col style={{ width: "45px" }} />
-                  <col style={{ width: "90px" }} />
-                  <col style={{ width: "90px" }} />
-                  <col style={{ width: "100px" }} />
-                  <col style={{ width: "99px" }} />
+                  <col style={{ width: "80px" }} />
+                  <col style={{ width: "80px" }} />
+                  <col style={{ width: "95px" }} />
+                  <col style={{ width: "94px" }} />
                   <col style={{ width: "22px" }} />
                 </colgroup>
 
@@ -1874,7 +1936,7 @@ const StockAdjustmentPage: React.FC = () => {
                           inputId={`lkpItemID-${index}`}
                           name="lkpItemID"
                           options={itemOptions}
-                          value={row.lkpItemID}
+                          value={itemIdByValue.get(row.lkpItemID?.value ?? "") ?? row.lkpItemID}
                           onChange={(option: SingleValue<SelectOption>) =>
                             pickItem(index, "lkpItemID", option)
                           }
@@ -1890,6 +1952,9 @@ const StockAdjustmentPage: React.FC = () => {
                           menuPortalTarget={document.body}
                           menuPosition="fixed"
                           menuPlacement="auto"
+                          maxMenuHeight={LIST_MAX_HEIGHT}
+                          // the rows scroll in their own box: left on, react-select cancels the mouse wheel over the list
+                          captureMenuScroll={false}
                           menuShouldScrollIntoView
                         />
                       </td>
@@ -1902,7 +1967,7 @@ const StockAdjustmentPage: React.FC = () => {
                           inputId={`lkpItemName-${index}`}
                           name="lkpItemName"
                           options={itemNameOptions}
-                          value={row.lkpItemName}
+                          value={itemNameByValue.get(row.lkpItemName?.value ?? "") ?? row.lkpItemName}
                           onChange={(option: SingleValue<SelectOption>) =>
                             pickItem(index, "lkpItemName", option)
                           }
@@ -1918,6 +1983,9 @@ const StockAdjustmentPage: React.FC = () => {
                           menuPortalTarget={document.body}
                           menuPosition="fixed"
                           menuPlacement="auto"
+                          maxMenuHeight={LIST_MAX_HEIGHT}
+                          // the rows scroll in their own box: left on, react-select cancels the mouse wheel over the list
+                          captureMenuScroll={false}
                           menuShouldScrollIntoView
                         />
                       </td>
@@ -2032,13 +2100,13 @@ const StockAdjustmentPage: React.FC = () => {
                 <colgroup>
                   <col style={{ width: "17px" }} />
                   <col style={{ width: "43px" }} />
-                  <col style={{ width: "200px" }} />
+                  <col style={{ width: "170px" }} />
                   <col style={{ width: "auto" }} />
                   <col style={{ width: "45px" }} />
-                  <col style={{ width: "90px" }} />
-                  <col style={{ width: "90px" }} />
-                  <col style={{ width: "100px" }} />
-                  <col style={{ width: "99px" }} />
+                  <col style={{ width: "80px" }} />
+                  <col style={{ width: "80px" }} />
+                  <col style={{ width: "95px" }} />
+                  <col style={{ width: "94px" }} />
                   <col style={{ width: "22px" }} />
                 </colgroup>
 
@@ -2168,7 +2236,7 @@ const StockAdjustmentPage: React.FC = () => {
                 },
                 {
                   id: "btnSearch",
-                  label: "Find",
+                  label: "Search",
                   underlineIndex: 0,
                   onClick: handleSearch,
                   disabled: !lkpBranch || saving,

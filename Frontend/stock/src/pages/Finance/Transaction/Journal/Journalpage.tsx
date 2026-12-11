@@ -21,6 +21,10 @@ import JournalBottomForm from "../../../../components/Transaction/Journal/Journa
 import JournalActions, {
   type JournalActionsRef,
 } from "../../../../components/Transaction/Journal/JournalActions";
+import JournalPrint, {
+  type JournalPrintData,
+} from "../../../../components/Transaction/Journal/JournalPrint";
+import { buildReceiptPdf } from "../../../../components/Transaction/Receipt/save/ReceiptPdf";
 
 import AttachPopup from "../../../../components/common/AttachPopup";
 import { useDocAttachments } from "../../../../hooks/useDocAttachments";
@@ -35,6 +39,7 @@ import {
 
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import { apiFetch } from "../../../../utils/session";
 
 /* =========================================================
    HELPERS
@@ -141,6 +146,7 @@ const JournalPage: React.FC = () => {
   const [isPosted, setIsPosted] = useState(false);
 
   const [showAttach, setShowAttach] = useState(false);
+  const [printData, setPrintData] = useState<JournalPrintData | null>(null);
   const docAttach = useDocAttachments(JOURNAL_ATTACH_BASE);
 
   /* journal number loading + manual refresh (after save / clear) */
@@ -926,6 +932,42 @@ const JournalPage: React.FC = () => {
     }
   }, [branch, journalNo, isExisting, docAttach]);
 
+  const handlePrint = useCallback(async () => {
+    try {
+      if (!branch || !journalNo.trim()) {
+        notify.warning("Branch and journal number are required.");
+        return;
+      }
+
+      const params = new URLSearchParams({
+        lkpBranch: branch,
+        txtDocNo: journalNo.trim(),
+      });
+
+      const response = await apiFetch(
+        `${import.meta.env.VITE_API_URL}/journal/print?${params}`,
+      );
+      const result = (await response.json()) as {
+        success: boolean;
+        message?: string;
+        data?: JournalPrintData;
+      };
+
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(result.message || "Failed to fetch journal print data.");
+      }
+
+      setPrintData(result.data);
+    } catch (error: unknown) {
+      console.error("Journal print data fetch error:", error);
+      notify.error(
+        error instanceof Error
+          ? error.message
+          : "Cannot connect to the Journal API.",
+      );
+    }
+  }, [branch, journalNo, notify]);
+
   /* =======================================================
      RETURN
   ======================================================= */
@@ -994,11 +1036,23 @@ const JournalPage: React.FC = () => {
             onDelete={handleDelete}
             onPost={handlePost}
             onAttach={handleAttach}
+            onPrint={handlePrint}
             isPosted={isPosted}
             saveLabel={isExisting ? "Modify" : "Save"}
           />
         </div>
       </div>
+      {printData && (
+        <JournalPrint
+          data={printData}
+          fileBase={`Journal-${printData.branchId}-${printData.docNo}`.replace(
+            /[^\w.-]+/g,
+            "_",
+          )}
+          buildPdf={buildReceiptPdf}
+          onClose={() => setPrintData(null)}
+        />
+      )}
       {confirmDialog}
       {showAttach && (
         <AttachPopup

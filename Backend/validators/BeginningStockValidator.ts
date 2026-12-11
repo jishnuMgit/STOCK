@@ -273,14 +273,14 @@ export async function validateBeginningStock(
       (row.txtUnitCost !== "" && row.txtUnitCost !== null && Number.isNaN(unitCost))
     ) {
       return failed(
-        ` Sl.# : ${position + 1} - Qty and UnitCost must be numbers.`,
+        `Line ${index + 1} - Qty and UnitCost must be numbers.`,
         `txtQty-${index}`
       );
     }
 
     if ((qty || 0) <= 0 && (unitCost || 0) <= 0) {
       return failed(
-        ` Sl.# : ${position + 1} - Not Both Qty and UnitCost less than or equal to 0.`,
+        `Line ${index + 1} - Not Both Qty and UnitCost less than or equal to 0.`,
         `txtQty-${index}`
       );
     }

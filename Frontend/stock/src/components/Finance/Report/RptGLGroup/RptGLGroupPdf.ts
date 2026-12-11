@@ -73,10 +73,7 @@ export const buildGLGroupPdf = async (report: PrintReport): Promise<Blob> => {
     rowPageBreak: "avoid",
     showHead: "everyPage",
     // the stock look (common/reportPdf.ts, STOCK_DOCUMENT_PDF): the cell space, the thin light lines drawn once
-    ...(() => {
-      const s = stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX);
-      return { ...s, headStyles: { ...s.headStyles, valign: "bottom" as const } };
-    })(),
+    ...stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX),
     columnStyles,
     // the column labels - repeated on every page
     head: [labels.map((content, i) => ({ content, styles: { halign: i < 2 ? ("left" as const) : ("right" as const) } }))],
