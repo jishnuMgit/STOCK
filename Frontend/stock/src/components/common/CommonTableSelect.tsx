@@ -67,6 +67,8 @@ interface CommonTableSelectProps {
   listLook?: "receipt";
   // the space between the box and the open list (default "4px")
   menuGap?: string;
+  // height of one list row in px (default 32)
+  optionRowHeight?: number;
 }
 
 const CommonTableSelect = ({
@@ -105,6 +107,7 @@ const CommonTableSelect = ({
   listLook,
   clearIconSize,
   menuGap = "4px",
+  optionRowHeight = 32,
 }: CommonTableSelectProps) => {
   const receipt = listLook === "receipt";
   const effectiveMenuMaxHeight =
@@ -138,7 +141,7 @@ const CommonTableSelect = ({
           className="grid w-full items-stretch"
           style={{
             gridTemplateColumns: gridTemplate,
-            height: "32px",
+            height: `${optionRowHeight}px`,
             boxSizing: "border-box",
             padding: 0, // padding is applied per column below
             fontSize: headerFontSize,
@@ -278,8 +281,8 @@ const CommonTableSelect = ({
       // Padding is controlled inside the grid columns.
       padding: 0,
 
-      height: "32px",
-      minHeight: "32px",
+      height: `${optionRowHeight}px`,
+      minHeight: `${optionRowHeight}px`,
       boxSizing: "border-box",
 
       fontSize: "14px",
@@ -394,6 +397,7 @@ export const CustomTableSelect = ({
   menuZIndex = 100000,
   valuePadding = "0 5px",
   menuMaxHeight = "260px",
+  optionRowHeight = 32,
 }: CommonTableSelectProps) => {
   // Same column structure for header and option rows
   const gridTemplate = columns.map((col) => col.width || "1fr").join(" ");
@@ -412,7 +416,7 @@ export const CustomTableSelect = ({
           className="grid w-full items-stretch"
           style={{
             gridTemplateColumns: gridTemplate,
-            height: "32px",
+            height: `${optionRowHeight}px`,
             boxSizing: "border-box",
             padding: 0, // padding is applied per column below
             fontSize: headerFontSize,
@@ -550,8 +554,8 @@ export const CustomTableSelect = ({
     option: (base, state) => ({
       ...base,
       padding: 0,
-      height: "32px",
-      minHeight: "32px",
+      height: `${optionRowHeight}px`,
+      minHeight: `${optionRowHeight}px`,
       boxSizing: "border-box",
       fontSize: "14px",
       color: "#334155",
