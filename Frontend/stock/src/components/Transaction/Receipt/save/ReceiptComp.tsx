@@ -2536,6 +2536,11 @@ interface ReceiptBottomFormProps {
 
   /* Total label + box, shown on the Description row (right side) */
   total?: React.ReactNode;
+
+  /* Copy (after Total) and Attach (below Copy) buttons */
+  onCopy?: () => void;
+  onAttach?: () => void;
+  isPosted?: boolean;
 }
 
 /*
@@ -2563,6 +2568,9 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
   noteRef,
   onNoteEnter,
   total,
+  onCopy,
+  onAttach,
+  isPosted = false,
 }) => {
   return (
     <div
@@ -2615,6 +2623,20 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
         {total}
       </div>
 
+      {/* ================= COPY (after Total) ================= */}
+
+      <div
+        className="flex items-center justify-start pl-3"
+        style={{ gridColumn: "7" }}
+      >
+        <ActionButton
+          id="btnCopy"
+          label="Copy"
+          disabled={isPosted}
+          onClick={onCopy ?? (() => { })}
+        />
+      </div>
+
       {/* ================= NOTE ================= */}
 
       <label
@@ -2651,10 +2673,18 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
           text-[#344054]
         "
       />
+
+      {/* ================= ATTACH (below Copy) ================= */}
+
+      <div
+        className="flex items-start justify-start pl-3"
+        style={{ gridColumn: "7" }}
+      >
+        <ActionButton id="btnAttach" label="Attach" onClick={onAttach} />
+      </div>
     </div>
   );
 };
-
 
 
 export interface ReceiptActionsRef {
@@ -2668,7 +2698,6 @@ interface ReceiptActionsProps {
   onDelete?: () => void;
   onPrint?: () => void;
   onPost?: () => void;
-  onAttach?: () => void;
   saveLabel?: string;
   isPosted?: boolean;
   preventSearchNavigation?: boolean;
@@ -2686,20 +2715,17 @@ export const ReceiptActions = forwardRef<
       onDelete,
       onPrint,
       onPost,
-      onAttach,
       saveLabel = "Save",
       isPosted = false,
       preventSearchNavigation = false,
     },
     ref,
   ) => {
-    const copyRef = useRef<HTMLButtonElement | null>(null);
     const saveRef = useRef<HTMLButtonElement | null>(null);
     const searchRef = useRef<HTMLButtonElement | null>(null);
     const deleteRef = useRef<HTMLButtonElement | null>(null);
     const printRef = useRef<HTMLButtonElement | null>(null);
     const postRef = useRef<HTMLButtonElement | null>(null);
-    const attachRef = useRef<HTMLButtonElement | null>(null);
     const clearRef = useRef<HTMLButtonElement | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
 
@@ -2709,7 +2735,6 @@ export const ReceiptActions = forwardRef<
       deleteRef,
       printRef,
       postRef,
-      attachRef,
       clearRef,
     ];
 
@@ -2835,16 +2860,6 @@ export const ReceiptActions = forwardRef<
     return (
       <div className="my-5 flex w-full pb-2 flex-wrap items-center justify-center gap-2.75">
         <ActionButton
-          ref={copyRef}
-          id="btnCopy"
-          label="Copy"
-          // underlineIndex={0}
-          disabled={isPosted}
-          onFocus={() => handleFocus(2)}
-          onKeyDown={handleKeyDown}
-          onClick={() => { }}
-        />
-        <ActionButton
           ref={saveRef}
           id={saveLabel === "Modify" ? "btnModify" : "btnSave"}
           label={saveLabel}
@@ -2905,19 +2920,10 @@ export const ReceiptActions = forwardRef<
         />
 
         <ActionButton
-          ref={attachRef}
-          id="btnAttach"
-          label="Attach"
-          onFocus={() => handleFocus(5)}
-          onKeyDown={handleKeyDown}
-          onClick={onAttach}
-        />
-
-        <ActionButton
           ref={clearRef}
           id="btnClear"
           label="Clear"
-          onFocus={() => handleFocus(6)}
+          onFocus={() => handleFocus(5)}
           onKeyDown={handleKeyDown}
           onClick={clearForm}
         />

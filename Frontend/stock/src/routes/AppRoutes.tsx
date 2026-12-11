@@ -111,7 +111,7 @@ import SetZATCADocumentPath from "../pages/ZATCA/Setup/SetZATCADocumentPathPage"
 import SupplierList from "../pages/Finance/Setup/Supplier/SupplierList";
 import MiscCustomerSupplierList from "../pages/Finance/Setup/MiscCustomerSupplierListPage";
 import SupplierPage from "../pages/Finance/Setup/Supplier/SupplierPage";
-import Invoice1Page from "../pages/Sales/Transaction/Invoice1Page";
+import Invoice1Page from "../pages/Finance/Transaction/Invoice/Invoice1Page";
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPostDocuments";
 import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
 
@@ -592,7 +592,10 @@ const AppRoutes = () => {
           />
           <Route path="/dev/matchpage" element={<MatchingPage />} />
           <Route path="/dev/unmatchpage" element={<UnMatchPage />} />
-          <Route path="/dev/InvoicePage" element={<Invoice1Page/>}/>
+          <Route
+            path="/Finance/Transaction/Invoice"
+            element={<Invoice1Page />}
+          />
 
           {/* <Route path="/dev/MatchEnquiryPage" element={<MatchEnquiryPage />} /> */}
 
