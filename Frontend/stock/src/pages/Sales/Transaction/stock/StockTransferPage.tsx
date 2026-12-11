@@ -1320,7 +1320,7 @@ const StockTransferPage: React.FC = () => {
       seenItems.add(itemId.toLowerCase());
 
       if ((Number(row.txtQty) || 0) <= 0) {
-        notify.warning(` Sl.# : ${position + 1} - Qty. can't be less than or equal to 0.`);
+        notify.warning(` Line : ${position + 1} - Qty. can't be less than or equal to 0.`);
         document.getElementById(`txtQty-${index}`)?.focus();
         return;
       }

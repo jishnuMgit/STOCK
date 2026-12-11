@@ -1218,7 +1218,7 @@ const ReceiptPage: React.FC = () => {
 
       if (zeroCreditIndex !== -1) {
         notify.warning(
-          `Sl.# ${zeroCreditIndex + 1} - Credit Amount can't be 0, please enter a value.`,
+          `Line : ${zeroCreditIndex + 1} - Credit Amount can't be 0, please enter a value.`,
         );
         focusTableField(zeroCreditIndex, "txtDebitCredit");
         return;
@@ -1478,7 +1478,7 @@ const ReceiptPage: React.FC = () => {
 
     if (zeroCreditIndex !== -1) {
       notify.warning(
-        `Sl.# ${zeroCreditIndex + 1} - Credit Amount can't be 0, please enter a value.`,
+        `Line : ${zeroCreditIndex + 1} - Credit Amount can't be 0, please enter a value.`,
       );
       focusTableField(zeroCreditIndex, "txtDebitCredit");
       return;

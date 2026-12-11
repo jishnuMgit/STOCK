@@ -514,17 +514,17 @@ const Invoice1Page: React.FC = () => {
       if (!isEntered(row)) continue;
       const slNo = rows.slice(0, i + 1).filter(isEntered).length;
       if (row.description.trim() === "") {
-        notify.warning(`Sl.# : ${slNo} - Please enter the 'Description'`);
+        notify.warning(`Line : ${slNo} - Please enter the 'Description'`);
         document.getElementById(`txtDescription-${i}`)?.focus();
         return;
       }
       if (row.amountExclVat.trim() === "") {
-        notify.warning(`Sl.# : ${slNo} - Please enter 'Inv. Amt. Excl. VAT'`);
+        notify.warning(`Line : ${slNo} - Please enter 'Inv. Amt. Excl. VAT'`);
         document.getElementById(`txtAmount-${i}`)?.focus();
         return;
       }
       if (row.vatPercent.trim() === "") {
-        notify.warning(`Sl.# : ${slNo} - Please enter 'VAT %'`);
+        notify.warning(`Line : ${slNo} - Please enter 'VAT %'`);
         document.getElementById(`txtVatPercent-${i}`)?.focus();
         return;
       }
