@@ -36,7 +36,7 @@ type Props<T> = {
   popupWidth?: string;
   // id of an element of the page: the window starts at that element's left edge (default: centred)
   leftEdgeId?: string;
-  // px to the right of that edge
+  // px to the right of that edge (negative: to the left of it)
   leftEdgeShift?: number;
   // the height under the title bar, when the window is to reach further down over the open list (default: only the row of the dropdown)
   bodyHeight?: string;
