@@ -2407,6 +2407,13 @@ const StockTransferPage: React.FC = () => {
                   disabled: !canSaveOrModify || saving || chkPosted,
                 },
                 {
+                  // the button only: the search is not built on this screen yet
+                  id: "btnSearch",
+                  label: "Search",
+                  underlineIndex: 0,
+                  onClick: () => {},
+                },
+                {
                   id: "btnDelete",
                   label: "Delete",
                   underlineIndex: 0,
