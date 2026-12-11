@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import ActionButton from "../../common/ActionButton";
+import AuditInfo from "../../common/AuditInfo";
 
 interface Props {
   note: string;
@@ -7,6 +8,8 @@ interface Props {
   totals: { supplierTotal: number; finalTotal: number; qty: number };
   isModify: boolean;
   isPosted?: boolean;
+  createdBy?: string;
+  modifiedBy?: string;
   busy: boolean;
   onSave: () => void;
   onDelete: () => void;
@@ -21,6 +24,8 @@ const PurchaseFooter: React.FC<Props> = ({
   totals,
   isModify,
   isPosted = false,
+  createdBy = "",
+  modifiedBy = "",
   busy,
   onSave,
   onDelete,
@@ -61,7 +66,7 @@ const PurchaseFooter: React.FC<Props> = ({
   }, [busy, isModify, isPosted, onDelete, onPost, onPrint, onSave]);
 
   return (
-    <footer className="shrink-0 px-3 pb-3 pt-1">
+    <footer className="relative shrink-0 px-3 pb-3 pt-1">
       {/* Same column widths and min-width as the table, so totals line up.
           Columns: indicator, Sl., Item ID, Item Name, Unit, Qty,
                    Unit Price, Total Price, Unit Cost, Total Cost, delete */}
@@ -192,6 +197,12 @@ const PurchaseFooter: React.FC<Props> = ({
           onClick={onClear}
         />
       </div>
+
+      <AuditInfo
+        createdBy={createdBy}
+        modifiedBy={modifiedBy}
+        className="absolute bottom-1 right-3"
+      />
     </footer>
   );
 };

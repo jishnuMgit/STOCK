@@ -33,6 +33,7 @@ import {
 } from "../../../../types/receiptypes";
 
 import AttachPopup from "../../../../components/common/AttachPopup";
+import AuditInfo from "../../../../components/common/AuditInfo";
 import { useDocAttachments } from "../../../../hooks/useDocAttachments";
 import PaymentPrint from "../../../../components/Transaction/Receipt/save/Payment.print";
 import { buildReceiptPdf } from "../../../../components/Transaction/Receipt/save/ReceiptPdf";
@@ -135,6 +136,11 @@ interface ModifyPaymentResponse {
     docNo?: string;
     dtpDate?: string;
     fpost?: boolean | string | number;
+    /* audit user + date (shown as C.: / M.: when the header carries them) */
+    fcuserid?: string | null;
+    fcuserdate?: string | null;
+    fmuserid?: string | null;
+    fmuserdate?: string | null;
     cbAccountName?: string;
     CCID?: string;
     /* holds the "Paid To" value */
@@ -239,6 +245,7 @@ const PaymentPage: React.FC = () => {
 
   const [isModifyMode, setIsModifyMode] = useState(false);
   const [isPosted, setIsPosted] = useState(false);
+  const [audit, setAudit] = useState({ savedBy: "", modifiedBy: "" });
   const [, setPaymentMessage] = useState("");
 
   /* =======================================================
@@ -556,6 +563,14 @@ const PaymentPage: React.FC = () => {
       setDescription("");
       setActiveDescriptionRow(null);
       setIsPosted(isPostedFlag(result.header.fpost));
+      setAudit({
+        savedBy: result.header.fcuserid
+          ? `${result.header.fcuserid} ${result.header.fcuserdate ?? ""}`.trim()
+          : "",
+        modifiedBy: result.header.fmuserid
+          ? `${result.header.fmuserid} ${result.header.fmuserdate ?? ""}`.trim()
+          : "",
+      });
 
       /* ===============================================
          MODIFY MODE
@@ -1759,7 +1774,7 @@ const PaymentPage: React.FC = () => {
 
   return (
     <div className="pt-6 min-h-fit bg-slate-100 px-5 pb-2 flex flex-col justify-start items-center gap-2.5">
-      <div className="receipt-screen mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
+      <div className="receipt-screen relative mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
         {/* HEADER */}
 
         <PaymentHeader />
@@ -1882,6 +1897,14 @@ const PaymentPage: React.FC = () => {
             preventSearchNavigation
           />
         </div>
+
+        {isModifyMode && (
+          <AuditInfo
+            createdBy={audit.savedBy}
+            modifiedBy={audit.modifiedBy}
+            className="absolute bottom-3 right-3"
+          />
+        )}
       </div>
 
       {printData && (

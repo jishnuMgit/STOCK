@@ -33,6 +33,7 @@ import {
 import ReceiptPrint from "../../../../components/Transaction/Receipt/save/Receipt.print";
 import { buildReceiptPdf } from "../../../../components/Transaction/Receipt/save/ReceiptPdf";
 
+import AuditInfo from "../../../../components/common/AuditInfo";
 import AttachPopup, {
   type AttachmentRecord,
   type AttachmentSaveRow,
@@ -106,6 +107,11 @@ interface ModifyReceiptResponse {
     docNo?: string;
     dtpDate?: string;
     fpost?: boolean | string | number;
+    /* audit user + date (shown as C.: / M.: when the header carries them) */
+    fcuserid?: string | null;
+    fcuserdate?: string | null;
+    fmuserid?: string | null;
+    fmuserdate?: string | null;
     // cbAccount?: string;
     cbAccountName?: string;
     CCID?: string;
@@ -215,6 +221,7 @@ const ReceiptPage: React.FC = () => {
 
   const [isModifyMode, setIsModifyMode] = useState(false);
   const [isPosted, setIsPosted] = useState(false);
+  const [audit, setAudit] = useState({ savedBy: "", modifiedBy: "" });
   const [, setReceiptMessage] = useState("");
 
   /* =======================================================
@@ -538,6 +545,14 @@ const ReceiptPage: React.FC = () => {
       setDescription("");
       setActiveDescriptionRow(null);
       setIsPosted(isPostedFlag(result.header.fpost));
+      setAudit({
+        savedBy: result.header.fcuserid
+          ? `${result.header.fcuserid} ${result.header.fcuserdate ?? ""}`.trim()
+          : "",
+        modifiedBy: result.header.fmuserid
+          ? `${result.header.fmuserid} ${result.header.fmuserdate ?? ""}`.trim()
+          : "",
+      });
 
       /* ===============================================
              MODIFY MODE
@@ -2073,7 +2088,7 @@ const ReceiptPage: React.FC = () => {
 
   return (
     <div className="pt-6 min-h-fit bg-slate-100 px-5 pb-2 flex flex-col justify-start items-center gap-2.5">
-      <div className="receipt-screen mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
+      <div className="receipt-screen relative mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
         {/* =================================================
             HEADER
         ================================================= */}
@@ -2207,6 +2222,14 @@ const ReceiptPage: React.FC = () => {
             preventSearchNavigation
           />
         </div>
+
+        {isModifyMode && (
+          <AuditInfo
+            createdBy={audit.savedBy}
+            modifiedBy={audit.modifiedBy}
+            className="absolute bottom-3 right-3"
+          />
+        )}
       </div>
 
       {isPrint && printData && (

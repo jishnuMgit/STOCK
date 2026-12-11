@@ -15,6 +15,7 @@ import {
 } from "../../../../hooks/useInvoice1";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import { sortCustomersByName } from "../../../../utils/customerSort";
 import selectComponents from "../../../../components/common/selectComponents";
 import Header from "../../../../components/common/Header";
 
@@ -354,7 +355,12 @@ const Invoice1Page: React.FC = () => {
     [customers],
   );
   const customerNameOptions: Option[] = useMemo(
-    () => customers.map((c) => ({ value: c.id, label: c.name, name: c.name })),
+    () =>
+      sortCustomersByName(customers, (c) => c.name).map((c) => ({
+        value: c.id,
+        label: c.name,
+        name: c.name,
+      })),
     [customers],
   );
 

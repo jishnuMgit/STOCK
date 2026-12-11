@@ -2626,7 +2626,7 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
       {/* ================= COPY (after Total) ================= */}
 
       <div
-        className="flex items-center justify-start pl-3"
+        className="flex items-center justify-end pr-7"
         style={{ gridColumn: "7" }}
       >
         <ActionButton
@@ -2677,7 +2677,7 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
       {/* ================= ATTACH (below Copy) ================= */}
 
       <div
-        className="flex items-start justify-start pl-3"
+        className="flex items-start justify-end pr-7"
         style={{ gridColumn: "7" }}
       >
         <ActionButton id="btnAttach" label="Attach" onClick={onAttach} />

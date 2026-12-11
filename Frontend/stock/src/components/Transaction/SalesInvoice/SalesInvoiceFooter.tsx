@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from "react";
 import Select, { type StylesConfig } from "react-select";
 import ActionButton from "../../common/ActionButton";
+import AuditInfo from "../../common/AuditInfo";
 import type {
   ParamLookup,
   SalesHeader,
@@ -207,10 +208,6 @@ const SalesInvoiceFooter: React.FC<SalesInvoiceFooterProps> = ({
 
   const userText = userInfo
     ? [
-      userInfo.savedBy &&
-      `Saved By : ${userInfo.savedBy} ${userInfo.savedAt}`.trim(),
-      userInfo.modifiedBy &&
-      `Last Modified By : ${userInfo.modifiedBy} ${userInfo.modifiedAt}`.trim(),
       userInfo.postOrder > 0 && `Txn. # : ${userInfo.postOrder}`,
       posted && "POSTED",
     ]
@@ -382,7 +379,7 @@ const SalesInvoiceFooter: React.FC<SalesInvoiceFooterProps> = ({
           id="txtTotalValue3"
           type="text"
           readOnly
-          value={fmt(sums.total, 3)}
+          value={fmt(sums.total)}
           className={`${readOnlyInputClass} w-22.5 text-right`}
         />
       </div>
@@ -524,9 +521,21 @@ const SalesInvoiceFooter: React.FC<SalesInvoiceFooterProps> = ({
           USER INFO (VB lblUserInfo)
       ====================================================== */}
 
-      {userText && (
-        <div className="absolute bottom-[2px] left-[7px] text-[11px] text-slate-500">
-          {userText}
+      {(userInfo || userText) && (
+        <div className="absolute bottom-0 right-[7px] flex flex-col items-end text-right text-[11px] text-slate-500">
+          <AuditInfo
+            createdBy={
+              userInfo?.savedBy
+                ? `${userInfo.savedBy} ${userInfo.savedAt}`
+                : ""
+            }
+            modifiedBy={
+              userInfo?.modifiedBy
+                ? `${userInfo.modifiedBy} ${userInfo.modifiedAt}`
+                : ""
+            }
+          />
+          {userText && <span>{userText}</span>}
         </div>
       )}
     </footer>

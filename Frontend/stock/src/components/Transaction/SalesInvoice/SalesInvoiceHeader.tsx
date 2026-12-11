@@ -21,6 +21,7 @@ import SalesInvoiceMiscCust, {
 import Header from "../../common/Header";
 import MiscListModal from "../../common/MiscListModal";
 import CommonTableSelect, { type TableSelectOption } from "../../common/CommonTableSelect";
+import { sortCustomersByName } from "../../../utils/customerSort";
 import CustomLinkedPairSelect, {
   type PairSelectOption,
 } from "../../common/CustomLinkedPairSelect";
@@ -307,6 +308,12 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
     return options;
   }, [customers, header.customerId, header.customerName]);
 
+  // the Customer Name box lists the customers A-Z by name (the ID box keeps the ID order)
+  const customerNamePairOptions = useMemo(
+    () => sortCustomersByName(customerPairOptions, (o) => o.secondLabel),
+    [customerPairOptions],
+  );
+
   const miscPairOptions = useMemo<PairSelectOption[]>(
     () =>
       cashCustomers.map((c) => ({
@@ -315,6 +322,10 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
         secondLabel: c.name,
       })),
     [cashCustomers],
+  );
+  const miscNamePairOptions = useMemo(
+    () => sortCustomersByName(miscPairOptions, (o) => o.secondLabel),
+    [miscPairOptions],
   );
 
   const [miscListOpen, setMiscListOpen] = useState(false);
@@ -571,6 +582,7 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
                 firstInputId="lkpCustomerID"
                 secondInputId="lkpCustomerName"
                 options={customerPairOptions}
+                secondOptions={customerNamePairOptions}
                 firstValue={header.customerId || null}
                 secondValue={header.customerId || null}
                 firstHeader="Customer ID"
@@ -608,6 +620,7 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
                 firstInputId="lkpMiscCustID"
                 secondInputId="lkpMiscCustName"
                 options={miscPairOptions}
+                secondOptions={miscNamePairOptions}
                 firstValue={header.miscCustId || null}
                 secondValue={header.miscCustId || null}
                 firstHeader="Cust. ID"

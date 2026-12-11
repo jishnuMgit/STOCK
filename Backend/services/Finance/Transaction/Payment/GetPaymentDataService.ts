@@ -29,6 +29,11 @@ interface PaymentHeader {
   DivID: any;
   totalDebit: number;
   fpost: boolean;
+  /* audit: user id + date, as stored on the document */
+  fcuserid: string | null;
+  fcuserdate: string | Date | null;
+  fmuserid: string | null;
+  fmuserdate: string | Date | null;
 }
 
 interface PaymentDetailRow {
@@ -258,6 +263,10 @@ export async function GetPaymentData(
     DivID: dbHeader.fdivid ?? "",
     totalDebit: total,
     fpost: dbHeader.fpost,
+    fcuserid: dbHeader.fcuserid ?? null,
+    fcuserdate: dbHeader.fcuserdate ?? null,
+    fmuserid: dbHeader.fmuserid ?? null,
+    fmuserdate: dbHeader.fmuserdate ?? null,
   };
 
   return {
