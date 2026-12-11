@@ -81,7 +81,8 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
     value: option.value,
     firstLabel: option.value,
     secondLabel: option.label,
-  }));
+  })).sort((a, b) => a.firstLabel.localeCompare(b.firstLabel)); // the ID box lists the cost centers by ID
+  const costCenterNamePairOptions = [...costCenterPairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)); // and the Name box by name
 
   useEffect(() => {
     const loadLookups = async () => {
@@ -351,6 +352,7 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
         mode={rdgCostCenter}
         onModeChange={setRdgCostCenter}
         options={costCenterPairOptions}
+        nameOptions={costCenterNamePairOptions}
         value={lkpCostCenter?.value ?? ""}
         onChange={(id) => setLkpCostCenter(costCenterOptions.find((option) => option.value === id) ?? null)}
         // the same ID box width as every other ID + Name pair
