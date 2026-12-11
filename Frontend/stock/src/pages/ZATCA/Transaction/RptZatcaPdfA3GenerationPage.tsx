@@ -6,6 +6,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import type { SelectInstance } from "react-select";
 
 import Header from "../../../components/common/Header";
 import { useMessageModal } from "../../../hooks/useMessageModal";
@@ -266,9 +267,13 @@ const money = (n: number): string =>
 const RptZatcaPdfA3Generation: React.FC = () => {
   // the messages (warnings, errors, exported ...) are the common message window, as on the Payment screen - not a toast
   const { notify, dialog: messageDialog } = useMessageModal("ZATCA PDF/A3 Generation");
-  const [documentMode, setDocumentMode] = useState("All Documents");
+  const [documentMode, setDocumentMode] = useState("One Document");
   const [branchMode, setBranchMode] = useState("All Branch");
   const [customerMode, setCustomerMode] = useState("All Customer");
+
+  const documentSelectRef = useRef<SelectInstance<TableSelectOption, false> | null>(null);
+  const branchSelectRef = useRef<SelectInstance<TableSelectOption, false> | null>(null);
+  const customerSelectRef = useRef<SelectInstance<PairSelectOption, false> | null>(null);
 
   const [invoiceMode, setInvoiceMode] = useState("By Invoice Date");
   const [documentType, setDocumentType] =
@@ -313,6 +318,18 @@ const RptZatcaPdfA3Generation: React.FC = () => {
   const oneBranch = oneDocument && branchMode === "One Branch";
   const byInvoiceNo = oneBranch && invoiceMode === "By Invoice No.";
   const oneCustomer = oneDocument && !byInvoiceNo && customerMode === "One Customer";
+
+  useEffect(() => {
+    if (documentMode === "One Document") documentSelectRef.current?.focus();
+  }, [documentMode]);
+
+  useEffect(() => {
+    if (branchMode === "One Branch") branchSelectRef.current?.focus();
+  }, [branchMode]);
+
+  useEffect(() => {
+    if (customerMode === "One Customer") customerSelectRef.current?.focus();
+  }, [customerMode]);
 
   useEffect(() => {
     api<LookupResult>("/getLookups")
@@ -540,6 +557,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
               {oneDocument && (
                 <div className="w-55 min-w-0 pt-2.5 -mt-1">
                   <CommonTableSelect
+                    selectRef={documentSelectRef}
                     inputId="zatca-document-type"
                     options={documentOptions}
                     value={documentType}
@@ -582,6 +600,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
               {oneBranch && (
                 <div className="w-55 min-w-0 pt-2.5 ml-3">
                   <CommonTableSelect
+                    selectRef={branchSelectRef}
                     inputId="zatca-branch"
                     options={branchOptions}
                     value={branch}
@@ -696,6 +715,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
               {oneCustomer && (
                 <div className="min-w-0 pt-2.5 ml-3">
                   <CustomLinkedPairSelect
+                    firstSelectRef={customerSelectRef}
                     options={customerOptionsById}
                     secondOptions={customerNameList}
                     firstValue={customer?.value ?? null}

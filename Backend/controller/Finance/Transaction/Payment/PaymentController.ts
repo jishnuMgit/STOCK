@@ -16,6 +16,8 @@ import {
 import { UserAudit } from "../../../../utils/UserAudit.js";
 import type { ReceiptContext } from "../../../../middleware/receiptContext.js";
 import { GetPaymentDocType } from "../../../../utils/PaymentDocType.js"
+import { getReceiptPrintData } from "../../../../services/receiptPrintService.js";
+import { GetStrDocType } from "../../../../utils/docType.js";
 
 /* Set by requireReceiptContext middleware (headers sent from localStorage). */
 const getCtx = (res: Response): ReceiptContext =>
@@ -465,4 +467,56 @@ export const DeletePayment = async (
                 error instanceof Error ? error.message : "Payment could not be deleted",
         });
     }
+};
+export const getPaymentPrint = async (
+  req: Request,
+  res: Response,
+): Promise<Response> => {
+  try {
+    const { pstrCoID, pstrYear } = getCtx(res);
+
+    const asText = (value: unknown): string =>
+      typeof value === "string" ? value.trim() : "";
+
+    const strbranch = asText(req.query.lkpBranch);
+    const lkpType = GetStrDocType(asText(req.query.lkpType));
+    const strdocNo = asText(req.query.txtDocNo);
+
+    if (!strbranch || !lkpType || !strdocNo) {
+      return res.status(400).json({
+        success: false,
+        message: "Branch, receipt type and receipt number are required",
+      });
+    }
+
+    const data = await getReceiptPrintData({
+      coId: pstrCoID,
+      year: pstrYear,
+      branch: strbranch,
+      lkpType,
+      docNo: strdocNo,
+    });
+
+    if (!data) {
+      return res.status(404).json({
+        success: false,
+        message: "Receipt not found. Save the receipt before printing.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data,
+    });
+  } catch (error: unknown) {
+    console.error("getReceiptPrint error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to load receipt for printing",
+    });
+  }
 };

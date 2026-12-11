@@ -84,7 +84,7 @@ const RptTBPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false); // printing or exporting
 
-  const [branchMode, setBranchMode] = useState("One Branch");
+  const [branchMode, setBranchMode] = useState("All Branches");
   const [branch, setBranch] = useState<Option | null>(null);
 
   const [fromDate, setFromDate] = useState(today());

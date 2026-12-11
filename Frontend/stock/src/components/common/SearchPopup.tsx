@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SelectInstance } from "react-select";
 import CloseButton from "./CloseButton";
@@ -34,6 +34,10 @@ type Props<T> = {
   menuWidth?: string;
   // the width of the whole window (default 480px)
   popupWidth?: string;
+  // id of an element of the page: the window starts at that element's left edge (default: centred)
+  leftEdgeId?: string;
+  // px to the right of that edge
+  leftEdgeShift?: number;
   // the height under the title bar, when the window is to reach further down over the open list (default: only the row of the dropdown)
   bodyHeight?: string;
   // two boxes in place of the one: an ID box and a Name box side by side, as the item boxes of the Sales Invoice. The ID box's
@@ -44,7 +48,11 @@ type Props<T> = {
   // px - and a third column in the lists; `width` then holds the three boxes. The space at the right of the boxes is then as wide as the
   // one at their left (the label column), and the Name box's list (its ID column is nameListIdWidth) ends inside it
   // rightSpace (px): the empty space kept at the right of the boxes (default: the label column with a third box, else nameListIdWidth + 5)
-  pair?: { idWidth: number; nameListIdWidth: number; thirdWidth?: number; rightSpace?: number };
+  // thirdListWidth: columns[2] only as a third column of both lists (no third box); the lists reach that many px past the two boxes
+  // (give the same room with rightSpace)
+  // idListThirdWidth: a narrower third column in the ID box's list (px, default: all the room past the boxes)
+  // sortNameList: the Name box's list is in the order of the names (A to Z); the ID box's list keeps the order of the rows
+  pair?: { idWidth: number; nameListIdWidth: number; thirdWidth?: number; thirdListWidth?: number; idListThirdWidth?: number; sortNameList?: boolean; rightSpace?: number };
   // with `pair`: each box searches only its own column, from the start of the text (see CustomLinkedPairSelect filterOwnColumn)
   filterOwnColumn?: boolean;
   // a second row under the dropdown that narrows its list: "All" or one of the options, compared with the field `key` of the rows.
@@ -62,9 +70,25 @@ type Props<T> = {
   loading?: boolean;
 };
 
-function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", bodyHeight, pair, filterOwnColumn = false, filter, labelWidth = 90, maxVisibleRows = 7, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
+function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", leftEdgeId, leftEdgeShift = 0, bodyHeight, pair, filterOwnColumn = false, filter, labelWidth = 90, maxVisibleRows = 7, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
   const selectRef = useRef<SelectInstance<TableSelectOption, false>>(null);
   const menuOpenRef = useRef(false);
+
+  // where the window starts, with leftEdgeId (read again when the screen changes size)
+  const [leftEdge, setLeftEdge] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!leftEdgeId) return;
+
+    // 12 px: the padding of the dark background (p-3)
+    const read = () => {
+      const element = document.getElementById(leftEdgeId);
+      setLeftEdge(element ? Math.max(0, element.getBoundingClientRect().left - 12 + leftEdgeShift) : null);
+    };
+
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, [leftEdgeId, leftEdgeShift]);
 
   // the choice of the second row ("" = All)
   const [filterValue, setFilterValue] = useState("");
@@ -90,10 +114,16 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
             value: getKey(row),
             firstLabel: String(row[columns[0].key] ?? ""),
             secondLabel: String(row[columns[1].key] ?? ""),
-            thirdLabel: pair.thirdWidth && columns[2] ? String(row[columns[2].key] ?? "") : undefined,
+            thirdLabel: (pair.thirdWidth || pair.thirdListWidth) && columns[2] ? String(row[columns[2].key] ?? "") : undefined,
           }))
         : [],
     [pair, shownRows, columns, getKey]
+  );
+
+  // the Name box's list in name order (only when asked for)
+  const nameSortedOptions = useMemo(
+    () => (pair?.sortNameList ? [...pairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel, undefined, { sensitivity: "base", numeric: true })) : undefined),
+    [pair, pairOptions]
   );
 
   const pick = (value?: string) => {
@@ -168,7 +198,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        style={{ maxWidth: popupWidth }}
+        style={leftEdge === null ? { maxWidth: popupWidth } : { maxWidth: popupWidth, marginLeft: leftEdge, marginRight: "auto" }}
         className="w-full overflow-visible border border-slate-400 bg-white text-[12px] text-slate-800 shadow-lg"
       >
         <header className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] pr-2">
@@ -196,12 +226,15 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
                   secondInputId="lkpSearchPopupName"
                   firstSelectRef={selectRef as unknown as React.Ref<SelectInstance<PairSelectOption, false>>}
                   options={pairOptions}
+                  secondOptions={nameSortedOptions}
                   firstValue={null}
                   secondValue={null}
                   firstHeader={columns[0].label}
                   secondHeader={columns[1].label}
-                  thirdHeader={pair.thirdWidth ? columns[2]?.label : undefined}
+                  thirdHeader={pair.thirdWidth || pair.thirdListWidth ? columns[2]?.label : undefined}
                   thirdWidth={pair.thirdWidth}
+                  thirdListWidth={pair.thirdListWidth}
+                  idListThirdWidth={pair.idListThirdWidth}
                   firstWidth={pair.idWidth}
                   nameListIdColumnWidth={pair.nameListIdWidth}
                   gap={5}

@@ -151,6 +151,17 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
     }));
   }, [divisionIdOptions, divisionNameOptions]);
 
+  // the Name boxes' lists, in the order of the names (the order the server sends them in); the ID boxes keep the ID order
+  const accountNamePairOptions = useMemo<PairSelectOption[]>(() => {
+    const idById = new Map(accountIdOptions.map((o) => [o.value, o.label]));
+    return accountNameOptions.map((o) => ({ value: o.value, firstLabel: idById.get(o.value) ?? o.value, secondLabel: o.label }));
+  }, [accountIdOptions, accountNameOptions]);
+
+  const divisionNamePairOptions = useMemo<PairSelectOption[]>(() => {
+    const idById = new Map(divisionIdOptions.map((o) => [o.value, o.label]));
+    return divisionNameOptions.map((o) => ({ value: o.value, firstLabel: idById.get(o.value) ?? o.value, secondLabel: o.label }));
+  }, [divisionIdOptions, divisionNameOptions]);
+
   // the account radios: the page keeps "One Customer" / "Range Customer" / "All Customers" (what the server takes), the
   // common row says "One Customer" / "Range Customer" / "All Customer" (or Supplier)
   const accountRowMode =
@@ -596,8 +607,8 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
                 className="min-h-0 flex-1 border-0 bg-white"
               />
 
-              <footer className="flex shrink-0 flex-wrap items-center justify-center gap-4 border-t border-[#e0e5ea] px-3 py-4">
-                <div className="flex gap-3">
+              <footer className="flex shrink-0  items-center gap-4 border-t border-[#e0e5ea] px-3 py-4 ">
+                <div className="flex gap-3 ml-120">
                   <button id="btnPreviewPrint" type="button" onClick={handlePreviewPrint}
                     disabled={printing}
                     className="btn-style focus-visible:ring-2 focus-visible:ring-[#64d96e] disabled:cursor-not-allowed disabled:opacity-40">
@@ -612,7 +623,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
 
                 {/* File Format: what Download saves */}
                 <div id="rdgReportFile"
-                  className="relative flex items-center gap-5 border border-[#e0e5ea] bg-white px-10.5 py-2.5">
+                  className="relative flex items-center gap-5 border border-[#e0e5ea] bg-white px-3.5 py-2.5 ml-70">
                   <span className="absolute -top-2.5 left-2.5 bg-white px-1 text-[13px] text-[#405066]">
                     File Format
                   </span>
@@ -656,6 +667,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
         mode={accountRowMode}
         onModeChange={handleAccountMode}
         options={accountPairOptions}
+        nameOptions={accountNamePairOptions}
         value={customerId?.value ?? ""}
         onChange={(id) => pickOneAccount(id || null)}
         firstWidth={142}
@@ -683,6 +695,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
           }
         }}
         options={divisionPairOptions}
+        nameOptions={divisionNamePairOptions}
         value={divisionId?.value ?? ""}
         onChange={(id) => pickDivision(id || null)}
         firstWidth={142}

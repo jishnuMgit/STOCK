@@ -58,7 +58,7 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
     const y = branchY + (tableTop - branchY + CAP) / 2;
     doc.setFontSize(look.size.pdfBody);
     doc.setFont(look.font, "normal");
-    doc.text(`Account : ${current.accountId}  ${current.accountName}`, margin.left, y);
+    doc.text(`Account : ${current.accountId}        ${current.accountName}`, margin.left, y);
   };
 
   // first page and last page of every account (for the page numbers)

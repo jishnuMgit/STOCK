@@ -76,10 +76,10 @@ const RptBalanceSheetPage: React.FC = () => {
 
   const [branchOptions, setBranchOptions] = useState<Option[]>([]);
 
-  const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
+  const [branchMode, setBranchMode] = useState("All Branches"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(null); // lkpBranch
   const [asOnDate, setAsOnDate] = useState(TODAY); // dtpAsOnDate
-  const [accountLevel, setAccountLevel] = useState("3"); // txtAccountLevel
+  const [accountLevel, setAccountLevel] = useState("4"); // txtAccountLevel
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
   const [printZeroBalance, setPrintZeroBalance] = useState<Option | null>(yesNoOptions[1]); // lkpPrint0Balance
   const [printAccountGroup, setPrintAccountGroup] = useState<Option | null>(yesNoOptions[0]); // lkpPrintACGroup
