@@ -301,7 +301,7 @@ const RptBalanceSheetPage: React.FC = () => {
               max="4"
               value={accountLevel}
               onChange={(event) => setAccountLevel(event.target.value)}
-              className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:outline-2 focus:outline-solid focus:outline-offset-0 focus:outline-green-600"
+              className="h-7.5 w-16 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"
             />
           </div>
 

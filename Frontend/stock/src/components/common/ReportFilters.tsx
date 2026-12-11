@@ -16,7 +16,7 @@ export const FILTER_GAP = 5;
 
 // The green outline of the grid cells (hooks/useGridCellFocus), but drawn just outside the box: the boxes here (dropdowns, date boxes)
 // have their own white background and border on top of the inside of their wrapper, which would hide an inside outline.
-const REPORT_CELL_FOCUS_CLASS = "focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-green-600";
+const REPORT_CELL_FOCUS_CLASS = "focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-[#9fdfbc]";
 
 export const ReportForm: React.FC<{
   title: string;
