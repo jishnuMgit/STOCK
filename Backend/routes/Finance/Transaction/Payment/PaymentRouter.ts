@@ -7,6 +7,7 @@ import {
     modifyPayment,
     GetPaymentDatas,
     DeletePayment,
+    getPaymentPrint,
 } from "../../../../controller/Finance/Transaction/Payment/PaymentController.js";
 
 /* Generic handlers shared with the receipt module:
@@ -42,5 +43,6 @@ router.post("/get/data", GetPaymentDatas);
 router.delete("/delete", DeletePayment);
 
 router.post("/post", applyReceiptPost);
+router.get('/print',getPaymentPrint)
 
 export default router;
