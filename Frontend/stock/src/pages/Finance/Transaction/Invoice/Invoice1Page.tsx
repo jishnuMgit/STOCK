@@ -6,17 +6,17 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import {
-  useInvoice,
+  useInvoice1,
   emptyHeader,
   emptyRow,
   type InvoiceHeader,
   type InvoiceRow,
   type CustomerLookup,
-} from "../../../hooks/useInvoice";
-import { useConfirmModal } from "../../../hooks/useConfirmModal";
-import { useMessageModal } from "../../../hooks/useMessageModal";
-import selectComponents from "../../../components/common/selectComponents";
-import Header from "../../../components/common/Header";
+} from "../../../../hooks/useInvoice1";
+import { useConfirmModal } from "../../../../hooks/useConfirmModal";
+import { useMessageModal } from "../../../../hooks/useMessageModal";
+import selectComponents from "../../../../components/common/selectComponents";
+import Header from "../../../../components/common/Header";
 
 dayjs.extend(customParseFormat);
 
@@ -34,8 +34,9 @@ const DATE_FORMAT = "DD-MM-YYYY";
 const ROW_COUNT = 10;
 const createRows = () => Array.from({ length: ROW_COUNT }, emptyRow);
 
-// TODO: replace with the login year you already keep after /login (PstrYear)
-const YEAR = String(new Date().getFullYear());
+// login year (PstrYear is stored after /login)
+const getYear = () =>
+  localStorage.getItem("PstrYear") || String(new Date().getFullYear());
 
 // company is stored in localStorage by useLogin after /login
 const getCoId = () => localStorage.getItem("PstrCoID") ?? "";
@@ -299,7 +300,7 @@ const Invoice1Page: React.FC = () => {
     saveInvoice,
     deleteInvoice,
     loading,
-  } = useInvoice();
+  } = useInvoice1();
 
   const { confirm, dialog } = useConfirmModal();
 
@@ -365,7 +366,7 @@ const Invoice1Page: React.FC = () => {
 
       let docNo = "";
       try {
-        docNo = await fetchNextDocNo(YEAR, brId);
+        docNo = await fetchNextDocNo(getYear(), brId);
       } catch {
         docNo = "";
       }
@@ -398,7 +399,7 @@ const Invoice1Page: React.FC = () => {
 
       // new entry: a different branch has its own invoice no.
       if (field === "brId" && mode === "S" && value) {
-        fetchNextDocNo(YEAR, String(value))
+        fetchNextDocNo(getYear(), String(value))
           .then((docNo) => setHeader((prev) => ({ ...prev, docNo })))
           .catch(() => undefined);
       }
@@ -442,7 +443,7 @@ const Invoice1Page: React.FC = () => {
 
     let found = null;
     try {
-      found = await fetchInvoice(YEAR, header.brId, header.docNo);
+      found = await fetchInvoice(getYear(), header.brId, header.docNo);
     } catch {
       found = null;
     }
@@ -477,6 +478,30 @@ const Invoice1Page: React.FC = () => {
       return;
     }
 
+    if (!header.brId) {
+      notify.warning("Please select 'Branch'");
+      document.getElementById("cmbBranch")?.focus();
+      return;
+    }
+
+    if (!header.docNo.trim()) {
+      notify.warning("Please enter 'Invoice No.'");
+      document.getElementById("txtDocNo")?.focus();
+      return;
+    }
+
+    if (!dayjs(header.date, DATE_FORMAT, true).isValid()) {
+      notify.warning("Please enter 'Date'");
+      document.getElementById("dtpDate")?.focus();
+      return;
+    }
+
+    if (dayjs(header.date, DATE_FORMAT).format("YYYY") !== getYear()) {
+      notify.warning("'Login Year' should be same as 'Transaction Year'");
+      document.getElementById("dtpDate")?.focus();
+      return;
+    }
+
     const entered = rows.filter(isEntered);
     if (entered.length === 0) {
       notify.warning("Please enter at least one line");
@@ -484,8 +509,36 @@ const Invoice1Page: React.FC = () => {
       return;
     }
 
+    /* every entered line needs a description, an amount and a VAT % */
+    for (const [i, row] of rows.entries()) {
+      if (!isEntered(row)) continue;
+      const slNo = rows.slice(0, i + 1).filter(isEntered).length;
+      if (row.description.trim() === "") {
+        notify.warning(`Sl.# : ${slNo} - Please enter the 'Description'`);
+        document.getElementById(`txtDescription-${i}`)?.focus();
+        return;
+      }
+      if (row.amountExclVat.trim() === "") {
+        notify.warning(`Sl.# : ${slNo} - Please enter 'Inv. Amt. Excl. VAT'`);
+        document.getElementById(`txtAmount-${i}`)?.focus();
+        return;
+      }
+      if (row.vatPercent.trim() === "") {
+        notify.warning(`Sl.# : ${slNo} - Please enter 'VAT %'`);
+        document.getElementById(`txtVatPercent-${i}`)?.focus();
+        return;
+      }
+    }
+
     try {
-      await saveInvoice({ mode, year: YEAR, header, rows: entered });
+      const saved = await saveInvoice({
+        mode,
+        year: getYear(),
+        header,
+        rows: entered,
+      });
+      if (saved.docNoChanged)
+        notify.warning(`Invoice No. is changed to ${saved.docNo}`);
       notify.success(mode === "S" ? "Saved" : "Modified");
       handleClear();
     } catch (err) {
@@ -504,7 +557,7 @@ const Invoice1Page: React.FC = () => {
     });
     if (!ok) return;
     try {
-      await deleteInvoice(YEAR, header.brId, header.docNo);
+      await deleteInvoice(getYear(), header.brId, header.docNo);
       notify.success("Deleted");
       handleClear();
     } catch (err) {
