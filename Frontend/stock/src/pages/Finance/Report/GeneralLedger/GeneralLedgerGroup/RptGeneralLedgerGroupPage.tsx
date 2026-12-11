@@ -9,15 +9,12 @@ import {
   type PrintReport,
 } from "../../../../../components/Finance/Report/RptGLGroup/RptGLGroupRpt";
 import type { PairSelectOption } from "../../../../../components/common/CustomLinkedPairSelect";
-import { CustomRadio, RadioPanel } from "../../../../../components/common/ReportFormParts";
 import {
   BranchFilter,
-  FILTER_GAP,
-  FilterRow,
   LabelSelectFilter,
   PairFilter,
+  PeriodFilter,
   PostStatusFilter,
-  ReportDatePicker,
   ReportForm,
   ReportPrintRow,
 } from "../../../../../components/common/ReportFilters";
@@ -35,8 +32,8 @@ type GLGroupRequest = {
   allBranches: boolean;
   branchId: string;
   accountGroupId: string;
-  period: boolean; // false: As On Date
-  fromDate: string; // DD/MM/YYYY (the As On Date when period is false)
+  period: boolean; // always true: the page has only the Period (From / To)
+  fromDate: string; // DD/MM/YYYY
   toDate: string;
   postStatus: number;
   print0Bal: boolean;
@@ -86,12 +83,10 @@ const RptGeneralLedgerGroupPage: React.FC = () => {
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(null); // lkpBranch
   const [accountGroupId, setAccountGroupId] = useState(""); // lkpAccountGroupID / lkpAccountGroupName
-  const [dateMode, setDateMode] = useState("As On Date"); // rdgDate
-  const [fromDate, setFromDate] = useState(TODAY); // dtpFromDate (also used as the As On Date)
+  const [fromDate, setFromDate] = useState(TODAY); // dtpFromDate
   const [toDate, setToDate] = useState(TODAY); // dtpToDate
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
   const [printZeroBalance, setPrintZeroBalance] = useState<Option | null>(yesNoOptions[0]); // lkpPrint0Balance
-  const isPeriod = dateMode === "For A Period";
 
   const [printing, setPrinting] = useState(false);
 
@@ -168,27 +163,25 @@ const RptGeneralLedgerGroupPage: React.FC = () => {
       return null;
     }
     if (!fromDate || !from.isValid()) {
-      notify.warning(isPeriod ? "Please select 'From Date'" : "Please select 'As On Date'");
+      notify.warning("Please select 'From Date'");
       document.getElementById("dtpFromDate")?.focus();
       return null;
     }
-    if (isPeriod) {
-      if (!toDate || !to.isValid()) {
-        notify.warning("Please select 'To Date'");
-        document.getElementById("dtpToDate")?.focus();
-        return null;
-      }
-      // the old report works within one year
-      if (from.year() !== to.year()) {
-        notify.warning("'From Date' and 'To Date' must be in the same year");
-        document.getElementById("dtpToDate")?.focus();
-        return null;
-      }
-      if (from.isAfter(to)) {
-        notify.warning("'To Date' should be greater than 'From Date'");
-        document.getElementById("dtpToDate")?.focus();
-        return null;
-      }
+    if (!toDate || !to.isValid()) {
+      notify.warning("Please select 'To Date'");
+      document.getElementById("dtpToDate")?.focus();
+      return null;
+    }
+    // the old report works within one year
+    if (from.year() !== to.year()) {
+      notify.warning("'From Date' and 'To Date' must be in the same year");
+      document.getElementById("dtpToDate")?.focus();
+      return null;
+    }
+    if (from.isAfter(to)) {
+      notify.warning("'To Date' should be greater than 'From Date'");
+      document.getElementById("dtpToDate")?.focus();
+      return null;
     }
 
     const slash = (v: string) => v.replace(/-/g, "/"); // DD-MM-YYYY -> DD/MM/YYYY
@@ -197,22 +190,22 @@ const RptGeneralLedgerGroupPage: React.FC = () => {
       allBranches: !oneBranch,
       branchId: oneBranch ? (branch?.value ?? "") : "",
       accountGroupId,
-      period: isPeriod,
+      period: true,
       fromDate: slash(fromDate),
-      toDate: isPeriod ? slash(toDate) : "",
+      toDate: slash(toDate),
       postStatus: POST_STATUS[postStatus?.value ?? "ALL"] ?? 2,
       print0Bal: printZeroBalance?.value === "YES",
     };
   };
 
-  // the name of the downloaded file, without the extension: GLGroup_<group>_<date(s)>_<time>
+  // the name of the downloaded file, without the extension: GLGroup_<group>_<from>_<to>_<time>
   const makeFileBase = (request: GLGroupRequest) => {
     const ymd = (d: string) => d.split("/").reverse().join("");
     const t = new Date();
     const hms = [t.getHours(), t.getMinutes(), t.getSeconds()]
       .map((n) => String(n).padStart(2, "0"))
       .join("");
-    const dates = request.period ? `${ymd(request.fromDate)}_${ymd(request.toDate)}` : ymd(request.fromDate);
+    const dates = `${ymd(request.fromDate)}_${ymd(request.toDate)}`;
     return `GLGroup_${request.accountGroupId}_${dates}_${hms}`;
   };
 
@@ -340,43 +333,7 @@ const RptGeneralLedgerGroupPage: React.FC = () => {
         secondWidth={498}
       />
 
-      {/* Date mode: As On Date (one date) / For A Period (two dates) */}
-      <FilterRow
-        panel={
-          <RadioPanel id="rdgDate" className="h-17.5 w-38">
-            <CustomRadio
-              name="rdgDate"
-              value="As On Date"
-              label="As On Date"
-              checked={dateMode === "As On Date"}
-              onChange={() => setDateMode("As On Date")}
-            />
-            <CustomRadio
-              name="rdgDate"
-              value="For A Period"
-              label="For A Period"
-              checked={dateMode === "For A Period"}
-              onChange={() => setDateMode("For A Period")}
-            />
-          </RadioPanel>
-        }
-      >
-        <div className={`flex min-w-0 flex-wrap items-center ${isPeriod ? "mt-9" : ""}`} style={{ gap: FILTER_GAP }}>
-          <div className="w-38.5">
-            <ReportDatePicker
-              id="dtpFromDate"
-              label={isPeriod ? "From Date" : "As On Date"}
-              value={fromDate}
-              onChange={setFromDate}
-            />
-          </div>
-          {isPeriod && (
-            <div className="w-38.5">
-              <ReportDatePicker id="dtpToDate" label="To Date" value={toDate} onChange={setToDate} />
-            </div>
-          )}
-        </div>
-      </FilterRow>
+      <PeriodFilter from={fromDate} to={toDate} onFromChange={setFromDate} onToChange={setToDate} />
 
       <PostStatusFilter options={postStatusOptions} value={postStatus} onChange={setPostStatus} />
 
