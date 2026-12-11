@@ -562,9 +562,34 @@ const JournalRow = memo(
         event.preventDefault();
         event.stopPropagation();
 
+        /* format amount fields to 2 decimals (100 -> 100.00) */
+        if (field === "debitAmount" || field === "creditAmount") {
+          const raw = (event.target as HTMLInputElement).value;
+          const num = Number(raw);
+
+          if (raw.trim() !== "" && Number.isFinite(num)) {
+            handleRowChange(row.id, field, num.toFixed(2));
+          }
+        }
+
         onFieldEnter(index, field);
       },
-      [index, onFieldEnter, onTableEscape]
+      [index, row.id, handleRowChange, onFieldEnter, onTableEscape]
+    );
+
+    const formatAmountField = useCallback(
+      (raw: string, field: "debitAmount" | "creditAmount") => {
+        const num = Number(raw);
+
+        if (raw.trim() !== "" && Number.isFinite(num)) {
+          const formatted = num.toFixed(2);
+
+          if (formatted !== raw) {
+            handleRowChange(row.id, field, formatted);
+          }
+        }
+      },
+      [row.id, handleRowChange]
     );
 
     const handleRowClick = useCallback(() => {
@@ -868,6 +893,9 @@ const JournalRow = memo(
             onFocus={() => {
               setSelectedRowId(row.id);
             }}
+            onBlur={(event) =>
+              formatAmountField(event.target.value, "debitAmount")
+            }
             onKeyDown={(event) => handleControlKeyDown(event, "debitAmount")}
             className="receipt-grid-input"
           />
@@ -888,6 +916,9 @@ const JournalRow = memo(
             onFocus={() => {
               setSelectedRowId(row.id);
             }}
+            onBlur={(event) =>
+              formatAmountField(event.target.value, "creditAmount")
+            }
             onKeyDown={(event) => handleControlKeyDown(event, "creditAmount")}
             className="receipt-grid-input"
           />
@@ -1113,7 +1144,7 @@ const JournalTable = forwardRef<JournalTableRef, JournalTableProps>(
 
             <thead>
               <tr>
-                <th className="text-right">Sl.</th>
+                <th className="text-right">Line</th>
 
                 <th>Account ID</th>
 

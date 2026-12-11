@@ -232,16 +232,18 @@ const JournalPage: React.FC = () => {
 
         setBranch(initialBranch);
 
+        const isStandard = (item: JournalType) =>
+          item.value === "S" || item.label.trim().toLowerCase() === "standard";
+
+        // "Standard" always comes first in the list (the rest keep their order)
         const journalTypes: JournalType[] = types.length
-          ? types
+          ? [...types].sort(
+              (a, b) => Number(isStandard(b)) - Number(isStandard(a)),
+            )
           : [{ value: "JV", label: "Journal" }];
 
         // the "Standard" type is the default
-        const defaultType =
-          journalTypes.find(
-            (item) =>
-              item.value === "S" || item.label.trim().toLowerCase() === "standard",
-          ) ?? journalTypes[0];
+        const defaultType = journalTypes.find(isStandard) ?? journalTypes[0];
 
         defaultTypeRef.current = defaultType.value;
 
@@ -660,11 +662,11 @@ const JournalPage: React.FC = () => {
       const credit = Number(filledRows[index].creditAmount) || 0;
 
       if (debit < 0 || credit < 0) {
-        return `Sl.# : ${index + 1} - Amount cannot be negative`;
+        return `Line : ${index + 1} - Amount cannot be negative`;
       }
 
       if (debit !== 0 && credit !== 0) {
-        return `Sl.# : ${index + 1} - Please input either 'Debit' or 'Credit'`;
+        return `Line : ${index + 1} - Please input either 'Debit' or 'Credit'`;
       }
 
       if (!(filledRows[index].description ?? "").trim()) {
@@ -754,7 +756,7 @@ const JournalPage: React.FC = () => {
         const divisions = await fetchDivisions(row.accountId);
 
         if (divisions.length > 0) {
-          notify.warning(`Sl.# : ${index + 1} - Please select 'Division'`);
+          notify.warning(`Line : ${index + 1} - Please select 'Division'`);
           focusTableField(index, "division");
           return;
         }

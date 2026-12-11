@@ -1126,7 +1126,7 @@ const BeginningStockPage: React.FC = () => {
 
       if ((Number(row.txtQty) || 0) <= 0 && (Number(row.txtUnitCost) || 0) <= 0) {
         notify.warning(
-          `Line ${index + 1} - Not Both Qty and UnitCost less than or equal to 0.`,
+          ` Line : ${position + 1} - Not Both Qty and UnitCost less than or equal to 0.`,
         );
         document.getElementById(`txtQty-${index}`)?.focus();
         return;
