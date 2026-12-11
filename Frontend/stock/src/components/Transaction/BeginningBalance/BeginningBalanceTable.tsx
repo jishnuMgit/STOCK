@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Play, X } from "lucide-react";
 import Select, {
   components,
@@ -151,32 +151,61 @@ const selectStyles: StylesConfig<AccountOption, false> = {
 const LIST_HEADER_DIVIDER = "1px solid #cccccc";
 const LIST_ROW_DIVIDER = "1px solid #eeeeee";
 
+// the lists show 14 rows, with a scroll bar only when there are more. The rows are 25 px (30 on the Receipt screen), so that the
+// 14 fit below the top rows of the grid on a 1366 x 768 screen; fewer show when the screen has less room
+const LIST_ROWS = 14;
+const LIST_ROW_HEIGHT = 25;
+const LIST_HEADER_HEIGHT = 30;
+const LIST_MAX_HEIGHT = LIST_HEADER_HEIGHT + LIST_ROWS * LIST_ROW_HEIGHT;
+const LIST_ROW_SIZE = {
+  height: `${LIST_ROW_HEIGHT}px`,
+  minHeight: `${LIST_ROW_HEIGHT}px`,
+  maxHeight: `${LIST_ROW_HEIGHT}px`,
+  lineHeight: `${LIST_ROW_HEIGHT}px`,
+};
+
 const ACCOUNT_LIST_ROW_TITLE = (data: AccountOption) => `${data.id ?? data.value} - ${data.name ?? data.label}`;
 
 const AccountListOption = ({
   displayMode,
   ...props
-}: OptionProps<AccountOption, false> & { displayMode: "id" | "name" }) => (
-  <components.Option {...props}>
-    <div className="account-dropdown-row" title={ACCOUNT_LIST_ROW_TITLE(props.data)}>
-      {displayMode === "id" ? (
-        <>
-          <div className="account-dropdown-id">{props.data.id ?? props.data.value}</div>
-          <div className="account-dropdown-name">{props.data.name ?? props.data.label}</div>
-        </>
-      ) : (
-        <>
-          <div className="account-dropdown-name" style={{ borderRight: LIST_ROW_DIVIDER }}>
-            {props.data.name ?? props.data.label}
-          </div>
-          <div className="account-dropdown-id" style={{ borderRight: "none" }}>
-            {props.data.id ?? props.data.value}
-          </div>
-        </>
-      )}
-    </div>
-  </components.Option>
-);
+}: OptionProps<AccountOption, false> & { displayMode: "id" | "name" }) => {
+  const rowRef = useRef<HTMLDivElement>(null);
+
+  // the rows scroll in their own box (under the header), which react-select does not know about: the highlighted row is
+  // brought into view here (arrow keys, and the chosen account when the list opens). Not under the mouse: it is in view already
+  useEffect(() => {
+    const row = rowRef.current;
+    const box = row?.closest(".grid-dropdown-options");
+    if (!props.isFocused || !row || !box || row.matches(":hover")) return;
+    const rowRect = row.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    if (rowRect.top < boxRect.top) box.scrollTop -= boxRect.top - rowRect.top;
+    else if (rowRect.bottom > boxRect.bottom) box.scrollTop += rowRect.bottom - boxRect.bottom;
+  }, [props.isFocused]);
+
+  return (
+    <components.Option {...props}>
+      <div ref={rowRef} className="account-dropdown-row" title={ACCOUNT_LIST_ROW_TITLE(props.data)}>
+        {displayMode === "id" ? (
+          <>
+            <div className="account-dropdown-id">{props.data.id ?? props.data.value}</div>
+            <div className="account-dropdown-name">{props.data.name ?? props.data.label}</div>
+          </>
+        ) : (
+          <>
+            <div className="account-dropdown-name" style={{ borderRight: LIST_ROW_DIVIDER }}>
+              {props.data.name ?? props.data.label}
+            </div>
+            <div className="account-dropdown-id" style={{ borderRight: "none" }}>
+              {props.data.id ?? props.data.value}
+            </div>
+          </>
+        )}
+      </div>
+    </components.Option>
+  );
+};
 
 const AccountListMenuList = ({
   displayMode,
@@ -188,8 +217,10 @@ const AccountListMenuList = ({
   idHeader?: string;
   nameHeader?: string;
 }) => {
-  const HEADER_HEIGHT = 30;
-  const optionsMaxHeight = Math.max(Math.min(210, (props.maxHeight ?? 240) - HEADER_HEIGHT), 81);
+  const optionsMaxHeight = Math.max(
+    Math.min(LIST_ROWS * LIST_ROW_HEIGHT, (props.maxHeight ?? LIST_MAX_HEIGHT) - LIST_HEADER_HEIGHT),
+    81,
+  );
 
   return (
     <components.MenuList {...props}>
@@ -211,7 +242,7 @@ const AccountListMenuList = ({
         )}
       </div>
 
-      <div className="account-dropdown-options" style={{ maxHeight: optionsMaxHeight }}>
+      <div className="grid-dropdown-options" style={{ maxHeight: optionsMaxHeight }}>
         {props.children}
       </div>
     </components.MenuList>
@@ -254,6 +285,12 @@ const withColumnWidth = (style: any, width: number) => ({
   maxWidth: `${width}px`,
 });
 
+// the browser's own scroll bar, as in the Purchase Invoice item list: the Receipt style draws a square one, taken out here. The
+// rows' box is also named grid-dropdown-options, not the Receipt's account-dropdown-options, which commanReceipt.css (loaded for
+// the whole app) gives an 8 px bar of its own
+const withBrowserScrollbar = (style: object) =>
+  Object.fromEntries(Object.entries(style).filter(([key]) => !key.startsWith("&::-webkit-scrollbar")));
+
 const makeAccountListStyles = (firstWidth: number, secondWidth: number, idFirst: boolean) => {
   const total = firstWidth + secondWidth;
   const idWidth = idFirst ? firstWidth : secondWidth;
@@ -261,34 +298,37 @@ const makeAccountListStyles = (firstWidth: number, secondWidth: number, idFirst:
 
   return {
     ...selectStyles,
-    menu: (base: any) => withColumnWidth({ ...accountDropdownStyles.menu(base), flex: undefined }, total),
+    // no space under the list: on a 768 px high screen the 14 rows need all of it
+    menu: (base: any) => ({ ...withColumnWidth({ ...accountDropdownStyles.menu(base), flex: undefined }, total), marginBottom: 0 }),
     menuPortal: accountDropdownStyles.menuPortal,
     menuList: (base: any) => {
       const list = accountDropdownStyles.menuList(base) as any;
       return {
         ...withColumnWidth(list, total),
+        maxHeight: LIST_MAX_HEIGHT,
         "& .account-dropdown-header": withColumnWidth(list["& .account-dropdown-header"], total),
         "& .account-dropdown-header-id": withColumnWidth(list["& .account-dropdown-header-id"], idWidth),
         "& .account-dropdown-header-name": withColumnWidth(list["& .account-dropdown-header-name"], nameWidth),
-        "& .account-dropdown-options": withColumnWidth(list["& .account-dropdown-options"], total),
-        "& .account-dropdown-row": withColumnWidth(list["& .account-dropdown-row"], total),
-        "& .account-dropdown-row .account-dropdown-id": withColumnWidth(
-          list["& .account-dropdown-row .account-dropdown-id"],
-          idWidth,
-        ),
-        "& .account-dropdown-row .account-dropdown-name": withColumnWidth(
-          list["& .account-dropdown-row .account-dropdown-name"],
-          nameWidth,
-        ),
+        "& .grid-dropdown-options": withColumnWidth(withBrowserScrollbar(list["& .account-dropdown-options"]), total),
+        "& .account-dropdown-row": { ...withColumnWidth(list["& .account-dropdown-row"], total), ...LIST_ROW_SIZE },
+        "& .account-dropdown-row .account-dropdown-id": {
+          ...withColumnWidth(list["& .account-dropdown-row .account-dropdown-id"], idWidth),
+          ...LIST_ROW_SIZE,
+        },
+        "& .account-dropdown-row .account-dropdown-name": {
+          ...withColumnWidth(list["& .account-dropdown-row .account-dropdown-name"], nameWidth),
+          ...LIST_ROW_SIZE,
+        },
       };
     },
     option: (base: any, state: any) => {
       const option = accountDropdownStyles.option(base, state) as any;
       return {
         ...withColumnWidth(option, total),
-        "& .account-dropdown-row": withColumnWidth(option["& .account-dropdown-row"], total),
-        "& .account-dropdown-id": withColumnWidth(option["& .account-dropdown-id"], idWidth),
-        "& .account-dropdown-name": withColumnWidth(option["& .account-dropdown-name"], nameWidth),
+        ...LIST_ROW_SIZE,
+        "& .account-dropdown-row": { ...withColumnWidth(option["& .account-dropdown-row"], total), ...LIST_ROW_SIZE },
+        "& .account-dropdown-id": { ...withColumnWidth(option["& .account-dropdown-id"], idWidth), ...LIST_ROW_SIZE },
+        "& .account-dropdown-name": { ...withColumnWidth(option["& .account-dropdown-name"], nameWidth), ...LIST_ROW_SIZE },
       };
     },
   } as StylesConfig<AccountOption, false>;
@@ -848,6 +888,9 @@ const BeginningBalanceTable: React.FC<Props> = ({
                       isSearchable
                       menuPosition="fixed"
                       menuPlacement="auto"
+                      maxMenuHeight={LIST_MAX_HEIGHT}
+                      // the rows scroll in their own box: left on, react-select cancels the mouse wheel over the list
+                      captureMenuScroll={false}
                       menuPortalTarget={
                         typeof document !== "undefined"
                           ? document.body
@@ -909,6 +952,9 @@ const BeginningBalanceTable: React.FC<Props> = ({
                       isSearchable
                       menuPosition="fixed"
                       menuPlacement="auto"
+                      maxMenuHeight={LIST_MAX_HEIGHT}
+                      // the rows scroll in their own box: left on, react-select cancels the mouse wheel over the list
+                      captureMenuScroll={false}
                       menuPortalTarget={
                         typeof document !== "undefined"
                           ? document.body
@@ -978,6 +1024,9 @@ const BeginningBalanceTable: React.FC<Props> = ({
                       isSearchable
                       menuPosition="fixed"
                       menuPlacement="auto"
+                      maxMenuHeight={LIST_MAX_HEIGHT}
+                      // the rows scroll in their own box: left on, react-select cancels the mouse wheel over the list
+                      captureMenuScroll={false}
                       menuPortalTarget={
                         typeof document !== "undefined"
                           ? document.body

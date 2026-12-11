@@ -305,21 +305,21 @@ export async function validateStockTransfer(
       (row.txtUnitCost !== "" && row.txtUnitCost !== null && Number.isNaN(unitCost))
     ) {
       return failed(
-        ` Sl.# : ${position + 1} - Qty and UnitCost must be numbers.`,
+        `Line ${index + 1} - Qty and UnitCost must be numbers.`,
         `txtQty-${index}`
       );
     }
 
     if ((qty || 0) <= 0) {
       return failed(
-        ` Sl.# : ${position + 1} - Qty. can't be less than or equal to 0.`,
+        `Line ${index + 1} - Qty. can't be less than or equal to 0.`,
         `txtQty-${index}`
       );
     }
 
     if ((unitCost || 0) < 0) {
       return failed(
-        ` Sl.# : ${position + 1} - UnitCost can't be less than 0.`,
+        `Line ${index + 1} - UnitCost can't be less than 0.`,
         `txtQty-${index}`
       );
     }
