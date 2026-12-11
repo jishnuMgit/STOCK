@@ -55,7 +55,7 @@ const MatchFooter: React.FC<MatchFooterProps> = ({
           NOTE + TOTAL
       ================================================= */}
 
-      <div className="flex items-center px-6.75 pt-2.5 gap-3 max-[900px]:flex-wrap max-[900px]:px-2">
+      <div className="flex items-center px-6.75 pt-2.5 max-[900px]:flex-wrap max-[900px]:px-2">
         {/* NOTE */}
 
         <div className="flex flex-1 items-center gap-3.5 min-w-0 max-[900px]:w-full max-[900px]:flex-none">
@@ -66,7 +66,7 @@ const MatchFooter: React.FC<MatchFooterProps> = ({
             ref={noteRef}
             className="
               h-6.5
-              w-132
+              w-135.5
               max-w-full
               rounded-[3px]
               border
@@ -138,7 +138,7 @@ const MatchFooter: React.FC<MatchFooterProps> = ({
           ACTION BUTTONS
       ================================================= */}
 
-      <div className="flex items-center justify-center gap-3.25 pt-2.25 pb-4 flex-wrap px-2">
+      <div className="-mt-7 flex items-center justify-center gap-3.25 pt-2.25 pb-4 flex-wrap px-2 max-[900px]:mt-0">
         {buttons.map((label, index) => (
           <ActionButton
             key={label}
