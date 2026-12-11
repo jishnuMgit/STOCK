@@ -18,6 +18,7 @@ import type { ReceiptContext } from "../../../../middleware/receiptContext.js";
 import { GetPaymentDocType } from "../../../../utils/PaymentDocType.js"
 import { getReceiptPrintData } from "../../../../services/receiptPrintService.js";
 import { GetStrDocType } from "../../../../utils/docType.js";
+import { getPaymentPrintData } from "../../../../services/Finance/Transaction/Payment/PaymentPrintService.js";
 
 /* Set by requireReceiptContext middleware (headers sent from localStorage). */
 const getCtx = (res: Response): ReceiptContext =>
@@ -468,6 +469,8 @@ export const DeletePayment = async (
         });
     }
 };
+
+
 export const getPaymentPrint = async (
   req: Request,
   res: Response,
@@ -485,11 +488,11 @@ export const getPaymentPrint = async (
     if (!strbranch || !lkpType || !strdocNo) {
       return res.status(400).json({
         success: false,
-        message: "Branch, receipt type and receipt number are required",
+        message: "Branch, payment type and payment number are required",
       });
     }
 
-    const data = await getReceiptPrintData({
+    const data = await getPaymentPrintData({
       coId: pstrCoID,
       year: pstrYear,
       branch: strbranch,
@@ -500,7 +503,7 @@ export const getPaymentPrint = async (
     if (!data) {
       return res.status(404).json({
         success: false,
-        message: "Receipt not found. Save the receipt before printing.",
+        message: "Payment not found. Save the payment before printing.",
       });
     }
 
@@ -509,14 +512,22 @@ export const getPaymentPrint = async (
       data,
     });
   } catch (error: unknown) {
-    console.error("getReceiptPrint error:", error);
+    console.error("getPaymentPrint error:", error);
 
-    return res.status(500).json({
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Failed to load payment for printing";
+
+    /* Bad input rejected by the service is a client error, not a server error */
+    const isClientError =
+      error instanceof Error &&
+      (error.message.startsWith("Unsupported document type") ||
+        error.message.startsWith("Invalid value for"));
+
+    return res.status(isClientError ? 400 : 500).json({
       success: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Failed to load receipt for printing",
+      message,
     });
   }
 };

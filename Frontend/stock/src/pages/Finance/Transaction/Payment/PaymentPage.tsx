@@ -29,6 +29,7 @@ import {
   type ReceiptRow,
   type AccountData,
   type ReceiptPrintData,
+  type ReceiptPrintResponse,
 } from "../../../../types/receiptypes";
 
 import AttachPopup from "../../../../components/common/AttachPopup";
@@ -381,59 +382,37 @@ const PaymentPage: React.FC = () => {
      PAYMENT PRINT PREVIEW
   ======================================================= */
 
-  const handlePrint = useCallback(() => {
-    const printRows = rows
-      .filter(
-        (row) =>
-          row.accountId ||
-          row.accountName ||
-          row.description?.trim() ||
-          Number(row.txtDebitCredit),
-      )
-      .map((row) => ({
-        slNo: row.slNo,
-        accountId: row.accountId,
-        accountName: row.accountName,
-        description: row.description ?? "",
-        amount: Number(row.txtDebitCredit) || 0,
-      }));
+  const handlePrint = useCallback(async () => {
+    try {
+      if (!lkpBranch || !lkpType || !txtDocNo.trim()) {
+        notify.warning("Branch, payment type, and payment number are required.");
+        return;
+      }
 
-    const { pstrCoID, pstrUserID } = getSession();
-    setPrintData({
-      coId: pstrCoID,
-      lkpType: getPaymentStrDocType(lkpType),
-      heading: "PAYMENT VOUCHER",
-      branchId: lkpBranch,
-      docNo: txtDocNo.trim(),
-      date: dtpDate,
-      fop: cbAccountName,
-      receivedFrom: paidTo,
-      reference,
-      note,
-      currency: "",
-      total: printRows.reduce((sum, row) => sum + row.amount, 0),
-      amountInWords: "",
-      preparedBy: pstrUserID,
-      preparedDate: getTodayDate(),
-      company: {
-        nameEn: "",
-        nameAr: "",
-        addressEn: [],
-        addressAr: [],
-      },
-      rows: printRows,
-    });
-  }, [
-    rows,
-    lkpType,
-    lkpBranch,
-    txtDocNo,
-    dtpDate,
-    cbAccountName,
-    paidTo,
-    reference,
-    note,
-  ]);
+      const response = await apiFetch(
+        `${import.meta.env.VITE_API_URL}/Payment/print?${new URLSearchParams({
+          lkpBranch,
+          lkpType: getPaymentStrDocType(lkpType),
+          txtDocNo: txtDocNo.trim(),
+        })}`,
+      );
+
+      const result = (await response.json()) as ReceiptPrintResponse;
+
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(result.message || "Failed to fetch payment print data.");
+      }
+
+      setPrintData(result.data);
+    } catch (error) {
+      console.error("Payment print data fetch error:", error);
+      notify.error(
+        error instanceof Error
+          ? error.message
+          : "Cannot connect to the Payment API.",
+      );
+    }
+  }, [lkpBranch, lkpType, txtDocNo, notify]);
 
   const handleAttach = useCallback(async () => {
     if (!lkpBranch || !lkpType || !txtDocNo.trim()) {
@@ -1848,7 +1827,7 @@ const PaymentPage: React.FC = () => {
             ref={actionsRef}
             clearForm={clearForm}
             onPrint={handlePrint}
-            printDisabled
+            printDisabled={false}
             onAttach={handleAttach}
             onPost={() => void handlePost()}
             onSave={isModifyMode ? handleModify : handleSave}

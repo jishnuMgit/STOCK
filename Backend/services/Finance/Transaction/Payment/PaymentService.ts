@@ -675,3 +675,4 @@ export async function updatePaymentService(
         client.release();
     }
 }
+
