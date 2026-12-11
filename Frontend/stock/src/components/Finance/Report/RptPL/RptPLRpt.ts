@@ -60,11 +60,14 @@ export const shallowestLevel = (lines: PLLine[]) => {
   return levels.length ? Math.min(...levels) : 0;
 };
 
-// the column weights: Account ID, Account Name, then the amounts
-export const colWidths = (count: number) => {
-  const money = count === 3 ? 0.16 : 0.18;
-  return [0.12, 1 - 0.12 - money * count, ...Array<number>(count).fill(money)];
-};
+// the column widths on the screen (px): Account ID, Account Name, and each amount column
+const ID_PX = 110;
+const NAME_PX = 340;
+const AMOUNT_PX = 105;
+const tableWidthPx = (count: number) => ID_PX + NAME_PX + AMOUNT_PX * count;
+// the same columns as parts of the table: on paper (print and PDF) the table fills the page, in these proportions
+export const colWidths = (count: number) =>
+  [ID_PX, NAME_PX, ...Array<number>(count).fill(AMOUNT_PX)].map((w) => w / tableWidthPx(count));
 
 export const buildHtml = (r: PrintReport) => {
   const count = r.columns.length;
@@ -95,7 +98,8 @@ export const buildHtml = (r: PrintReport) => {
   extra: `
   th { vertical-align: bottom; }
   td.name { white-space: pre-wrap; }
-  td.sub.two { padding-bottom: 8px; }` })}
+  td.sub.two { padding-bottom: 8px; }
+  @media screen { table { width: ${tableWidthPx(count)}px; margin: 0 auto; } }` })}
 </style>
 </head>
 <body>
