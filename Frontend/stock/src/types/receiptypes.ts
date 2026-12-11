@@ -125,7 +125,8 @@ export interface ReceiptPrintData {
   docNo: string;
   date: string;
   fop: string;
-  receivedFrom: string;
+  receivedFrom?: string;
+  paidTo?: string;
   reference: string;
   note: string;
   currency: string;

@@ -214,13 +214,13 @@ const InfoBox: React.FC<{
       <div className="receipt-info-left">
         <div className="receipt-info-row">
           <span className="receipt-label">
-            Received With thanks From
+            Paid To
           </span>
 
           <span className="receipt-colon">:</span>
 
           <strong>
-            {data.receivedFrom}
+            {data.paidTo ?? data.receivedFrom ?? ""}
           </strong>
         </div>
       </div>
@@ -228,7 +228,7 @@ const InfoBox: React.FC<{
       <div className="receipt-info-right">
         <div className="receipt-info-row">
           <span className="receipt-label">
-            Receipt No.
+            Payment No.
           </span>
 
           <span className="receipt-colon">:</span>
@@ -367,7 +367,7 @@ const PaymentPrint: React.FC<ReceiptPrintProps> = ({
     frameDoc.write(
       "<!doctype html><html><head><meta charset=\"utf-8\" />" +
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />" +
-        "<title>Receipt Preview</title></head><body></body></html>"
+        "<title>Payment Preview</title></head><body></body></html>"
     );
     frameDoc.close();
 
@@ -391,7 +391,7 @@ const PaymentPrint: React.FC<ReceiptPrintProps> = ({
 
   const waitForPreviewImages = async () => {
     const frameDoc = frameRef.current?.contentDocument;
-    if (!frameDoc) throw new Error("The receipt preview is not ready.");
+    if (!frameDoc) throw new Error("The payment preview is not ready.");
 
     await new Promise<void>((resolve) => {
       let attempts = 0;
@@ -422,7 +422,7 @@ const PaymentPrint: React.FC<ReceiptPrintProps> = ({
           ".receipt-preview-root",
         );
       if (!previewRoot) {
-        throw new Error("The receipt preview is not ready for PDF export.");
+        throw new Error("The payment preview is not ready for PDF export.");
       }
       const blob = await buildPdf(previewRoot);
       if (!blob) return;
@@ -433,7 +433,7 @@ const PaymentPrint: React.FC<ReceiptPrintProps> = ({
         onClose();
       }
     } catch (error) {
-      console.error("Receipt download error:", error);
+      console.error("Payment download error:", error);
       notify.error("Could not create the PDF file.");
     } finally {
       downloading.current = false;
@@ -459,7 +459,7 @@ const PaymentPrint: React.FC<ReceiptPrintProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Receipt Print Preview"
+        aria-label="Payment Print Preview"
         style={{
           display: "flex",
           flexDirection: "column",
