@@ -1876,6 +1876,11 @@ const StockTransferPage: React.FC = () => {
 
   return (
     <div className="pt-6 flex min-h-full w-full justify-center bg-gray-100 px-3 pb-5">
+      {/* no outer scroll bar beside the screen (the open item list reaches below the window); the mouse wheel still scrolls */}
+      <style>{`
+        .app-shell-main { scrollbar-width: none; }
+        .app-shell-main::-webkit-scrollbar { display: none; }
+      `}</style>
       <main className="flex h-fit w-full max-w-300 flex-col overflow-hidden border border-gray-400 bg-white text-[12px] text-slate-700">
 
         {/* TITLE BAR */}
