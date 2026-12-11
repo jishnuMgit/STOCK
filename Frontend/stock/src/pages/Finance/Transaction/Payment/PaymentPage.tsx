@@ -280,6 +280,7 @@ const PaymentPage: React.FC = () => {
   ======================================================= */
 
   const [description, setDescription] = useState("");
+  const [descriptionInvalid, setDescriptionInvalid] = useState(false);
 
   /* =======================================================
      REFS
@@ -1064,6 +1065,39 @@ const PaymentPage: React.FC = () => {
      SAVE PAYMENT
   ======================================================= */
 
+  /* every row with an account needs a Description (Create and Edit):
+     the first row without one is shown in the Description box, highlighted */
+  const validateDescriptions = useCallback((): boolean => {
+    const missing = rows.findIndex(
+      (row) => row.accountId.trim() !== "" && !(row.description ?? "").trim(),
+    );
+
+    if (missing === -1) {
+      return true;
+    }
+
+    notify.warning("Description is required for every row.");
+    setDescriptionInvalid(true);
+    setActiveDescriptionRow(missing);
+    setDescription("");
+
+    requestAnimationFrame(() => descriptionRef.current?.focus());
+
+    return false;
+  }, [rows]);
+
+  /* the highlight goes away once every row has its Description (or the form is cleared) */
+  useEffect(() => {
+    if (
+      descriptionInvalid &&
+      !rows.some(
+        (row) => row.accountId.trim() !== "" && !(row.description ?? "").trim(),
+      )
+    ) {
+      setDescriptionInvalid(false);
+    }
+  }, [rows, descriptionInvalid]);
+
   const handleSave = useCallback(async () => {
     try {
       /* GET VALID ROWS */
@@ -1087,6 +1121,10 @@ const PaymentPage: React.FC = () => {
           "Branch, type, payment number, date, cash/bank, and one account row are required.",
         );
 
+        return;
+      }
+
+      if (!validateDescriptions()) {
         return;
       }
 
@@ -1222,6 +1260,7 @@ const PaymentPage: React.FC = () => {
     total,
     note,
     resetTableAndLoadNextPaymentNumber,
+    validateDescriptions,
   ]);
 
   /* =======================================================
@@ -1285,6 +1324,10 @@ const PaymentPage: React.FC = () => {
 
       notify.warning(validationMessage);
 
+      return;
+    }
+
+    if (!validateDescriptions()) {
       return;
     }
 
@@ -1421,6 +1464,7 @@ const PaymentPage: React.FC = () => {
     total,
     resetTableAndLoadNextPaymentNumber,
     isPosted,
+    validateDescriptions,
   ]);
 
   /* =======================================================
@@ -1798,6 +1842,7 @@ const PaymentPage: React.FC = () => {
         <div className="px-3">
           <PaymentBottomForm
             description={description}
+            descriptionInvalid={descriptionInvalid}
             setDescription={handleDescriptionChange}
             note={note}
             setNote={setNote}

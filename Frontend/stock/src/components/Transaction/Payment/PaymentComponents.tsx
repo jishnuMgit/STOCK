@@ -1213,7 +1213,7 @@ export const AccountDropdownMenuList = ({
     const HEADER_HEIGHT = 30;
 
     const optionsMaxHeight = Math.max(
-        Math.min(210, (props.maxHeight ?? 240) - HEADER_HEIGHT),
+        (props.maxHeight ?? MENU_MAX_HEIGHT) - HEADER_HEIGHT,
         81,
     );
 
@@ -2524,6 +2524,7 @@ const FOOTER_GRID_COLUMNS = "38px 105px 1fr 75px 75px 100px 148px";
 
 interface PaymentBottomFormProps {
     description: string;
+    descriptionInvalid?: boolean;
 
     setDescription: (value: string) => void;
 
@@ -2546,6 +2547,7 @@ interface PaymentBottomFormProps {
 
 export const PaymentBottomForm: React.FC<PaymentBottomFormProps> = ({
     description,
+    descriptionInvalid = false,
     setDescription,
     descriptionRef,
     onDescriptionEnter,
@@ -2591,7 +2593,7 @@ export const PaymentBottomForm: React.FC<PaymentBottomFormProps> = ({
                     onDescriptionEnter(event);
                 }}
                 style={{ gridColumn: "3 / span 2" }}
-                className="h-7.5 w-full rounded border border-gray-300 pl-[2px] pr-2 text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc] text-[#344054]"
+                className={`h-7.5 w-full rounded border pl-[2px] pr-2 text-[14px] outline-none text-[#344054] ${descriptionInvalid ? "border-red-500 bg-red-50 focus:border-red-500 focus:ring-1 focus:ring-red-500" : "border-gray-300 focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"}`}
             />
 
             <div

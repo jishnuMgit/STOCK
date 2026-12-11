@@ -1,3 +1,4 @@
+import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import React, { useMemo, useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
@@ -89,6 +90,9 @@ const thClass =
   "h-[34px] border border-[#B7ECD0] bg-[#EEFBF4] pl-[2px] pr-2 text-[14px] font-normal text-gray-600";
 
 const CustomerDivisionPage: React.FC = () => {
+  // the cursor starts here when the page opens
+  useInitialFocus(true, "lkpCsAccountID");
+
   const handleEnterAsTab = useEnterAsTab();
   const perms = useButtonPermissions(MENU_ID);
   const { confirm, dialog } = useConfirmModal();

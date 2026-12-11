@@ -6,6 +6,7 @@ import React from "react";
 
 export interface JournalBottomFormProps {
     description: string;
+    descriptionInvalid?: boolean;
     setDescription: (value: string) => void;
     descriptionRef: React.RefObject<HTMLInputElement | null>;
     onDescriptionEnter: (event: React.KeyboardEvent<HTMLInputElement>) => void;
@@ -37,6 +38,7 @@ const readOnlyInput =
 
 const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
     description,
+    descriptionInvalid = false,
     setDescription,
     descriptionRef,
     onDescriptionEnter,
@@ -79,22 +81,7 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
 
                         onDescriptionEnter(event);
                     }}
-                    className="
-                            col-span-2
-                            h-7.5
-                            w-full
-                            rounded
-                            border
-                            border-gray-300
-                            pl-0.5
-                            pr-2
-                            text-[14px]
-                            outline-none
-                            focus:border-[#9fdfbc]
-                            focus:ring-1
-                            focus:ring-[#9fdfbc]
-                            text-[#344054]
-                          "
+                    className={`col-span-2 h-7.5 w-full rounded border pl-0.5 pr-2 text-[14px] outline-none text-[#344054] ${descriptionInvalid ? "border-red-500 bg-red-50 focus:border-red-500 focus:ring-1 focus:ring-red-500" : "border-gray-300 focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"}`}
                 />
 
                 {/* Total label under CC.ID */}

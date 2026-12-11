@@ -2524,6 +2524,7 @@ ReceiptTable.displayName = "ReceiptTable";
 
 interface ReceiptBottomFormProps {
   description: string;
+  descriptionInvalid?: boolean;
   setDescription: (value: string) => void;
   descriptionRef: React.RefObject<HTMLInputElement | null>;
   onDescriptionEnter: (event: React.KeyboardEvent<HTMLInputElement>) => void;
@@ -2552,6 +2553,7 @@ const FOOTER_GRID_COLUMNS = "38px 105px 1fr 75px 75px 100px 148px";
 
 export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
   description,
+  descriptionInvalid = false,
   setDescription,
   descriptionRef,
   onDescriptionEnter,
@@ -2601,21 +2603,7 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
           onDescriptionEnter(event);
         }}
         style={{ gridColumn: "3 / span 2" }}
-        className="
-          h-7.5
-          w-full
-          rounded
-          border
-          border-gray-300
-          pl-[2px]
-          pr-2
-          text-[14px]
-          outline-none
-          focus:border-[#9fdfbc]
-          focus:ring-1
-          focus:ring-[#9fdfbc]
-          text-[#344054]
-        "
+        className={`h-7.5 w-full rounded border pl-[2px] pr-2 text-[14px] outline-none text-[#344054] ${descriptionInvalid ? "border-red-500 bg-red-50 focus:border-red-500 focus:ring-1 focus:ring-red-500" : "border-gray-300 focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"}`}
       />
 
       {/* ================= TOTAL (ends under Credit Amt.) ================= */}
