@@ -205,6 +205,10 @@ interface InvoiceHeaderApi {
   fpost: boolean | null;
   fmisccs: boolean | null;
   fmiscsupid: string | null;
+  fcuserid?: string | null;
+  fcuserdate?: string | null;
+  fmuserid?: string | null;
+  fmuserdate?: string | null;
 }
 
 interface InvoiceLineApi {
@@ -461,6 +465,8 @@ export const usePurchaseInvoice = () => {
       originalSlNos: number[];
       expenses: PurchaseExpenseRow[];
       posted: boolean;
+      savedBy: string;
+      modifiedBy: string;
     } | null> => {
       try {
         setLoading(true);
@@ -516,6 +522,8 @@ export const usePurchaseInvoice = () => {
           originalSlNos: result.data.lines.map((l) => l.fslno),
           expenses,
           posted: Boolean(h.fpost),
+          savedBy: h.fcuserid ? `${s(h.fcuserid)} ${s(h.fcuserdate)}`.trim() : "",
+          modifiedBy: h.fmuserid ? `${s(h.fmuserid)} ${s(h.fmuserdate)}`.trim() : "",
         };
       } catch (err: unknown) {
         // 404 just means "new document", not a real error

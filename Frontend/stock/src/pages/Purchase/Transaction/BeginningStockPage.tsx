@@ -1113,7 +1113,7 @@ const BeginningStockPage: React.FC = () => {
 
     const seenItems = new Set<string>();
 
-    for (const { row, index } of filledRows) {
+    for (const [position, { row, index }] of filledRows.entries()) {
       const itemId = (row.lkpItemID as SelectOption).value;
 
       if (seenItems.has(itemId.toLowerCase())) {

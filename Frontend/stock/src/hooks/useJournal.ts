@@ -114,8 +114,8 @@ interface JournalHeaderApi {
     fdate: string | null; // 'YYYY-MM-DD'
     fnote: string | null;
     fpost: boolean | number | null;
-    fsuserid: string | null;
-    fsuserdate: string | null;
+    fcuserid: string | null;
+    fcuserdate: string | null;
     fmuserid: string | null;
     fmuserdate: string | null;
 }
@@ -310,7 +310,7 @@ export const useJournal = () => {
                         credit: fixed(l.fcredit, 2),
                     })),
                     posted: Boolean(h.fpost),
-                    savedBy: h.fsuserid ? `${s(h.fsuserid)} ${s(h.fsuserdate)}` : "",
+                    savedBy: h.fcuserid ? `${s(h.fcuserid)} ${s(h.fcuserdate)}` : "",
                     modifiedBy: h.fmuserid ? `${s(h.fmuserid)} ${s(h.fmuserdate)}` : "",
                 };
             } catch (err: unknown) {

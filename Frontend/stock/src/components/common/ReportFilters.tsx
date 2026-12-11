@@ -351,6 +351,13 @@ export const PairFilter: React.FC<{
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
+  // every Customer lookup: the ID box keeps the ID order, the Name box's list is alphabetical (A-Z) by customer name
+  if (name === "Customer" || name === "Cash Customer") {
+    nameOptions = [...(nameOptions ?? options)].sort((a, b) =>
+      a.secondLabel.localeCompare(b.secondLabel, undefined, { sensitivity: "base" }),
+    );
+  }
+
   const one = `One ${name}`;
   const all = `All ${name}s`;
   const rangeMode = range?.label ?? `Range ${name}`;
