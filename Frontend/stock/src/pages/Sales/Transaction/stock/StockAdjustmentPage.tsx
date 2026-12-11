@@ -2236,7 +2236,7 @@ const StockAdjustmentPage: React.FC = () => {
                 },
                 {
                   id: "btnSearch",
-                  label: "Find",
+                  label: "Search",
                   underlineIndex: 0,
                   onClick: handleSearch,
                   disabled: !lkpBranch || saving,
