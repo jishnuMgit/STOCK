@@ -30,6 +30,8 @@ const parentPairOptions: PairSelectOption[] = [
   { value: "1100", firstLabel: "1100", secondLabel: "Trade Receivables" },
   { value: "1200", firstLabel: "1200", secondLabel: "Other Receivables" },
 ];
+// the Name box's list is in name order
+const parentNamePairOptions = [...parentPairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel));
 
 const ageingModeOptions: Option[] = [
   { value: "MONTH", label: "Month" },
@@ -118,6 +120,7 @@ const RptAgeingReceivablesPage: React.FC = () => {
           if (mode === "One GL Account") requestFocus("parent");
         }}
         options={parentPairOptions}
+        nameOptions={parentNamePairOptions}
         value={parentId}
         onChange={setParentId}
         firstSelectRef={parentSelectRef}

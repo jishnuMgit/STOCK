@@ -138,6 +138,11 @@ const RptStockReportPage: React.FC = () => {
       })),
     [groupRows],
   );
+  // the Name box's list is in name order (the ID box's list keeps the ID order of the server)
+  const groupNamePairOptions = useMemo<PairSelectOption[]>(
+    () => [...groupPairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)),
+    [groupPairOptions],
+  );
 
   // the items of the chosen branch (One Branch), or every item once (All Branch)
   const branchItems = useMemo(() => {
@@ -170,6 +175,11 @@ const RptStockReportPage: React.FC = () => {
         secondLabel: row.txtItemName,
       })),
     [branchItems],
+  );
+  // the Name box's list is in name order (the ID box's list keeps the ID order of the server)
+  const itemNamePairOptions = useMemo<PairSelectOption[]>(
+    () => [...itemPairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)),
+    [itemPairOptions],
   );
 
   const handleClear = () => {
@@ -390,6 +400,7 @@ const RptStockReportPage: React.FC = () => {
         mode={rdgItemGroup}
         onModeChange={setRdgItemGroup}
         options={groupPairOptions}
+        nameOptions={groupNamePairOptions}
         value={groupId}
         onChange={setGroupId}
         disabled={groupRadioDisabled}
@@ -406,6 +417,7 @@ const RptStockReportPage: React.FC = () => {
         mode={rdgItem}
         onModeChange={setRdgItem}
         options={itemPairOptions}
+        nameOptions={itemNamePairOptions}
         value={oneItemId}
         onChange={setOneItemId}
         disabled={itemRadioDisabled}

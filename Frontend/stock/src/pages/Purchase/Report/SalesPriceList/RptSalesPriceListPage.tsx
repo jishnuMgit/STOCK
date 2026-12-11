@@ -27,6 +27,8 @@ type LookupItem = { id: string; name: string; groupId?: string };
 // one record as the two boxes of the pair filter: "ID | Name" in the ID box, "Name | ID" in the Name box
 const toPairOptions = (list: LookupItem[]): PairSelectOption[] =>
   list.map((i) => ({ value: i.id, firstLabel: i.id, secondLabel: i.name }));
+// the Name box's list, in name order (the ID box's list keeps the ID order of the server)
+const byName = (options: PairSelectOption[]) => [...options].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel));
 
 const API = `${import.meta.env.VITE_API_URL}/RptSalesPriceList`;
 
@@ -78,6 +80,7 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
   const [itemTo, setItemTo] = useState<string | null>(null);
 
   const groupPairOptions = useMemo(() => toPairOptions(itemGroups), [itemGroups]);
+  const groupNamePairOptions = useMemo(() => byName(groupPairOptions), [groupPairOptions]);
 
   // the Item lookups only list the items of the selected Item Group
   const itemChoices = useMemo(
@@ -89,6 +92,7 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
   );
 
   const itemPairOptions = useMemo(() => toPairOptions(itemChoices), [itemChoices]);
+  const itemNamePairOptions = useMemo(() => byName(itemPairOptions), [itemPairOptions]);
 
   const handleGroupChange = (nextGroupId: string | null) => {
     setGroupId(nextGroupId);
@@ -343,6 +347,7 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
           if (next === "All") setGroupId(null);
         }}
         options={groupPairOptions}
+        nameOptions={groupNamePairOptions}
         value={groupId ?? ""}
         onChange={(id) => handleGroupChange(id || null)}
         // the same ID box width as the Item row below it, so the two Name boxes start at the same place
@@ -365,6 +370,7 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
           }
         }}
         options={itemPairOptions}
+        nameOptions={itemNamePairOptions}
         value={itemId ?? ""}
         onChange={(id) => setItemId(id || null)}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)

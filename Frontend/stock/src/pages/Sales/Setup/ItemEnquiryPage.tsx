@@ -115,6 +115,11 @@ const ItemEnquiryPage: React.FC = () => {
       })),
     [itemIdOptions],
   );
+  // the Name box's list is in name order (the ID box's list keeps the ID order of the server)
+  const itemNamePairOptions: PairSelectOption[] = useMemo(
+    () => [...itemPairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)),
+    [itemPairOptions],
+  );
 
   // the item's details
   const [txtUnit, setTxtUnit] = useState("");
@@ -426,6 +431,7 @@ const ItemEnquiryPage: React.FC = () => {
                 firstInputId="lkpItemID"
                 secondInputId="lkpItemName"
                 options={itemPairOptions}
+                secondOptions={itemNamePairOptions}
                 firstValue={lkpItemID?.value ?? null}
                 secondValue={lkpItemName?.value ?? null}
                 firstHeader="Item ID"
