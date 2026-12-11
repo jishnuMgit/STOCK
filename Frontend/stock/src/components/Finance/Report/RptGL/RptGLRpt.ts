@@ -93,7 +93,7 @@ const accountHtml = (r: PrintReport, a: GLAccount, index: number, total: number)
     <tr><td colspan="8" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="8" class="pagerow" style="border:0"><span class="pg-no">Page ${index + 1} of ${total}</span></td></tr>
     <tr><td colspan="8" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
-    <tr><td colspan="8" class="group">Account&nbsp; : &nbsp;${esc(a.accountId)}&nbsp;&nbsp;${esc(a.accountName)}</td></tr>
+    <tr><td colspan="8" class="group">Account&nbsp; : &nbsp;${esc(a.accountId)}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${esc(a.accountName)}</td></tr>
     <tr>
       ${COL_LABELS.map((l, i) => `<th class="${i >= FIRST_AMOUNT_COL ? "r" : ""}">${l}</th>`).join("")}
     </tr>

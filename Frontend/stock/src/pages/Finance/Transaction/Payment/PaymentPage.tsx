@@ -1848,6 +1848,7 @@ const PaymentPage: React.FC = () => {
             ref={actionsRef}
             clearForm={clearForm}
             onPrint={handlePrint}
+            printDisabled
             onAttach={handleAttach}
             onPost={() => void handlePost()}
             onSave={isModifyMode ? handleModify : handleSave}
