@@ -2623,20 +2623,6 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
         {total}
       </div>
 
-      {/* ================= COPY (after Total) ================= */}
-
-      <div
-        className="flex items-center justify-end pr-7"
-        style={{ gridColumn: "7" }}
-      >
-        <ActionButton
-          id="btnCopy"
-          label="Copy"
-          disabled={isPosted}
-          onClick={onCopy ?? (() => { })}
-        />
-      </div>
-
       {/* ================= NOTE ================= */}
 
       <label
@@ -2674,12 +2660,18 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
         "
       />
 
-      {/* ================= ATTACH (below Copy) ================= */}
+      {/* ================= COPY + ATTACH (one column, beside Description / Note) ================= */}
 
       <div
-        className="flex items-start justify-end pr-7"
-        style={{ gridColumn: "7" }}
+        className="flex flex-col items-end gap-2 pr-7 translate-y-15"
+        style={{ gridColumn: "7", gridRow: "1 / span 2" }}
       >
+        <ActionButton
+          id="btnCopy"
+          label="Copy"
+          disabled={isPosted}
+          onClick={onCopy ?? (() => { })}
+        />
         <ActionButton id="btnAttach" label="Attach" onClick={onAttach} />
       </div>
     </div>
