@@ -740,15 +740,16 @@ const ItemGroupPage: React.FC = () => {
           // two boxes: Item Group ID 150 px (as on the form), 5 px, Item Group Name 440 px. The columns have the same widths in both
           // lists: Item Group ID 155 px (its box and the gap), Item Group Name 440 px (its box), S/N 60 px. The ID box's list is
           // "Item Group ID | Item Group Name | S/N" (by ID), the Name box's list "Item Group Name | Item Group ID | S/N" (by name);
-          // 215 px of room at the right of the boxes is for the Name box's list
+          // the window ends just after the Name box; the Name box's list runs past it (still on the screen: the window is centred)
           width="595px"
           // the same small margin as the Item search: the word "Item Group :" (82 px wide) starts about 17 px from the left edge of the
           // window (12 px padding + 5)
-          pair={{ idWidth: 150, nameListIdWidth: 155, thirdListWidth: 215, idListThirdWidth: 60, sortNameList: true, rightSpace: 219 }}
+          pair={{ idWidth: 150, nameListIdWidth: 155, thirdListWidth: 215, idListThirdWidth: 60, sortNameList: true, rightSpace: 4 }}
           // no filterOwnColumn: the text typed in either box is looked for anywhere in the Item Group ID, the Item Group Name or the
           // S/N, so every group that contains it is listed
-          // the sides (26), the label (98), the two boxes (595), the room for the lists (215) and the space at the right (4)
-          popupWidth="938px"
+          // the sides (26), the label (98), the two boxes (595) and the space at the right (4): the same 17 px after the boxes as before
+          // the word "Item Group :"
+          popupWidth="723px"
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
           // 14 rows before the scroll bar (fewer on a low screen)
