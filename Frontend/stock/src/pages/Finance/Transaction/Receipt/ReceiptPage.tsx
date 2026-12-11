@@ -2186,6 +2186,8 @@ const ReceiptPage: React.FC = () => {
                 />
               </>
             }
+            isPosted={isPosted}
+            onAttach={() => void handleAttach()}
           />
         </div>
 
@@ -2202,7 +2204,6 @@ const ReceiptPage: React.FC = () => {
             onDelete={handledelete}
             saveLabel={isModifyMode ? "Modify" : "Save"}
             isPosted={isPosted}
-            onAttach={() => void handleAttach()}
             preventSearchNavigation
           />
         </div>
