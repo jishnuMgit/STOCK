@@ -151,6 +151,17 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
     }));
   }, [divisionIdOptions, divisionNameOptions]);
 
+  // the Name boxes' lists, in the order of the names (the order the server sends them in); the ID boxes keep the ID order
+  const accountNamePairOptions = useMemo<PairSelectOption[]>(() => {
+    const idById = new Map(accountIdOptions.map((o) => [o.value, o.label]));
+    return accountNameOptions.map((o) => ({ value: o.value, firstLabel: idById.get(o.value) ?? o.value, secondLabel: o.label }));
+  }, [accountIdOptions, accountNameOptions]);
+
+  const divisionNamePairOptions = useMemo<PairSelectOption[]>(() => {
+    const idById = new Map(divisionIdOptions.map((o) => [o.value, o.label]));
+    return divisionNameOptions.map((o) => ({ value: o.value, firstLabel: idById.get(o.value) ?? o.value, secondLabel: o.label }));
+  }, [divisionIdOptions, divisionNameOptions]);
+
   // the account radios: the page keeps "One Customer" / "Range Customer" / "All Customers" (what the server takes), the
   // common row says "One Customer" / "Range Customer" / "All Customer" (or Supplier)
   const accountRowMode =
@@ -656,6 +667,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
         mode={accountRowMode}
         onModeChange={handleAccountMode}
         options={accountPairOptions}
+        nameOptions={accountNamePairOptions}
         value={customerId?.value ?? ""}
         onChange={(id) => pickOneAccount(id || null)}
         firstWidth={142}
@@ -683,6 +695,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
           }
         }}
         options={divisionPairOptions}
+        nameOptions={divisionNamePairOptions}
         value={divisionId?.value ?? ""}
         onChange={(id) => pickDivision(id || null)}
         firstWidth={142}

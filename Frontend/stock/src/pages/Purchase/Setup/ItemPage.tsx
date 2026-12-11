@@ -960,6 +960,7 @@ const ItemPage: React.FC = () => {
       ====================================================== */}
 
         <div
+          id="pnlItem"
           className="
           w-240
           min-w-240
@@ -1711,19 +1712,24 @@ const ItemPage: React.FC = () => {
         <SearchPopup
           title="Item Search"
           label="Item"
-          // two boxes: Item ID 220 px, 5 px, Item Name 516 px (as on Item Enquiry). The columns have the same widths in both lists:
-          // Item ID 225 px (its box and the gap), Item Name 516 px (its box), Item Group Name 225 px (as Item ID). The ID box's list is
+          // two boxes: Item ID 220 px, 5 px, Item Name 310 px. The columns have the same widths in both lists:
+          // Item ID 225 px (its box and the gap), Item Name 310 px (its box), Item Group Name 190 px. The ID box's list is
           // "Item ID | Item Name | Item Group Name" (by ID), the Name box's list "Item Name | Item ID | Item Group Name" (by name);
-          // the room at the right of the boxes is for the Name box's list, which runs about 56 px past the 1200 px window
-          width="741px"
+          // the window ends just after the Name box; the open lists run past it (the Name box's list still ends on a 1366 px screen)
+          width="535px"
           // the label column is 52 px. The word "Item :" starts about 15 px from the left edge of the window (12 px padding + 3);
           // the boxes end the same 15 px from the right edge (12 px padding + rightSpace 3)
           labelWidth={52}
-          pair={{ idWidth: 220, nameListIdWidth: 225, thirdListWidth: 450, idListThirdWidth: 225, sortNameList: true, rightSpace: 378 }}
+          pair={{ idWidth: 220, nameListIdWidth: 225, thirdListWidth: 415, idListThirdWidth: 190, sortNameList: true, rightSpace: 3 }}
           // no filterOwnColumn: the text typed in either box is looked for anywhere in the Item ID, the Item Name or the Item Group
           // Name, so every item that contains it is listed
-          // the sides (26), the label (52), the two boxes (741), and the room for the Name box's list (378)
-          popupWidth="1200px"
+          // the sides (26), the label (52), the two boxes (535) and the space at the right (3): the same 15 px after the boxes as
+          // before the word "Item :"
+          popupWidth="616px"
+          // the window starts 20 px right of the left border of the Item form (not in the middle). The Name box is 310 px and
+          // Item Group Name 190 px so that the Name box's list still ends on a 1366 px screen
+          leftEdgeId="pnlItem"
+          leftEdgeShift={20}
           // the window ends where the heading row of the open list ends (as on the Company page)
           bodyHeight="92px"
           // 14 rows before the scroll bar (fewer on a low screen)

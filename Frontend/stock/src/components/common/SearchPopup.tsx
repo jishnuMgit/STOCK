@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SelectInstance } from "react-select";
 import CloseButton from "./CloseButton";
@@ -34,6 +34,10 @@ type Props<T> = {
   menuWidth?: string;
   // the width of the whole window (default 480px)
   popupWidth?: string;
+  // id of an element of the page: the window starts at that element's left edge (default: centred)
+  leftEdgeId?: string;
+  // px to the right of that edge
+  leftEdgeShift?: number;
   // the height under the title bar, when the window is to reach further down over the open list (default: only the row of the dropdown)
   bodyHeight?: string;
   // two boxes in place of the one: an ID box and a Name box side by side, as the item boxes of the Sales Invoice. The ID box's
@@ -66,9 +70,25 @@ type Props<T> = {
   loading?: boolean;
 };
 
-function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", bodyHeight, pair, filterOwnColumn = false, filter, labelWidth = 90, maxVisibleRows = 7, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
+function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuWidth = "305px", popupWidth = "480px", leftEdgeId, leftEdgeShift = 0, bodyHeight, pair, filterOwnColumn = false, filter, labelWidth = 90, maxVisibleRows = 7, columns, rows, getKey, onSelect, onClose, loading = false }: Props<T>) {
   const selectRef = useRef<SelectInstance<TableSelectOption, false>>(null);
   const menuOpenRef = useRef(false);
+
+  // where the window starts, with leftEdgeId (read again when the screen changes size)
+  const [leftEdge, setLeftEdge] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!leftEdgeId) return;
+
+    // 12 px: the padding of the dark background (p-3)
+    const read = () => {
+      const element = document.getElementById(leftEdgeId);
+      setLeftEdge(element ? Math.max(0, element.getBoundingClientRect().left - 12 + leftEdgeShift) : null);
+    };
+
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, [leftEdgeId, leftEdgeShift]);
 
   // the choice of the second row ("" = All)
   const [filterValue, setFilterValue] = useState("");
@@ -178,7 +198,7 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        style={{ maxWidth: popupWidth }}
+        style={leftEdge === null ? { maxWidth: popupWidth } : { maxWidth: popupWidth, marginLeft: leftEdge, marginRight: "auto" }}
         className="w-full overflow-visible border border-slate-400 bg-white text-[12px] text-slate-800 shadow-lg"
       >
         <header className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] pr-2">
