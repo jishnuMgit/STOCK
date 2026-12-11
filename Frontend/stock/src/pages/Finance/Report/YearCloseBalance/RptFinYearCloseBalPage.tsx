@@ -118,6 +118,7 @@ const RptFinYearCloseBalPage: React.FC = () => {
         {balanceMode === "Year Close Balance" && (
           <div className="w-27.5">
             <CommonTableSelect
+              optionRowHeight={28}
               selectRef={yearSelectRef}
               inputId="lkpYear"
               options={yearOptions}

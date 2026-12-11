@@ -109,7 +109,7 @@ const GridSelect: React.FC<GridSelectProps> = ({
         style={{ gridTemplateColumns: template }}
       >
         {data.cols.map((c, i) => (
-          <div key={i} className="truncate px-3 py-2.5" title={c}>
+          <div key={i} className="truncate px-3 leading-[28px]" style={{ height: 28 }} title={c}>
             {c}
           </div>
         ))}
