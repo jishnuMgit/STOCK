@@ -634,7 +634,7 @@ const SetPostingAccountPage: React.FC = () => {
       label: account.txtAccountName,
       id: account.lkpAccountID,
       name: account.txtAccountName,
-    }));
+    })).sort((a, b) => a.label.localeCompare(b.label)); // the Name box lists by name, the ID box by ID
   };
 
   // ----------------------------------------------------------
