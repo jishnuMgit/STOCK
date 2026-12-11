@@ -81,6 +81,7 @@ const PurchaseInvoicePage: React.FC = () => {
   const [originalSlNos, setOriginalSlNos] = useState<number[]>([]);
   const [message, setMessage] = useState("");
   const [posted, setPosted] = useState(false);
+  const [audit, setAudit] = useState({ savedBy: "", modifiedBy: "" });
   const [posting, setPosting] = useState(false);
   const [branches, setBranches] = useState<{ value: string; label: string }[]>(
     [],
@@ -446,6 +447,7 @@ const PurchaseInvoicePage: React.FC = () => {
     setOriginalSlNos([]);
     setMessage("");
     setPosted(false);
+    setAudit({ savedBy: "", modifiedBy: "" });
     setExpenseRows(createExpenseRows());
 
     const d = await getDefaults();
@@ -489,6 +491,7 @@ const PurchaseInvoicePage: React.FC = () => {
         ),
       );
       setPosted(found.posted);
+      setAudit({ savedBy: found.savedBy, modifiedBy: found.modifiedBy });
       setMode("M");
       return;
     }
@@ -505,6 +508,7 @@ const PurchaseInvoicePage: React.FC = () => {
       setExpenseRows(createExpenseRows());
     }
     setPosted(false);
+    setAudit({ savedBy: "", modifiedBy: "" });
     setMode("S");
   }, [
     fetchInvoice,
@@ -656,6 +660,8 @@ const PurchaseInvoicePage: React.FC = () => {
         totals={totals}
         isModify={mode === "M"}
         isPosted={posted}
+        createdBy={audit.savedBy}
+        modifiedBy={audit.modifiedBy}
         busy={loading || posting}
         onSave={handleSave}
         onDelete={handleDelete}

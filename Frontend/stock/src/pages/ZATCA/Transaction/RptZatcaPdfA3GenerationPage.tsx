@@ -1,3 +1,4 @@
+import { sortCustomersByName } from "../../../utils/customerSort";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   LocalizationProvider,
@@ -346,7 +347,9 @@ const RptZatcaPdfA3Generation: React.FC = () => {
           secondLabel: c.customerName,
         });
         setCustomerIdList((d.customers ?? []).map(pair));
-        setCustomerNameList((d.customersByName ?? []).map(pair));
+        setCustomerNameList(
+          sortCustomersByName((d.customersByName ?? []).map(pair), (o) => o.secondLabel),
+        );
       })
       .catch((e: Error) => notify.error(e.message));
   }, []);

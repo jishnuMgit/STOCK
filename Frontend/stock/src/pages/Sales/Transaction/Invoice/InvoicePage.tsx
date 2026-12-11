@@ -10,6 +10,7 @@ import {
   type InvoiceRow,
   type CustomerLookup,
 } from "../../../../hooks/useInvoice";
+import { sortCustomersByName } from "../../../../utils/customerSort";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 
@@ -109,7 +110,7 @@ const InvoicePage: React.FC = () => {
         label: c.id,
         name: c.name,
       })),
-      customerNames: customers.map((c) => ({
+      customerNames: sortCustomersByName(customers, (c) => c.name).map((c) => ({
         value: c.id,
         label: c.name,
         name: c.name,

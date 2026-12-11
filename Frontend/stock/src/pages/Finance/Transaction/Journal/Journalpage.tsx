@@ -27,6 +27,7 @@ import JournalPrint, {
 import { buildReceiptPdf } from "../../../../components/Transaction/Receipt/save/ReceiptPdf";
 
 import AttachPopup from "../../../../components/common/AttachPopup";
+import AuditInfo from "../../../../components/common/AuditInfo";
 import { useDocAttachments } from "../../../../hooks/useDocAttachments";
 import {
   useJournal,
@@ -144,6 +145,8 @@ const JournalPage: React.FC = () => {
 
   /* true when the loaded journal is already posted */
   const [isPosted, setIsPosted] = useState(false);
+  /* C.: / M.: of the loaded journal (shown only while it is loaded) */
+  const [audit, setAudit] = useState({ savedBy: "", modifiedBy: "" });
 
   const [showAttach, setShowAttach] = useState(false);
   const [printData, setPrintData] = useState<JournalPrintData | null>(null);
@@ -410,6 +413,7 @@ const JournalPage: React.FC = () => {
     setNote(result.header.note);
     setIsExisting(true);
     setIsPosted(result.posted);
+    setAudit({ savedBy: result.savedBy, modifiedBy: result.modifiedBy });
     setActiveDescriptionRow(0);
 
     focusTableField(0, "accountId");
@@ -974,7 +978,7 @@ const JournalPage: React.FC = () => {
 
   return (
     <div className="pt-6 min-h-full bg-slate-100 px-3 pb-2 flex flex-col justify-start items-center gap-2.5">
-      <div className=" mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
+      <div className="relative mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
         <JournalHeader />
 
         <JournalForm
@@ -1041,6 +1045,14 @@ const JournalPage: React.FC = () => {
             saveLabel={isExisting ? "Modify" : "Save"}
           />
         </div>
+
+        {isExisting && (
+          <AuditInfo
+            createdBy={audit.savedBy}
+            modifiedBy={audit.modifiedBy}
+            className="absolute bottom-3 right-3"
+          />
+        )}
       </div>
       {printData && (
         <JournalPrint

@@ -1,3 +1,4 @@
+import { sortCustomersByName } from "../../../utils/customerSort";
 import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import React, { useMemo, useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -108,6 +109,11 @@ const CustomerDivisionPage: React.FC = () => {
   // the server sends the customers in name order (the Name box's list); the ID box's list is in ID order
   const lkpCsAccountIdOptions = useMemo<PairSelectOption[]>(
     () => [...lkpCsAccountOptions].sort((a, b) => a.firstLabel.localeCompare(b.firstLabel, undefined, { numeric: true })),
+    [lkpCsAccountOptions],
+  );
+  // the Customer Name box lists the customers alphabetically (A-Z) by name
+  const lkpCsAccountNameOptions = useMemo<PairSelectOption[]>(
+    () => sortCustomersByName(lkpCsAccountOptions, (o) => o.secondLabel),
     [lkpCsAccountOptions],
   );
 
@@ -622,7 +628,7 @@ const CustomerDivisionPage: React.FC = () => {
                     firstInputId="lkpCsAccountID"
                     secondInputId="lkpCsAccountName"
                     options={lkpCsAccountIdOptions}
-                    secondOptions={lkpCsAccountOptions}
+                    secondOptions={lkpCsAccountNameOptions}
                     firstValue={lkpCsAccountID}
                     secondValue={lkpCsAccountID}
                     firstHeader="Customer ID"

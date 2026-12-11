@@ -28,7 +28,12 @@ interface ReceiptHeader {
   note: any;
   DivID: any;
   totalCredit: number;
-  fpost: boolean
+  fpost: boolean;
+  /* audit: user id + date, as stored on the document */
+  fcuserid: string | null;
+  fcuserdate: string | Date | null;
+  fmuserid: string | null;
+  fmuserdate: string | Date | null;
 }
 
 interface ReceiptDetailRow {
@@ -266,7 +271,11 @@ export async function GetData(input: GetDataInput): Promise<GetDataResult> {
     note: dbHeader.fnote ?? "",
     DivID: dbHeader.fdivid ?? "",
     totalCredit: total,
-    fpost
+    fpost,
+    fcuserid: dbHeader.fcuserid ?? null,
+    fcuserdate: dbHeader.fcuserdate ?? null,
+    fmuserid: dbHeader.fmuserid ?? null,
+    fmuserdate: dbHeader.fmuserdate ?? null,
   };
 
   return {
