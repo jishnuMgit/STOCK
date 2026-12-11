@@ -1177,14 +1177,14 @@ const StockAdjustmentPage: React.FC = () => {
       // the old ValidateGrid: either Qty. Out or Qty. In
       if (qtyIn !== 0 && qtyOut !== 0) {
         notify.warning(
-          `Line : ${position + 1} - Please input either 'Qty. Out' or 'Qty. In'`,
+          `Line ${index + 1} - Please input either 'Qty. In' or 'Qty. Out'`,
         );
         document.getElementById(`txtQtyOut-${index}`)?.focus();
         return;
       }
 
       if (qtyIn === 0 && qtyOut === 0) {
-        notify.warning(`Line : ${position + 1} - Please enter 'Qty. In' or 'Qty. Out'`);
+        notify.warning(`Line ${index + 1} - Please enter 'Qty. In' or 'Qty. Out'`);
         document.getElementById(`txtQtyIn-${index}`)?.focus();
         return;
       }
