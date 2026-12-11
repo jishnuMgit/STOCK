@@ -1,3 +1,4 @@
+import { useInitialFocus } from "../../../../hooks/useInitialFocus";
 import React, { useState } from "react";
 
 import Select, {
@@ -574,6 +575,9 @@ const createInitialRows =
 
 const DocumentPostPage: React.FC =
   () => {
+    // the cursor starts here when the page opens
+    useInitialFocus(true, "lkpBranch");
+
     // ========================================================
     // BRANCH
     // ========================================================

@@ -1,3 +1,4 @@
+import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import React, { useEffect, useRef, useState } from "react";
 import Select, { components, type MenuListProps } from "react-select";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
@@ -223,6 +224,9 @@ type InactivateAccountPageProps = {
 const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
   onClose,
 }) => {
+  // the cursor starts here when the page opens
+  useInitialFocus(true, "lkpAccountID");
+
   const { notify, dialog: messageDialog } = useMessageModal("Inactivate Account");
   const handleEnterAsTab = useEnterAsTab();
   const perms = useButtonPermissions(MENU_ID);

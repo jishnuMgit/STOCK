@@ -1,3 +1,4 @@
+import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, SquarePen, X } from "lucide-react";
 
@@ -238,6 +239,9 @@ interface PopupState {
 }
 
 const COAListPage: React.FC = () => {
+  // the cursor starts here when the page opens
+  useInitialFocus(true, "txtSearch");
+
   const { tree, fetchTree, loading, error } = useCoa();
 
   const [search, setSearch] = useState("");

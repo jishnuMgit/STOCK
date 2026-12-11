@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useInitialFocus } from "../../hooks/useInitialFocus";
 import Select from "react-select";
 import { X } from "lucide-react";
 import {
@@ -186,6 +187,10 @@ const DocumentPage: React.FC = () => {
   }, [rows]);
   const lastLoaded = useRef<{ module: string; key: number } | null>(null);
 
+  // the page opens with the cursor in the Module box (the first load does not move it down to the grid)
+  useInitialFocus(true, "lkpModule");
+  const firstLoadDone = useRef(false);
+
   // ----------------------------------------------------------
   // LOAD: the modules and the documents of the module. With no module chosen yet
   // the server picks the first one (as the old form did) and we take it.
@@ -286,7 +291,8 @@ const DocumentPage: React.FC = () => {
         setSelectedKey(padded[firstEmptyRow]?.key ?? padded[0]?.key ?? null);
 
         // (done by the effect below, once the rows are on the screen)
-        focusRowRef.current = firstEmptyRow;
+        if (firstLoadDone.current) focusRowRef.current = firstEmptyRow;
+        firstLoadDone.current = true;
 
         // the server picked the first module
         if (result.lkpModule && result.lkpModule !== lkpModule) {

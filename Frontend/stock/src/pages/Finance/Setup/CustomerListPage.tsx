@@ -1,3 +1,4 @@
+import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import React, { useEffect, useMemo, useState } from "react";
 import { SquarePen, X } from "lucide-react";
 import { useCustomer, type Customer } from "../../../hooks/useCustomer";
@@ -39,6 +40,9 @@ type ModalState = { customerId?: string; mode?: "modify" | "delete" } | null;
 // ============================================================
 
 const CustomerList: React.FC = () => {
+  // the cursor starts here when the page opens
+  useInitialFocus(true, "txtSearch");
+
   const [search, setSearch] = useState("");
   const { customers, fetchCustomers, loading, error } = useCustomer();
   const [modal, setModal] = useState<ModalState>(null);

@@ -1,3 +1,4 @@
+import { useInitialFocus } from "../../../../hooks/useInitialFocus";
 import React, { useState } from "react";
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
 import {
@@ -40,6 +41,9 @@ const docNoInputClass =
   "h-7.5 w-38.5 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none";
 
 const RptDocumentPrintPage: React.FC = () => {
+  // the cursor starts here when the page opens
+  useInitialFocus(true, "lkpBranch");
+
   const [branch, setBranch] = useState<Option | null>(branchOptions[0]); // lkpBranch
   const [documentType, setDocumentType] = useState<Option | null>(null); // lkpDocument
 
