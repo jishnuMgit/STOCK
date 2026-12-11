@@ -34,7 +34,8 @@ type Props<T> = {
   menuWidth?: string;
   // the width of the whole window (default 480px)
   popupWidth?: string;
-  // id of an element of the page: the window starts at that element's left edge (default: centred)
+  // id of an element of the page: the window starts at that element's left edge (default: centred). With `pair`, it starts further
+  // left when the Name box's list would otherwise run off the screen
   leftEdgeId?: string;
   // px to the right of that edge (negative: to the left of it)
   leftEdgeShift?: number;
@@ -82,13 +83,21 @@ function SearchPopup<T>({ title, label, placeholder = "", width = "250px", menuW
     // 12 px: the padding of the dark background (p-3)
     const read = () => {
       const element = document.getElementById(leftEdgeId);
-      setLeftEdge(element ? Math.max(0, element.getBoundingClientRect().left - 12 + leftEdgeShift) : null);
+      if (!element) return setLeftEdge(null);
+
+      // from the window's left edge to the right end of the Name box's list: the window's padding and border (13), the label,
+      // the two boxes and the columns past them. 10 px are kept free at the right of the screen
+      const reach = pair ? 13 + labelWidth + parseFloat(width) + (pair.thirdListWidth ?? pair.nameListIdWidth) : 0;
+      const wanted = element.getBoundingClientRect().left + leftEdgeShift;
+      const left = reach ? Math.min(wanted, window.innerWidth - reach - 10) : wanted;
+
+      setLeftEdge(Math.max(0, left - 12));
     };
 
     read();
     window.addEventListener("resize", read);
     return () => window.removeEventListener("resize", read);
-  }, [leftEdgeId, leftEdgeShift]);
+  }, [leftEdgeId, leftEdgeShift, labelWidth, width, pair?.thirdListWidth, pair?.nameListIdWidth]);
 
   // the choice of the second row ("" = All)
   const [filterValue, setFilterValue] = useState("");
