@@ -526,11 +526,14 @@ const CompanyPage: React.FC = () => {
       {searchOpen && (
         <SearchPopup
           title="Company Search"
-          label="Company"
-          // as wide as the Company form behind it (870 px), so their edges line up. The list is wider than the box by the ID column
-          // (80px), so the ID column starts exactly where the box ends; the window is wide enough to hold the whole open list
-          width="673px"
-          menuWidth="753px"
+          label="Company Name"
+          // room for the longer label
+          labelWidth={120}
+          // the window is as wide as the Company form behind it (870 px), so their edges line up. The box fills it, with the
+          // same space (13 px) at the right of the box as at the left of the label. The open list is wider than the box by the
+          // ID column (80px), so the ID column starts exactly where the box ends and hangs out past the window
+          width="724px"
+          menuWidth="804px"
           popupWidth="870px"
           // the window ends where the heading row of the open list ("Company Name | ID") ends
           bodyHeight="92px"

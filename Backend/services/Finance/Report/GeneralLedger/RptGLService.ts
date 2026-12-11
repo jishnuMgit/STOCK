@@ -229,7 +229,7 @@ export const getGL = async (p: GLParams): Promise<GLData> => {
   const groups = new Map<string, GLAccount & { run: number }>();
 
   for (const r of rows) {
-    const accountId = text(r.faccountid);
+    const accountId = text(r.fgaccountid);
     let g = groups.get(accountId);
     if (!g) {
       g = {
@@ -251,7 +251,7 @@ export const getGL = async (p: GLParams): Promise<GLData> => {
     g.totalCredit = round2(g.totalCredit + credit);
 
     g.rows.push({
-      date: text(r.fedate),
+      date: text(r.fedate).replace(/-\d\d(\d\d)$/, "-$1"), // "10-Dec-2026" -> "10-Dec-26", so it fits on one line
       brId: text(r.fbrid),
       docType: text(r.fdoctype),
       docNo: text(r.fdocno),
