@@ -60,6 +60,8 @@ const SetDefaultBranchPage: React.FC = () => {
   >({});
 
   const [saving, setSaving] = useState(false);
+  // the users and their branches have arrived (or failed) once: until then nothing is drawn
+  const [firstLoadDone, setFirstLoadDone] = useState(false);
 
   // is a Default Branch list open right now? (Enter then picks the highlighted
   // branch AND moves on, as Tab does)
@@ -231,6 +233,8 @@ const SetDefaultBranchPage: React.FC = () => {
         notify.error(
           `Set Default Branch load error: ${error instanceof Error ? error.message : String(error)}`,
         );
+      } finally {
+        setFirstLoadDone(true);
       }
     };
 
@@ -372,6 +376,11 @@ const SetDefaultBranchPage: React.FC = () => {
   // ============================================================
   // RENDER
   // ============================================================
+
+  // nothing is drawn until the first load is complete, as on Set Document No. and Menu Permission (see firstLoadDone)
+  if (!firstLoadDone) {
+    return <div className="min-h-full w-full bg-white" />;
+  }
 
   return (
     <div
