@@ -14,6 +14,7 @@ import {
     deleteJournalService,
     postJournalService,
 } from "../../../../services/Finance/Transaction/Journal/JournalService.js";
+import { getJournalPrintData } from "../../../../services/Finance/Transaction/Journal/JournalPrintService.js";
 
 /* TODO: use the same way the receipt controller reads the context
    (company / year / user from the frontend localStorage values). */
@@ -182,3 +183,56 @@ export async function deleteJournal(req: Request, res: Response) {
         return handleError(res, error, "Failed to delete journal");
     }
 }
+
+/* Add to your journal controller file.
+   Import: import { getJournalPrintData } from "./journalPrint.service.js";  (adjust path) */
+
+export const getJournalPrint = async (
+  req: Request,
+  res: Response,
+): Promise<Response> => {
+  try {
+    const { pstrCoID, pstrYear } = getCtx(res);
+
+    const asText = (value: unknown): string =>
+      typeof value === "string" ? value.trim() : "";
+
+    const strbranch = asText(req.query.lkpBranch);
+    const strdocNo = asText(req.query.txtDocNo);
+
+    if (!strbranch || !strdocNo) {
+      return res.status(400).json({
+        success: false,
+        message: "Branch and journal number are required",
+      });
+    }
+
+    const data = await getJournalPrintData({
+      coId: pstrCoID,
+      year: pstrYear,
+      branch: strbranch,
+      docNo: strdocNo,
+    });
+
+    if (!data) {
+      return res.status(404).json({
+        success: false,
+        message: "Journal not found. Save the journal before printing.",
+      });
+    }
+
+    return res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    console.error("getJournalPrint error:", error);
+
+    const message =
+      error instanceof Error ? error.message : "Failed to load journal for printing";
+
+    const isClientError =
+      error instanceof Error && error.message.startsWith("Invalid value for");
+
+    return res.status(isClientError ? 400 : 500).json({ success: false, message });
+  }
+};
+
+/* Route:  router.get("/journal/print", getJournalPrint); */
