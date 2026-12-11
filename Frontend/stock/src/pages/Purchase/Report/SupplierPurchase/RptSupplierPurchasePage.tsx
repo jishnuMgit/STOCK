@@ -74,6 +74,11 @@ const RptSupplierPurchasePage: React.FC<RptSupplierPurchasePageProps> = ({
       })),
     [supplierRows],
   );
+  // the Name box's list is in name order (the ID box's list keeps the ID order of the server)
+  const supplierNamePairOptions = useMemo<PairSelectOption[]>(
+    () => [...supplierPairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)),
+    [supplierPairOptions],
+  );
 
   useEffect(() => {
     const loadLookups = async () => {
@@ -298,6 +303,7 @@ const RptSupplierPurchasePage: React.FC<RptSupplierPurchasePageProps> = ({
           setLkpSupplierID("");
         }}
         options={supplierPairOptions}
+        nameOptions={supplierNamePairOptions}
         value={lkpSupplierID}
         onChange={setLkpSupplierID}
         // the same ID box width as every other ID + Name pair on the report pages

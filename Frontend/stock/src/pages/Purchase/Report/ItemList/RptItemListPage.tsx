@@ -58,6 +58,8 @@ type ItemOption = Option & { id: string; name: string };
 // one record as the two boxes of the pair filter: "ID | Name" in the ID box, "Name | ID" in the Name box
 const toPairOptions = (list: ItemOption[]): PairSelectOption[] =>
   list.map((o) => ({ value: o.value, firstLabel: o.id, secondLabel: o.name }));
+// the Name box's list, in name order (the ID box's list keeps the ID order of the server)
+const byName = (options: PairSelectOption[]) => [...options].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel));
 
 type RptItemListPageProps = {
   onClose?: () => void;
@@ -182,7 +184,9 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
 
   // the pair boxes' lists
   const groupPairOptions = useMemo(() => toPairOptions(groupIdOptions), [groupIdOptions]);
+  const groupNamePairOptions = useMemo(() => byName(groupPairOptions), [groupPairOptions]);
   const itemPairOptions = useMemo(() => toPairOptions(itemIdOptions), [itemIdOptions]);
+  const itemNamePairOptions = useMemo(() => byName(itemPairOptions), [itemPairOptions]);
 
   const canUseAllBranches = branches.length > 1;
 
@@ -455,6 +459,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
           if (mode === "All Item Groups") setGroupId(null);
         }}
         options={groupPairOptions}
+        nameOptions={groupNamePairOptions}
         value={groupId ?? ""}
         onChange={(id) => handleGroupChange(id || null)}
         ids={{ radio: "rdgCategory", first: "lkpItemGroupID", second: "lkpItemGroupName" }}
@@ -485,6 +490,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         mode={itemMode}
         onModeChange={chooseItemMode}
         options={itemPairOptions}
+        nameOptions={itemNamePairOptions}
         value={itemId ?? ""}
         onChange={(id) => setItemId(id || null)}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)

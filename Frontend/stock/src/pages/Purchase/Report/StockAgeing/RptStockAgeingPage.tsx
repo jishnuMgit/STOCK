@@ -165,6 +165,11 @@ const RptStockAgeingPage: React.FC<RptStockAgeingPageProps> = ({ onClose }) => {
       })),
     [branchItems],
   );
+  // the Name box's list is in name order (the ID box's list keeps the ID order of the server)
+  const itemNamePairOptions = useMemo<PairSelectOption[]>(
+    () => [...itemPairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)),
+    [itemPairOptions],
+  );
 
   // the date the stock is aged as on (starts as today)
   const [dtpAsOnDate, setDtpAsOnDate] = useState(dayjs().format(DATE_FORMAT)); // dtpAsOnDate
@@ -363,6 +368,7 @@ const RptStockAgeingPage: React.FC<RptStockAgeingPageProps> = ({ onClose }) => {
         mode={rdgItem}
         onModeChange={setRdgItem}
         options={itemPairOptions}
+        nameOptions={itemNamePairOptions}
         value={lkpItemID}
         onChange={setLkpItemID}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useMemo, useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
 import CustomLinkedPairSelect, {
@@ -101,6 +101,11 @@ const CustomerDivisionPage: React.FC = () => {
 
   // the customers that have divisions (Customer ID and Customer Name boxes), from the Customer Division controller
   const [lkpCsAccountOptions, setLkpCsAccountOptions] = useState<PairSelectOption[]>([]);
+  // the server sends the customers in name order (the Name box's list); the ID box's list is in ID order
+  const lkpCsAccountIdOptions = useMemo<PairSelectOption[]>(
+    () => [...lkpCsAccountOptions].sort((a, b) => a.firstLabel.localeCompare(b.firstLabel, undefined, { numeric: true })),
+    [lkpCsAccountOptions],
+  );
 
   const [divisionRows, setDivisionRows] = useState<DivisionRow[]>(() => padDivisionRows([]));
   const [selectedRowKey, setSelectedRowKey] = useState<number | null>(null);
@@ -612,7 +617,8 @@ const CustomerDivisionPage: React.FC = () => {
                   <CustomLinkedPairSelect
                     firstInputId="lkpCsAccountID"
                     secondInputId="lkpCsAccountName"
-                    options={lkpCsAccountOptions}
+                    options={lkpCsAccountIdOptions}
+                    secondOptions={lkpCsAccountOptions}
                     firstValue={lkpCsAccountID}
                     secondValue={lkpCsAccountID}
                     firstHeader="Customer ID"

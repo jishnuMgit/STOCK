@@ -170,13 +170,13 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
         setAccountOptions(accountPairs(data.accountsById));
         setAccountNameOptions(accountPairs(data.accountsByName));
 
-        // the ID box lists the cost centers in their position order, the Name box in name order; "All C.C." is first in both
+        // the ID box lists the cost centers in ID order, the Name box in name order; "All C.C." is first in both
         const costCenters = (data.costCenters as { ccId: string; ccName: string }[]).map((c) => ({
           value: c.ccId,
           firstLabel: c.ccId,
           secondLabel: c.ccName,
         }));
-        setCcOptions([ALL_CC_OPTION, ...costCenters]);
+        setCcOptions([ALL_CC_OPTION, ...[...costCenters].sort((a, b) => a.firstLabel.localeCompare(b.firstLabel))]);
         setCcNameOptions([ALL_CC_OPTION, ...[...costCenters].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel))]);
       } catch {
         if (!cancelled) notify.error("Failed to load the lookups");

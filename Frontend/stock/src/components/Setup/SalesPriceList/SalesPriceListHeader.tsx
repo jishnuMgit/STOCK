@@ -122,6 +122,7 @@ const SalesPriceListHeader: React.FC<SalesPriceListHeaderProps> = ({
   rdgItemGroup,
   onRdgItemGroupChange,
   groupIdOptions,
+  groupNameOptions,
   lkpItemGroupID,
   onItemGroupChange,
   txtIncreasePercent,
@@ -144,6 +145,16 @@ const SalesPriceListHeader: React.FC<SalesPriceListHeaderProps> = ({
         secondLabel: o.name ?? o.label,
       })),
     [groupIdOptions],
+  );
+  // the Name box's list, in the name order the page sends it in
+  const groupNamePairOptions = useMemo<PairSelectOption[]>(
+    () =>
+      groupNameOptions.map((o: PairOption) => ({
+        value: o.value,
+        firstLabel: o.id ?? o.value,
+        secondLabel: o.name ?? o.label,
+      })),
+    [groupNameOptions],
   );
 
   return (
@@ -206,6 +217,7 @@ const SalesPriceListHeader: React.FC<SalesPriceListHeaderProps> = ({
                 firstInputId="lkpItemGroupID"
                 secondInputId="lkpItemGroupName"
                 options={groupPairOptions}
+                secondOptions={groupNamePairOptions}
                 firstValue={lkpItemGroupID || null}
                 secondValue={lkpItemGroupID || null}
                 firstHeader="Item Group ID"

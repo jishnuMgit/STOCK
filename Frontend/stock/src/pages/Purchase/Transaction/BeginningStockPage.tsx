@@ -585,12 +585,13 @@ const BeginningStockPage: React.FC = () => {
     name: item.txtItemName,
   }));
 
+  // the Item Name list is in name order; the Item ID list keeps the ID order of the server
   const itemNameOptions: SelectOption[] = items.map((item) => ({
     value: item.lkpItemID,
     label: item.txtItemName,
     id: item.lkpItemID,
     name: item.txtItemName,
-  }));
+  })).sort((a, b) => a.name.localeCompare(b.name));
 
   // ----------------------------------------------------------
   // LOAD THE BRANCHES AND THE DEFAULT BRANCH

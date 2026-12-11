@@ -147,6 +147,11 @@ const RptItemMovementPage: React.FC<RptItemMovementPageProps> = ({ onClose }) =>
       })),
     [branchItems],
   );
+  // the Name box's list is in name order (the ID box's list keeps the ID order of the server)
+  const itemNamePairOptions = useMemo<PairSelectOption[]>(
+    () => [...itemPairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)),
+    [itemPairOptions],
+  );
 
   // the period (starts as today)
   const [dtpFromDate, setDtpFromDate] = useState(dayjs().format(DATE_FORMAT)); // dtpFromDate
@@ -355,6 +360,7 @@ const RptItemMovementPage: React.FC<RptItemMovementPageProps> = ({ onClose }) =>
         mode={rdgItem}
         onModeChange={setRdgItem}
         options={itemPairOptions}
+        nameOptions={itemNamePairOptions}
         value={lkpItemID}
         onChange={setLkpItemID}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)

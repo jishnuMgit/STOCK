@@ -130,6 +130,11 @@ const RptStockVerificationPage: React.FC<RptStockVerificationPageProps> = ({ onC
       })),
     [groupRows],
   );
+  // the Name box's list is in name order (the ID box's list keeps the ID order of the server)
+  const groupNamePairOptions = useMemo<PairSelectOption[]>(
+    () => [...groupPairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)),
+    [groupPairOptions],
+  );
 
   // what the server takes: the element ids of the page, the radios as their codes
   const buildStockVerificationParams = () => ({
@@ -283,6 +288,7 @@ const RptStockVerificationPage: React.FC<RptStockVerificationPageProps> = ({ onC
         mode={rdgItemGroup}
         onModeChange={setRdgItemGroup}
         options={groupPairOptions}
+        nameOptions={groupNamePairOptions}
         value={lkpOneItemGroupID}
         onChange={setLkpOneItemGroupID}
         // the same ID box width as every other ID + Name pair on the report pages

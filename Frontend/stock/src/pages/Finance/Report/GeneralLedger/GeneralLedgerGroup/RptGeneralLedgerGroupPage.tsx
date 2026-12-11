@@ -81,6 +81,7 @@ const RptGeneralLedgerGroupPage: React.FC = () => {
 
   const [branchOptions, setBranchOptions] = useState<Option[]>([]);
   const [accountGroupOptions, setAccountGroupOptions] = useState<PairSelectOption[]>([]);
+  const [accountGroupNameOptions, setAccountGroupNameOptions] = useState<PairSelectOption[]>([]); // lkpAccountGroupName's list
 
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(null); // lkpBranch
@@ -130,13 +131,14 @@ const RptGeneralLedgerGroupPage: React.FC = () => {
         setBranch(branches[0] ?? null);
 
         // one list for both boxes: "ID | Name" in the ID box and "Name | ID" in the Name box
-        setAccountGroupOptions(
-          (data.accountGroups as { accountId: string; accountName: string }[]).map((a) => ({
-            value: a.accountId,
-            firstLabel: a.accountId,
-            secondLabel: a.accountName,
-          })),
-        );
+        // the ID box lists the account groups as the server sends them (by ID), the Name box in name order
+        const accountGroups = (data.accountGroups as { accountId: string; accountName: string }[]).map((a) => ({
+          value: a.accountId,
+          firstLabel: a.accountId,
+          secondLabel: a.accountName,
+        }));
+        setAccountGroupOptions(accountGroups);
+        setAccountGroupNameOptions([...accountGroups].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)));
       } catch {
         if (!cancelled) notify.error("Failed to load the lookups");
       }
@@ -330,6 +332,7 @@ const RptGeneralLedgerGroupPage: React.FC = () => {
         mode="One Account Group"
         onModeChange={() => undefined}
         options={accountGroupOptions}
+        nameOptions={accountGroupNameOptions}
         value={accountGroupId}
         onChange={setAccountGroupId}
         firstWidth={142}

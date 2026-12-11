@@ -89,6 +89,7 @@ const RptPLPage: React.FC = () => {
   const [branchOptions, setBranchOptions] = useState<Option[]>([]);
   // the cost centers: one list, "ID | Name" in the ID box and "Name | ID" in the Name box
   const [costCenterPairOptions, setCostCenterPairOptions] = useState<PairSelectOption[]>([]);
+  const [costCenterNameOptions, setCostCenterNameOptions] = useState<PairSelectOption[]>([]); // lkpCostCenterName's list
 
   const [branchMode, setBranchMode] = useState("All Branches"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(null); // lkpBranch
@@ -145,13 +146,14 @@ const RptPLPage: React.FC = () => {
         setBranchOptions(branches);
         setBranch(branches[0] ?? null);
 
-        setCostCenterPairOptions(
-          (data.costCenters as { ccId: string; ccName: string }[]).map((c) => ({
-            value: c.ccId,
-            firstLabel: c.ccId,
-            secondLabel: c.ccName,
-          })),
-        );
+        // the ID box lists the cost centers in ID order, the Name box in name order
+        const costCenters = (data.costCenters as { ccId: string; ccName: string }[]).map((c) => ({
+          value: c.ccId,
+          firstLabel: c.ccId,
+          secondLabel: c.ccName,
+        }));
+        setCostCenterPairOptions([...costCenters].sort((a, b) => a.firstLabel.localeCompare(b.firstLabel)));
+        setCostCenterNameOptions([...costCenters].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)));
       } catch {
         if (!cancelled) notify.error("Failed to load the lookups");
       }
@@ -335,6 +337,7 @@ const RptPLPage: React.FC = () => {
               setCostCenter("");
             }}
             options={costCenterPairOptions}
+            nameOptions={costCenterNameOptions}
             value={costCenter}
             onChange={setCostCenter}
             // the same ID box width as every other ID + Name pair
