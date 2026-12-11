@@ -392,6 +392,7 @@ export const PairFilter: React.FC<{
             gap={FILTER_GAP}
             boxClassName={cellFocus}
             optionRowHeight={32}
+            maxVisibleRows={15}
             nameDividerAtBoxEnd // the Name list's ID column starts exactly where the Name box ends (no gap)
             menuZIndex={999999}
             menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
@@ -429,7 +430,7 @@ export const PairFilter: React.FC<{
               columns={rangeColumns}
               width={`${firstWidth}px`}
               menuWidth="650px"
-              menuMaxHeight="355px"
+              menuMaxHeight="515px"
               placeholder={box.label}
               filterOption={rangeFilter as never}
               menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
