@@ -8,6 +8,7 @@
 // light thin lines, "Printed By : ..." at the bottom right (9 px). The title rows repeat at the top of every page.
 import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
+import { COL_WIDTHS as TB_WIDTHS } from "../RptTB/RptTBRpt";
 
 export type PLLine = {
   kind: "group" | "line" | "groupTotal" | "net";
@@ -60,14 +61,20 @@ export const shallowestLevel = (lines: PLLine[]) => {
   return levels.length ? Math.min(...levels) : 0;
 };
 
-// the column widths on the screen (px): Account ID, Account Name, and each amount column
-const ID_PX = 110;
-const NAME_PX = 340;
-const AMOUNT_PX = 105;
-const tableWidthPx = (count: number) => ID_PX + NAME_PX + AMOUNT_PX * count;
-// the same columns as parts of the table: on paper (print and PDF) the table fills the page, in these proportions
-export const colWidths = (count: number) =>
-  [ID_PX, NAME_PX, ...Array<number>(count).fill(AMOUNT_PX)].map((w) => w / tableWidthPx(count));
+// the column weights on paper (print and PDF): Account ID, Account Name, then the amounts
+export const colWidths = (count: number) => {
+  const money = count === 3 ? 0.16 : 0.18;
+  return [0.12, 1 - 0.12 - money * count, ...Array<number>(count).fill(money)];
+};
+
+// on the screen (the print preview) the table is as wide as the Trial Balance: Account ID as wide as there, each amount column
+// 105 px, and Account Name takes the rest
+const SCREEN_CSS = `
+  @media screen {
+    col:nth-child(1) { width: ${TB_WIDTHS[0] * 100}% !important; }
+    col:nth-child(2) { width: auto !important; }
+    col:nth-child(n+3) { width: 105px !important; }
+  }`;
 
 export const buildHtml = (r: PrintReport) => {
   const count = r.columns.length;
@@ -98,8 +105,7 @@ export const buildHtml = (r: PrintReport) => {
   extra: `
   th { vertical-align: bottom; }
   td.name { white-space: pre-wrap; }
-  td.sub.two { padding-bottom: 8px; }
-  @media screen { table { width: ${tableWidthPx(count)}px; margin: 0 auto; } }` })}
+  td.sub.two { padding-bottom: 8px; }${SCREEN_CSS}` })}
 </style>
 </head>
 <body>

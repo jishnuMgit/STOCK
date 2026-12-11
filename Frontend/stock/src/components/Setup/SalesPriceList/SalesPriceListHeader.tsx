@@ -212,7 +212,8 @@ const SalesPriceListHeader: React.FC<SalesPriceListHeaderProps> = ({
 
           {/* the Item Group boxes are only for One Item Group */}
           {oneItemGroup && (
-            <div className="pt-3">
+            // no top padding: the boxes start level with the top of the radio box
+            <div>
               <CustomLinkedPairSelect
                 firstInputId="lkpItemGroupID"
                 secondInputId="lkpItemGroupName"
