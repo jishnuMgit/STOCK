@@ -1,3 +1,4 @@
+import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { SquarePen, X } from "lucide-react";
 import Header from "../../../components/common/Header";
@@ -95,6 +96,9 @@ const SEARCH_WIDTH = COLUMNS[0].width + COLUMNS[1].width;
 const MESSAGE_ROW = "h-17.5 text-center text-[12px]";
 
 const MiscCustomerSupplierList: React.FC = () => {
+  // the cursor starts here when the page opens
+  useInitialFocus(true, "txtSearch");
+
   const { notify, dialog: messageDialog } = useMessageModal("Misc. Customer/Supplier");
   const { confirm, dialog: confirmDialog } = useConfirmModal();
 

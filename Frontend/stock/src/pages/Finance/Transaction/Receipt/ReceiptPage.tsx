@@ -256,6 +256,7 @@ const ReceiptPage: React.FC = () => {
   ======================================================= */
 
   const [description, setDescription] = useState("");
+  const [descriptionInvalid, setDescriptionInvalid] = useState(false);
 
   /* =======================================================
      REFS
@@ -1144,6 +1145,39 @@ const ReceiptPage: React.FC = () => {
    SAVE RECEIPT
 ======================================================= */
 
+  /* every row with an account needs a Description (Create and Edit):
+     the first row without one is shown in the Description box, highlighted */
+  const validateDescriptions = useCallback((): boolean => {
+    const missing = rows.findIndex(
+      (row) => row.accountId.trim() !== "" && !(row.description ?? "").trim(),
+    );
+
+    if (missing === -1) {
+      return true;
+    }
+
+    notify.warning("Description is required for every row.");
+    setDescriptionInvalid(true);
+    setActiveDescriptionRow(missing);
+    setDescription("");
+
+    requestAnimationFrame(() => descriptionRef.current?.focus());
+
+    return false;
+  }, [rows]);
+
+  /* the highlight goes away once every row has its Description (or the form is cleared) */
+  useEffect(() => {
+    if (
+      descriptionInvalid &&
+      !rows.some(
+        (row) => row.accountId.trim() !== "" && !(row.description ?? "").trim(),
+      )
+    ) {
+      setDescriptionInvalid(false);
+    }
+  }, [rows, descriptionInvalid]);
+
   const handleSave = useCallback(async () => {
     try {
       /* =====================================================
@@ -1187,6 +1221,10 @@ const ReceiptPage: React.FC = () => {
           `Sl.# ${zeroCreditIndex + 1} - Credit Amount can't be 0, please enter a value.`,
         );
         focusTableField(zeroCreditIndex, "txtDebitCredit");
+        return;
+      }
+
+      if (!validateDescriptions()) {
         return;
       }
 
@@ -1352,6 +1390,7 @@ const ReceiptPage: React.FC = () => {
     note,
     resetTableAndLoadNextReceiptNumber,
     focusTableField,
+    validateDescriptions,
   ]);
   /* =======================================================
      MODIFY RECEIPT
@@ -1442,6 +1481,10 @@ const ReceiptPage: React.FC = () => {
         `Sl.# ${zeroCreditIndex + 1} - Credit Amount can't be 0, please enter a value.`,
       );
       focusTableField(zeroCreditIndex, "txtDebitCredit");
+      return;
+    }
+
+    if (!validateDescriptions()) {
       return;
     }
 
@@ -1649,6 +1692,7 @@ const ReceiptPage: React.FC = () => {
     resetTableAndLoadNextReceiptNumber,
     isPosted,
     focusTableField,
+    validateDescriptions,
   ]);
 
   /* =======================================================
@@ -2121,6 +2165,7 @@ const ReceiptPage: React.FC = () => {
         <div className="px-3">
           <ReceiptBottomForm
             description={description}
+            descriptionInvalid={descriptionInvalid}
             setDescription={handleDescriptionChange}
             note={note}
             setNote={setNote}

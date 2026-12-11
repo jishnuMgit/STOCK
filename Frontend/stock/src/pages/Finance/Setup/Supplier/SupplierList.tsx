@@ -1,3 +1,4 @@
+import { useInitialFocus } from "../../../../hooks/useInitialFocus";
 import React, { useEffect, useMemo, useState } from "react";
 import { SquarePen, X } from "lucide-react";
 import { useSupplier, type Supplier } from "../../../../hooks/useSupplier";
@@ -40,6 +41,9 @@ type ModalState = { supplierId?: string; mode?: "modify" | "delete" } | null;
 // ============================================================
 
 const SupplierList: React.FC = () => {
+  // the cursor starts here when the page opens
+  useInitialFocus(true, "txtSearch");
+
     const [search, setSearch] = useState("");
     const { suppliers, fetchSuppliers, loading, error } = useSupplier();
     const [modal, setModal] = useState<ModalState>(null);

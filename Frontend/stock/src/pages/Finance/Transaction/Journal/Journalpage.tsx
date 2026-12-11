@@ -121,6 +121,7 @@ const JournalPage: React.FC = () => {
   const [note, setNote] = useState("");
   const [rows, setRows] = useState<JournalRow[]>(createRows);
 
+  const [descriptionInvalid, setDescriptionInvalid] = useState(false);
   const [activeDescriptionRow, setActiveDescriptionRow] = useState<
     number | null
   >(null);
@@ -661,7 +662,7 @@ const JournalPage: React.FC = () => {
       }
 
       if (!(filledRows[index].description ?? "").trim()) {
-        return `Sl.# : ${index + 1} - Please input 'Description'`;
+        return "Description is required for every row.";
       }
     }
 
@@ -697,6 +698,18 @@ const JournalPage: React.FC = () => {
      SAVE JOURNAL
   ======================================================= */
 
+  /* the highlight goes away once every row has its Description (or the form is cleared) */
+  useEffect(() => {
+    if (
+      descriptionInvalid &&
+      !rows.some(
+        (row) => row.accountId.trim() !== "" && !(row.description ?? "").trim(),
+      )
+    ) {
+      setDescriptionInvalid(false);
+    }
+  }, [rows, descriptionInvalid]);
+
   const handleSave = useCallback(async () => {
     if (saving) {
       return;
@@ -707,8 +720,10 @@ const JournalPage: React.FC = () => {
     if (message) {
       notify.warning(message);
 
-      /* a missing description: show that row's (empty) description and put the cursor there */
-      if (message.includes("'Description'")) {
+      /* a missing description: show that row's (empty) description, highlighted, and put the cursor there */
+      if (message === "Description is required for every row.") {
+        setDescriptionInvalid(true);
+
         const missing = rows.findIndex(
           (row) => row.accountId.trim() !== "" && !(row.description ?? "").trim(),
         );
@@ -956,6 +971,7 @@ const JournalPage: React.FC = () => {
         {/* DESCRIPTION + TOTALS + NOTE */}
         <JournalBottomForm
           description={description}
+          descriptionInvalid={descriptionInvalid}
           setDescription={handleDescriptionChange}
           descriptionRef={descriptionRef}
           onDescriptionEnter={handleDescriptionEnter}
