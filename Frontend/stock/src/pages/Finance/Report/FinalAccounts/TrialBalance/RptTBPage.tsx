@@ -112,17 +112,10 @@ const RptTBPage: React.FC = () => {
     [branches],
   );
 
-  // The cursor starts at the top of the form (green outline), so it can be worked with the keyboard: on the chosen Branch
-  // radio ("All Branches" has no Branch box), or in the Branch box. Done once the branches are loaded: until then "All
-  // Branches" is switched off and cannot take the cursor. With one branch only it stays off: the cursor goes to From Date.
+  // the cursor starts in the first date (From Date) on loading (green outline): on its day part
   useEffect(() => {
-    if (loading) return;
-    const start =
-      document.getElementById("lkpBranch") ??
-      document.querySelector<HTMLElement>("#rdgBranch input:checked:not(:disabled)") ??
-      document.getElementById("dtpFromDate")?.parentElement?.querySelector<HTMLElement>('[role="spinbutton"]');
-    start?.focus();
-  }, [loading]);
+    document.getElementById("dtpFromDate")?.parentElement?.querySelector<HTMLElement>('[role="spinbutton"]')?.focus();
+  }, []);
 
   // VB ConfigurerdgBranchUserID: a user who has one branch only works with it
   // (assumed rule - the old helper is not in the files)

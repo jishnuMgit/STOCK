@@ -118,12 +118,9 @@ const RptPLPage: React.FC = () => {
 
   const isPeriod = dateMode === "For A Period";
 
-  // the cursor starts at the top of the form on loading (green outline), so it can be worked with the keyboard: on the
-  // chosen Branch radio ("All Branches" has no Branch box), or in the Branch box
+  // the cursor starts in the first date (From Date) on loading (green outline): on its day part
   useEffect(() => {
-    const start =
-      document.getElementById("lkpBranch") ?? document.querySelector<HTMLElement>("#rdgBranch input:checked");
-    start?.focus();
+    document.getElementById("dtpFromDate")?.parentElement?.querySelector<HTMLElement>('[role="spinbutton"]')?.focus();
   }, []);
 
   // ------------------------------------------------------------
