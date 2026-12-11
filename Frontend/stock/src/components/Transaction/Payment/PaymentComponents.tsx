@@ -2632,6 +2632,7 @@ interface PaymentActionsProps {
     onSearch?: () => void;
     onDelete?: () => void;
     onPrint?: () => void;
+    printDisabled?: boolean;
     onPost?: () => void;
     onAttach?: () => void;
     saveLabel?: string;
@@ -2650,6 +2651,7 @@ export const PaymentActions = forwardRef<
             onSearch,
             onDelete,
             onPrint,
+            printDisabled = false,
             onPost,
             onAttach,
             saveLabel = "Save",
@@ -2778,7 +2780,7 @@ export const PaymentActions = forwardRef<
                     case "p":
                         event.preventDefault();
                         event.stopPropagation();
-                        onPrint?.();
+                        if (!printDisabled) onPrint?.();
                         break;
 
                     case "o":
@@ -2792,7 +2794,7 @@ export const PaymentActions = forwardRef<
 
             window.addEventListener("keydown", handleGlobalKeyDown);
             return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-        }, [onSave, onDelete, onPrint, onPost, isPosted, saveLabel]);
+        }, [onSave, onDelete, onPrint, onPost, isPosted, saveLabel, printDisabled]);
 
         return (
             <div className="my-5 flex w-full pb-2 flex-wrap items-center justify-center gap-2.75">
@@ -2840,6 +2842,7 @@ export const PaymentActions = forwardRef<
                     id="btnPrint"
                     label="Print"
                     underlineIndex={0}
+                    disabled={printDisabled}
                     onFocus={() => handleFocus(3)}
                     onKeyDown={handleKeyDown}
                     onClick={onPrint}

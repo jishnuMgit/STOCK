@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import type { SelectInstance } from "react-select";
+import type { TableSelectOption } from "../../../../../components/common/CommonTableSelect";
 import type { PairSelectOption } from "../../../../../components/common/CustomLinkedPairSelect";
 import {
   BranchFilter,
@@ -45,12 +47,22 @@ const postStatusOptions: Option[] = [
 const RptGeneralLedgerSummaryPage: React.FC = () => {
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(branchOptions[0]); // lkpBranch
+  const branchSelectRef = useRef<SelectInstance<TableSelectOption, false> | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
 
   const [accountId, setAccountId] = useState(accountPairOptions[0].value); // lkpAccountID / lkpAccountName
   const [costCenter, setCostCenter] = useState(ALL_CC); // lkpCostCenter / lkpCostCenterName
   const [fromDate, setFromDate] = useState(""); // dtpFromDate
   const [toDate, setToDate] = useState(""); // dtpToDate
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
+
+  useEffect(() => {
+    branchSelectRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (focusRequest > 0) branchSelectRef.current?.focus();
+  }, [focusRequest]);
 
   const handlePrint = () => {
     console.log({
@@ -72,10 +84,14 @@ const RptGeneralLedgerSummaryPage: React.FC = () => {
     <ReportForm title="General Ledger Summary" labelWidth={168}>
       <BranchFilter
         mode={branchMode}
-        onModeChange={setBranchMode}
+        onModeChange={(mode) => {
+          setBranchMode(mode);
+          if (mode === "One Branch") setFocusRequest((request) => request + 1);
+        }}
         options={branchOptions}
         value={branch}
         onChange={setBranch}
+        selectRef={branchSelectRef}
       />
 
       {/* the account group / head: always needed */}
@@ -88,6 +104,8 @@ const RptGeneralLedgerSummaryPage: React.FC = () => {
         value={accountId}
         onChange={setAccountId}
         firstWidth={142}
+        // the Name box ends where the right end of the form ends
+        secondWidth={500}
         ids={{ first: "lkpAccountID", second: "lkpAccountName" }}
       />
 

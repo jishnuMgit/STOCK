@@ -394,8 +394,8 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
 
   return (
         <div className="w-full h-full bg-white flex justify-center items-start">
-<div className="w-214">
-    <ReportForm
+<div className="w-240">
+    <ReportForm wide
       title="Item List"
       onKeyDown={handleEnterAsTab}
       cellFocus
@@ -461,7 +461,7 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         // the same box widths as the Item row below: the two ID boxes and the two Name boxes start and end together,
         // and the Name boxes end where Active / Inactive and Sales Below Cost end (200 + 5 + 440)
         firstWidth={142}
-        secondWidth={440}
+        secondWidth={602}
         aside={
           <label
             htmlFor="chkSalesBelowCost"
@@ -488,8 +488,9 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
         value={itemId ?? ""}
         onChange={(id) => setItemId(id || null)}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)
-        firstWidth={142}
-        secondWidth={440}
+        // the Item lookup: the same box widths as the Item Enquiry (ID 228 px, Name 516 px); the form is widened to fit
+        firstWidth={228}
+        secondWidth={516}
         range={{
           from: fromItem?.value ?? "",
           to: toItem?.value ?? "",

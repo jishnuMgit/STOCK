@@ -311,8 +311,8 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
 
   return (
       <div className="w-full h-full bg-white flex justify-center items-start">
-<div className="w-214">
-    <ReportForm
+<div className="w-240">
+    <ReportForm wide
       title="Sales Price List"
       onKeyDown={handleEnterAsTab}
       cellFocus
@@ -368,7 +368,9 @@ const RptSalesPriceListPage: React.FC<RptSalesPriceListPageProps> = ({
         value={itemId ?? ""}
         onChange={(id) => setItemId(id || null)}
         // an Item ID can be long (ACCSS-1.5MM-CABLE)
-        firstWidth={142}
+        // the Item lookup: the same box widths as the Item Enquiry (ID 228 px, Name 516 px); the form is widened to fit
+        firstWidth={228}
+        secondWidth={516}
         ids={{ radio: "rdgItem", first: "lkpItemID", second: "lkpItemName" }}
         range={{
           from: itemFrom ?? "",

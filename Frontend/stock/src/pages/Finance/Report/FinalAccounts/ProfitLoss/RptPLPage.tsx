@@ -90,7 +90,7 @@ const RptPLPage: React.FC = () => {
   // the cost centers: one list, "ID | Name" in the ID box and "Name | ID" in the Name box
   const [costCenterPairOptions, setCostCenterPairOptions] = useState<PairSelectOption[]>([]);
 
-  const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
+  const [branchMode, setBranchMode] = useState("All Branches"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(null); // lkpBranch
 
   const [costCenterMode, setCostCenterMode] = useState("All Cost Centers"); // rdgCostCenter
