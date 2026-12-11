@@ -34,6 +34,9 @@ export interface JournalPrintData {
   docTypeNo: string;
   date: string;
 
+  jvType: string;       // e.g. 'SM'
+  jvTypeName: string;   // e.g. 'Settlement'
+
   paidTo: string;
   reference: string;
   chequeDate: string;
@@ -170,7 +173,7 @@ export async function getJournalPrintData(
     accountName: text(row.faccountname),
     costCenter: text(row.fccid),
     division: text(row.fdivid),
-    fileNo: text(row.ffileno),
+    fileNo: "",                          // no file-no column in tblfintrans / SP
     description: text(row.fdescription),
     debit: toNumber(row.fdebit),
     credit: toNumber(row.fcredit),
@@ -192,9 +195,12 @@ export async function getJournalPrintData(
     docTypeNo: text(first.fdoctypeno),
     date: text(first.fdate),             // already 'DD-Mon-YYYY' from the SP
 
+    jvType: text(first.fjvtype),
+    jvTypeName: text(first.fjvtypename),
+
     paidTo: text(first.freceivedfrompaidto),
-    reference: text(first.fref),
-    chequeDate: text(first.fchequedate), // already 'DD-Mon-YYYY' from the SP
+    reference: text(first.freference),
+    chequeDate: "",                      // SP does not return a cheque date
     note: text(first.fnote),
 
     currency: CURRENCY,

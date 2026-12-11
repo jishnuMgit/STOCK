@@ -214,6 +214,7 @@ export const getJournalPrint = async (
       docNo: strdocNo,
     });
 
+    console.log("data==",data)
     if (!data) {
       return res.status(404).json({
         success: false,

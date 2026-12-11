@@ -19,6 +19,7 @@ export interface JournalPrintRow {
 }
 
 export interface JournalPrintData {
+  jvTypeName: string;
   coId: string;
   heading: string;
   branchId: string;
@@ -48,7 +49,7 @@ export interface JournalPrintData {
 
 const FIRST_PAGE_ROWS = 10;
 const NEXT_PAGE_ROWS = 13;
-const ROW_HEIGHT_MM = 10;
+const ROW_HEIGHT_MM = 12;
 
 /*
  * Pagination works in "text lines". A normal row (account name +
@@ -111,16 +112,16 @@ const splitIntoPages = (
   return pages;
 };
 
-const getFillerHeightMm = (rowsOnPage: number, rowsHeight: number) => {
-  const units =
-    rowsOnPage >= 1 && rowsOnPage <= 5
-      ? (5 - rowsOnPage) * 48
-      : -50;
+const getFillerHeightMm = (
+  rowsHeight: number,
+  isFirstPage: boolean,
+) => {
+  // Keep the voucher totals, note and sign-off at the same vertical
+  // position regardless of how few journal rows are present.
+  const targetBodyHeight =
+    isFirstPage ? FIRST_PAGE_ROWS * ROW_HEIGHT_MM : NEXT_PAGE_ROWS * ROW_HEIGHT_MM;
 
-  const baseFiller = units * 0.254;
-  const bodyHeight = rowsHeight + baseFiller;
-
-  return baseFiller + bodyHeight * 0.25; // +25% body height
+  return Math.max(0, targetBodyHeight - rowsHeight );
 };
 
 const assetUrl = (fileName: string) =>
@@ -251,12 +252,12 @@ const InfoBox: React.FC<{
         <div className="receipt-info-row">
           <span className="receipt-label">Branch </span>
           {/* <span className="receipt-colon" style={{marginLeft:"-160px"}}>:</span> */}
-          <strong style={{marginLeft:"-110px"}}>: {data.branchName || data.branchId}</strong>
+          <span style={{marginLeft:"-110px"}}>: {data.branchName || data.branchId}</span>
         </div>
         <div className="receipt-info-row">
           <span className="receipt-label">Type </span>
           {/* <span className="receipt-colon">:</span> */}
-          <strong style={{marginLeft:"-110px"}}>: {data.docTypeNo || "Standard"}</strong>
+          <span style={{marginLeft:"-110px"}}>: {data.jvTypeName || "Standard"}</span>
         </div>
       </div>
       <div className="receipt-info-right" style={{marginLeft:"140px"}}>
@@ -601,8 +602,8 @@ const JournalPrint: React.FC<JournalPrintProps> = ({
     className="receipt-filler"
     style={{
       height: `${getFillerHeightMm(
-        pageRows.length,
-        pageRows.reduce((sum, r) => sum + rowHeightMm(r), 0)
+        pageRows.reduce((sum, r) => sum + rowHeightMm(r), 0),
+        isFirstPage
       )}mm`,
     }}
   >
