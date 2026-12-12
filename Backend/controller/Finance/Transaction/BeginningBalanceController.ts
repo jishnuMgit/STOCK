@@ -39,7 +39,7 @@ import {
 } from "../../../utils/responseKeys.js";
 
 // dbo.tblmenu fmenuid of the Beginning Balance page
-const MENU_ID = "110110";
+const MENU_ID = "110111";
 
 const SCREEN_NAME = "Beginning Balance";
 

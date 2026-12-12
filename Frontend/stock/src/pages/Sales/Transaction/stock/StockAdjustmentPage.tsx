@@ -27,6 +27,7 @@ import {
 import { deleteSuccessMessage } from "../../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import TransactionActions from "../../../../components/common/TransactionActions";
+import AuditInfoRow from "../../../../components/common/AuditInfoRow";
 import { useButtonPermissions } from "../../../../hooks/useButtonPermissions";
 import { filterLabelOrValue } from "../../../../components/BranchSelect/branchSelectParts";
 import { SELECT_FONT_FAMILY } from "../../../../components/sharecomponents/selectComponents";
@@ -463,7 +464,8 @@ const StockAdjustmentPage: React.FC = () => {
   //   chkPosted = it is posted: the page is locked, nothing can be changed
   const [chkSaved, setChkSaved] = useState(false);
   const [chkPosted, setChkPosted] = useState(false);
-  const [txtUserInfo, setTxtUserInfo] = useState("");
+  // who saved / last modified the document and when ("ADMIN 12 Dec 2026 09:16:40"), shown as C.: / M.: (common/AuditInfoRow)
+  const [audit, setAudit] = useState({ createdBy: "", modifiedBy: "" });
 
   const [saving, setSaving] = useState(false);
 
@@ -583,7 +585,7 @@ const StockAdjustmentPage: React.FC = () => {
     setRows(createInitialRows());
     setActiveRow(0);
     setTxtNote("");
-    setTxtUserInfo("");
+    setAudit({ createdBy: "", modifiedBy: "" });
     setChkSaved(false);
     setChkPosted(false);
   };
@@ -664,9 +666,8 @@ const StockAdjustmentPage: React.FC = () => {
         return;
       }
 
-      // a quantity of 0 is shown empty: a line has Qty. In OR Qty. Out
-      const showQty = (value: string) =>
-        Number(value) !== 0 ? Number(value).toFixed(3) : "";
+      // both quantities are shown with 3 decimals, the one that is not used as 0.000 (as on the print)
+      const showQty = (value: string) => Number(value || 0).toFixed(3);
 
       const savedRows: StockRow[] = (result.data || []).map(
         (
@@ -722,19 +723,13 @@ const StockAdjustmentPage: React.FC = () => {
       setDtpDate(result.header?.dtpDate || todayLocal());
       setTxtNote(result.header?.txtNote ?? "");
 
-      // "Created By : X date / Last Modified By : Y date", as the old form showed
+      // "C.: X date / M.: Y date" (the old form's Created By / Last Modified By)
       const header = result.header;
-      let info = "";
 
-      if (header?.txtSavedBy) {
-        info = `Created By : ${header.txtSavedBy} ${header.txtSavedOn ?? ""}`;
-      }
-
-      if (header?.txtModifiedBy) {
-        info += `\nLast Modified By : ${header.txtModifiedBy} ${header.txtModifiedOn ?? ""}`;
-      }
-
-      setTxtUserInfo(info);
+      setAudit({
+        createdBy: header?.txtSavedBy ? `${header.txtSavedBy} ${header.txtSavedOn ?? ""}`.trim() : "",
+        modifiedBy: header?.txtModifiedBy ? `${header.txtModifiedBy} ${header.txtModifiedOn ?? ""}`.trim() : "",
+      });
     } catch (error) {
       console.error("getStockAdjustment error:", error);
       notify.error(
@@ -958,6 +953,9 @@ const StockAdjustmentPage: React.FC = () => {
     if (value === "" || Number.isNaN(Number(value))) return;
 
     updateRow(rowIndex, "txtQtyIn", Number(value).toFixed(3));
+
+    // a line has Qty. In OR Qty. Out: the one that is not used shows 0.000
+    if (Number(value) !== 0 && rows[rowIndex].txtQtyOut === "") updateRow(rowIndex, "txtQtyOut", "0.000");
   };
 
   // on leaving Qty. Out: 3 decimals, and the old "Out Of Stock" warning (only a
@@ -969,6 +967,9 @@ const StockAdjustmentPage: React.FC = () => {
     const row = rows[rowIndex];
 
     updateRow(rowIndex, "txtQtyOut", qty.toFixed(3));
+
+    // a line has Qty. In OR Qty. Out: the one that is not used shows 0.000
+    if (qty !== 0 && row.txtQtyIn === "") updateRow(rowIndex, "txtQtyIn", "0.000");
 
     if (qty <= 0 || !row.lkpItemID) return;
 
@@ -2207,26 +2208,9 @@ const StockAdjustmentPage: React.FC = () => {
             />
           )}
 
-          {/* SAVED BY / LAST MODIFIED BY */}
-          {txtUserInfo !== "" && (
-            <table className="self-end border-collapse text-left text-[12px] text-gray-500">
-              <tbody>
-                {/* one row per line ("Created By : ..." / "Last Modified By : ..."), in
-                three columns - label, colon, text - so the colons line up */}
-                {txtUserInfo.split("\n").map((line) => {
-                  const [label, ...rest] = line.split(" : ");
-
-                  return (
-                    <tr key={label}>
-                      <td className="whitespace-nowrap pr-[4px]">{label}</td>
-                      <td className="pr-[4px]">:</td>
-                      <td className="whitespace-nowrap">{rest.join(" : ")}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
+          {/* SAVED BY / LAST MODIFIED BY: C.: / M.: at the right end; a long user id makes it grow to the left, but no further than
+              the left edge of the Clear button */}
+          <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} />
 
           {/* ACTION BUTTONS - the same buttons and keys as the Payment screen (Ctrl+S, Ctrl+F, Ctrl+D, Ctrl+P) */}
           <div className="-mb-3">

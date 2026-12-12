@@ -10,7 +10,7 @@ import type { PairOption } from "../../PairSelect/pairSelectParts";
 export const api = import.meta.env.VITE_API_URL;
 
 // dbo.tblmenu fmenuid of the Beginning Balance page
-export const MENU_ID = "110110";
+export const MENU_ID = "110111";
 
 // the grid always shows at least this many rows
 export const MIN_ROWS = 11;

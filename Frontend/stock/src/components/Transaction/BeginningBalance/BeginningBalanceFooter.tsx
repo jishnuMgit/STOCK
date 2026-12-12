@@ -1,6 +1,7 @@
 import React from "react";
 
 import TransactionActions from "../../common/TransactionActions";
+import AuditInfoRow from "../../common/AuditInfoRow";
 
 // ============================================================
 // INPUT STYLE
@@ -20,8 +21,8 @@ type Props = {
   txtDifference: string;
   // the total debit and the total credit differ
   chkDifferent: boolean;
-  // "Created By : X date" / "Last Modified By : Y date", as the old form showed
-  txtUserInfo: string;
+  // who saved / last modified the balance and when, shown as C.: / M.:
+  audit: { createdBy: string; modifiedBy: string };
   // the branch has a balance: the button says Modify, not Save
   chkSaved: boolean;
   chkPosted: boolean;
@@ -46,7 +47,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
   txtCreditTotal,
   txtDifference,
   chkDifferent,
-  txtUserInfo,
+  audit,
   chkSaved,
   chkPosted,
   saving,
@@ -174,25 +175,11 @@ const BeginningBalanceFooter: React.FC<Props> = ({
           SAVED BY / LAST MODIFIED BY
       ====================================================== */}
 
-      {txtUserInfo !== "" && (
-        <table className="absolute right-[42px] top-[40px] border-collapse text-left text-[12px] text-gray-500">
-          <tbody>
-            {/* one row per line ("Created By : ..." / "Last Modified By : ..."), in
-                three columns - label, colon, text - so the colons line up */}
-            {txtUserInfo.split("\n").map((line) => {
-              const [label, ...rest] = line.split(" : ");
-
-              return (
-                <tr key={label}>
-                  <td className="whitespace-nowrap pr-[4px]">{label}</td>
-                  <td className="pr-[4px]">:</td>
-                  <td className="whitespace-nowrap">{rest.join(" : ")}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
+      <AuditInfoRow
+        createdBy={audit.createdBy}
+        modifiedBy={audit.modifiedBy}
+        className="absolute left-0 right-[42px] top-[40px]"
+      />
 
       {/* ======================================================
           ACTION BUTTONS

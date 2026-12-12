@@ -470,15 +470,14 @@ const JournalPage: React.FC = () => {
         return;
       }
 
-      /* ACCOUNT -> DIVISION (only for accounts that have divisions) */
-      if (field === "accountName" && row?.accountId) {
-        try {
-          const divisions = await fetchDivisions(row.accountId);
+      /* Division is only focusable when the account has divisions
+         (otherwise its select is disabled and focus() is a no-op,
+         which left the cursor stuck on Account Name). */
+      let hasDivision = false;
 
-          if (divisions.length > 0) {
-            focusTableField(rowIndex, "division");
-            return;
-          }
+      if (row?.accountId && (field === "accountId" || field === "accountName")) {
+        try {
+          hasDivision = (await fetchDivisions(row.accountId)).length > 0;
         } catch {
           /* no divisions available: carry on */
         }
@@ -507,7 +506,16 @@ const JournalPage: React.FC = () => {
 
       /* NEXT FIELD */
 
-      const nextField = tableFieldOrder[tableFieldOrder.indexOf(field) + 1];
+      const availableFields = tableFieldOrder.filter(
+        (item) =>
+          item !== "division" ||
+          field === "division" ||
+          (field === "accountName" || field === "accountId"
+            ? hasDivision
+            : Boolean(row?.division)),
+      );
+
+      const nextField = availableFields[availableFields.indexOf(field) + 1];
 
       if (nextField) {
         focusTableField(rowIndex, nextField);
@@ -1032,7 +1040,7 @@ const JournalPage: React.FC = () => {
           creditTotal={creditTotal}
         />
 
-        <div className="-mb-3">
+        <div>
           <JournalActions
             ref={actionsRef}
             clearForm={clearForm}
@@ -1050,7 +1058,7 @@ const JournalPage: React.FC = () => {
           <AuditInfo
             createdBy={audit.savedBy}
             modifiedBy={audit.modifiedBy}
-            className="absolute bottom-3 right-3"
+            className="absolute bottom-3 left-3"
           />
         )}
       </div>

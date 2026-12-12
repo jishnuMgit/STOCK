@@ -1,5 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import Select, { createFilter, type StylesConfig } from "react-select";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -16,7 +21,10 @@ import {
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { sortCustomersByName } from "../../../../utils/customerSort";
-import selectComponents from "../../../../components/common/selectComponents";
+import CommonTableSelect, {
+  type TableSelectOption,
+} from "../../../../components/common/CommonTableSelect";
+import ActionButton from "../../../../components/common/ActionButton";
 import Header from "../../../../components/common/Header";
 
 dayjs.extend(customParseFormat);
@@ -88,9 +96,6 @@ const cellCls = "border-r border-b boder-2 border-[#B7ECD0]";
 const numInputCls =
   "h-full w-full bg-transparent px-2 text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
 
-const btnCls = `btn-style font-bold`;
-const btnPrimaryCls = `btn-style font-bold`;
-
 const totalCellCls =
   "flex h-[30px] rounded-md items-center justify-end border border-[#B7ECD0] bg-white px-2 font-semibold text-slate-800";
 
@@ -147,14 +152,14 @@ const dateSx = {
     borderColor: `${BORDER} !important`,
   },
   "& .MuiPickersInputBase-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline":
-    {
-      borderColor: `${BORDER} !important`,
-      borderWidth: "1px",
-    },
+  {
+    borderColor: `${BORDER} !important`,
+    borderWidth: "1px",
+  },
   "& .MuiPickersInputBase-root.Mui-error .MuiPickersOutlinedInput-notchedOutline":
-    {
-      borderColor: `${BORDER} !important`,
-    },
+  {
+    borderColor: `${BORDER} !important`,
+  },
 };
 
 type DateFieldProps = {
@@ -181,69 +186,53 @@ const DateField: React.FC<DateFieldProps> = ({ id, value, onChange }) => (
   </LocalizationProvider>
 );
 
-/* ---------- react-select ---------- */
+/* ---------- lookup (shared Finance lookup: same as Receipt / Payment / Journal) ---------- */
 
 type Option = { value: string; label: string; name?: string };
 
-const selectStyles = (menuWidth?: number): StylesConfig<Option, false> => ({
-  control: (base, state) => ({
-    ...base,
-    minHeight: 30,
-    height: 30,
-    fontSize: 12,
-    borderRadius: 4,
-    backgroundColor: "#fff",
-    borderColor: state.isFocused ? "#3aa56e" : "#cbd5e1",
-    boxShadow: state.isFocused ? "0 0 0 1px #78d4a4" : "none",
-    cursor: "pointer",
-    "&:hover": { borderColor: state.isFocused ? "#3aa56e" : "#94a3b8" },
-  }),
-  valueContainer: (base) => ({ ...base, height: 28, padding: "0 8px" }),
-  input: (base) => ({ ...base, margin: 0, padding: 0 }),
-  singleValue: (base) => ({ ...base, color: "#1e293b", margin: 0 }),
-  placeholder: (base) => ({ ...base, color: "#94a3b8", margin: 0 }),
-  indicatorsContainer: (base) => ({ ...base, height: 28 }),
-  indicatorSeparator: () => ({ display: "none" }),
-  dropdownIndicator: (base) => ({ ...base, padding: "0 6px" }),
-  clearIndicator: (base) => ({ ...base, padding: "0 4px" }),
-  menu: (base) => ({
-    ...base,
-    width: menuWidth ?? "100%",
-    minWidth: "100%",
-    fontSize: 12,
-    borderRadius: 4,
-    overflow: "hidden",
-    marginTop: 2,
-    boxShadow: "0 6px 18px rgba(15,23,42,0.18)",
-  }),
-  menuList: (base) => ({ ...base, maxHeight: 220, padding: 0 }),
-  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-  option: (base, state) => ({
-    ...base,
-    padding: "5px 8px",
-    cursor: "pointer",
-    color: "#1e293b",
-    backgroundColor: state.isSelected
-      ? "#78d4a4"
-      : state.isFocused
-        ? "#d9f3e6"
-        : "#fff",
-  }),
-});
+const lookupFilter = (
+  option: { data: TableSelectOption },
+  inputValue: string,
+) => {
+  const search = inputValue.toLowerCase().trim();
+  if (!search) return true;
 
-const searchByIdAndName = createFilter<Option>({
-  stringify: (o) => `${o.data.value} ${o.data.name ?? o.data.label}`,
-});
+  return (
+    String(option.data.value ?? "")
+      .toLowerCase()
+      .includes(search) ||
+    String(option.data.name ?? option.data.label ?? "")
+      .toLowerCase()
+      .includes(search)
+  );
+};
+
+const BRANCH_COLUMNS = [
+  { key: "label", label: "Branch", width: "250px" },
+  { key: "value", label: "ID", width: "50px" },
+];
+
+const CUSTOMER_ID_COLUMNS = [
+  { key: "value", label: "ID", width: "120px" },
+  { key: "name", label: "Customer Name" },
+];
+
+const CUSTOMER_NAME_COLUMNS = [
+  { key: "name", label: "Customer Name" },
+  { key: "value", label: "ID", width: "120px" },
+];
 
 type DropdownProps = {
   inputId: string;
   value: string;
   options: Option[];
   onChange: (value: string) => void;
+  columns: { key: string; label: string; width?: string }[];
+  width: string;
   placeholder?: string;
   clearable?: boolean;
-  menuWidth?: number;
-  showNameInMenu?: boolean;
+  menuWidth?: string;
+  noOptionsText?: string;
 };
 
 const Dropdown: React.FC<DropdownProps> = ({
@@ -251,42 +240,31 @@ const Dropdown: React.FC<DropdownProps> = ({
   value,
   options,
   onChange,
+  columns,
+  width,
   placeholder = "Select",
   clearable,
-  menuWidth,
-  showNameInMenu,
-}) => {
-  const styles = useMemo(() => selectStyles(menuWidth), [menuWidth]);
-
-  return (
-    <Select<Option, false>
-      inputId={inputId}
-      instanceId={inputId}
-      options={options}
-      value={options.find((o) => o.value === value) ?? null}
-      onChange={(o) => onChange(o?.value ?? "")}
-      placeholder={placeholder}
-      isClearable={clearable}
-      isSearchable
-      components={selectComponents}
-      styles={styles}
-      filterOption={searchByIdAndName}
-      noOptionsMessage={() => "No match"}
-      menuPortalTarget={typeof document !== "undefined" ? document.body : null}
-      menuPosition="fixed"
-      formatOptionLabel={(o, meta) =>
-        showNameInMenu && meta.context === "menu" ? (
-          <span className="flex gap-3">
-            <span className="w-24 shrink-0 font-medium">{o.label}</span>
-            <span className="truncate text-black">{o.name}</span>
-          </span>
-        ) : (
-          o.label
-        )
-      }
-    />
-  );
-};
+  menuWidth = "310px",
+  noOptionsText = "No match",
+}) => (
+  <CommonTableSelect
+    inputId={inputId}
+    options={options}
+    value={options.find((o) => o.value === value) ?? null}
+    onChange={(o) => onChange(o?.value ?? "")}
+    columns={columns}
+    placeholder={placeholder}
+    width={width}
+    menuWidth={menuWidth}
+    controlHeight={30}
+    controlFontSize="14px"
+    headerFontSize="12px"
+    isClearable={clearable}
+    filterOption={lookupFilter}
+    noOptionsMessage={() => noOptionsText}
+    menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
+  />
+);
 
 /* ---------- page ---------- */
 
@@ -573,6 +551,72 @@ const Invoice1Page: React.FC = () => {
     }
   }, [mode, confirm, deleteInvoice, header.brId, header.docNo, handleClear]);
 
+  const handlePrint = useCallback(() => window.print(), []);
+
+  /* ---------- keyboard shortcuts: Ctrl+S / D / M / P ----------
+     One window listener for the page's life. It reads the latest
+     handlers and state through a ref, so it is never re-attached
+     (no duplicate listeners) and a held key or a running action
+     cannot run an action twice. */
+
+  const shortcutRef = useRef({
+    mode,
+    loading,
+    handleSave,
+    handleDelete,
+    handlePrint,
+  });
+  useEffect(() => {
+    shortcutRef.current = {
+      mode,
+      loading,
+      handleSave,
+      handleDelete,
+      handlePrint,
+    };
+  }, [mode, loading, handleSave, handleDelete, handlePrint]);
+
+  const shortcutBusyRef = useRef(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      if (!["s", "d", "m", "p"].includes(key)) return;
+
+      // always stop the browser's own Save / Bookmark / Print / etc.
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (event.repeat || shortcutBusyRef.current) return;
+
+      const current = shortcutRef.current;
+      if (current.loading) return;
+
+      let action: (() => void | Promise<void>) | null = null;
+
+      if (key === "s") action = current.handleSave;
+      else if (key === "m") {
+        if (current.mode === "M") action = current.handleSave;
+      } else if (key === "d") {
+        if (current.mode === "M") action = current.handleDelete;
+      } else if (key === "p") action = current.handlePrint;
+
+      if (!action) return;
+
+      shortcutBusyRef.current = true;
+      Promise.resolve(action()).finally(() => {
+        shortcutBusyRef.current = false;
+      });
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   /* ---------- render ---------- */
 
   return (
@@ -582,7 +626,7 @@ const Invoice1Page: React.FC = () => {
           {messageDialog}
 
           {/* title bar */}
-          <Header Name="Invoice"/>
+          <Header Name="Invoice" />
 
           {/*
             Header form: one grid, so every label and field sits on the same
@@ -600,7 +644,11 @@ const Invoice1Page: React.FC = () => {
                 value={header.brId}
                 options={branches}
                 onChange={(v) => handleHeaderChange("brId", v)}
-                placeholder="Select branch"
+                columns={BRANCH_COLUMNS}
+                width="250px"
+                menuWidth="310px"
+                noOptionsText="No Branch Found"
+                placeholder="Select"
               />
             </div>
 
@@ -608,15 +656,15 @@ const Invoice1Page: React.FC = () => {
               Invoice No. :
             </label>
             <div className="w-40">
-  <input
-              id="txtDocNo"
-              className={inputCls}
-              value={header.docNo}
-              onChange={(e) => handleHeaderChange("docNo", e.target.value)}
-              onBlur={handleDocNoBlur}
-            />
+              <input
+                id="txtDocNo"
+                className={inputCls}
+                value={header.docNo}
+                onChange={(e) => handleHeaderChange("docNo", e.target.value)}
+                onBlur={handleDocNoBlur}
+              />
             </div>
-          
+
 
             <label htmlFor="dtpDate" className={labelCls}>
               Date :
@@ -638,10 +686,11 @@ const Invoice1Page: React.FC = () => {
                   value={header.customerId}
                   options={customerIdOptions}
                   onChange={(v) => handleHeaderChange("customerId", v)}
-                  // placeholder="ID"
+                  columns={CUSTOMER_ID_COLUMNS}
+                  width="100%"
                   clearable
-                  menuWidth={575}
-                  showNameInMenu
+                  menuWidth="575px"
+                  noOptionsText="No Customer Found"
                 />
               </div>
               <div className="w-112.5">
@@ -650,9 +699,11 @@ const Invoice1Page: React.FC = () => {
                   value={header.customerId}
                   options={customerNameOptions}
                   onChange={(v) => handleHeaderChange("customerId", v)}
-                  // placeholder="Customer name"
+                  columns={CUSTOMER_NAME_COLUMNS}
+                  width="100%"
                   clearable
-                  menuWidth={575}
+                  menuWidth="575px"
+                  noOptionsText="No Customer Found"
                 />
               </div>
             </div>
@@ -662,7 +713,7 @@ const Invoice1Page: React.FC = () => {
             </label>
             <div className="w-50 md:col-start-2 md:row-start-3">
               <input
-              maxLength={20}
+                maxLength={20}
                 id="txtReference"
                 className={inputCls}
                 value={header.refNo}
@@ -788,13 +839,13 @@ const Invoice1Page: React.FC = () => {
                 <div
                   className={`grid ${COLS} items-center gap-x-px border-t border-[#B7ECD0] bg-[#EEFBF4] py-2`}
                 >
-                 
 
-                  <div className="col-span-2 text-[14px] flex justify-center items-center text-black ml-[95%]" >
-<label htmlFor="">Total :</label>
+
+                  <div className="col-span-2 text-[14px] flex justify-center items-center text-black ml-[95%] whitespace-nowrap" >
+                    <label htmlFor="">Total :</label>
 
                   </div>
-                  
+
                   <div className="px-1">
                     <div className={totalCellCls}>
                       {money(totals.amountExclVat)}
@@ -815,7 +866,7 @@ const Invoice1Page: React.FC = () => {
           </div>
 
           {/* note + actions */}
-          <footer className="bg-white px-4 pt-3 pb-4">
+          <footer className="relative bg-white px-4 pt-3 pb-3">
             <div className="flex items-center gap-2">
               <label
                 htmlFor="txtNote"
@@ -833,39 +884,37 @@ const Invoice1Page: React.FC = () => {
               </div>
             </div>
 
-            <p className="mt-1 h-4 text-right text-[11px] text-slate-500">
+            <p className="absolute bottom-3 right-4 text-right text-[11px] text-slate-500">
               {savedBy ? `Saved By : ${savedBy}` : ""}
             </p>
 
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
-              <button
-                type="button"
-                className={btnPrimaryCls}
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <ActionButton
+                id={mode === "M" ? "btnModify" : "btnSave"}
+                label={mode === "M" ? "Modify" : "Save"}
+                underlineIndex={0}
                 disabled={loading}
                 onClick={handleSave}
-              >
-                {/* {mode === "M" ? "Modify" : "Save"}
-                 */}
-                 <span className=" text-[#9810FA]">S</span>ave 
-              </button>
-              <button
-                type="button"
-                className={btnCls}
+              />
+              <ActionButton
+                id="btnDelete"
+                label="Delete"
+                underlineIndex={0}
                 disabled={loading || mode !== "M"}
                 onClick={handleDelete}
-              >
-               <span className=" text-[#9810FA] ">D</span>elete
-              </button>
-              <button
-                type="button"
-                className={btnCls}
-                onClick={() => window.print()}
-              >
-               <span className=" text-[#9810FA] ">P</span>rint
-              </button>
-              <button type="button" className={btnCls} onClick={handleClear}>
-                Clear
-              </button>
+              />
+              <ActionButton
+                id="btnPrint"
+                label="Print"
+                underlineIndex={0}
+                onClick={handlePrint}
+              />
+              <ActionButton
+                id="btnClear"
+                label="Clear"
+                underlineIndex={0}
+                onClick={handleClear}
+              />
             </div>
           </footer>
 

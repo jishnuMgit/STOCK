@@ -2209,7 +2209,7 @@ const ReceiptPage: React.FC = () => {
         {/* =================================================
             ACTIONS
         ================================================= */}
-        <div className="-mb-3">
+        <div>
           <ReceiptActions
             ref={actionsRef}
             clearForm={clearForm}

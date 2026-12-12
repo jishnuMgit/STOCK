@@ -131,3 +131,20 @@ body::-webkit-scrollbar {
     }
   }
 }
+/* =========================================================
+   DATE PICKERS: vertically center the displayed value.
+   Each page used to nudge the sections container with a
+   negative bottom margin (-5px) on top of MUI's uneven
+   4px/5px padding, which pushed the value off-center. The
+   input root is already a centered flex row, so a symmetric
+   container is all that is needed. Horizontal padding,
+   sizes, fonts and colors are left to the per-page styles.
+   ========================================================= */
+html body .MuiPickersInputBase-root .MuiPickersInputBase-sectionsContainer {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  align-self: center;
+  line-height: normal;
+}
