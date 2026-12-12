@@ -291,7 +291,7 @@ const RptGeneralLedgerGroupPage: React.FC = () => {
      <div className="w-full h-full bg-white flex justify-center items-start">
 <div className="w-214">
     <ReportForm
-      title="General Ledger - Group"
+      title="General Ledger Group"
       onKeyDown={handleEnterAsTab}
       cellFocus
       overlay={
