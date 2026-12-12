@@ -4,13 +4,16 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
 import { FilterRow, PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";
 import CommonTableSelect, { type TableSelectOption } from "../../../../components/common/CommonTableSelect";
+import ActionButton from "../../../../components/common/ActionButton";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useAltShortcuts } from "../../../../hooks/useAltShortcuts";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
 
 type Option = TableSelectOption;
-type PostMode = "By Document No." | "By Document Date" | "Beginning Balance";
+// rdgPost: how the documents are picked (the same values go to the server)
+type PostMode = "ID" | "Date" | "BG";
 
 dayjs.extend(customParseFormat);
 
@@ -21,12 +24,14 @@ const api = import.meta.env.VITE_API_URL;
 
 // same look as the other form boxes of the app
 const LABEL_CLS =
-  "flex h-7.5 w-[var(--filter-label,13.5rem)] shrink-0 items-center justify-end rounded-sm border border-gray-300 bg-gray-100 px-2 text-[14px] text-[#172b43] select-none";
+  "flex h-7.5 w-[var(--filter-label,13.5rem)] shrink-0 items-center justify-end rounded-sm border border-gray-300 bg-gray-100 pl-2 pr-[19px] text-[14px] text-[#172b43] select-none";
 const INPUT_CLS =
   "h-7.5 w-[152px] rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none focus:border-[#4ade80] disabled:bg-gray-100 disabled:text-gray-400";
 
 const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const { notify, dialog: messageDialog } = useMessageModal("Document Post");
+  // the common Yes / No question window
+  const { confirm, dialog: confirmDialog } = useConfirmModal();
 
   // the two lists come from the server (GET /DocumentPost/lookups)
   const [branchOptions, setBranchOptions] = useState<Option[]>([]);
@@ -35,10 +40,12 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const [lkpDocument, setLkpDocument] = useState<Option | null>(null);
   // ticked = every document is posted (the Document box is not used)
   const [chkAllDocuments, setChkAllDocuments] = useState(false);
-  const [mode, setMode] = useState<PostMode>("By Document No.");
+  const [rdgPost, setRdgPost] = useState<PostMode>("ID");
 
-  const [txtFromNo, setTxtFromNo] = useState("");
-  const [txtToNo, setTxtToNo] = useState("");
+  const [txtFromDocNo, setTxtFromDocNo] = useState("");
+  const [txtToDocNo, setTxtToDocNo] = useState("");
+  // the prefix of the Document Nos. of the chosen document in the chosen branch (e.g. "JD-26"): the boxes start with it
+  const [txtPrefix, setTxtPrefix] = useState("");
   const [dtpFromDate, setDtpFromDate] = useState(TODAY);
   const [dtpToDate, setDtpToDate] = useState(TODAY);
 
@@ -84,6 +91,61 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // the old SetPrefix: once the Branch and the Document are chosen, the From / To Document No. start with the prefix
+  useEffect(() => {
+    if (!lkpBranch || !lkpDocument) {
+      setTxtPrefix("");
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadPrefix = async () => {
+      try {
+        const query = new URLSearchParams({
+          PstrYear: localStorage.getItem("PstrYear") ?? "",
+          lkpBranch: lkpBranch.value,
+          lkpDocument: lkpDocument.value,
+        });
+        const response = await fetch(`${api}/DocumentPost/prefix?${query.toString()}`, { credentials: "include" });
+        const result = await response.json();
+
+        if (cancelled) return;
+
+        const prefix: string = response.ok && result.success ? String(result.txtPrefix ?? "") : "";
+
+        setTxtPrefix(prefix);
+        setTxtFromDocNo(prefix);
+        setTxtToDocNo(prefix);
+      } catch {
+        if (!cancelled) setTxtPrefix("");
+      }
+    };
+
+    void loadPrefix();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lkpBranch, lkpDocument]);
+
+  // the old rdgByIDOrDate change: the boxes are cleared (By Document No. starts again with the prefix)
+  const changeMode = (next: PostMode) => {
+    // all documents can only be posted By Document Date
+    if (next === "ID" && chkAllDocuments) return;
+
+    setRdgPost(next);
+    setTxtFromDocNo(next === "ID" ? txtPrefix : "");
+    setTxtToDocNo(next === "ID" ? txtPrefix : "");
+    setDtpFromDate(TODAY);
+    setDtpToDate(TODAY);
+
+    // Beginning Balance has no Document
+    if (next === "BG") setLkpDocument(null);
+
+    if (next === "ID") setTimeout(() => document.getElementById("txtFromDocNo")?.focus(), 0);
+  };
+
   const handleClose = () => onClose?.();
 
   const validate = (): boolean => {
@@ -91,25 +153,21 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
       notify.error("Please select 'Branch'");
       return false;
     }
-    if (!chkAllDocuments && !lkpDocument) {
+    if (rdgPost !== "BG" && !chkAllDocuments && !lkpDocument) {
       notify.error("Please select 'Document'");
       return false;
     }
-    if (mode === "By Document No.") {
-      if (!txtFromNo.trim()) {
+    if (rdgPost === "ID") {
+      // what is typed after the prefix
+      const from = txtFromDocNo.trim();
+      const typed = txtPrefix && from.startsWith(txtPrefix) ? from.slice(txtPrefix.length) : from;
+
+      if (!typed) {
         notify.error("Please enter 'From Document No.'");
         return false;
       }
-      if (!txtToNo.trim()) {
-        notify.error("Please enter 'To Document No.'");
-        return false;
-      }
-      if (Number(txtFromNo) > Number(txtToNo)) {
-        notify.error("'To Document No.' should be greater than or equal to 'From Document No.'");
-        return false;
-      }
     }
-    if (mode === "By Document Date") {
+    if (rdgPost === "Date") {
       if (!dtpFromDate) {
         notify.error("Please select 'From Date'");
         return false;
@@ -126,32 +184,65 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
     return true;
   };
 
-  // UI only: validates, confirms, then pretends to work for a moment
-  const handlePost = () => {
+  // the Post button: validates, confirms, then posts on the server (POST /DocumentPost/post)
+  const handlePost = async () => {
     if (busy || !validate()) return;
-    if (!window.confirm("Do you want to Post the selected documents?")) return;
+    const shouldPost = await confirm({
+      title: "Document Post",
+      message: "Do you want to Post the selected documents?",
+      confirmLabel: "Yes",
+      cancelLabel: "No",
+    });
+    if (!shouldPost) return;
 
     setBusy(true);
-    setTimeout(() => {
+    try {
+      const response = await fetch(`${api}/DocumentPost/post`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          PstrYear: localStorage.getItem("PstrYear") ?? "",
+          lkpBranch: lkpBranch?.value ?? "",
+          chkAllDocuments,
+          lkpDocument: lkpDocument?.value ?? "",
+          rdgPost,
+          txtFromDocNo: txtFromDocNo.trim(),
+          txtToDocNo: txtToDocNo.trim(),
+          dtpFromDate: dayjs(dtpFromDate, DATE_FORMAT).format("YYYY-MM-DD"),
+          dtpToDate: dayjs(dtpToDate, DATE_FORMAT).format("YYYY-MM-DD"),
+        }),
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        notify.error(result.message || "The documents could not be posted");
+        if (result.field) setTimeout(() => document.getElementById(result.field)?.focus(), 0);
+        return;
+      }
+
+      notify.success(result.message);
+    } catch {
+      notify.error("Cannot connect to Document Post API.");
+    } finally {
       setBusy(false);
-      notify.success("Documents Posted successfully");
-    }, 600);
+    }
   };
 
   // Alt+O -> Post, Alt+C -> Close (the underlined letters on the buttons)
   useAltShortcuts({ o: handlePost, c: handleClose });
 
-  const byNo = mode === "By Document No.";
-  const byDate = mode === "By Document Date";
+  const byNo = rdgPost === "ID";
+  const byDate = rdgPost === "Date";
 
   return (
     <div className="w-full h-full flex justify-center items-start bg-white">
-      <div className="w-131.5">
+      <div className="w-135">
         <ReportForm
           title="Document Post"
-          labelWidth={165}
+          labelWidth={175}
           onKeyDown={handleEnterAsTab}
-          overlay={<>{messageDialog}</>}
+          overlay={<>{messageDialog}{confirmDialog}</>}
         >
           {/* Branch */}
           <div className="flex items-center gap-2">
@@ -164,7 +255,7 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                 onChange={setLkpBranch}
                 columns={[
                   { key: "label", label: "Branch" },
-                  { key: "value", label: "ID", width: "50px" },
+                  { key: "value", label: "ID", width: "50px", align: "center" },
                 ]}
                 placeholder="Select Branch"
                 width="250px"
@@ -175,6 +266,7 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                 hoverBorderColor="#9fdfbc"
                 noOptionsMessage={() => "No Branch Found"}
                 menuZIndex={99999}
+                menuPortalTarget={document.body}
               />
             </div>
           </div>
@@ -188,12 +280,13 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                 options={documentOptions}
                 value={lkpDocument}
                 onChange={setLkpDocument}
-                isDisabled={chkAllDocuments}
+                isDisabled={chkAllDocuments || rdgPost === "BG"}
                 columns={[
                   { key: "label", label: "Document" },
-                  { key: "value", label: "ID", width: "50px" },
+                  { key: "value", label: "ID", width: "50px", align: "center" },
                 ]}
                 placeholder="Select Document"
+                menuMaxHeight="340px"
                 width="250px"
                 menuWidth="300px"
                 isClearable={false}
@@ -202,6 +295,7 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                 hoverBorderColor="#9fdfbc"
                 noOptionsMessage={() => "No Document Found"}
                 menuZIndex={99999}
+                menuPortalTarget={document.body}
               />
             </div>
             {/* all documents */}
@@ -211,10 +305,15 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                 name="chkAllDocuments"
                 type="checkbox"
                 checked={chkAllDocuments}
+                disabled={rdgPost === "BG"}
                 onChange={(event) => {
                   setChkAllDocuments(event.target.checked);
                   // all documents: nothing is chosen in the Document box
-                  if (event.target.checked) setLkpDocument(null);
+                  if (event.target.checked) {
+                    setLkpDocument(null);
+                    // all documents can only be posted By Document Date
+                    if (rdgPost === "ID") changeMode("Date");
+                  }
                 }}
                 className="h-4 w-4 accent-[#4ade80]"
               />
@@ -224,59 +323,60 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
 
           {/* Post by: the panel on the left, its boxes on the right (as in the VB form) */}
           <FilterRow
-            className="w-full -mt-1"
+            className="w-full -mt-1 [--filter-label:175px] gap-x-2!"
             panel={
-              <RadioPanel id="rdgPost" className="h-25.5 w-[var(--filter-panel,9.5rem)]">
+              <RadioPanel id="rdgPost" className="h-25.5 w-[175px]">
                 <CustomRadio
                   name="rdgPost"
-                  value="By Document No."
+                  value="ID"
                   label="By Document No."
                   checked={byNo}
-                  onChange={() => setMode("By Document No.")}
+                  onChange={() => changeMode("ID")}
                 />
                 <CustomRadio
                   name="rdgPost"
-                  value="By Document Date"
+                  value="Date"
                   label="By Document Date"
                   checked={byDate}
-                  onChange={() => setMode("By Document Date")}
+                  onChange={() => changeMode("Date")}
                 />
                 <CustomRadio
                   name="rdgPost"
-                  value="Beginning Balance"
+                  value="BG"
                   label="Beginning Balance"
-                  checked={mode === "Beginning Balance"}
-                  onChange={() => setMode("Beginning Balance")}
+                  checked={rdgPost === "BG"}
+                  onChange={() => changeMode("BG")}
                 />
               </RadioPanel>
             }
           >
             <div className="flex flex-col gap-1.5 ">
               {byNo && (
-                <div className="flex gap-1.5 -ml-2 ">
+                <div className="flex gap-1.5">
                   <input
-                    id="txtFromNo"
+                    id="txtFromDocNo"
                     type="text"
-                    inputMode="numeric"
-                    placeholder="From No."
+                    maxLength={15}
+                    placeholder="From Doc. No."
                     className={INPUT_CLS}
-                    value={txtFromNo}
-                    onChange={(e) => setTxtFromNo(e.target.value.replace(/\D/g, ""))}
+                    value={txtFromDocNo}
+                    onChange={(e) => setTxtFromDocNo(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""))}
+                    onBlur={() => setTxtToDocNo(txtFromDocNo)}
                   />
                   <input
-                    id="txtToNo"
+                    id="txtToDocNo"
                     type="text"
-                    inputMode="numeric"
-                    placeholder="To No."
+                    maxLength={15}
+                    placeholder="To Doc. No."
                     className={INPUT_CLS}
-                    value={txtToNo}
-                    onChange={(e) => setTxtToNo(e.target.value.replace(/\D/g, ""))}
+                    value={txtToDocNo}
+                    onChange={(e) => setTxtToDocNo(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""))}
                   />
                 </div>
               )}
 
               {/* From / To date */}
-              <div className={byDate ? " mt-8 -ml-2" : "pointer-events-none opacity-50 hidden"}>
+              <div className={byDate ? "mt-8" : "pointer-events-none opacity-50 hidden"}>
                 <PeriodFilterDateOnly
                   from={dtpFromDate}
                   to={dtpToDate}
@@ -289,9 +389,7 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
 
           {/* Buttons */}
           <div className="mt-3 w-full flex justify-center items-center gap-2">
-            <button id="btnPost" type="button" className="btn-style" onClick={handlePost} disabled={busy}>
-              P<u>o</u>st
-            </button>
+            <ActionButton id="btnPost" label="Post" underlineIndex={1} onClick={handlePost} disabled={busy} />
           </div>
         </ReportForm>
       </div>
