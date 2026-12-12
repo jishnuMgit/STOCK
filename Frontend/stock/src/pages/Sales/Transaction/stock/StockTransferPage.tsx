@@ -2055,7 +2055,7 @@ const StockTransferPage: React.FC = () => {
                   <col style={{ width: "170px" }} />
                   <col style={{ width: "auto" }} />
                   <col style={{ width: "45px" }} />
-                  <col style={{ width: "50px" }} />
+                  <col style={{ width: "54px" }} />
                   <col style={{ width: "90px" }} />
                   <col style={{ width: "95px" }} />
                   <col style={{ width: "90px" }} />
@@ -2284,7 +2284,7 @@ const StockTransferPage: React.FC = () => {
                   <col style={{ width: "170px" }} />
                   <col style={{ width: "auto" }} />
                   <col style={{ width: "45px" }} />
-                  <col style={{ width: "50px" }} />
+                  <col style={{ width: "54px" }} />
                   <col style={{ width: "90px" }} />
                   <col style={{ width: "95px" }} />
                   <col style={{ width: "90px" }} />
