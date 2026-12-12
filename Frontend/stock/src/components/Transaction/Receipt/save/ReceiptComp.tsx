@@ -2626,7 +2626,7 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
       {/* ================= NOTE ================= */}
 
       <div
-        className="flex items-center justify-between pr-2"
+        className="flex items-center justify-between pr-2 mt-1"
         style={{ gridColumn: "1 / span 2", gridRow: 2 }}
       >
         <ActionButton

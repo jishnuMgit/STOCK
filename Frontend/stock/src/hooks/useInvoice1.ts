@@ -71,7 +71,7 @@ export const emptyHeader = (): InvoiceHeader => ({
 export const emptyRow = (): InvoiceRow => ({
   description: "",
   amountExclVat: "",
-  vatPercent: DEFAULT_VAT,
+  vatPercent: "",
   vatAmt: "",
   amountInclVat: "",
 });

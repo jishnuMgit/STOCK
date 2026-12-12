@@ -688,7 +688,6 @@ const Invoice1Page: React.FC = () => {
                   onChange={(v) => handleHeaderChange("customerId", v)}
                   columns={CUSTOMER_ID_COLUMNS}
                   width="100%"
-                  clearable
                   menuWidth="575px"
                   noOptionsText="No Customer Found"
                 />
@@ -701,17 +700,16 @@ const Invoice1Page: React.FC = () => {
                   onChange={(v) => handleHeaderChange("customerId", v)}
                   columns={CUSTOMER_NAME_COLUMNS}
                   width="100%"
-                  clearable
                   menuWidth="575px"
                   noOptionsText="No Customer Found"
                 />
               </div>
             </div>
 
-            <label htmlFor="txtReference" className={`${labelCls} md:col-start-1 md:row-start-3`}>
+            <label htmlFor="txtReference" className={`${labelCls} md:col-start-3 md:row-start-2`}>
               Reference :
             </label>
-            <div className="w-50 md:col-start-2 md:row-start-3">
+            <div className="w-50 md:col-start-4 md:row-start-2">
               <input
                 maxLength={20}
                 id="txtReference"
@@ -721,10 +719,10 @@ const Invoice1Page: React.FC = () => {
               />
             </div>
 
-            <label htmlFor="txtPaymentTerms" className={`${labelCls} md:col-start-3 md:row-start-2`}>
+            <label htmlFor="txtPaymentTerms" className={`${labelCls} md:col-start-1 md:row-start-3`}>
               Payment Terms :
             </label>
-            <div className="w-114 md:col-start-4 md:row-start-2">
+            <div className="w-114 md:col-start-2 md:row-start-3">
               <input
                 id="txtPaymentTerms"
                 className={inputCls}
@@ -751,7 +749,7 @@ const Invoice1Page: React.FC = () => {
                     Inv. Amt. Excl. VAT
                   </div>
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-right">
-                    VAT %
+                    VAT
                   </div>
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-right">
                     VAT Amt.
