@@ -113,6 +113,11 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
                         value={(debitTotal - creditTotal).toFixed(2)}
                         readOnly
                         className={readOnlyInput}
+                        style={
+                            Number((debitTotal - creditTotal).toFixed(2)) !== 0
+                                ? { color: "red" }
+                                : undefined
+                        }
                     />
                 </div>
             </div>
