@@ -722,7 +722,7 @@ const Invoice1Page: React.FC = () => {
             <label htmlFor="txtPaymentTerms" className={`${labelCls} md:col-start-1 md:row-start-3`}>
               Payment Terms :
             </label>
-            <div className="w-114 md:col-start-2 md:row-start-3">
+            <div className="w-114 md:col-start-2 md:row-start-3 ml-7">
               <input
                 id="txtPaymentTerms"
                 className={inputCls}

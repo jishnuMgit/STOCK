@@ -15,7 +15,8 @@ export const DOC_TYPE = "INV";
 const SCREEN_NAME = "Invoice";
 const SP_PAGE_INVOICE = "dbo.sp_pageinvoice";
 
-const LEN = { docNo: 15, ref: 30, po: 15, terms: 50, note: 100, desc: 800 };
+/* column sizes of dbo.tblinvoice */
+const LEN = { docNo: 14, ref: 40, terms: 100, note: 300, desc: 500 };
 const DOC_NO_RE = /^[A-Za-z0-9/-]+$/;
 
 export interface Ctx {
@@ -142,9 +143,8 @@ export const getCustomers = async (ctx: Ctx) => {
 
 /* =========================================================
    Next invoice no. (VB GetNextDocNo)
-   dbo.getnextdocno does not know the 'INV' type, so the same rule is
-   applied here: prefix + zero padded sequence from dbo.tbldocumentno,
-   continued from the highest saved invoice no.
+   dbo.getnextdocno with strtype = 'INV' (setup from dbo.tbldocumentno,
+   last no. from dbo.tblinvoice).
    No document-no setup for the branch -> "" (typed by hand, as in VB).
 ========================================================= */
 const nextDocNoOf = async (
@@ -153,38 +153,23 @@ const nextDocNoOf = async (
   year: string,
   brId: string,
 ): Promise<{ docNo: string; auto: boolean }> => {
+  /* dbo.getnextdocno raises when the setup is missing, so check it first */
   const cfg = await db.query(
-    `SELECT fdocnoprefix, fseqnolen, fstartseqno
-       FROM dbo.tbldocumentno
+    `SELECT 1 FROM dbo.tbldocumentno
       WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND fdoctype = $4
+        AND fdocnoprefix IS NOT NULL AND fseqnolen IS NOT NULL
+        AND fstartseqno IS NOT NULL
       LIMIT 1`,
     [coId, year, brId, DOC_TYPE],
   );
-  const c = cfg.rows[0];
-  if (!c || !c.fdocnoprefix || !c.fseqnolen || !c.fstartseqno)
-    return { docNo: "", auto: false };
+  if (!cfg.rows[0]) return { docNo: "", auto: false };
 
-  const prefix = str(c.fdocnoprefix);
-  const len = Number(c.fseqnolen);
-  const last = await db.query(
-    `SELECT MAX(finvno) AS last
-       FROM dbo.tblinvoice
-      WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND fdoctype = $4
-        AND LEFT(finvno, $6) = $5`,
-    [coId, year, brId, DOC_TYPE, prefix, prefix.length],
+  const r = await db.query(
+    `SELECT fdocno FROM dbo.getnextdocno($1::varchar, $2::varchar, $3::varchar, $4::varchar)`,
+    [coId, year, brId, DOC_TYPE],
   );
-  const lastNo: string | null = last.rows[0]?.last ?? null;
-
-  if (!lastNo)
-    return {
-      docNo: prefix + str(c.fstartseqno).trim().padStart(len, "0"),
-      auto: true,
-    };
-
-  const seq = parseInt(lastNo.slice(prefix.length), 10);
-  if (!Number.isFinite(seq))
-    throw new ServiceError(500, `Invalid invoice no. ${lastNo}`);
-  return { docNo: prefix + String(seq + 1).padStart(len, "0"), auto: true };
+  const docNo = str(r.rows[0]?.fdocno).trim();
+  return { docNo, auto: docNo !== "" };
 };
 
 export const getNextDocNo = async (
@@ -228,11 +213,11 @@ export const getInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
     const who = await client.query(
       `SELECT (SELECT ARRAY[fcuserid, to_char(fcuserdate,'DD/MM/YYYY HH24:MI')]
                  FROM dbo.tblinvoice
-                WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND finvno=$5
+                WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5
                 ORDER BY fcuserdate ASC NULLS LAST LIMIT 1) AS created,
               (SELECT ARRAY[fmuserid, to_char(fmuserdate,'DD/MM/YYYY HH24:MI')]
                  FROM dbo.tblinvoice
-                WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND finvno=$5
+                WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5
                   AND fmuserid IS NOT NULL
                 ORDER BY fmuserdate DESC NULLS LAST LIMIT 1) AS modified`,
       [coId, year, brId, DOC_TYPE, docNo],
@@ -250,18 +235,18 @@ export const getInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
         date: ymd(h.fdate),
         customerId: str(h.fcustomerid),
         refNo: str(h.freference),
-        poNo: str(h.fpono),
-        proformaNo: str(h.fpino),
+        poNo: "",
+        proformaNo: "",
         paymentTerms: str(h.fpaymentterms),
         note: str(h.fnote),
       },
       rows: tl.rows.map((r) => ({
         slNo: Number(r.fslno),
-        description: str(r.fitemdescription),
-        amountExclVat: money(r.finvamtexclvat),
+        description: str(r.fdescription),
+        amountExclVat: money(r.fdocamtexvat),
         vatPercent: money(r.fvatper),
-        vatAmt: money(r.fitemvatamt),
-        amountInclVat: money(r.finvamtinclvat),
+        vatAmt: money(r.fvatamt),
+        amountInclVat: money(r.fdocamtinvat),
       })),
       savedBy,
     };
@@ -290,8 +275,6 @@ const validateAndTotal = (input: SaveInput) => {
 
   const checks: [string, string, number][] = [
     ["Reference", str(input.refNo), LEN.ref],
-    ["P.O. No.", str(input.poNo), LEN.po],
-    ["Proforma No.", str(input.proformaNo), LEN.po],
     ["Payment Terms", str(input.paymentTerms), LEN.terms],
     ["Note", str(input.note), LEN.note],
   ];
@@ -392,7 +375,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
       (
         await client.query(
           `SELECT fslno FROM dbo.tblinvoice
-            WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND finvno=$5
+            WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5
             ORDER BY fslno`,
           [coId, year, brId, DOC_TYPE, docNo],
         )
@@ -430,8 +413,6 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
     const header = {
       intinvno: prefixDigits ? parseInt(prefixDigits[1], 10) : 0,
       dtpdate: input.date,
-      strpono: str(input.poNo),
-      strpino: str(input.proformaNo),
       strcustomerid: customerId,
       strrefno: str(input.refNo),
       strpaymentterms: str(input.paymentTerms),
@@ -448,7 +429,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
         ...header,
         intslno: l.slNo,
         stritemdescription: l.description,
-        numvatper: l.vatPer, // line VAT % (sp 'S' stores it in fvatper)
+        numvatper: l.vatPer, // line VAT % (sp 'S' stores it in the line's fvatper)
         numitemvatamt: l.vatAmt,
         numinvamtexclvat: l.excl,
         numinvamtinclvat: l.incl,
@@ -457,7 +438,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
     if (input.mode === "S") {
       for (const l of lines) await insertLine(l);
     } else {
-      /* header on every line first ('M' also resets fvatper, 'M1' sets it back) */
+      /* header values on every line first ('M' leaves the line columns alone) */
       await callInvoice(client, { strmode: "M", ...base, ...header });
 
       for (const l of lines) {
@@ -531,7 +512,7 @@ export const deleteInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
   await withTransaction(async (client) => {
     const found = await client.query(
       `SELECT 1 FROM dbo.tblinvoice
-        WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND finvno=$5
+        WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5
         LIMIT 1`,
       [coId, year, brId, DOC_TYPE, docNo],
     );
