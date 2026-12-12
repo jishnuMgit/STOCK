@@ -23,6 +23,9 @@ const normalizeActionMessage = (
     if (/\b(delete|deleted|deleting)\b/.test(normalized)) {
       return "Deleted Successfully";
     }
+    if (/\bun[\s-]*post(?:ed|ing)?\b/.test(normalized)) {
+      return message;
+    }
     if (/\b(post|posted|posting)\b/.test(normalized)) {
       return "Posted Successfully";
     }
