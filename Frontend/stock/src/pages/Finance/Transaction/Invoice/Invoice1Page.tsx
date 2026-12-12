@@ -95,7 +95,7 @@ const labelCls =
   "text-black md:pr-1 md:text-right text-[14px] whitespace-nowrap ";
 
 /* line grid: Line # | Description | VAT Slab | Excl. | VAT Amt | Incl. (VAT % column hidden) */
-const COLS = "grid-cols-[44px_minmax(0,1fr)_110px_120px_120px_120px]";
+const COLS = "grid-cols-[44px_minmax(0,1fr)_90px_130px_105px_130px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const numInputCls =
   "h-full w-full bg-transparent px-2 text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
@@ -848,11 +848,7 @@ const Invoice1Page: React.FC = () => {
                       <div
                         className={`${cellCls} flex items-center justify-center  text-slate-500`}
                       >
-                        {isEntered(row) ? (
-                          <>
-                            <span className="">{i + 1}</span>
-                          </>
-                        ) : null}
+                        <span>{i + 1}</span>
                       </div>
 
                       {/* description: 2 visible lines, no resize, scrolls for more */}
