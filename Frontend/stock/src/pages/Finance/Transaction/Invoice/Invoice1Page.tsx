@@ -26,6 +26,7 @@ import CommonTableSelect, {
   type TableSelectOption,
 } from "../../../../components/common/CommonTableSelect";
 import ActionButton from "../../../../components/common/ActionButton";
+import AuditInfo from "../../../../components/common/AuditInfo";
 import Header from "../../../../components/common/Header";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
@@ -296,7 +297,7 @@ const Invoice1Page: React.FC = () => {
   const [header, setHeader] = useState<InvoiceHeader>(emptyHeader);
   const [rows, setRows] = useState<InvoiceRow[]>(createRows);
   const [mode, setMode] = useState<"S" | "M">("S");
-  const [savedBy, setSavedBy] = useState("");
+  const [audit, setAudit] = useState({ savedBy: "", modifiedBy: "" });
   const [branches, setBranches] = useState<Option[]>([]);
   const [customers, setCustomers] = useState<CustomerLookup[]>([]);
   const [defaultsLoaded, setDefaultsLoaded] = useState(false);
@@ -477,7 +478,7 @@ const Invoice1Page: React.FC = () => {
     setHeader(emptyHeader());
     setRows(createRows());
     setMode("S");
-    setSavedBy("");
+    setAudit({ savedBy: "", modifiedBy: "" });
 
     const d = await getDefaults();
     if (d) setHeader((prev) => ({ ...prev, brId: d.brId, docNo: d.docNo }));
@@ -503,7 +504,10 @@ const Invoice1Page: React.FC = () => {
           emptyRow,
         ),
       ]);
-      setSavedBy(found.savedBy ?? "");
+      setAudit({
+        savedBy: found.savedBy ?? "",
+        modifiedBy: found.modifiedBy ?? "",
+      });
       setMode("M");
       return;
     }
@@ -512,7 +516,7 @@ const Invoice1Page: React.FC = () => {
     if (mode === "M") {
       setHeader({ ...emptyHeader(), brId: header.brId, docNo: header.docNo });
       setRows(createRows());
-      setSavedBy("");
+      setAudit({ savedBy: "", modifiedBy: "" });
     }
     setMode("S");
   }, [fetchInvoice, header.brId, header.docNo, mode]);
@@ -974,9 +978,11 @@ const Invoice1Page: React.FC = () => {
 
           {/* note + actions */}
           <footer className="relative bg-white px-4 pb-3">
-            <p className="absolute bottom-3 right-4 text-right text-[11px] text-slate-500">
-              {savedBy ? `Saved By : ${savedBy}` : ""}
-            </p>
+            <AuditInfo
+              createdBy={audit.savedBy}
+              modifiedBy={audit.modifiedBy}
+              className="absolute bottom-3 left-4"
+            />
 
             <div className="flex flex-wrap justify-center gap-2 mt-1">
               <ActionButton

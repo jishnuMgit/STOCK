@@ -39,6 +39,7 @@ export type LoadedInvoice = {
   header: InvoiceHeader;
   rows: InvoiceRow[];
   savedBy?: string;
+  modifiedBy?: string;
 };
 
 export type SaveInvoicePayload = {
@@ -106,6 +107,7 @@ type InvoiceApi = {
     amountInclVat: string;
   }[];
   savedBy: string;
+  modifiedBy: string;
 };
 
 const s = (v: unknown): string => (v == null ? "" : String(v));
@@ -245,6 +247,7 @@ export const useInvoice1 = () => {
           amountInclVat: s(r.amountInclVat),
         })),
         savedBy: s(d.savedBy),
+        modifiedBy: s(d.modifiedBy),
       };
     },
     [],

@@ -522,7 +522,7 @@ const SalesInvoiceFooter: React.FC<SalesInvoiceFooterProps> = ({
       ====================================================== */}
 
       {(userInfo || userText) && (
-        <div className="absolute bottom-0 right-[7px] flex flex-col items-end text-right text-[11px] text-slate-500">
+        <div className="absolute bottom-0 left-[7px] flex flex-col items-start text-left text-[11px] text-slate-500">
           <AuditInfo
             createdBy={
               userInfo?.savedBy

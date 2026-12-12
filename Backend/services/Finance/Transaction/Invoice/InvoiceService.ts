@@ -239,9 +239,10 @@ export const getInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
     );
     const created: string[] | null = who.rows[0]?.created ?? null;
     const modified: string[] | null = who.rows[0]?.modified ?? null;
-    let savedBy = created ? `${str(created[0])} ${str(created[1])}`.trim() : "";
-    if (modified)
-      savedBy += `   Last Modified By : ${str(modified[0])} ${str(modified[1])}`;
+    const savedBy = created ? `${str(created[0])} ${str(created[1])}`.trim() : "";
+    const modifiedBy = modified
+      ? `${str(modified[0])} ${str(modified[1])}`.trim()
+      : "";
 
     return {
       header: {
@@ -265,6 +266,7 @@ export const getInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
         amountInclVat: money(r.fdocamtinvat),
       })),
       savedBy,
+      modifiedBy,
     };
   });
 };
