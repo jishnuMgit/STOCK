@@ -103,7 +103,7 @@ export const buildHtml = (r: PrintReport) => {
 <title>${esc(r.heading)}</title>
 <style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "portrait", marginLeft: "15mm", groupSelector: "td.group",
   extra: `
-  th { vertical-align: bottom; }
+  th { vertical-align: middle; }
   td.name { white-space: pre-wrap; }
   td.sub.two { padding-bottom: 8px; }${SCREEN_CSS}` })}
 </style>
