@@ -1040,7 +1040,7 @@ const JournalPage: React.FC = () => {
           creditTotal={creditTotal}
         />
 
-        <div className="-mb-3">
+        <div>
           <JournalActions
             ref={actionsRef}
             clearForm={clearForm}

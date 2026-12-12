@@ -66,7 +66,7 @@ const MatchEnquiryFooter: React.FC<MatchFooterProps> = ({
       </div>
 
       {/* ACTION BUTTONS */}
-      <div className="flex items-center justify-center gap-3.25 pt-2.25 pb-4 flex-wrap px-2">
+      <div className="flex items-center justify-center gap-3.25 pt-3 pb-3 flex-wrap px-2">
         {buttons.map((label, index) => (
           <ActionButton
             key={label}
