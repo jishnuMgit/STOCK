@@ -12,7 +12,7 @@ import { unPostDocuments as unPostDocumentsService } from "../../../services/Fin
 // Document Nos.) are the Document Post ones - DocumentPostController.getLookups / getPrefix - and the keys are the same:
 //   lkpBranch, lkpDocument, rdgPost ("ID" By Document No. | "Date" By Document Date | "BG" Beginning Balance),
 //   txtFromDocNo, txtToDocNo, dtpFromDate, dtpToDate (yyyy-mm-dd), PstrYear (the login year)
-// There is no "All documents" here (chkAllDocuments is always false).
+// chkAllDocuments ticked = all the documents (By Document Date only), as on Document Post.
 
 // dbo.tblmenu fmenuid of the Document Un-Post page (mnuFinDocUnPost)
 const MENU_ID = "110110";
