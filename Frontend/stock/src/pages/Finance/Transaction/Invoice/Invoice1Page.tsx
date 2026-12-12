@@ -27,6 +27,8 @@ import CommonTableSelect, {
 } from "../../../../components/common/CommonTableSelect";
 import ActionButton from "../../../../components/common/ActionButton";
 import Header from "../../../../components/common/Header";
+import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
+import { useInitialFocus } from "../../../../hooks/useInitialFocus";
 
 dayjs.extend(customParseFormat);
 
@@ -189,7 +191,7 @@ const DateField: React.FC<DateFieldProps> = ({ id, value, onChange }) => (
 
 /* ---------- lookup (shared Finance lookup: same as Receipt / Payment / Journal) ---------- */
 
-type Option = { value: string; label: string; name?: string };
+type Option = { value: string; label: string; name?: string; vatPer?: string };
 
 const lookupFilter = (
   option: { data: TableSelectOption },
@@ -215,7 +217,7 @@ const BRANCH_COLUMNS = [
 
 const VAT_SLAB_COLUMNS = [
   { key: "name", label: "Description", width: "150px" },
-  { key: "value", label: "ID", width: "50px" },
+  { key: "vatPer", label: "VAT %", width: "60px" },
 ];
 
 const CUSTOMER_ID_COLUMNS = [
@@ -296,6 +298,10 @@ const Invoice1Page: React.FC = () => {
   const [savedBy, setSavedBy] = useState("");
   const [branches, setBranches] = useState<Option[]>([]);
   const [customers, setCustomers] = useState<CustomerLookup[]>([]);
+  const [defaultsLoaded, setDefaultsLoaded] = useState(false);
+
+  /* Enter moves to the next field (not in a textarea: Tab does that) */
+  const handleEnterAsTab = useEnterAsTab();
   const [vatSlabs, setVatSlabs] = useState<VatSlabLookup[]>([]);
 
   const totals = useMemo(
@@ -359,6 +365,7 @@ const Invoice1Page: React.FC = () => {
           value: v.id,
           label: v.id,
           name: v.description || v.id,
+          vatPer: v.vatPer,
         })),
     [vatSlabs],
   );
@@ -399,16 +406,23 @@ const Invoice1Page: React.FC = () => {
   useEffect(() => {
     let Clearled = false;
 
-    getDefaults().then((d) => {
-      if (d && !Clearled) {
-        setHeader((prev) => ({ ...prev, brId: d.brId, docNo: d.docNo }));
-      }
-    });
+    getDefaults()
+      .then((d) => {
+        if (d && !Clearled) {
+          setHeader((prev) => ({ ...prev, brId: d.brId, docNo: d.docNo }));
+        }
+      })
+      .finally(() => {
+        if (!Clearled) setDefaultsLoaded(true);
+      });
 
     return () => {
       Clearled = true;
     };
   }, [getDefaults]);
+
+  /* the cursor starts in Invoice No. once the default branch / no. have loaded */
+  useInitialFocus(defaultsLoaded, "txtDocNo");
 
   /* ---------- handlers ---------- */
 
@@ -674,7 +688,10 @@ const Invoice1Page: React.FC = () => {
   return (
     <div className="h-full w-full bg-white">
       <div className="pt-5">
-        <main className="mx-auto flex h-fit w-full max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm">
+        <main
+          onKeyDown={handleEnterAsTab}
+          className="mx-auto flex h-fit w-full max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+        >
           {messageDialog}
 
           {/* title bar */}
@@ -761,7 +778,7 @@ const Invoice1Page: React.FC = () => {
             <label htmlFor="txtReference" className={`${labelCls} md:col-start-3 md:row-start-2`}>
               Reference :
             </label>
-            <div className="w-50 md:col-start-4 md:row-start-2">
+            <div className="min-w-0 md:col-span-3 md:col-start-4 md:row-start-2">
               <input
                 maxLength={20}
                 id="txtReference"
@@ -774,7 +791,7 @@ const Invoice1Page: React.FC = () => {
             <label htmlFor="txtPaymentTerms" className={`${labelCls} md:col-start-1 md:row-start-3`}>
               Payment Terms :
             </label>
-            <div className="w-136 md:col-start-2 md:row-start-3 ml-7">
+            <div className="min-w-0 md:col-span-5 md:col-start-2 md:row-start-3">
               <input
                 id="txtPaymentTerms"
                 className={inputCls}
