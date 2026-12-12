@@ -75,13 +75,13 @@ export const getUserBranches = async (coId: string, userId: string): Promise<Bra
     .filter((b: Branch) => b.brId !== "");
 };
 
-const getAccounts = async (fn: "filllookupgaccountid" | "filllookupgaccountname", coId: string): Promise<Account[]> => {
+const getAccounts = async (fn: "fillparentaccountreceivablesid" | "fillparentaccountreceivablesname", coId: string): Promise<Account[]> => {
   const { rows } = await pool.query(`SELECT * FROM dbo.${fn}($1::varchar)`, [coId]);
   return rows.map((r: DbRow) => ({ accountId: text(r.faccountid), accountName: text(r.faccountname) }));
 };
 
-export const getGAccountsById = (coId: string) => getAccounts("filllookupgaccountid", coId);
-export const getGAccountsByName = (coId: string) => getAccounts("filllookupgaccountname", coId);
+export const getGAccountsById = (coId: string) => getAccounts("fillparentaccountreceivablesid", coId);
+export const getGAccountsByName = (coId: string) => getAccounts("fillparentaccountreceivablesname", coId);
 
 export const getCompanyName = async (coId: string): Promise<string> => {
   const { rows } = await pool.query(`SELECT fconame FROM dbo.tblcompany WHERE fcoid = $1`, [coId]);
