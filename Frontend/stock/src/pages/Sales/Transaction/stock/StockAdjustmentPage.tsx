@@ -666,9 +666,8 @@ const StockAdjustmentPage: React.FC = () => {
         return;
       }
 
-      // a quantity of 0 is shown empty: a line has Qty. In OR Qty. Out
-      const showQty = (value: string) =>
-        Number(value) !== 0 ? Number(value).toFixed(3) : "";
+      // both quantities are shown with 3 decimals, the one that is not used as 0.000 (as on the print)
+      const showQty = (value: string) => Number(value || 0).toFixed(3);
 
       const savedRows: StockRow[] = (result.data || []).map(
         (
@@ -954,6 +953,9 @@ const StockAdjustmentPage: React.FC = () => {
     if (value === "" || Number.isNaN(Number(value))) return;
 
     updateRow(rowIndex, "txtQtyIn", Number(value).toFixed(3));
+
+    // a line has Qty. In OR Qty. Out: the one that is not used shows 0.000
+    if (Number(value) !== 0 && rows[rowIndex].txtQtyOut === "") updateRow(rowIndex, "txtQtyOut", "0.000");
   };
 
   // on leaving Qty. Out: 3 decimals, and the old "Out Of Stock" warning (only a
@@ -965,6 +967,9 @@ const StockAdjustmentPage: React.FC = () => {
     const row = rows[rowIndex];
 
     updateRow(rowIndex, "txtQtyOut", qty.toFixed(3));
+
+    // a line has Qty. In OR Qty. Out: the one that is not used shows 0.000
+    if (qty !== 0 && row.txtQtyIn === "") updateRow(rowIndex, "txtQtyIn", "0.000");
 
     if (qty <= 0 || !row.lkpItemID) return;
 

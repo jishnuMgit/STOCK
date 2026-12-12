@@ -41,6 +41,7 @@ import StockTransferRouter from "./Sales/Transaction/StockTransferRouter.js";
 import StockAdjustmentRouter from "./Sales/Transaction/StockAdjustmentRouter.js";
 import StockDocumentPostRouter from "./Sales/Transaction/StockDocumentPostRouter.js";
 import DocumentPostRouter from "./Finance/Transaction/DocumentPostRouter.js";
+import DocumentUnPostRouter from "./Finance/Transaction/DocumentUnPostRouter.js";
 import StockDocumentRePostRouter from "./Sales/Transaction/StockDocumentRePostRouter.js";
 import branchRouter from "./common/BranchRouter.js";
 import chartOfAccountRouter from "./Finance/Setup/COARouter.js";
@@ -85,6 +86,7 @@ import ZATCADocumentPathRouter from "./ZATCA/Setup/ZATCADocumentPathRouter.js";
 import DateTimeRouter from "./common/DateTimeRouter.js";
 import YearClosRouter from "./Tools/YearCloseRouter.js";
 import YearCloseStatusRouter from "./Tools/YearCloseStatusRouter.js";
+import RptAgeingReceivablesRouter from "./Finance/Report/RptAgeingReceivablesRouter.js"
 
 const router = express.Router();
 
@@ -131,6 +133,7 @@ router.use("/StockTransfer", StockTransferRouter);
 router.use("/StockAdjustment", StockAdjustmentRouter);
 router.use("/StockDocumentPost", StockDocumentPostRouter);
 router.use("/DocumentPost", DocumentPostRouter);
+router.use("/UnPostDocuments", DocumentUnPostRouter);
 router.use("/StockDocumentRePost", StockDocumentRePostRouter);
 router.use("/branch", branchRouter);
 router.use("/coa", chartOfAccountRouter);
@@ -173,5 +176,6 @@ router.use("/zatca-file-path", ZATCADocumentPathRouter);
 router.use("/datetime", DateTimeRouter);
 router.use("/year-close", YearClosRouter)
 router.use("/year-close-status", YearCloseStatusRouter);
+router.use("/RptAgeingReceivables",RptAgeingReceivablesRouter)
 
 export default router;

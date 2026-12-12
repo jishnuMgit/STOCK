@@ -192,8 +192,8 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
   const coName = sessionCoName || (await getCompanyName(coId));
 
   const heading = period
-    ? `General Ledger - Group For The Period ${dmmy(from)} To ${dmmy(to)}`
-    : `General Ledger - Group As On ${dmmy(from)}`;
+    ? `General Ledger  Group For The Period ${dmmy(from)} To ${dmmy(to)}`
+    : `General Ledger  Group As On ${dmmy(from)}`;
 
   const fileDates = period
     ? `${from.y}${pad(from.mo)}${pad(from.d)}_${to.y}${pad(to.mo)}${pad(to.d)}`
@@ -204,7 +204,7 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
       coName,
       heading,
       branch: allBranches ? "" : `Branch : ${branchName}`,
-      group: `Account Group :  ${group.accountId}  ${group.accountName}`,
+      group: `Account Group :  ${group.accountId}        ${group.accountName}`,
       reportInfo: reportInfo(userId),
       period,
       rows,
