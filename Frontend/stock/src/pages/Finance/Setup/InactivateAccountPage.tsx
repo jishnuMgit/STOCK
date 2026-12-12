@@ -6,6 +6,7 @@ import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import Header from "../../../components/common/Header";
 import ActionButton from "../../../components/common/ActionButton";
 import { useMessageModal } from "../../../hooks/useMessageModal";
+import selectComponents from "../../../components/common/selectComponents";
 
 // ============================================================
 // TYPES
@@ -467,6 +468,7 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
                   inputId="lkpAccountID"
                   instanceId="lkpAccountID"
                   options={accountIdOptions}
+                  
                   value={selectedId}
                   onChange={(option) => handleAccountChange(option?.value ?? null)}
                   onMenuOpen={measureRow}
@@ -489,7 +491,10 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
                       o.id
                     )
                   }
-                  components={{ MenuList: IdMenuList }}
+                 components={{
+  ...selectComponents,
+  MenuList: IdMenuList,
+}}
                   {...lookupSelectProps}
                 />
 
@@ -525,7 +530,10 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
                       o.name
                     )
                   }
-                  components={{ MenuList: NameMenuList }}
+                  components={{
+  ...selectComponents,
+  MenuList: IdMenuList,
+}}
                   {...lookupSelectProps}
                 />
               </div>
@@ -536,6 +544,10 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
                   inputId="lkpStatus"
                   instanceId="lkpStatus"
                   options={statusOptions}
+                  components={
+    selectComponents
+ 
+}
                   value={status}
                   onChange={setStatus}
                   {...statusSelectProps}
