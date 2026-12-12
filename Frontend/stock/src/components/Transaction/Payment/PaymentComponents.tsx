@@ -2799,7 +2799,7 @@ export const PaymentActions = forwardRef<
         }, [onSave, onDelete, onPrint, onPost, isPosted, saveLabel, printDisabled]);
 
         return (
-            <div className="my-5 flex w-full pb-2 flex-wrap items-center justify-center gap-2.75">
+            <div className="my-3 flex w-full flex-wrap items-center justify-center gap-2.75">
                 <ActionButton
                     ref={saveRef}
                     id={saveLabel === "Modify" ? "btnModify" : "btnSave"}

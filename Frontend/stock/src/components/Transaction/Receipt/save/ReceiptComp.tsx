@@ -2625,12 +2625,19 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
 
       {/* ================= NOTE ================= */}
 
-      <label
-        className="flex items-start justify-end pr-2 pt-1 text-[14px]"
-        style={{ gridColumn: "1 / span 2" }}
+      <div
+        className="flex items-center justify-between pr-2"
+        style={{ gridColumn: "1 / span 2", gridRow: 2 }}
       >
-        Note :
-      </label>
+        <ActionButton
+          id="btnCopy"
+          label="Copy"
+          disabled={isPosted}
+          onClick={onCopy ?? (() => { })}
+        />
+
+        <label className="self-start pt-1 text-[14px]">Note :</label>
+      </div>
 
       <textarea
         maxLength={800}
@@ -2639,7 +2646,7 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
         value={note}
         onChange={(event) => setNote(event.target.value)}
         onKeyDown={onNoteEnter}
-        style={{ gridColumn: "3 / span 4" }}
+        style={{ gridColumn: "3 / span 4", gridRow: 2 }}
         className="
           h-10.75
           w-full
@@ -2660,18 +2667,12 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
         "
       />
 
-      {/* ================= COPY + ATTACH (one column, beside Description / Note) ================= */}
+      {/* ================= ATTACH (right, centered on the Note box) ================= */}
 
       <div
-        className="flex flex-col items-end gap-2 pr-7 translate-y-15"
-        style={{ gridColumn: "7", gridRow: "1 / span 2" }}
+        className="flex items-center justify-end self-center pr-7"
+        style={{ gridColumn: "7", gridRow: 2 }}
       >
-        <ActionButton
-          id="btnCopy"
-          label="Copy"
-          disabled={isPosted}
-          onClick={onCopy ?? (() => { })}
-        />
         <ActionButton id="btnAttach" label="Attach" onClick={onAttach} />
       </div>
     </div>
@@ -2850,7 +2851,7 @@ export const ReceiptActions = forwardRef<
 
 
     return (
-      <div className="my-5 flex w-full pb-2 flex-wrap items-center justify-center gap-2.75">
+      <div className="my-3 flex w-full flex-wrap items-center justify-center gap-2.75">
         <ActionButton
           ref={saveRef}
           id={saveLabel === "Modify" ? "btnModify" : "btnSave"}

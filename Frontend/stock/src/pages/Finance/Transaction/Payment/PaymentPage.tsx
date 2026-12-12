@@ -1882,7 +1882,7 @@ const PaymentPage: React.FC = () => {
 
         {/* ACTIONS */}
 
-        <div className="-mb-3">
+        <div>
           <PaymentActions
             ref={actionsRef}
             clearForm={clearForm}
