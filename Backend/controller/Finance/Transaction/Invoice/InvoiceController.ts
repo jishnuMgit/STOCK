@@ -35,6 +35,18 @@ export const getInvoiceCustomers = async (
   }
 };
 
+export const getInvoiceVatSlabs = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const data = await svc.getVatSlabs(ctxOf(req));
+    return res.status(200).json({ success: true, data });
+  } catch (e) {
+    return fail(res, e, "getInvoiceVatSlabs", "Failed to fetch VAT slabs");
+  }
+};
+
 export const getInvoiceNextDocNo = async (
   req: AuthenticatedRequest,
   res: Response,

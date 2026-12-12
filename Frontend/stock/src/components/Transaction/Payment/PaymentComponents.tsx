@@ -2543,6 +2543,11 @@ interface PaymentBottomFormProps {
     onNoteEnter: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
 
     total?: React.ReactNode;
+
+    /* Copy (left of Note) and Attach (right of the Note box), as on the Receipt page */
+    onCopy?: () => void;
+    onAttach?: () => void;
+    isPosted?: boolean;
 }
 
 export const PaymentBottomForm: React.FC<PaymentBottomFormProps> = ({
@@ -2557,6 +2562,9 @@ export const PaymentBottomForm: React.FC<PaymentBottomFormProps> = ({
     noteRef,
     onNoteEnter,
     total,
+    onCopy,
+    onAttach,
+    isPosted = false,
 }) => {
     return (
         <div
@@ -2603,12 +2611,19 @@ export const PaymentBottomForm: React.FC<PaymentBottomFormProps> = ({
                 {total}
             </div>
 
-            <label
-                style={{ gridColumn: "1 / span 2" }}
-                className="flex h-7.5 items-start justify-end pr-2 pt-1 text-[14px]"
+            <div
+                className="mt-1 flex items-center justify-between pr-2"
+                style={{ gridColumn: "1 / span 2", gridRow: 2 }}
             >
-                Note :
-            </label>
+                <ActionButton
+                    id="btnCopy"
+                    label="Copy"
+                    disabled={isPosted}
+                    onClick={onCopy ?? (() => { })}
+                />
+
+                <label className="self-start pt-1 text-[14px]">Note :</label>
+            </div>
 
             <textarea
                 maxLength={800}
@@ -2617,9 +2632,16 @@ export const PaymentBottomForm: React.FC<PaymentBottomFormProps> = ({
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 onKeyDown={onNoteEnter}
-                style={{ gridColumn: "3 / span 4" }}
+                style={{ gridColumn: "3 / span 4", gridRow: 2 }}
                 className="h-10.75 w-full resize-y rounded border border-gray-300 pt-0 pb-2 pl-[2px] pr-2 text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc] text-[#344054]"
             />
+
+            <div
+                className="flex items-center justify-end self-center pr-7"
+                style={{ gridColumn: "7", gridRow: 2 }}
+            >
+                <ActionButton id="btnAttach" label="Attach" onClick={onAttach} />
+            </div>
         </div>
     );
 };
@@ -2636,7 +2658,6 @@ interface PaymentActionsProps {
     onPrint?: () => void;
     printDisabled?: boolean;
     onPost?: () => void;
-    onAttach?: () => void;
     saveLabel?: string;
     isPosted?: boolean;
     preventSearchNavigation?: boolean;
@@ -2655,7 +2676,6 @@ export const PaymentActions = forwardRef<
             onPrint,
             printDisabled = false,
             onPost,
-            onAttach,
             saveLabel = "Save",
             isPosted = false,
             preventSearchNavigation = false,
@@ -2667,7 +2687,6 @@ export const PaymentActions = forwardRef<
         const deleteRef = useRef<HTMLButtonElement | null>(null);
         const printRef = useRef<HTMLButtonElement | null>(null);
         const postRef = useRef<HTMLButtonElement | null>(null);
-        const attachRef = useRef<HTMLButtonElement | null>(null);
         const clearRef = useRef<HTMLButtonElement | null>(null);
         const [activeIndex, setActiveIndex] = useState(0);
 
@@ -2677,7 +2696,6 @@ export const PaymentActions = forwardRef<
             deleteRef,
             printRef,
             postRef,
-            attachRef,
             clearRef,
         ];
 
@@ -2860,22 +2878,12 @@ export const PaymentActions = forwardRef<
                     onKeyDown={handleKeyDown}
                     onClick={onPost}
                 />
-
-                <ActionButton
-                    ref={attachRef}
-                    id="btnAttach"
-                    label="Attach"
-                    onFocus={() => handleFocus(5)}
-                    onKeyDown={handleKeyDown}
-                    onClick={onAttach}
-                />
-
                 <ActionButton
                     ref={clearRef}
                     id="btnClear"
                     label="Clear"
                     underlineIndex={0}
-                    onFocus={() => handleFocus(6)}
+                    onFocus={() => handleFocus(5)}
                     onKeyDown={handleKeyDown}
                     onClick={clearForm}
                 />

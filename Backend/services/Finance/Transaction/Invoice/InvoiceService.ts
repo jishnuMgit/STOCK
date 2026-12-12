@@ -34,6 +34,7 @@ export interface InvoiceLineInput {
   description?: string;
   amountExclVat?: string | number;
   vatPercent?: string | number;
+  vatSlab?: string;
 }
 
 export interface SaveInput extends DocKeyInput {
@@ -141,6 +142,20 @@ export const getCustomers = async (ctx: Ctx) => {
   return r.rows.map((x) => ({ id: str(x.id), name: str(x.name) }));
 };
 
+/* VAT slabs of the company (S / Z / NT ...) with their percentage */
+export const getVatSlabs = async (ctx: Ctx) => {
+  const { coId } = requireAuth(ctx);
+  const r = await pool.query(
+    `SELECT fvatslab, fvatper, fdescription FROM dbo.fillvatslab($1::varchar)`,
+    [coId],
+  );
+  return r.rows.map((x) => ({
+    id: str(x.fvatslab),
+    vatPer: money(x.fvatper),
+    description: str(x.fdescription),
+  }));
+};
+
 /* =========================================================
    Next invoice no. (VB GetNextDocNo)
    dbo.getnextdocno with strtype = 'INV' (setup from dbo.tbldocumentno,
@@ -243,6 +258,7 @@ export const getInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
       rows: tl.rows.map((r) => ({
         slNo: Number(r.fslno),
         description: str(r.fdescription),
+        vatSlab: str(r.fvatslab),
         amountExclVat: money(r.fdocamtexvat),
         vatPercent: money(r.fvatper),
         vatAmt: money(r.fvatamt),
@@ -286,6 +302,7 @@ const validateAndTotal = (input: SaveInput) => {
   const lines = (input.rows ?? [])
     .map((r) => ({
       description: str(r.description).trim(),
+      vatSlab: str(r.vatSlab).trim(),
       excl: str(r.amountExclVat).trim(),
       vatPer: str(r.vatPercent).trim(),
     }))
@@ -306,6 +323,8 @@ const validateAndTotal = (input: SaveInput) => {
         400,
         `Sl.# : ${slNo} - 'Item Description' cannot exceed ${LEN.desc} characters`,
       );
+    if (!l.vatSlab)
+      throw new ServiceError(400, `Sl.# : ${slNo} - Please select 'VAT Slab'`);
     if (l.excl === "" || !Number.isFinite(Number(l.excl)))
       throw new ServiceError(
         400,
@@ -320,7 +339,7 @@ const validateAndTotal = (input: SaveInput) => {
       throw new ServiceError(400, `Sl.# : ${slNo} - 'VAT %' must be 0 - 100`);
     const vatAmt = round2((excl * vatPer) / 100);
     const incl = round2(excl + vatAmt);
-    return { slNo, description: l.description, excl, vatPer, vatAmt, incl };
+    return { slNo, description: l.description, vatSlab: l.vatSlab, excl, vatPer, vatAmt, incl };
   });
 
   const totals = {
@@ -355,6 +374,15 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
   );
   if (customer.rows.length === 0)
     throw new ServiceError(400, "Customer not found");
+
+  for (const slab of new Set(lines.map((l) => l.vatSlab))) {
+    const found = await pool.query(
+      `SELECT 1 FROM dbo.tblvatslab WHERE fcoid = $1 AND fvatslab = $2`,
+      [coId, slab],
+    );
+    if (found.rows.length === 0)
+      throw new ServiceError(400, `VAT Slab '${slab}' not found`);
+  }
 
   const branch = await pool.query(
     `SELECT 1 FROM dbo.filluserbranch($1::varchar, $2::varchar) WHERE fbrid = $3`,
@@ -429,6 +457,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
         ...header,
         intslno: l.slNo,
         stritemdescription: l.description,
+        strvatslab: l.vatSlab,
         numvatper: l.vatPer, // line VAT % (sp 'S' stores it in the line's fvatper)
         numitemvatamt: l.vatAmt,
         numinvamtexclvat: l.excl,
@@ -449,6 +478,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
             intslno: l.slNo,
             original_fslno: l.slNo,
             stritemdescription: l.description,
+            strvatslab: l.vatSlab,
             numitemvatper: l.vatPer,
             numitemvatamt: l.vatAmt,
             numinvamtexclvat: l.excl,

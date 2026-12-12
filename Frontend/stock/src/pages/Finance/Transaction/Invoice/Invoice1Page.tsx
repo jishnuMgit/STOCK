@@ -17,6 +17,7 @@ import {
   type InvoiceHeader,
   type InvoiceRow,
   type CustomerLookup,
+  type VatSlabLookup,
 } from "../../../../hooks/useInvoice1";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
@@ -90,8 +91,8 @@ const inputCls = " w-full input-style ";
 const labelCls =
   "text-black md:pr-1 md:text-right text-[14px] whitespace-nowrap ";
 
-/* line grid: Line # | Description | Excl. | VAT % | VAT Amt | Incl. */
-const COLS = "grid-cols-[44px_minmax(0,1fr)_120px_84px_120px_120px]";
+/* line grid: Line # | Description | VAT Slab | Excl. | VAT Amt | Incl. (VAT % column hidden) */
+const COLS = "grid-cols-[44px_minmax(0,1fr)_130px_120px_120px_120px]";
 const cellCls = "border-r border-b boder-2 border-[#B7ECD0]";
 const numInputCls =
   "h-full w-full bg-transparent px-2 text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
@@ -212,6 +213,11 @@ const BRANCH_COLUMNS = [
   { key: "value", label: "ID", width: "50px" },
 ];
 
+const VAT_SLAB_COLUMNS = [
+  { key: "name", label: "Description", width: "150px" },
+  { key: "value", label: "ID", width: "50px" },
+];
+
 const CUSTOMER_ID_COLUMNS = [
   { key: "value", label: "ID", width: "120px" },
   { key: "name", label: "Customer Name" },
@@ -275,6 +281,7 @@ const Invoice1Page: React.FC = () => {
     fetchDefaultBranch,
     fetchNextDocNo,
     fetchCustomers,
+    fetchVatSlabs,
     fetchInvoice,
     saveInvoice,
     deleteInvoice,
@@ -289,6 +296,7 @@ const Invoice1Page: React.FC = () => {
   const [savedBy, setSavedBy] = useState("");
   const [branches, setBranches] = useState<Option[]>([]);
   const [customers, setCustomers] = useState<CustomerLookup[]>([]);
+  const [vatSlabs, setVatSlabs] = useState<VatSlabLookup[]>([]);
 
   const totals = useMemo(
     () => ({
@@ -327,6 +335,33 @@ const Invoice1Page: React.FC = () => {
       Clearled = true;
     };
   }, [fetchCustomers]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchVatSlabs()
+      .then((list) => {
+        if (!cancelled) setVatSlabs(list);
+      })
+      .catch(() => {
+        if (!cancelled) setVatSlabs([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchVatSlabs]);
+
+  const vatSlabOptions: Option[] = useMemo(
+    () =>
+      /* Standard (S) first, the rest in their own order */
+      [...vatSlabs]
+        .sort((a, b) => Number(b.id === "S") - Number(a.id === "S"))
+        .map((v) => ({
+          value: v.id,
+          label: v.id,
+          name: v.description || v.id,
+        })),
+    [vatSlabs],
+  );
 
   const customerIdOptions: Option[] = useMemo(
     () => customers.map((c) => ({ value: c.id, label: c.id, name: c.name })),
@@ -400,6 +435,18 @@ const Invoice1Page: React.FC = () => {
       );
     },
     [],
+  );
+
+  /* the slab brings its percentage into the line */
+  const handleVatSlabChange = useCallback(
+    (index: number, slabId: string) => {
+      const slab = vatSlabs.find((v) => v.id === slabId);
+      handleRowChange(index, {
+        vatSlab: slabId,
+        ...(slab ? { vatPercent: slab.vatPer } : {}),
+      });
+    },
+    [vatSlabs, handleRowChange],
   );
 
   /* keep a blank row at the bottom so the user can always keep typing */
@@ -500,6 +547,11 @@ const Invoice1Page: React.FC = () => {
       if (row.description.trim() === "") {
         notify.warning(`Line : ${slNo} - Please enter the 'Description'`);
         document.getElementById(`txtDescription-${i}`)?.focus();
+        return;
+      }
+      if (row.vatSlab.trim() === "") {
+        notify.warning(`Line : ${slNo} - Please select 'VAT Slab'`);
+        document.getElementById(`lkpVatSlab-${i}`)?.focus();
         return;
       }
       if (row.amountExclVat.trim() === "") {
@@ -722,7 +774,7 @@ const Invoice1Page: React.FC = () => {
             <label htmlFor="txtPaymentTerms" className={`${labelCls} md:col-start-1 md:row-start-3`}>
               Payment Terms :
             </label>
-            <div className="w-114 md:col-start-2 md:row-start-3 ml-7">
+            <div className="w-136 md:col-start-2 md:row-start-3 ml-7">
               <input
                 id="txtPaymentTerms"
                 className={inputCls}
@@ -745,17 +797,22 @@ const Invoice1Page: React.FC = () => {
                   <div className="border-r border-[#B7ECD0] px-2 py-2">
                     Description
                   </div>
-                  <div className="border-r border-[#B7ECD0]  py-2 px-1 text-right leading-tight">
-                    Inv. Amt. Excl. VAT
+                  <div className="border-r border-[#B7ECD0] px-2 py-2">
+                    VAT Slab
                   </div>
+                  <div className="border-r border-[#B7ECD0]  py-2 px-1 text-right leading-tight">
+                    Amt. Ex. VAT
+                  </div>
+                  {/* VAT % column hidden (the VAT Slab brings the percentage)
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-right">
                     VAT
                   </div>
+                  */}
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-right">
                     VAT Amt.
                   </div>
                   <div className="text-right px-1 py-2 leading-tight">
-                    Inv. Amt. Incl. VAT
+                    Amt. In. VAT
                   </div>
                 </div>
 
@@ -790,6 +847,19 @@ const Invoice1Page: React.FC = () => {
                         />
                       </div>
 
+                      <div className={`${cellCls} flex items-center px-1`}>
+                        <Dropdown
+                          inputId={`lkpVatSlab-${i}`}
+                          value={row.vatSlab}
+                          options={vatSlabOptions}
+                          onChange={(v) => handleVatSlabChange(i, v)}
+                          columns={VAT_SLAB_COLUMNS}
+                          width="100%"
+                          menuWidth="220px"
+                          noOptionsText="No VAT Slab Found"
+                        />
+                      </div>
+
                       <div className={cellCls}>
                         <input
                           id={`txtAmount-${i}`}
@@ -804,6 +874,7 @@ const Invoice1Page: React.FC = () => {
                           onBlur={() => handleAddRowIfLast(i)}
                         />
                       </div>
+                      {/* VAT % column hidden
                       <div className={cellCls}>
                         <input
                           id={`txtVatPercent-${i}`}
@@ -817,6 +888,7 @@ const Invoice1Page: React.FC = () => {
                           }
                         />
                       </div>
+                      */}
 
                       <div
                         className={`${cellCls} flex items-center justify-end px-2 text-slate-700`}
@@ -839,7 +911,7 @@ const Invoice1Page: React.FC = () => {
                 >
 
 
-                  <div className="col-span-2 text-[14px] flex justify-center items-center text-black ml-[95%] whitespace-nowrap" >
+                  <div className="col-span-3 flex items-center justify-end whitespace-nowrap pr-3 text-[14px] text-black">
                     <label htmlFor="">Total :</label>
 
                   </div>
@@ -849,7 +921,7 @@ const Invoice1Page: React.FC = () => {
                       {money(totals.amountExclVat)}
                     </div>
                   </div>
-                  <div />
+                  {/* <div /> (VAT % column hidden) */}
                   <div className="px-1">
                     <div className={totalCellCls}>{money(totals.vatAmt)}</div>
                   </div>

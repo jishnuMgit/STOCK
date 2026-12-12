@@ -27,7 +27,6 @@ export interface JournalActionsProps {
     onDelete?: () => void;
     onPrint?: () => void;
     onPost?: () => void;
-    onAttach?: () => void;
     saveLabel?: "Save" | "Modify";
     isPosted?: boolean;
     preventSearchNavigation?: boolean;
@@ -46,7 +45,6 @@ const JournalActions = forwardRef<JournalActionsRef, JournalActionsProps>(
             onDelete,
             onPrint,
             onPost,
-            onAttach,
             saveLabel = "Save",
             isPosted = false,
             preventSearchNavigation = false,
@@ -58,7 +56,6 @@ const JournalActions = forwardRef<JournalActionsRef, JournalActionsProps>(
         const deleteRef = useRef<HTMLButtonElement | null>(null);
         const printRef = useRef<HTMLButtonElement | null>(null);
         const postRef = useRef<HTMLButtonElement | null>(null);
-        const attachRef = useRef<HTMLButtonElement | null>(null);
         const clearRef = useRef<HTMLButtonElement | null>(null);
 
         const [activeIndex, setActiveIndex] = useState(0);
@@ -69,7 +66,6 @@ const JournalActions = forwardRef<JournalActionsRef, JournalActionsProps>(
             deleteRef,
             printRef,
             postRef,
-            attachRef,
             clearRef,
         ];
 
@@ -253,22 +249,12 @@ const JournalActions = forwardRef<JournalActionsRef, JournalActionsProps>(
                     onKeyDown={handleKeyDown}
                     onClick={onPost}
                 />
-
-                <ActionButton
-                    ref={attachRef}
-                    id="btnAttach"
-                    label="Attach"
-                    onFocus={() => handleFocus(5)}
-                    onKeyDown={handleKeyDown}
-                    onClick={onAttach}
-                />
-
                 <ActionButton
                     ref={clearRef}
                     id="btnClear"
                     label="Clear"
                     underlineIndex={0}
-                    onFocus={() => handleFocus(6)}
+                    onFocus={() => handleFocus(5)}
                     onKeyDown={handleKeyDown}
                     onClick={clearForm}
                 />

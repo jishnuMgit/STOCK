@@ -1038,6 +1038,8 @@ const JournalPage: React.FC = () => {
           onNoteEnter={handleNoteEnter}
           debitTotal={debitTotal}
           creditTotal={creditTotal}
+          isPosted={isPosted}
+          onAttach={handleAttach}
         />
 
         <div>
@@ -1047,7 +1049,6 @@ const JournalPage: React.FC = () => {
             onSave={handleSave}
             onDelete={handleDelete}
             onPost={handlePost}
-            onAttach={handleAttach}
             onPrint={handlePrint}
             isPosted={isPosted}
             saveLabel={isExisting ? "Modify" : "Save"}

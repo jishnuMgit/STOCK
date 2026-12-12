@@ -15,6 +15,9 @@
 --   fuserid/fuserdate/finvdatetime, fpono, fpino, fintinvno, fqty, funitprice
 --       -> no longer in the table (their parameters are still accepted, unused)
 
+-- A parameter (p_strvatslab) is added, so the old signature is dropped first.
+DROP PROCEDURE IF EXISTS dbo.sp_pageinvoice(character varying, character varying, character varying, character varying, character varying, character varying, integer, timestamp without time zone, character varying, character varying, character varying, character varying, character varying, character varying, smallint, character varying, character varying, character varying, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, smallint, character varying, character varying, character varying, refcursor);
+
 CREATE OR REPLACE PROCEDURE dbo.sp_pageinvoice(
 	IN p_strmode character varying,
 	IN p_pstrcoid character varying,
@@ -49,6 +52,7 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pageinvoice(
 	IN p_dtpcreatedinvuserdata character varying DEFAULT NULL::character varying,
 	IN p_pstruserid character varying DEFAULT NULL::character varying,
 	IN p_strmenuname character varying DEFAULT NULL::character varying,
+	IN p_strvatslab character varying DEFAULT NULL::character varying,
 	INOUT p_result_cursor refcursor DEFAULT 'cur_pageinvoice'::refcursor)
 LANGUAGE 'plpgsql'
 AS $BODY$
@@ -122,7 +126,7 @@ BEGIN
                 fcoid, fyear, fbrid, fdoctype, fdocno, fslno,
                 fdate, fcustomerid, freference, fpaymentterms, fnote,
                 fdescription, funit,
-                fdocamtexvat, fvatper, fvatamt, fdocamtinvat,
+                fdocamtexvat, fvatslab, fvatper, fvatamt, fdocamtinvat,
                 ftotdocamtexvat, ftotvatamt, ftotdocamtinvat,
                 fdiscamt, fnetdocamtexvat, fnetdocamtinvat,
                 fcuserid, fcuserdate
@@ -132,7 +136,7 @@ BEGIN
                 p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strinvno, p_intslno,
                 p_dtpdate, p_strcustomerid, p_strrefno, p_strpaymentterms, p_strnote,
                 p_stritemdescription, p_strunit,
-                p_numinvamtexclvat, p_numvatper, p_numitemvatamt, p_numinvamtinclvat,
+                p_numinvamtexclvat, p_strvatslab, p_numvatper, p_numitemvatamt, p_numinvamtinclvat,
                 p_numnetdocamtwovat, p_numvatamt, p_numnetamt,
                 0, p_numnetdocamtwovat, p_numnetamt,
                 p_pstruserid, CURRENT_TIMESTAMP
@@ -174,6 +178,7 @@ BEGIN
                 fdescription = p_stritemdescription,
                 funit = p_strunit,
                 fdocamtexvat = p_numinvamtexclvat,
+                fvatslab = p_strvatslab,
                 fvatper = p_numitemvatper,
                 fvatamt = p_numitemvatamt,
                 fdocamtinvat = p_numinvamtinclvat,
@@ -329,5 +334,5 @@ BEGIN
 END;
 $BODY$;
 
-ALTER PROCEDURE dbo.sp_pageinvoice(character varying, character varying, character varying, character varying, character varying, character varying, integer, timestamp without time zone, character varying, character varying, character varying, character varying, character varying, character varying, smallint, character varying, character varying, character varying, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, smallint, character varying, character varying, character varying, refcursor)
+ALTER PROCEDURE dbo.sp_pageinvoice(character varying, character varying, character varying, character varying, character varying, character varying, integer, timestamp without time zone, character varying, character varying, character varying, character varying, character varying, character varying, smallint, character varying, character varying, character varying, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, smallint, character varying, character varying, character varying, character varying, refcursor)
     OWNER TO postgres;

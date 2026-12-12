@@ -983,13 +983,10 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
                   paddingLeft: "2px !important",
 
                   paddingRight: "0px !important",
-
-                  marginBottom: "-5px !important",
-
+                  marginTop: "0px !important",
                   marginLeft: "0px !important",
-
+                  transform: "translateY(1px)",
                   boxSizing: "border-box",
-
                   overflow: "hidden",
                 },
 
