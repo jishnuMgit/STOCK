@@ -12,7 +12,9 @@ import CloseButton from "../../../common/CloseButton";
 
 const FIRST_PAGE_ROWS = 7;
 const NEXT_PAGE_ROWS = 13;
+const EXPANDED_PAGE_ROWS = 6;
 const ROW_HEIGHT_MM = 12.7;
+const EXPANDED_ROW_HEIGHT_MM = ROW_HEIGHT_MM * 1.2;
 
 /*
  * Pagination works in "text lines". A normal row (account name +
@@ -48,24 +50,37 @@ const rowLines = (row: ReceiptPrintRow) =>
       (row.description ? wrappedLines(row.description) : 1)
   );
 
-const rowHeightMm = (row: ReceiptPrintRow) =>
-  rowLines(row) * LINE_HEIGHT_MM;
+const rowHeightMm = (
+  row: ReceiptPrintRow,
+  expanded = false
+) =>
+  rowLines(row) *
+  (expanded
+    ? EXPANDED_ROW_HEIGHT_MM / LINES_PER_ROW
+    : LINE_HEIGHT_MM);
 
 const splitIntoPages = (
   rows: ReceiptPrintRow[]
 ): ReceiptPrintRow[][] => {
   const pages: ReceiptPrintRow[][] = [[]];
+  const expanded = rows.length > 6;
   let used = 0;
-  let capacity = FIRST_PAGE_LINES;
+  let capacity = expanded
+    ? EXPANDED_PAGE_ROWS * LINES_PER_ROW
+    : FIRST_PAGE_LINES;
 
   for (const row of rows) {
-    const cost = rowLines(row);
+    const cost = expanded
+      ? Math.max(LINES_PER_ROW, rowLines(row))
+      : rowLines(row);
     const current = pages[pages.length - 1];
 
     if (current.length > 0 && used + cost > capacity) {
       pages.push([]);
       used = 0;
-      capacity = NEXT_PAGE_LINES;
+      capacity = expanded
+        ? EXPANDED_PAGE_ROWS * LINES_PER_ROW
+        : NEXT_PAGE_LINES;
     }
 
     pages[pages.length - 1].push(row);
@@ -75,16 +90,33 @@ const splitIntoPages = (
   return pages;
 };
 
-const getFillerHeightMm = (rowsOnPage: number, rowsHeight: number) => {
-  const units =
-    rowsOnPage >= 1 && rowsOnPage <= 5
-      ? (5 - rowsOnPage) * 48
-      : -50;
+const getFillerHeightMm = (
+  isFirstPage: boolean,
+  isExpanded: boolean,
+  rowsHeight: number
+) => {
+  const pageHeight = 208;
+  const tableHeaderHeight = 7;
+  const tableFooterHeight = 7;
+  const signoffHeight = 0;
 
-  const baseFiller = units * 0.254;
-  const bodyHeight = rowsHeight + baseFiller;
+  const firstPageFixedHeight =
+    isExpanded ? 124 : 142.8;
+  const continuationPageFixedHeight =
+    isExpanded ? 54 : 64.8;
 
-  return baseFiller + bodyHeight * 0.25; // +25% body height
+  const fixedHeight =
+    (isFirstPage
+      ? firstPageFixedHeight
+      : continuationPageFixedHeight) +
+    tableHeaderHeight +
+    tableFooterHeight +
+    signoffHeight;
+
+  return Math.max(
+    0,
+    pageHeight - fixedHeight - rowsHeight
+  );
 };
 
 const assetUrl = (fileName: string) =>
@@ -339,6 +371,7 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
 }) => {
   const { notify, dialog: messageDialog } = useMessageModal();
   const pages = splitIntoPages(data.rows);
+  const isExpandedLayout = data.rows.length > 6;
 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const downloading = useRef(false);
@@ -513,7 +546,13 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
                 className="receipt-preview-sheet"
                 key={pageIndex}
               >
-                <section className="receipt-page">
+                <section
+                  className={
+                    isExpandedLayout
+                      ? "receipt-page receipt-page-expanded"
+                      : "receipt-page"
+                  }
+                >
                 <PageHeader data={data} />
 
                 {isFirstPage && (
@@ -547,7 +586,6 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
                     />
                   </colgroup>
 
-                {isFirstPage && (
   <thead>
     <tr>
       <th>
@@ -569,7 +607,6 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
       </th>
     </tr>
   </thead>
-)}
 
                   <tbody>
                     {pageRows.map(
@@ -578,7 +615,10 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
                           className="receipt-row"
                           key={`${row.slNo}-${index}`}
                           style={{
-                            height: `${rowHeightMm(row)}mm`,
+                            height: `${rowHeightMm(
+                              row,
+                              isExpandedLayout
+                            )}mm`,
                           }}
                         >
                           <td>
@@ -611,8 +651,13 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
     className="receipt-filler"
     style={{
       height: `${getFillerHeightMm(
-        pageRows.length,
-        pageRows.reduce((sum, r) => sum + rowHeightMm(r), 0)
+        isFirstPage,
+        isExpandedLayout,
+        pageRows.reduce(
+          (sum, r) =>
+            sum + rowHeightMm(r, isExpandedLayout),
+          0
+        )
       )}mm`,
     }}
   >
@@ -766,6 +811,18 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
           margin: 5mm 0 0 12mm;
           break-after: auto;
           page-break-after: auto;
+        }
+
+        .receipt-page-expanded .receipt-company-header {
+          min-height: 40mm;
+        }
+
+        .receipt-page-expanded .receipt-title {
+          height: 14mm;
+        }
+
+        .receipt-page-expanded .receipt-info {
+          min-height: 70mm;
         }
 
         .receipt-preview-sheet .receipt-page:last-of-type {
@@ -1056,61 +1113,66 @@ line-height: 2;
            PRINT SAFETY
         ================================================= */
 
-        @media print {
-          html,
-          body {
-            width: auto;
-            min-height: 0;
-            margin: 0;
-            padding: 0;
-            background: #ffffff;
-            overflow: visible;
-          }
+     @media print {
+  html,
+  body {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    overflow: visible;
+    display: block;          /* the flex centering can add extra height */
+  }
 
-          .receipt-preview-root {
-            width: 190.5mm;
-            margin: 0;
-            padding: 0;
-            zoom: 1;
-          }
+  .receipt-preview-root {
+    width: 190.5mm;
+    margin: 0;
+    padding: 0;
+    zoom: 1;
+  }
 
-          .receipt-doc {
-            width: 190.5mm;
-            background: #ffffff;
-          }
+  .receipt-doc {
+    width: 190.5mm;
+    background: #ffffff;
+  }
 
-          .receipt-preview-sheet {
-            width: auto;
-            height: auto;
-            margin: 0;
-            overflow: visible;
-            border: 0;
-            box-shadow: none;
-            background: #ffffff;
-            break-after: auto;
-            page-break-after: auto;
-          }
+  .receipt-preview-sheet {
+    width: 190.5mm;
+    height: 286mm;            /* LESS than 292mm printable height */
+    margin: 0;
+    overflow: hidden;         /* clip any small overflow instead of making a new page */
+    border: 0;
+    box-shadow: none;
+    background: #ffffff;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+  }
 
-          .receipt-page {
-            width: 190.5mm;
-            min-height: 288mm;
-            margin: 0;
-            break-after: page;
-            page-break-after: always;
-            break-inside: avoid;
-          }
+  .receipt-preview-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
 
-          .receipt-preview-sheet:last-child .receipt-page {
-            break-after: auto;
-            page-break-after: auto;
-          }
+  .receipt-page {
+    width: 190.5mm;
+    height: 286mm;
+    min-height: 0;            /* remove the 288mm that caused the overflow */
+    margin: 0;
+    break-after: auto;
+    page-break-after: auto;
+    break-inside: auto;
+  }
 
-          .receipt-company-header,
-          .receipt-info,
-          .receipt-lines,
-          .receipt-signoff {
-            break-inside: avoid;
-          }
+  .receipt-company-header,
+  .receipt-info,
+  .receipt-lines,
+  .receipt-signoff {
+    break-inside: avoid;
+  }
+
         }
       `}</style>
             </div>,

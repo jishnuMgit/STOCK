@@ -260,7 +260,7 @@ const InfoBox: React.FC<{
           <span style={{marginLeft:"-110px"}}>: {data.jvTypeName || "Standard"}</span>
         </div>
       </div>
-      <div className="receipt-info-right" style={{marginLeft:"140px"}}>
+      <div className="receipt-info-right" style={{marginLeft:"120px"}}>
         <div className="receipt-info-row">
           <span className="receipt-label">JV No.</span>
           <span className="receipt-colon">:</span>
@@ -493,13 +493,13 @@ const JournalPrint: React.FC<JournalPrintProps> = ({
 
                     <col
                       style={{
-                        width: "43%",
+                        width: "47%",
                       }}
                     />
 
                     <col
                       style={{
-                        width: "12%",
+                        width: "8%",
                       }}
                     />
 
@@ -539,7 +539,7 @@ const JournalPrint: React.FC<JournalPrintProps> = ({
 
       <th>
         <span className="receipt-th-label receipt-th-label-right">
-          Debit
+          Debit Amount
         </span>
       </th>
 
@@ -1078,61 +1078,65 @@ line-height: 2;
         ================================================= */
 
         @media print {
-          html,
-          body {
-            width: auto;
-            min-height: 0;
-            margin: 0;
-            padding: 0;
-            background: #ffffff;
-            overflow: visible;
-          }
+  html,
+  body {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    overflow: visible;
+    display: block;          /* the flex centering can add extra height */
+  }
 
-          .receipt-preview-root {
-            width: 190.5mm;
-            margin: 0;
-            padding: 0;
-            zoom: 1;
-          }
+  .receipt-preview-root {
+    width: 190.5mm;
+    margin: 0;
+    padding: 0;
+    zoom: 1;
+  }
 
-          .receipt-doc {
-            width: 190.5mm;
-            background: #ffffff;
-          }
+  .receipt-doc {
+    width: 190.5mm;
+    background: #ffffff;
+  }
 
-          .receipt-preview-sheet {
-            width: auto;
-            height: auto;
-            margin: 0;
-            overflow: visible;
-            border: 0;
-            box-shadow: none;
-            background: #ffffff;
-            break-after: auto;
-            page-break-after: auto;
-          }
+  .receipt-preview-sheet {
+    width: 190.5mm;
+    height: 286mm;            /* LESS than 292mm printable height */
+    margin: 0;
+    overflow: hidden;         /* clip any small overflow instead of making a new page */
+    border: 0;
+    box-shadow: none;
+    background: #ffffff;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+  }
 
-          .receipt-page {
-            width: 190.5mm;
-            min-height: 288mm;
-            margin: 0;
-            break-after: page;
-            page-break-after: always;
-            break-inside: avoid;
-          }
+  .receipt-preview-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
 
-          .receipt-preview-sheet:last-child .receipt-page {
-            break-after: auto;
-            page-break-after: auto;
-          }
+  .receipt-page {
+    width: 190.5mm;
+    height: 286mm;
+    min-height: 0;            /* remove the 288mm that caused the overflow */
+    margin: 0;
+    break-after: auto;
+    page-break-after: auto;
+    break-inside: auto;
+  }
 
-          .receipt-company-header,
-          .receipt-info,
-          .receipt-lines,
-          .journal-bottom,
-          .receipt-signoff {
-            break-inside: avoid;
-          }
+  .receipt-company-header,
+  .receipt-info,
+  .receipt-lines,
+  .receipt-signoff {
+    break-inside: avoid;
+  }
+
         }
       `}</style>
             </div>,
