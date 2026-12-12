@@ -1902,7 +1902,7 @@ const PaymentPage: React.FC = () => {
           <AuditInfo
             createdBy={audit.savedBy}
             modifiedBy={audit.modifiedBy}
-            className="absolute bottom-3 right-3"
+            className="absolute bottom-3 left-3"
           />
         )}
       </div>
