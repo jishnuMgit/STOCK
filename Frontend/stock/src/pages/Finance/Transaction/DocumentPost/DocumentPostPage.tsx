@@ -1,9 +1,12 @@
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useAltShortcuts } from "../../../../hooks/useAltShortcuts";
+import { useCtrlShortcuts } from "../../../../hooks/useCtrlShortcuts";
+import { useButtonPermissions } from "../../../../hooks/useButtonPermissions";
+import { useMessageModal } from "../../../../hooks/useMessageModal";
 
-import Select, {
-  type StylesConfig,
-} from "react-select";
+import CommonTableSelect from "../../../../components/common/CommonTableSelect";
+import { filterLabelOrValue } from "../../../../components/BranchSelect/branchSelectParts";
 
 import dayjs from "dayjs";
 
@@ -29,196 +32,68 @@ type Option = {
   label: string;
 };
 
+// one row of the grid (names = the element ids and the server's keys); a row with no txtDocNo is an empty line
 type TableRow = {
   id: number;
-  documentNo: string;
-  date: string;
-  customerSupplierId: string;
-  documentAmount: string;
-  selected: boolean;
+  lkpDocument: string;
+  txtDocNo: string;
+  txtDate: string;
+  txtAccountID: string;
+  txtDocAmt: string;
+  chkSelect: boolean;
 };
 
-// ============================================================
-// OPTIONS
-// ============================================================
+// dbo.tblmenu fmenuid of the Document Post page (mnuFinDocPost)
+const MENU_ID = "110109";
 
-const branchOptions: Option[] = [
-  {
-    value: "OFFICE",
-    label: "OFFICE",
-  },
-  {
-    value: "BRANCH 1",
-    label: "BRANCH 1",
-  },
-  {
-    value: "BRANCH 2",
-    label: "BRANCH 2",
-  },
-];
+// the title of the screen: the heading, and the name in its messages
+const SCREEN_TITLE = "Document Post";
 
-// ============================================================
-// SELECT STYLES
-// ============================================================
+const api = import.meta.env.VITE_API_URL;
 
-const selectStyles: StylesConfig<
-  Option,
-  false
-> = {
-  control: (base, state) => ({
-    ...base,
+// the grid always shows at least this many lines
+const MIN_ROWS = 12;
 
-    minHeight: "30px",
-    height: "30px",
+const DATE_FORMAT = "DD-MM-YYYY";
 
-    width: "250px",
+const formatAmount = (value: number): string =>
+  value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-    border: "1px solid #cbd5e1",
+// GetData's request: the documents that are not posted yet (no state here, so the page can set it from a .then)
+type UnpostedResult = { rows: TableRow[] } | { message: string };
 
-    borderRadius: "4px",
+const fetchUnposted = async (query: URLSearchParams): Promise<UnpostedResult> => {
+  const response = await fetch(`${api}/DocumentPost/list?${query.toString()}`, {
+    credentials: "include",
+  });
+  const result = await response.json();
 
-    boxShadow: "none",
+  if (!response.ok || !result.success) {
+    return { message: result.message || "Failed to load the documents" };
+  }
 
-    backgroundColor: "#ffffff",
-
-    fontSize: "12px",
-
-    cursor: "text",
-
-    "&:hover": {
-      borderColor: "#94a3b8",
-    },
-
-    ...(state.isFocused && {
-      borderColor: "#94a3b8",
-      boxShadow: "none",
-    }),
-  }),
-
-  valueContainer: (base) => ({
-    ...base,
-
-    height: "28px",
-
-    padding: "0 8px",
-
-    overflow: "hidden",
-  }),
-
-  singleValue: (base) => ({
-    ...base,
-
-    color: "#344054",
-
-    fontSize: "12px",
-
-    margin: 0,
-
-    overflow: "hidden",
-
-    textOverflow: "ellipsis",
-
-    whiteSpace: "nowrap",
-  }),
-
-  placeholder: (base) => ({
-    ...base,
-
-    color: "#8b0000",
-
-    fontSize: "12px",
-
-    margin: 0,
-  }),
-
-  input: (base) => ({
-    ...base,
-
-    margin: 0,
-
-    padding: 0,
-
-    fontSize: "12px",
-
-    color: "#344054",
-  }),
-
-  indicatorsContainer: (base) => ({
-    ...base,
-
-    height: "28px",
-  }),
-
-  dropdownIndicator: (base) => ({
-    ...base,
-
-    padding: "3px",
-
-    color: "#64748b",
-  }),
-
-  indicatorSeparator: () => ({
-    display: "none",
-  }),
-
-  menuPortal: (base) => ({
-    ...base,
-
-    zIndex: 999999,
-  }),
-
-  menu: (base) => ({
-    ...base,
-
-    zIndex: 999999,
-
-    marginTop: "1px",
-
-    fontSize: "12px",
-
-    borderRadius: "0px",
-
-    boxShadow:
-      "0 3px 8px rgba(0,0,0,0.15)",
-  }),
-
-  menuList: (base) => ({
-    ...base,
-
-    padding: 0,
-
-    maxHeight: "266px",
-
-    overflowY: "auto",
-  }),
-
-  option: (
-    base,
-    state,
-  ) => ({
-    ...base,
-
-    padding:
-      "6px 8px",
-
-    fontSize: "12px",
-
-    color: "#344054",
-
-    cursor: "pointer",
-
-    backgroundColor:
-      state.isSelected
-        ? "#e8f5ee"
-        : state.isFocused
-          ? "#f0f8f3"
-          : "#ffffff",
-
-    "&:active": {
-      backgroundColor:
-        "#dff1e7",
-    },
-  }),
+  return {
+    rows: result.rows.map(
+      (
+        r: {
+          lkpDocument: string;
+          txtDocNo: string;
+          txtDate: string;
+          txtAccountID: string;
+          txtDocAmt: number;
+        },
+        index: number,
+      ) => ({
+        id: index + 1,
+        lkpDocument: r.lkpDocument,
+        txtDocNo: r.txtDocNo,
+        txtDate: dayjs(r.txtDate).format(DATE_FORMAT),
+        txtAccountID: r.txtAccountID,
+        txtDocAmt: formatAmount(Number(r.txtDocAmt)),
+        chkSelect: true,
+      }),
+    ),
+  };
 };
 
 // ============================================================
@@ -548,62 +423,103 @@ const GreenCheckbox: React.FC<
 // INITIAL ROWS
 // ============================================================
 
-const createInitialRows =
-  (): TableRow[] => {
-    return Array.from(
-      { length: 12 },
-      (_, index) => ({
-        id: index + 1,
-
-        documentNo: "",
-
-        date: "",
-
-        customerSupplierId:
-          "",
-
-        documentAmount: "",
-
-        selected: false,
-      }),
-    );
-  };
+const createEmptyRow =
+  (id: number): TableRow => ({
+    id,
+    lkpDocument: "",
+    txtDocNo: "",
+    txtDate: "",
+    txtAccountID: "",
+    txtDocAmt: "",
+    chkSelect: false,
+  });
 
 // ============================================================
-// COMPONENT
+// PAGE
 // ============================================================
 
 const DocumentPostPage: React.FC =
   () => {
-    // the cursor starts here when the page opens
-    useInitialFocus(true, "lkpBranch");
+    const perms = useButtonPermissions(MENU_ID);
+
+    // the messages (warnings, errors, posted ...) are the common message window, as on the other screens
+    const { notify, dialog: messageDialog } = useMessageModal(SCREEN_TITLE);
+
+    // the login year: the documents of this year are listed and posted
+    const PstrYear = localStorage.getItem("PstrYear") ?? "";
 
     // ========================================================
-    // BRANCH
+    // BRANCH (names = the element ids and the server's keys)
     // ========================================================
 
-    const [branch, setBranch] =
-      useState<Option | null>(
-        branchOptions[0],
-      );
+    const [branchOptions, setBranchOptions] =
+      useState<Option[]>([]);
+
+    const [lkpBranch, setLkpBranch] =
+      useState<Option | null>(null);
+
+    const [defaultBranch, setDefaultBranch] =
+      useState<Option | null>(null);
+
+    const [lookupsLoaded, setLookupsLoaded] =
+      useState(false);
+
+    // the cursor starts on the Branch box
+    useInitialFocus(lookupsLoaded, "lkpBranch");
 
     // ========================================================
-    // HEADER DATE
+    // HEADER DATE (As On Date, DD-MM-YYYY; today when the page opens)
     // ========================================================
 
     const [
       dtpAsOnDate,
       setDtpAsOnDate,
-    ] = useState<string>("");
+    ] = useState<string>(
+      dayjs().format(DATE_FORMAT),
+    );
 
     // ========================================================
-    // TABLE ROWS
+    // TABLE ROWS: the documents that are not posted yet
     // ========================================================
 
     const [rows, setRows] =
-      useState<TableRow[]>(
-        createInitialRows(),
-      );
+      useState<TableRow[]>([]);
+
+    const [posting, setPosting] =
+      useState(false);
+
+    // the grid shows at least MIN_ROWS lines; the empty ones are blank
+    const displayRows = useMemo(
+      () =>
+        rows.length >= MIN_ROWS
+          ? rows
+          : [
+            ...rows,
+            ...Array.from(
+              {
+                length:
+                  MIN_ROWS -
+                  rows.length,
+              },
+              (_, index) =>
+                createEmptyRow(
+                  rows.length +
+                  index +
+                  1,
+                ),
+            ),
+          ],
+      [rows],
+    );
+
+    const selectedRows = useMemo(
+      () =>
+        rows.filter(
+          (row) =>
+            row.chkSelect,
+        ),
+      [rows],
+    );
 
     // ========================================================
     // ALL SELECTED
@@ -611,10 +527,156 @@ const DocumentPostPage: React.FC =
 
     const allSelected =
       rows.length > 0 &&
-      rows.every(
-        (row) =>
-          row.selected,
+      selectedRows.length === rows.length;
+
+    // the total of the ticked documents
+    const txtDocumentAmt =
+      selectedRows.length > 0
+        ? formatAmount(
+          selectedRows.reduce(
+            (sum, row) =>
+              sum +
+              Number(
+                row.txtDocAmt.replace(
+                  /,/g,
+                  "",
+                ),
+              ),
+            0,
+          ),
+        )
+        : "";
+
+    // ========================================================
+    // THE LOOKUPS (frmFinDocPost_Load / FillCombos)
+    // ========================================================
+
+    useEffect(() => {
+      const loadLookups =
+        async () => {
+          try {
+            const response =
+              await fetch(
+                `${api}/DocumentPost/lookups`,
+                {
+                  credentials:
+                    "include",
+                },
+              );
+            const result =
+              await response.json();
+
+            if (
+              !response.ok ||
+              !result.success
+            ) {
+              notify.error(
+                result.message ||
+                "Failed to load the lookups",
+              );
+              return;
+            }
+
+            const branches: Option[] =
+              result.branches.map(
+                (b: {
+                  lkpBranch: string;
+                  txtBranchName: string;
+                }) => ({
+                  value:
+                    b.lkpBranch,
+                  label:
+                    b.txtBranchName,
+                }),
+              );
+
+            // the user's default branch, else the first one
+            const branch =
+              branches.find(
+                (b) =>
+                  b.value ===
+                  result.lkpDefaultBranch,
+              ) ??
+              branches[0] ??
+              null;
+
+            setBranchOptions(
+              branches,
+            );
+            setDefaultBranch(branch);
+            setLkpBranch(branch);
+          } catch {
+            notify.error(
+              `Cannot connect to ${SCREEN_TITLE} API.`,
+            );
+          } finally {
+            setLookupsLoaded(true);
+          }
+        };
+
+      void loadLookups();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // ========================================================
+    // GetData: the documents that are not posted yet. It runs when the Branch or the As On Date
+    // changes - and after a post (reloadKey). All the rows come back ticked.
+    // ========================================================
+
+    const [reloadKey, setReloadKey] =
+      useState(0);
+
+    useEffect(() => {
+      const asOn = dayjs(
+        dtpAsOnDate,
+        DATE_FORMAT,
+        true,
       );
+
+      // nothing to list until the Branch is chosen and the date is a whole date
+      if (!lkpBranch || !asOn.isValid()) {
+        return;
+      }
+
+      let cancelled = false;
+
+      fetchUnposted(
+        new URLSearchParams({
+          PstrYear,
+          lkpBranch: lkpBranch.value,
+          dtpAsOnDate:
+            asOn.format("YYYY-MM-DD"),
+        }),
+      )
+        .then((result) => {
+          if (cancelled) return;
+
+          if ("rows" in result) {
+            setRows(result.rows);
+          } else {
+            setRows([]);
+            notify.warning(
+              result.message,
+            );
+          }
+        })
+        .catch(() => {
+          if (!cancelled)
+            notify.error(
+              `Cannot connect to ${SCREEN_TITLE} API.`,
+            );
+        });
+
+      return () => {
+        cancelled = true;
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [
+      lkpBranch,
+      dtpAsOnDate,
+      PstrYear,
+      reloadKey,
+    ]);
 
     // ========================================================
     // SELECT ALL
@@ -629,7 +691,7 @@ const DocumentPostPage: React.FC =
             (row) => ({
               ...row,
 
-              selected:
+              chkSelect:
                 checked,
             }),
           ),
@@ -652,7 +714,7 @@ const DocumentPostPage: React.FC =
                 ? {
                   ...row,
 
-                  selected:
+                  chkSelect:
                     checked,
                 }
                 : row,
@@ -661,88 +723,158 @@ const DocumentPostPage: React.FC =
     };
 
     // ========================================================
-    // TABLE TEXT INPUT
+    // POST (cmdPost_Click)
     // ========================================================
 
-    const handleRowChange = (
-      id: number,
-      field:
-        | "documentNo"
-        | "date"
-        | "customerSupplierId"
-        | "documentAmount",
-      value: string,
-    ) => {
-      setRows(
-        (currentRows) =>
-          currentRows.map(
-            (row) =>
-              row.id === id
-                ? {
-                  ...row,
+    const handlePost = async () => {
+      if (posting) return;
 
-                  [field]:
-                    value,
-                }
-                : row,
-          ),
+      if (!perms.post) {
+        notify.error(
+          "You do not have permission to Post.",
+        );
+        return;
+      }
+
+      if (!lkpBranch) {
+        notify.warning(
+          "Please select a 'Branch'",
+        );
+        return;
+      }
+
+      const asOn = dayjs(
+        dtpAsOnDate,
+        DATE_FORMAT,
+        true,
       );
-    };
 
-    // ========================================================
-    // TABLE DATE CHANGE
-    // ========================================================
+      if (!asOn.isValid()) {
+        notify.warning(
+          "Please enter 'As On Date'",
+        );
+        return;
+      }
 
-    const handleRowDateChange = (
-      id: number,
-      value: string,
-    ) => {
-      setRows(
-        (currentRows) =>
-          currentRows.map(
-            (row) =>
-              row.id === id
-                ? {
-                  ...row,
+      const documents =
+        selectedRows.map((row) => ({
+          lkpDocument:
+            row.lkpDocument,
+          txtDocNo: row.txtDocNo,
+        }));
 
-                  date: value,
-                }
-                : row,
-          ),
-      );
-    };
+      if (documents.length === 0) {
+        notify.warning(
+          "Please select a Document to post",
+        );
+        return;
+      }
 
-    // ========================================================
-    // POST
-    // ========================================================
+      setPosting(true);
 
-    const handlePost = () => {
-      const selectedRows =
-        rows.filter(
-          (row) =>
-            row.selected,
+      try {
+        const response =
+          await fetch(
+            `${api}/DocumentPost/post`,
+            {
+              method: "POST",
+              credentials:
+                "include", // the server checks the session and the rights
+              headers: {
+                "Content-Type":
+                  "application/json",
+              },
+              body: JSON.stringify({
+                PstrYear,
+                lkpBranch:
+                  lkpBranch.value,
+                dtpAsOnDate:
+                  asOn.format(
+                    "YYYY-MM-DD",
+                  ),
+                documents,
+              }),
+            },
+          );
+        const result =
+          await response.json();
+
+        if (
+          !response.ok ||
+          !result.success
+        ) {
+          notify.error(
+            result.message ||
+            "The documents could not be posted",
+          );
+          return;
+        }
+
+        // the documents the database refused to post, and why
+        if (result.txtErrorMessage) {
+          notify.error(
+            <div
+              style={{
+                whiteSpace:
+                  "pre-line",
+              }}
+            >
+              {result.txtErrorMessage}
+            </div>,
+          );
+        }
+
+        // green when something was posted, a warning when nothing was
+        const notice = (
+          <div
+            style={{
+              whiteSpace:
+                "pre-line",
+            }}
+          >
+            {result.message}
+          </div>
         );
 
-      console.log({
-        branch,
-        dtpAsOnDate,
-        selectedRows,
-      });
+        if (result.txtPostedCount > 0)
+          notify.success(notice);
+        else notify.warning(notice);
+
+        setReloadKey(
+          (key) => key + 1,
+        );
+      } catch {
+        notify.error(
+          `Cannot connect to ${SCREEN_TITLE} API.`,
+        );
+      } finally {
+        setPosting(false);
+      }
     };
+
+    // Post: Ctrl+O and Alt+O (the underlined letter of the button)
+    useCtrlShortcuts({
+      o: () => void handlePost(),
+    });
+    useAltShortcuts({
+      o: () => void handlePost(),
+    });
 
     // ========================================================
     // CLEAR
     // ========================================================
 
     const handleClear = () => {
-      setBranch(
-        branchOptions[0],
+      setLkpBranch(defaultBranch);
+
+      setDtpAsOnDate(
+        dayjs().format(DATE_FORMAT),
       );
 
-      setDtpAsOnDate("");
+      setRows([]);
 
-      setRows(
-        createInitialRows(),
+      setReloadKey(
+        (key) => key + 1,
       );
     };
 
@@ -751,6 +883,8 @@ const DocumentPostPage: React.FC =
     // ========================================================
 
     return (
+      <>
+      {messageDialog}
       <div
         className="
           flex
@@ -823,35 +957,49 @@ const DocumentPostPage: React.FC =
                 <div
                   className="relative"
                 >
-                  <Select<
-                    Option,
-                    false
-                  >
+                  <CommonTableSelect
                     inputId="lkpBranch"
-                    instanceId="lkpBranch"
                     options={
                       branchOptions
                     }
-                    value={branch}
-                    onChange={
-                      setBranch
+                    value={lkpBranch}
+                    onChange={(
+                      option,
+                    ) =>
+                      setLkpBranch(
+                        option,
+                      )
                     }
-                    styles={
-                      selectStyles
+                    columns={[
+                      {
+                        key: "label",
+                        label:
+                          "Branch",
+                      },
+                      {
+                        key: "value",
+                        label: "ID",
+                        width:
+                          "50px",
+                      },
+                    ]}
+                    placeholder="Select Branch"
+                    width="250px"
+                    menuWidth="300px"
+                    controlFontSize="14px"
+                    headerFontSize="12px"
+                    borderColor="#d7dee7"
+                    hoverBorderColor="#9fdfbc"
+                    isClearable={false}
+                    filterOption={
+                      filterLabelOrValue
                     }
-                    isClearable={
-                      false
+                    noOptionsMessage={() =>
+                      "No Branch Found"
                     }
-                    isSearchable={
-                      true
-                    }
-                    placeholder=""
-                    menuPosition="fixed"
+                    menuZIndex={99999}
                     menuPortalTarget={
-                      typeof document !==
-                        "undefined"
-                        ? document.body
-                        : undefined
+                      document.body
                     }
                   />
                 </div>
@@ -1071,7 +1219,7 @@ const DocumentPostPage: React.FC =
                 </thead>
 
                 <tbody>
-                  {rows.map(
+                  {displayRows.map(
                     (row) => (
                       <tr
                         key={
@@ -1093,9 +1241,9 @@ const DocumentPostPage: React.FC =
                             text-center
                           "
                         >
-                          <GreenCheckbox
+                          {row.txtDocNo !== "" && <GreenCheckbox
                             checked={
-                              row.selected
+                              row.chkSelect
                             }
                             onChange={(
                               event,
@@ -1107,7 +1255,7 @@ const DocumentPostPage: React.FC =
                                   .checked,
                               )
                             }
-                          />
+                          />}
                         </td>
 
                         {/* ==================================
@@ -1123,20 +1271,9 @@ const DocumentPostPage: React.FC =
                         >
                           <input
                             type="text"
-                            value={
-                              row.documentNo
-                            }
-                            onChange={(
-                              event,
-                            ) =>
-                              handleRowChange(
-                                row.id,
-                                "documentNo",
-                                event
-                                  .target
-                                  .value,
-                              )
-                            }
+                            id={`txtDocNo-${row.id}`}
+                            value={row.txtDocNo}
+                            readOnly
                             className="
                               h-[29px]
                               w-full
@@ -1170,34 +1307,15 @@ const DocumentPostPage: React.FC =
                           >
                             <DatePicker
                               value={
-                                row.date
+                                row.txtDate
                                   ? dayjs(
-                                    row.date,
+                                    row.txtDate,
                                     "DD-MM-YYYY",
                                   )
                                   : null
                               }
 
-                              onChange={(
-                                newValue,
-                              ) => {
-                                if (
-                                  newValue?.isValid()
-                                ) {
-                                  handleRowDateChange(
-                                    row.id,
-                                    newValue.format(
-                                      "DD-MM-YYYY",
-                                    ),
-                                  );
-                                } else {
-                                  handleRowDateChange(
-                                    row.id,
-                                    "",
-                                  );
-                                }
-                              }}
-
+                              readOnly
                               format="DD-MM-YYYY"
 
                               slotProps={{
@@ -1247,20 +1365,9 @@ const DocumentPostPage: React.FC =
                         >
                           <input
                             type="text"
-                            value={
-                              row.customerSupplierId
-                            }
-                            onChange={(
-                              event,
-                            ) =>
-                              handleRowChange(
-                                row.id,
-                                "customerSupplierId",
-                                event
-                                  .target
-                                  .value,
-                              )
-                            }
+                            id={`txtAccountID-${row.id}`}
+                            value={row.txtAccountID}
+                            readOnly
                             className="
                               h-[29px]
                               w-full
@@ -1289,20 +1396,9 @@ const DocumentPostPage: React.FC =
                         >
                           <input
                             type="text"
-                            value={
-                              row.documentAmount
-                            }
-                            onChange={(
-                              event,
-                            ) =>
-                              handleRowChange(
-                                row.id,
-                                "documentAmount",
-                                event
-                                  .target
-                                  .value,
-                              )
-                            }
+                            id={`txtDocAmt-${row.id}`}
+                            value={row.txtDocAmt}
+                            readOnly
                             className="
                               h-[29px]
                               w-full
@@ -1344,6 +1440,8 @@ const DocumentPostPage: React.FC =
             <input
               id="txtDocumentAmt"
               type="text"
+              value={txtDocumentAmt}
+              readOnly
               className="
                 mt-10
                 w-[210px]
@@ -1367,9 +1465,8 @@ const DocumentPostPage: React.FC =
           >
             <button
               type="button"
-              onClick={
-                handlePost
-              }
+              onClick={() => void handlePost()}
+              disabled={selectedRows.length === 0 || !perms.post || posting}
               className="
                 btn-style
               "
@@ -1392,6 +1489,7 @@ const DocumentPostPage: React.FC =
 
         </div>
       </div>
+      </>
     );
   };
 

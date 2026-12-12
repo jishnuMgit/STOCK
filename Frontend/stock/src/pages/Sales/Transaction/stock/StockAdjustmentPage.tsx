@@ -27,6 +27,7 @@ import {
 import { deleteSuccessMessage } from "../../../../hooks/useDeleteToast";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import TransactionActions from "../../../../components/common/TransactionActions";
+import AuditInfoRow from "../../../../components/common/AuditInfoRow";
 import { useButtonPermissions } from "../../../../hooks/useButtonPermissions";
 import { filterLabelOrValue } from "../../../../components/BranchSelect/branchSelectParts";
 import { SELECT_FONT_FAMILY } from "../../../../components/sharecomponents/selectComponents";
@@ -463,7 +464,8 @@ const StockAdjustmentPage: React.FC = () => {
   //   chkPosted = it is posted: the page is locked, nothing can be changed
   const [chkSaved, setChkSaved] = useState(false);
   const [chkPosted, setChkPosted] = useState(false);
-  const [txtUserInfo, setTxtUserInfo] = useState("");
+  // who saved / last modified the document and when ("ADMIN 12 Dec 2026 09:16:40"), shown as C.: / M.: (common/AuditInfoRow)
+  const [audit, setAudit] = useState({ createdBy: "", modifiedBy: "" });
 
   const [saving, setSaving] = useState(false);
 
@@ -583,7 +585,7 @@ const StockAdjustmentPage: React.FC = () => {
     setRows(createInitialRows());
     setActiveRow(0);
     setTxtNote("");
-    setTxtUserInfo("");
+    setAudit({ createdBy: "", modifiedBy: "" });
     setChkSaved(false);
     setChkPosted(false);
   };
@@ -722,19 +724,13 @@ const StockAdjustmentPage: React.FC = () => {
       setDtpDate(result.header?.dtpDate || todayLocal());
       setTxtNote(result.header?.txtNote ?? "");
 
-      // "Created By : X date / Last Modified By : Y date", as the old form showed
+      // "C.: X date / M.: Y date" (the old form's Created By / Last Modified By)
       const header = result.header;
-      let info = "";
 
-      if (header?.txtSavedBy) {
-        info = `Created By : ${header.txtSavedBy} ${header.txtSavedOn ?? ""}`;
-      }
-
-      if (header?.txtModifiedBy) {
-        info += `\nLast Modified By : ${header.txtModifiedBy} ${header.txtModifiedOn ?? ""}`;
-      }
-
-      setTxtUserInfo(info);
+      setAudit({
+        createdBy: header?.txtSavedBy ? `${header.txtSavedBy} ${header.txtSavedOn ?? ""}`.trim() : "",
+        modifiedBy: header?.txtModifiedBy ? `${header.txtModifiedBy} ${header.txtModifiedOn ?? ""}`.trim() : "",
+      });
     } catch (error) {
       console.error("getStockAdjustment error:", error);
       notify.error(
@@ -1170,7 +1166,7 @@ const StockAdjustmentPage: React.FC = () => {
       return;
     }
 
-    for (const [position, { row, index }] of filledRows.entries()) {
+    for (const { row, index } of filledRows) {
       const qtyIn = Number(row.txtQtyIn) || 0;
       const qtyOut = Number(row.txtQtyOut) || 0;
 
@@ -2207,26 +2203,9 @@ const StockAdjustmentPage: React.FC = () => {
             />
           )}
 
-          {/* SAVED BY / LAST MODIFIED BY */}
-          {txtUserInfo !== "" && (
-            <table className="self-end border-collapse text-left text-[12px] text-gray-500">
-              <tbody>
-                {/* one row per line ("Created By : ..." / "Last Modified By : ..."), in
-                three columns - label, colon, text - so the colons line up */}
-                {txtUserInfo.split("\n").map((line) => {
-                  const [label, ...rest] = line.split(" : ");
-
-                  return (
-                    <tr key={label}>
-                      <td className="whitespace-nowrap pr-[4px]">{label}</td>
-                      <td className="pr-[4px]">:</td>
-                      <td className="whitespace-nowrap">{rest.join(" : ")}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
+          {/* SAVED BY / LAST MODIFIED BY: C.: / M.: at the right end; a long user id makes it grow to the left, but no further than
+              the left edge of the Clear button */}
+          <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} />
 
           {/* ACTION BUTTONS - the same buttons and keys as the Payment screen (Ctrl+S, Ctrl+F, Ctrl+D, Ctrl+P) */}
           <div className="-mb-3">
