@@ -64,7 +64,7 @@ BEGIN
     IF p_rdgbyidordate = 0 THEN
 
         IF array_length(v_types, 1) IS DISTINCT FROM 1 THEN
-            RAISE EXCEPTION 'Please select ''By Document Date'' to post all the documents';
+            RAISE EXCEPTION 'Please select ''By Document Date'' to un-post all the documents';
         END IF;
 
         IF v_to_text = '' THEN

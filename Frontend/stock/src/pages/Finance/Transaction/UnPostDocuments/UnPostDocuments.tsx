@@ -4,7 +4,6 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
 import { FilterRow, PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";
 import CommonTableSelect, { type TableSelectOption } from "../../../../components/common/CommonTableSelect";
-import ActionButton from "../../../../components/common/ActionButton";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useAltShortcuts } from "../../../../hooks/useAltShortcuts";
@@ -38,6 +37,8 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const [documentOptions, setDocumentOptions] = useState<Option[]>([]);
   const [lkpBranch, setLkpBranch] = useState<Option | null>(null);
   const [lkpDocument, setLkpDocument] = useState<Option | null>(null);
+  // ticked = every document is un-posted (the Document box is not used)
+  const [chkAllDocuments, setChkAllDocuments] = useState(false);
   const [rdgPost, setRdgPost] = useState<PostMode>("ID");
 
   const [txtFromDocNo, setTxtFromDocNo] = useState("");
@@ -129,6 +130,9 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
 
   // the old rdgByIDOrDate change: the boxes are cleared (By Document No. starts again with the prefix)
   const changeMode = (next: PostMode) => {
+    // all documents can only be un-posted By Document Date
+    if (next === "ID" && chkAllDocuments) return;
+
     setRdgPost(next);
     setTxtFromDocNo(next === "ID" ? txtPrefix : "");
     setTxtToDocNo(next === "ID" ? txtPrefix : "");
@@ -148,7 +152,7 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
       notify.error("Please select 'Branch'");
       return false;
     }
-    if (rdgPost !== "BG" && !lkpDocument) {
+    if (rdgPost !== "BG" && !chkAllDocuments && !lkpDocument) {
       notify.error("Please select 'Document'");
       return false;
     }
@@ -199,6 +203,7 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
         body: JSON.stringify({
           PstrYear: localStorage.getItem("PstrYear") ?? "",
           lkpBranch: lkpBranch?.value ?? "",
+          chkAllDocuments,
           lkpDocument: lkpDocument?.value ?? "",
           rdgPost,
           txtFromDocNo: txtFromDocNo.trim(),
@@ -274,7 +279,7 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                 options={documentOptions}
                 value={lkpDocument}
                 onChange={setLkpDocument}
-                isDisabled={rdgPost === "BG"}
+                isDisabled={chkAllDocuments || rdgPost === "BG"}
                 columns={[
                   { key: "label", label: "Document" },
                   { key: "value", label: "ID", width: "50px", align: "center" },
@@ -292,6 +297,27 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                 menuPortalTarget={document.body}
               />
             </div>
+            {/* all documents */}
+            <label htmlFor="chkAllDocuments" className="flex items-center gap-2 text-[14px] whitespace-nowrap text-[#172b43]">
+              <input
+                id="chkAllDocuments"
+                name="chkAllDocuments"
+                type="checkbox"
+                checked={chkAllDocuments}
+                disabled={rdgPost === "BG"}
+                onChange={(event) => {
+                  setChkAllDocuments(event.target.checked);
+                  // all documents: nothing is chosen in the Document box
+                  if (event.target.checked) {
+                    setLkpDocument(null);
+                    // all documents can only be un-posted By Document Date
+                    if (rdgPost === "ID") changeMode("Date");
+                  }
+                }}
+                className="h-4 w-4 accent-[#4ade80]"
+              />
+              All
+            </label>
           </div>
 
           {/* Post by: the panel on the left, its boxes on the right (as in the VB form) */}
@@ -362,7 +388,9 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
 
           {/* Buttons */}
           <div className="mt-3 w-full flex justify-center items-center gap-2">
-            <ActionButton id="btnUnPost" label="Un-Post" underlineIndex={0} onClick={handleUnPost} disabled={busy} />
+            <button id="btnUnPost" type="button" className="btn-style" onClick={handleUnPost} disabled={busy}>
+              <u>U</u>n-Post
+            </button>
           </div>
         </ReportForm>
       </div>
