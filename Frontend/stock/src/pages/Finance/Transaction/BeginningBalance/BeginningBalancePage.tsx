@@ -73,7 +73,8 @@ const BeginningBalance: React.FC = () => {
   const [chkSaved, setChkSaved] = useState(false);
   // posted: the page is locked
   const [chkPosted, setChkPosted] = useState(false);
-  const [txtUserInfo, setTxtUserInfo] = useState("");
+  // who saved / last modified the document and when ("ADMIN 12 Dec 2026 09:16:40"), shown as C.: / M.: (common/AuditInfoRow)
+  const [audit, setAudit] = useState({ createdBy: "", modifiedBy: "" });
   const [saving, setSaving] = useState(false);
   // the Print Preview (after Print): the report the server sent, and the branch and
   // date it was made for (the Excel file is made for the same ones)
@@ -108,7 +109,7 @@ const BeginningBalance: React.FC = () => {
       setRows(padRows([]));
       setChkSaved(false);
       setChkPosted(false);
-      setTxtUserInfo("");
+      setAudit({ createdBy: "", modifiedBy: "" });
     };
 
     if (branchID === "") {
@@ -170,19 +171,13 @@ const BeginningBalance: React.FC = () => {
           setDtpDate(result.header.dtpDate);
         }
 
-        // "Created By : X date / Last Modified By : Y date", as the old form showed
+        // "C.: X date / M.: Y date" (the old form's Created By / Last Modified By)
         const header = result.header;
-        let info = "";
 
-        if (header?.txtSavedBy) {
-          info = `Created By : ${header.txtSavedBy} ${header.txtSavedOn ?? ""}`;
-        }
-
-        if (header?.txtModifiedBy) {
-          info += `\nLast Modified By : ${header.txtModifiedBy} ${header.txtModifiedOn ?? ""}`;
-        }
-
-        setTxtUserInfo(info);
+        setAudit({
+          createdBy: header?.txtSavedBy ? `${header.txtSavedBy} ${header.txtSavedOn ?? ""}`.trim() : "",
+          modifiedBy: header?.txtModifiedBy ? `${header.txtModifiedBy} ${header.txtModifiedOn ?? ""}`.trim() : "",
+        });
       } catch (error: unknown) {
         if (requestNo !== loadRequest.current) return;
 
@@ -629,7 +624,7 @@ const BeginningBalance: React.FC = () => {
             txtCreditTotal={formatAmount(totalCredit)}
             txtDifference={formatAmount(difference)}
             chkDifferent={difference !== 0}
-            txtUserInfo={txtUserInfo}
+            audit={audit}
             chkSaved={chkSaved}
             chkPosted={chkPosted}
             saving={saving}
