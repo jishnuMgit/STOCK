@@ -17,6 +17,7 @@ import {
 //
 // The keys are the element ids of the page:
 //   lkpBranch      the branch
+//   lkpDocument    the finance document (BR, CR, BP, CP, JV, DN, CN ...)
 //   dtpAsOnDate    the As On Date (yyyy-mm-dd): the documents up to it are listed
 //   PstrYear       the login year (the documents of this year are listed and posted)
 //   documents      [{ lkpDocument, txtDocNo }] the documents that are ticked (POST /post)
@@ -41,6 +42,7 @@ const sendError = (res: Response, error: unknown, what: string) => {
    GET /DocumentPost/lookups  -> what the screen needs to open
    branches            the branches the logged-in user has a right to
    lkpDefaultBranch    the user's default branch ("" when none is set)
+   documents           the finance documents that are posted here (dbo.fillfindocpost: tbldocument, module FIN, To Be Post)
 ========================================================= */
 
 export const getLookups = async (
@@ -54,15 +56,17 @@ export const getLookups = async (
 
     const { CoID: PstrCoID, userId: PstrUserID } = req.user;
 
-    const [branches, defaultBranch] = await Promise.all([
+    const [branches, defaultBranch, documents] = await Promise.all([
       getBranches(PstrCoID, PstrUserID),
       getDefaultBranch(PstrCoID, PstrUserID),
+      getDocuments(PstrCoID),
     ]);
 
     return res.status(200).json({
       success: true,
       branches: branches.map((b) => ({ lkpBranch: b.brId, txtBranchName: b.brName })),
       lkpDefaultBranch: defaultBranch,
+      documents: documents.map((d) => ({ lkpDocument: d.docType, txtDocumentName: d.docName })),
     });
   } catch (error: unknown) {
     return sendError(res, error, "getLookups");
