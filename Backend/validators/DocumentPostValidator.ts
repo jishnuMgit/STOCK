@@ -13,20 +13,32 @@ import {
 
    Same shape as the other screens' validators: the FIRST rule that fails is
    returned, with the field to put the cursor on (the same name as the element
-   id on the page: lkpBranch, dtpAsOnDate).
+   id on the page: lkpBranch, lkpDocument, txtFromDocNo, txtToDocNo, dtpFromDate,
+   dtpToDate).
 
-   Used by the list (GetData) and by the Post button.
+   rdgPost:  "ID"    By Document No.
+             "Date"  By Document Date
+             "BG"    Beginning Balance
 ========================================================= */
+
+export type PostBy = "ID" | "Date" | "BG";
 
 export interface DocumentPostData {
   PstrCoID?: unknown;
-  // the login year (the documents of this year are listed and posted)
+  // the login year (the documents of this year are posted)
   PstrYear?: unknown;
   // the logged-in user - from the session, not from the request body
   PstrUserID?: unknown;
   lkpBranch?: unknown;
+  // ticked = all the documents (the Document box is not used)
+  chkAllDocuments?: unknown;
+  lkpDocument?: unknown;
+  rdgPost?: unknown;
+  txtFromDocNo?: unknown;
+  txtToDocNo?: unknown;
   // yyyy-mm-dd
-  dtpAsOnDate?: unknown;
+  dtpFromDate?: unknown;
+  dtpToDate?: unknown;
 }
 
 const text = (value: unknown): string => String(value ?? "").trim();
@@ -69,24 +81,66 @@ export async function validateDocumentPost(data: DocumentPostData): Promise<Vali
     }
   }
 
-  // 3. Branch and As On Date are chosen
+  // 3. the Branch is chosen
   if (isNullOrEmpty(lkpBranch)) {
     return failed("Please select a 'Branch'", "lkpBranch");
   }
 
-  if (isNullOrEmpty(data.dtpAsOnDate)) {
-    return failed("Please enter 'As On Date'", "dtpAsOnDate");
+  const rdgPost = text(data.rdgPost);
+
+  if (rdgPost !== "ID" && rdgPost !== "Date" && rdgPost !== "BG") {
+    return failed("Please select how to post the documents", "lkpBranch");
   }
 
-  if (!isIsoDate(text(data.dtpAsOnDate))) {
-    return failed("'As On Date' is not a valid date", "dtpAsOnDate");
+  const all = data.chkAllDocuments === true || data.chkAllDocuments === "true";
+
+  // 4. the Document is chosen (not for the Beginning Balance, nor when all the documents are posted)
+  if (rdgPost !== "BG" && !all && isNullOrEmpty(data.lkpDocument)) {
+    return failed("Please select a 'Document'", "lkpDocument");
+  }
+
+  // 5. By Document No.
+  if (rdgPost === "ID") {
+    if (all) {
+      return failed("Please select 'By Document Date' to post all the documents", "dtpFromDate");
+    }
+
+    if (isNullOrEmpty(data.txtFromDocNo)) {
+      return failed("Please input 'From Document No.'", "txtFromDocNo");
+    }
+  }
+
+  // 6. By Document Date
+  if (rdgPost === "Date") {
+    const from = text(data.dtpFromDate);
+    const to = text(data.dtpToDate);
+
+    if (from === "") {
+      return failed("Please select 'From Document Date'", "dtpFromDate");
+    }
+
+    if (to === "") {
+      return failed("Please select 'To Document Date'", "dtpToDate");
+    }
+
+    if (!isIsoDate(from)) {
+      return failed("'From Document Date' is not a valid date", "dtpFromDate");
+    }
+
+    if (!isIsoDate(to)) {
+      return failed("'To Document Date' is not a valid date", "dtpToDate");
+    }
+
+    if (from > to) {
+      return failed("'To Document date' should be greater than 'From Document Date'", "dtpToDate");
+    }
   }
 
   if (!/^\d{4}$/.test(PstrYear)) {
     return failed("Login 'Year' is not valid", "lkpBranch");
   }
 
-  // 4. the user has a right to the branch
+  // 7. the user has a right to the branch
   const branchResult = await pool.query(
     `SELECT dbo.userbranches($1, $2, $3) AS "hasAccess"
        FROM dbo.tblbranch WHERE fcoid = $1 AND fbrid = $3`,
@@ -103,6 +157,18 @@ export async function validateDocumentPost(data: DocumentPostData): Promise<Vali
       "lkpBranch",
       403
     );
+  }
+
+  // 8. Beginning Balance: there is one (the old IsRecordExist "tblFinTrans", "fDocType='BG'")
+  if (rdgPost === "BG") {
+    const bgResult = await pool.query(
+      `SELECT 1 FROM dbo.tblfintrans WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND fdoctype = 'BG' LIMIT 1`,
+      [PstrCoID, PstrYear, lkpBranch]
+    );
+
+    if (bgResult.rowCount === 0) {
+      return failed("'Beginning Balance' not found", "lkpBranch");
+    }
   }
 
   return passed;

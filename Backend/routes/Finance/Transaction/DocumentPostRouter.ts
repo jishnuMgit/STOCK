@@ -6,14 +6,14 @@ import express from "express";
 import { authenticate } from "../../../middleware/authMiddleware.js";
 import {
   getLookups,
-  getList,
+  getPrefix,
   postDocuments,
 } from "../../../controller/Finance/Transaction/DocumentPostController.js";
 
 const router = express.Router();
 
-router.get("/lookups", authenticate, getLookups); // branches, default branch
-router.get("/list", authenticate, getList); // the documents that are not posted yet
+router.get("/lookups", authenticate, getLookups); // branches, default branch, documents
+router.get("/prefix", authenticate, getPrefix); // the prefix of the Document Nos.
 router.post("/post", authenticate, postDocuments); // the Post button
 
 export default router;
