@@ -189,7 +189,7 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
     if (busy || !validate()) return;
     const shouldPost = await confirm({
       title: "Document Post",
-      message: "Do you want to Post the selected documents?",
+      message: "Do you want to post the document?",
       confirmLabel: "Yes",
       cancelLabel: "No",
     });

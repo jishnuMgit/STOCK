@@ -188,7 +188,7 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
     if (busy || !validate()) return;
     const shouldUnPost = await confirm({
       title: "Document Un-Post",
-      message: "Do you want to Un-Post the selected documents?",
+      message: "Do you want to unpost the document?",
       confirmLabel: "Yes",
       cancelLabel: "No",
     });
