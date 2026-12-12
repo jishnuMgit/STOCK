@@ -557,7 +557,7 @@ export const ReportDatePicker: React.FC<{
         "& .MuiPickersInputBase-sectionsContainer": {
           paddingLeft: "8px !important",
           paddingRight: "0px !important",
-          marginBottom: "-5px !important",
+          // marginBottom: "-5px !important",
           marginLeft: "0px !important",
           boxSizing: "border-box",
           overflow: "hidden",
