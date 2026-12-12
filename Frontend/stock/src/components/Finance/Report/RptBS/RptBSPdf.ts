@@ -59,7 +59,7 @@ export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> =
     // the stock look (common/reportPdf.ts, STOCK_DOCUMENT_PDF): the cell space, the thin light lines drawn once
     ...(() => {
       const s = stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX);
-      return { ...s, headStyles: { ...s.headStyles, valign: "bottom" as const } };
+      return { ...s, headStyles: { ...s.headStyles, valign: "middle" as const } };
     })(),
     columnStyles: {
       0: { cellWidth: COL_WIDTHS[0] * usable },

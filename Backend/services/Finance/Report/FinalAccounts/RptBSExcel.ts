@@ -61,7 +61,7 @@ export const buildBalanceSheetWorkbook = async (report: BSReport): Promise<Buffe
     cell.value = label;
     cell.font = levelFont("columnHead", true);
     cell.border = thin;
-    cell.alignment = { horizontal: i === 0 ? "left" : "right", vertical: "bottom" };
+    cell.alignment = { horizontal: i === 0 ? "left" : "right", vertical: "middle" };
   });
 
   // ---- detail ----

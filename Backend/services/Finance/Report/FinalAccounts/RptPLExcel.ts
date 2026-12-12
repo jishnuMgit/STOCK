@@ -68,7 +68,7 @@ export const buildProfitLossWorkbook = async (report: PLReport): Promise<Buffer>
     cell.value = label;
     cell.font = levelFont("columnHead", true);
     cell.border = thin;
-    cell.alignment = { horizontal: i < 2 ? "left" : "right" };
+    cell.alignment = { horizontal: i < 2 ? "left" : "right", vertical: "middle" };
   });
 
   // ---- detail ----
