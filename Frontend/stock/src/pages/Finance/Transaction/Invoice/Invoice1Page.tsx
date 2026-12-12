@@ -17,6 +17,7 @@ import {
   type InvoiceHeader,
   type InvoiceRow,
   type CustomerLookup,
+  type VatSlabLookup,
 } from "../../../../hooks/useInvoice1";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
@@ -25,7 +26,10 @@ import CommonTableSelect, {
   type TableSelectOption,
 } from "../../../../components/common/CommonTableSelect";
 import ActionButton from "../../../../components/common/ActionButton";
+import AuditInfo from "../../../../components/common/AuditInfo";
 import Header from "../../../../components/common/Header";
+import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
+import { useInitialFocus } from "../../../../hooks/useInitialFocus";
 
 dayjs.extend(customParseFormat);
 
@@ -90,14 +94,14 @@ const inputCls = " w-full input-style ";
 const labelCls =
   "text-black md:pr-1 md:text-right text-[14px] whitespace-nowrap ";
 
-/* line grid: Line # | Description | Excl. | VAT % | VAT Amt | Incl. */
-const COLS = "grid-cols-[44px_minmax(0,1fr)_120px_84px_120px_120px]";
-const cellCls = "border-r border-b boder-2 border-[#B7ECD0]";
+/* line grid: Line # | Description | VAT Slab | Excl. | VAT Amt | Incl. (VAT % column hidden) */
+const COLS = "grid-cols-[44px_minmax(0,1fr)_110px_120px_120px_120px]";
+const cellCls = "border-r border-b border-[#B7ECD0]";
 const numInputCls =
   "h-full w-full bg-transparent px-2 text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
 
 const totalCellCls =
-  "flex h-[30px] rounded-md items-center justify-end border border-[#B7ECD0] bg-white px-2 font-semibold text-slate-800";
+  "flex h-7.5 items-center justify-end rounded border border-gray-300 bg-white px-2 text-[14px] text-[#344054]";
 
 /* ---------- date picker (MUI) ---------- */
 
@@ -188,7 +192,7 @@ const DateField: React.FC<DateFieldProps> = ({ id, value, onChange }) => (
 
 /* ---------- lookup (shared Finance lookup: same as Receipt / Payment / Journal) ---------- */
 
-type Option = { value: string; label: string; name?: string };
+type Option = { value: string; label: string; name?: string; vatPer?: string };
 
 const lookupFilter = (
   option: { data: TableSelectOption },
@@ -210,6 +214,12 @@ const lookupFilter = (
 const BRANCH_COLUMNS = [
   { key: "label", label: "Branch", width: "250px" },
   { key: "value", label: "ID", width: "50px" },
+];
+
+const VAT_SLAB_COLUMNS = [
+  { key: "value", label: "Code", width: "50px" },
+  { key: "name", label: "Description", width: "150px" },
+  { key: "vatPer", label: "VAT %", width: "60px" },
 ];
 
 const CUSTOMER_ID_COLUMNS = [
@@ -275,6 +285,7 @@ const Invoice1Page: React.FC = () => {
     fetchDefaultBranch,
     fetchNextDocNo,
     fetchCustomers,
+    fetchVatSlabs,
     fetchInvoice,
     saveInvoice,
     deleteInvoice,
@@ -286,9 +297,14 @@ const Invoice1Page: React.FC = () => {
   const [header, setHeader] = useState<InvoiceHeader>(emptyHeader);
   const [rows, setRows] = useState<InvoiceRow[]>(createRows);
   const [mode, setMode] = useState<"S" | "M">("S");
-  const [savedBy, setSavedBy] = useState("");
+  const [audit, setAudit] = useState({ savedBy: "", modifiedBy: "" });
   const [branches, setBranches] = useState<Option[]>([]);
   const [customers, setCustomers] = useState<CustomerLookup[]>([]);
+  const [defaultsLoaded, setDefaultsLoaded] = useState(false);
+
+  /* Enter moves to the next field (not in a textarea: Tab does that) */
+  const handleEnterAsTab = useEnterAsTab();
+  const [vatSlabs, setVatSlabs] = useState<VatSlabLookup[]>([]);
 
   const totals = useMemo(
     () => ({
@@ -328,6 +344,34 @@ const Invoice1Page: React.FC = () => {
     };
   }, [fetchCustomers]);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetchVatSlabs()
+      .then((list) => {
+        if (!cancelled) setVatSlabs(list);
+      })
+      .catch(() => {
+        if (!cancelled) setVatSlabs([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchVatSlabs]);
+
+  const vatSlabOptions: Option[] = useMemo(
+    () =>
+      /* Standard (S) first, the rest in their own order */
+      [...vatSlabs]
+        .sort((a, b) => Number(b.id === "S") - Number(a.id === "S"))
+        .map((v) => ({
+          value: v.id,
+          label: v.id,
+          name: v.description || v.id,
+          vatPer: v.vatPer,
+        })),
+    [vatSlabs],
+  );
+
   const customerIdOptions: Option[] = useMemo(
     () => customers.map((c) => ({ value: c.id, label: c.id, name: c.name })),
     [customers],
@@ -364,16 +408,23 @@ const Invoice1Page: React.FC = () => {
   useEffect(() => {
     let Clearled = false;
 
-    getDefaults().then((d) => {
-      if (d && !Clearled) {
-        setHeader((prev) => ({ ...prev, brId: d.brId, docNo: d.docNo }));
-      }
-    });
+    getDefaults()
+      .then((d) => {
+        if (d && !Clearled) {
+          setHeader((prev) => ({ ...prev, brId: d.brId, docNo: d.docNo }));
+        }
+      })
+      .finally(() => {
+        if (!Clearled) setDefaultsLoaded(true);
+      });
 
     return () => {
       Clearled = true;
     };
   }, [getDefaults]);
+
+  /* the cursor starts in Invoice No. once the default branch / no. have loaded */
+  useInitialFocus(defaultsLoaded, "txtDocNo");
 
   /* ---------- handlers ---------- */
 
@@ -402,6 +453,18 @@ const Invoice1Page: React.FC = () => {
     [],
   );
 
+  /* the slab brings its percentage into the line */
+  const handleVatSlabChange = useCallback(
+    (index: number, slabId: string) => {
+      const slab = vatSlabs.find((v) => v.id === slabId);
+      handleRowChange(index, {
+        vatSlab: slabId,
+        ...(slab ? { vatPercent: slab.vatPer } : {}),
+      });
+    },
+    [vatSlabs, handleRowChange],
+  );
+
   /* keep a blank row at the bottom so the user can always keep typing */
   const handleAddRowIfLast = useCallback((index: number) => {
     setRows((prev) =>
@@ -415,7 +478,7 @@ const Invoice1Page: React.FC = () => {
     setHeader(emptyHeader());
     setRows(createRows());
     setMode("S");
-    setSavedBy("");
+    setAudit({ savedBy: "", modifiedBy: "" });
 
     const d = await getDefaults();
     if (d) setHeader((prev) => ({ ...prev, brId: d.brId, docNo: d.docNo }));
@@ -441,7 +504,10 @@ const Invoice1Page: React.FC = () => {
           emptyRow,
         ),
       ]);
-      setSavedBy(found.savedBy ?? "");
+      setAudit({
+        savedBy: found.savedBy ?? "",
+        modifiedBy: found.modifiedBy ?? "",
+      });
       setMode("M");
       return;
     }
@@ -450,7 +516,7 @@ const Invoice1Page: React.FC = () => {
     if (mode === "M") {
       setHeader({ ...emptyHeader(), brId: header.brId, docNo: header.docNo });
       setRows(createRows());
-      setSavedBy("");
+      setAudit({ savedBy: "", modifiedBy: "" });
     }
     setMode("S");
   }, [fetchInvoice, header.brId, header.docNo, mode]);
@@ -500,6 +566,11 @@ const Invoice1Page: React.FC = () => {
       if (row.description.trim() === "") {
         notify.warning(`Line : ${slNo} - Please enter the 'Description'`);
         document.getElementById(`txtDescription-${i}`)?.focus();
+        return;
+      }
+      if (row.vatSlab.trim() === "") {
+        notify.warning(`Line : ${slNo} - Please select 'VAT Slab'`);
+        document.getElementById(`lkpVatSlab-${i}`)?.focus();
         return;
       }
       if (row.amountExclVat.trim() === "") {
@@ -622,7 +693,10 @@ const Invoice1Page: React.FC = () => {
   return (
     <div className="h-full w-full bg-white">
       <div className="pt-5">
-        <main className="mx-auto flex h-fit w-full max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm">
+        <main
+          onKeyDown={handleEnterAsTab}
+          className="mx-auto flex h-fit w-full max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+        >
           {messageDialog}
 
           {/* title bar */}
@@ -633,7 +707,7 @@ const Invoice1Page: React.FC = () => {
             column lines in all three rows.
               cols: label | left field | label | field | label | field
           */}
-          <section className="grid grid-cols-1 items-center gap-x-2 gap-y-2 bg-white px-4 py-3 md:grid-cols-[84px_minmax(0,1fr)_132px_190px_90px_165px]">
+          <section className="grid grid-cols-1 items-center gap-x-2 gap-y-2 bg-white px-5 py-3 md:grid-cols-[84px_574px_96px_minmax(160px,1fr)_80px_165px]">
             {/* row 1 */}
             <label htmlFor="cmbBranch" className={labelCls}>
               Branch :
@@ -652,7 +726,7 @@ const Invoice1Page: React.FC = () => {
               />
             </div>
 
-            <label htmlFor="txtDocNo" className={`${labelCls}  `}>
+            <label htmlFor="txtDocNo" className={labelCls}>
               Invoice No. :
             </label>
             <div className="w-40">
@@ -688,7 +762,6 @@ const Invoice1Page: React.FC = () => {
                   onChange={(v) => handleHeaderChange("customerId", v)}
                   columns={CUSTOMER_ID_COLUMNS}
                   width="100%"
-                  clearable
                   menuWidth="575px"
                   noOptionsText="No Customer Found"
                 />
@@ -701,17 +774,16 @@ const Invoice1Page: React.FC = () => {
                   onChange={(v) => handleHeaderChange("customerId", v)}
                   columns={CUSTOMER_NAME_COLUMNS}
                   width="100%"
-                  clearable
                   menuWidth="575px"
                   noOptionsText="No Customer Found"
                 />
               </div>
             </div>
 
-            <label htmlFor="txtReference" className={`${labelCls} md:col-start-1 md:row-start-3`}>
+            <label htmlFor="txtReference" className={`${labelCls} md:col-start-3 md:row-start-2`}>
               Reference :
             </label>
-            <div className="w-50 md:col-start-2 md:row-start-3">
+            <div className="min-w-0 md:col-span-3 md:col-start-4 md:row-start-2">
               <input
                 maxLength={20}
                 id="txtReference"
@@ -721,10 +793,10 @@ const Invoice1Page: React.FC = () => {
               />
             </div>
 
-            <label htmlFor="txtPaymentTerms" className={`${labelCls} md:col-start-3 md:row-start-2`}>
+            <label htmlFor="txtPaymentTerms" className={`${labelCls} md:col-start-1 md:row-start-3`}>
               Payment Terms :
             </label>
-            <div className="w-114 md:col-start-4 md:row-start-2">
+            <div className="ml-7 min-w-0 md:col-span-5 md:col-start-2 md:row-start-3">
               <input
                 id="txtPaymentTerms"
                 className={inputCls}
@@ -735,8 +807,8 @@ const Invoice1Page: React.FC = () => {
           </section>
 
           {/* line grid (no inner scroll: it grows with the lines) */}
-          <div className="mx-5 border-3 border-[#B7ECD0]">
-            <section className="overflow-x-auto bg-white">
+          <div className="mx-5 border border-[#B7ECD0]">
+            <section className="overflow-x-auto bg-white [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <div className="min-w-205">
                 <div
                   className={`grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-semibold text-slate-700`}
@@ -747,17 +819,22 @@ const Invoice1Page: React.FC = () => {
                   <div className="border-r border-[#B7ECD0] px-2 py-2">
                     Description
                   </div>
+                  <div className="border-r border-[#B7ECD0] px-2 py-2">
+                    VAT Slab
+                  </div>
                   <div className="border-r border-[#B7ECD0]  py-2 px-1 text-right leading-tight">
-                    Inv. Amt. Excl. VAT
+                    Amt. Ex. VAT
                   </div>
+                  {/* VAT % column hidden (the VAT Slab brings the percentage)
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-right">
-                    VAT %
+                    VAT
                   </div>
+                  */}
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-right">
                     VAT Amt.
                   </div>
                   <div className="text-right px-1 py-2 leading-tight">
-                    Inv. Amt. Incl. VAT
+                    Amt. In. VAT
                   </div>
                 </div>
 
@@ -765,7 +842,7 @@ const Invoice1Page: React.FC = () => {
                   {rows.map((row, i) => (
                     <div
                       key={i}
-                      className={`group grid ${COLS} h-11 focus-within:bg-[#f1fbf6] boder-2 border-[#B7ECD0]   `}
+                      className={`group grid ${COLS} h-11 focus-within:bg-[#f1fbf6]   `}
                     >
                       {/* line # (turns into a remove button on hover) */}
                       <div
@@ -792,6 +869,19 @@ const Invoice1Page: React.FC = () => {
                         />
                       </div>
 
+                      <div className={`${cellCls} flex items-center px-1`}>
+                        <Dropdown
+                          inputId={`lkpVatSlab-${i}`}
+                          value={row.vatSlab}
+                          options={vatSlabOptions}
+                          onChange={(v) => handleVatSlabChange(i, v)}
+                          columns={VAT_SLAB_COLUMNS}
+                          width="100%"
+                          menuWidth="290px"
+                          noOptionsText="No VAT Slab Found"
+                        />
+                      </div>
+
                       <div className={cellCls}>
                         <input
                           id={`txtAmount-${i}`}
@@ -806,6 +896,7 @@ const Invoice1Page: React.FC = () => {
                           onBlur={() => handleAddRowIfLast(i)}
                         />
                       </div>
+                      {/* VAT % column hidden
                       <div className={cellCls}>
                         <input
                           id={`txtVatPercent-${i}`}
@@ -819,6 +910,7 @@ const Invoice1Page: React.FC = () => {
                           }
                         />
                       </div>
+                      */}
 
                       <div
                         className={`${cellCls} flex items-center justify-end px-2 text-slate-700`}
@@ -834,61 +926,65 @@ const Invoice1Page: React.FC = () => {
                     </div>
                   ))}
                 </div>
-
-                {/* totals sit under their columns */}
-                <div
-                  className={`grid ${COLS} items-center gap-x-px border-t border-[#B7ECD0] bg-[#EEFBF4] py-2`}
-                >
-
-
-                  <div className="col-span-2 text-[14px] flex justify-center items-center text-black ml-[95%] whitespace-nowrap" >
-                    <label htmlFor="">Total :</label>
-
-                  </div>
-
-                  <div className="px-1">
-                    <div className={totalCellCls}>
-                      {money(totals.amountExclVat)}
-                    </div>
-                  </div>
-                  <div />
-                  <div className="px-1">
-                    <div className={totalCellCls}>{money(totals.vatAmt)}</div>
-                  </div>
-                  <div className="px-1">
-                    <div className={totalCellCls}>
-                      {money(totals.amountInclVat)}
-                    </div>
-                  </div>
-                </div>
               </div>
             </section>
           </div>
 
-          {/* note + actions */}
-          <footer className="relative bg-white px-4 pt-3 pb-3">
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="txtNote"
-                className="w-14 text-right text-black text-[14px]"
+          {/* totals: part of the footer, outside the table */}
+          <div className="mx-5 overflow-x-auto">
+            <div className="min-w-205">
+              {/* totals sit under their columns */}
+              <div
+                className={`grid ${COLS} items-center bg-white py-2`}
               >
-                Note :
-              </label>
-              <div className="w-210">
-                <input
-                  id="txtNote"
-                  className={inputCls}
-                  value={header.note}
-                  onChange={(e) => handleHeaderChange("note", e.target.value)}
-                />
+
+
+                <div className="col-span-2 flex items-center gap-2 pr-3 text-[14px] text-black">
+                  <label
+                    htmlFor="txtNote"
+                    className="w-14 shrink-0 text-right"
+                  >
+                    Note :
+                  </label>
+                  <input
+                    id="txtNote"
+                    className={inputCls}
+                    value={header.note}
+                    onChange={(e) => handleHeaderChange("note", e.target.value)}
+                  />
+                </div>
+
+                <div className="whitespace-nowrap px-2 text-right text-[14px] text-black">
+                  Total :
+                </div>
+
+                <div className="px-1">
+                  <div className={totalCellCls}>
+                    {money(totals.amountExclVat)}
+                  </div>
+                </div>
+                {/* <div /> (VAT % column hidden) */}
+                <div className="px-1">
+                  <div className={totalCellCls}>{money(totals.vatAmt)}</div>
+                </div>
+                <div className="px-1">
+                  <div className={totalCellCls}>
+                    {money(totals.amountInclVat)}
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
 
-            <p className="absolute bottom-3 right-4 text-right text-[11px] text-slate-500">
-              {savedBy ? `Saved By : ${savedBy}` : ""}
-            </p>
+          {/* note + actions */}
+          <footer className="relative bg-white px-4 pb-3">
+            <AuditInfo
+              createdBy={audit.savedBy}
+              modifiedBy={audit.modifiedBy}
+              className="absolute bottom-3 left-4"
+            />
 
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <div className="flex flex-wrap justify-center gap-2 mt-1">
               <ActionButton
                 id={mode === "M" ? "btnModify" : "btnSave"}
                 label={mode === "M" ? "Modify" : "Save"}

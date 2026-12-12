@@ -1,5 +1,7 @@
 import React from "react";
 
+import ActionButton from "../../common/ActionButton";
+
 /* =========================================================
    TYPES
 ========================================================= */
@@ -19,6 +21,11 @@ export interface JournalBottomFormProps {
 
     debitTotal?: number;
     creditTotal?: number;
+
+    /* Copy (left of Note) and Attach (right of the Note box), as on the Receipt page */
+    onCopy?: () => void;
+    onAttach?: () => void;
+    isPosted?: boolean;
 }
 
 /* =========================================================
@@ -49,6 +56,9 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
     onNoteEnter,
     debitTotal = 0,
     creditTotal = 0,
+    onCopy,
+    onAttach,
+    isPosted = false,
 }) => {
     return (
         <div className="mt-3 px-3">
@@ -123,8 +133,17 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
             </div>
 
             {/* NOTE (starts at Account Name, width unchanged) */}
-            <div className="mt-2 grid grid-cols-[143px_1fr] items-start">
-                <label className="pr-2 pt-1 text-right text-[14px]">Note :</label>
+            <div className="mt-2 grid grid-cols-[143px_1fr_148px] items-start">
+                <div className="mt-1 flex items-center justify-between pr-2">
+                    <ActionButton
+                        id="btnCopy"
+                        label="Copy"
+                        disabled={isPosted}
+                        onClick={onCopy ?? (() => { })}
+                    />
+
+                    <label className="self-start pt-1 text-[14px]">Note :</label>
+                </div>
 
                 <textarea
                     maxLength={800}
@@ -152,6 +171,10 @@ const JournalBottomForm: React.FC<JournalBottomFormProps> = ({
           text-[#344054]
         "
                 />
+
+                <div className="flex items-center justify-end self-center pr-7">
+                    <ActionButton id="btnAttach" label="Attach" onClick={onAttach} />
+                </div>
             </div>
         </div>
     );

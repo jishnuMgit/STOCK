@@ -1877,6 +1877,8 @@ const PaymentPage: React.FC = () => {
                 />
               </>
             }
+            isPosted={isPosted}
+            onAttach={handleAttach}
           />
         </div>
 
@@ -1888,7 +1890,6 @@ const PaymentPage: React.FC = () => {
             clearForm={clearForm}
             onPrint={handlePrint}
             printDisabled={false}
-            onAttach={handleAttach}
             onPost={() => void handlePost()}
             onSave={isModifyMode ? handleModify : handleSave}
             onDelete={handledelete}

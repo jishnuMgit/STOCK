@@ -201,7 +201,7 @@ const PurchaseFooter: React.FC<Props> = ({
       <AuditInfo
         createdBy={createdBy}
         modifiedBy={modifiedBy}
-        className="absolute bottom-1 right-3"
+        className="absolute bottom-1 left-3"
       />
     </footer>
   );

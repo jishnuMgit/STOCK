@@ -32,7 +32,7 @@ const AuditInfo: React.FC<AuditInfoProps> = ({
   return (
     <div
       id="audit-info"
-      className={`flex flex-col items-start text-left text-[11px] leading-4 text-slate-500 ${className}`}
+      className={`flex min-h-[35px] flex-col items-start justify-center text-left text-[11px] leading-[17px] text-slate-500 ${className}`}
     >
       {created && (
         <span id="audit-created-by">
