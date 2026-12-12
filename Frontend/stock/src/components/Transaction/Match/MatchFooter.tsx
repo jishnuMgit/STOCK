@@ -138,7 +138,7 @@ const MatchFooter: React.FC<MatchFooterProps> = ({
           ACTION BUTTONS
       ================================================= */}
 
-      <div className="-mt-7 flex items-center justify-center gap-3.25 pt-2.25 pb-4 flex-wrap px-2 max-[900px]:mt-0">
+      <div className="-mt-7 flex items-center justify-center gap-3.25 pt-3 pb-3 flex-wrap px-2 max-[900px]:mt-0">
         {buttons.map((label, index) => (
           <ActionButton
             key={label}

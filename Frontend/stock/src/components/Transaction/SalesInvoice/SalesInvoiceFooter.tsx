@@ -250,7 +250,7 @@ const SalesInvoiceFooter: React.FC<SalesInvoiceFooterProps> = ({
   return (
     <footer
       id="sales-invoice-footer"
-      className="relative h-46 w-full shrink-0 overflow-hidden bg-white"
+      className="relative h-[204px] w-full shrink-0 overflow-hidden bg-white"
     >
       {/* ======================================================
           DISCOUNT SECTION
@@ -475,7 +475,7 @@ const SalesInvoiceFooter: React.FC<SalesInvoiceFooterProps> = ({
           ACTION BUTTONS
       ====================================================== */}
 
-      <div className="absolute bottom-[5px] left-[234px] flex gap-[11px]">
+      <div className="absolute bottom-1 left-[340px] flex gap-[11px]">
         <ActionButton
           id="btnSave"
           label={mode === "M" ? "Modify" : "Save"}
