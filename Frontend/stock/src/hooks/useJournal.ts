@@ -46,6 +46,7 @@ export interface JournalAccount {
     fgph: string;
     fgcs: string;
     faccountname: string;
+    fhavecc?: boolean;
 }
 
 export interface JournalCostCenter {
@@ -252,6 +253,8 @@ export const useJournal = () => {
                 fgph: s(a.fgph),
                 fgcs: s(a.fgcs),
                 faccountname: s(a.faccountname),
+                /* cost center allowed for this account (enables the CC ID cell) */
+                fhavecc: a.fhavecc === true,
             })),
             costCenters: result.data.costCenters.map((c, index) => ({
                 fccid: s(c.fccid),
