@@ -114,28 +114,19 @@ export const getAgeing = async (p: AgeingParams): Promise<AgeingData> => {
       p.balanceType,
       p.userId,
     ],
-    [
-      "varchar", // p_pstrcoid
-      "smallint", // p_rdgbranch
-      "varchar", // p_strbrid
-      "smallint", // p_rdgaccount
-      "varchar", // p_strgaccountid
-      "varchar", // p_strasondate
-      "varchar", // p_strageingmode
-      "smallint", // p_cbopoststatus
-      "boolean", // p_blnprint0bal
-      "smallint", // p_rdgdrorcr
-      "varchar", // p_pstruserid
-    ],
+    ["varchar", "smallint", "varchar", "smallint", "varchar", "varchar",
+     "varchar", "smallint", "boolean", "smallint", "varchar"],
   );
 
-  const list: AgeingRow[] = rows.map((r) => ({
+  const list: AgeingRow[] = rows.map((r: DbRow) => ({
     accountId: text(r.fcsaccountid),
-    accountName: text(r.faccountname),
+    accountName: text(r.fcsaccountname),
     amounts: AMOUNT_COLUMNS.map((c) => money(r[c])),
   }));
 
-  const totals = AMOUNT_COLUMNS.map((_, i) => Number(list.reduce((t, r) => t + r.amounts[i], 0).toFixed(2)));
+  const totals = AMOUNT_COLUMNS.map((_, i) =>
+    Number(list.reduce((t, r) => t + r.amounts[i], 0).toFixed(2)),
+  );
 
   return { rows: list, totals };
 };
