@@ -94,6 +94,13 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
 <style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "portrait", marginLeft: "15mm", groupSelector: "td.group",
   extra: `
   th { vertical-align: middle; }
+  /* the This Year / Previous Year heading: a taller row, the label centred, a thin line between the label and the date */
+  tr.colhead th { height: 46px; }
+  th.yr { text-align: right; padding: 0; }
+  /* the same line as the table lines (1 px, #e2e8f2), from one side of the cell to the other */
+  th.yr hr { border: 0; border-top: 1px solid #e2e8f2; margin: 4px 0; }
+  /* the date stays where it was: at the right of the column */
+  th.yr .d { text-align: right; padding-right: 4px; }
   td.name { white-space: pre-wrap; }${SCREEN_CSS}` })}
 </style>
 </head>
@@ -107,9 +114,9 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     <tr><td colspan="3" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="3" class="pagerow" style="border:0"></td></tr>
     <tr><td colspan="3" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
-    <tr>
+    <tr class="colhead">
       <th>Account Name</th>
-      <th class="r">This Year<br />${esc(r.dates[0])}</th><th class="r">Previous Year<br />${esc(r.dates[1])}</th>
+      <th class="yr"><div class="d">This Year</div><hr /><div class="d">${esc(r.dates[0])}</div></th><th class="yr"><div class="d">Previous Year</div><hr /><div class="d">${esc(r.dates[1])}</div></th>
     </tr>
   </thead>
   <tbody>
