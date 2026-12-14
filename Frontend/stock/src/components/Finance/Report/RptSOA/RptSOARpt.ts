@@ -151,8 +151,8 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
     a.ageing
       ? `<table class="age"><thead><tr>
       ${r.ageingHeadings.map((h) => `<th>${esc(h)}</th>`).join("")}<th>Total</th></tr></thead>
-      <tbody><tr>${a.ageing.buckets.map((v) => `<td>${esc(money(v))}</td>`).join("")}
-      <td>${esc(money(a.ageing.total))}</td></tr></tbody></table>`
+      <tbody><tr>${a.ageing.buckets.map((v) => `<td>${esc(balanceWithDrCr(v))}</td>`).join("")}
+      <td>${esc(balanceWithDrCr(a.ageing.total))}</td></tr></tbody></table>`
       : ""
   }
 

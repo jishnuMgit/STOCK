@@ -240,7 +240,7 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
           return { ...t, styles: { ...t.styles, halign: "right" as const } };
         })(),
         head: [[...report.ageingHeadings, "Total"]],
-        body: [[...a.ageing.buckets.map((v) => money(v)), money(a.ageing.total)]],
+        body: [[...a.ageing.buckets.map((v) => balanceWithDrCr(v)), balanceWithDrCr(a.ageing.total)]],
       });
       y = lastY();
     }
