@@ -171,10 +171,14 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
         ? `Range ${csLabel}`
         : `All ${csLabel}s`;
 
-  const handleAccountMode = (mode: string) =>
+  const handleAccountMode = (mode: string) => {
     changeCustomerMode(
       mode.startsWith("One") ? "One Customer" : mode.startsWith("Range") ? "Range Customer" : "All Customers",
     );
+
+    // One Customer / One Supplier: the cursor goes to the Account ID box
+    if (mode.startsWith("One")) setTimeout(() => document.getElementById("lkpOneCustomerID")?.focus(), 0);
+  };
 
   // ------------------------------------------------------------
   // LOAD THE LOOKUPS (VB FillCombos)
