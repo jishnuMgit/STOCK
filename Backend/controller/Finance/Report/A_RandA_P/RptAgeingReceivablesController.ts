@@ -72,11 +72,23 @@ const buildReport = async (p: service.AgeingParams): Promise<AgeingReport> => {
     ? [...new Set(glAccounts.map((a) => a.accountId).filter(Boolean))]
     : [p.gAccountId];
 
+  // All Branches: the report is run for one branch at a time (each branch starts on a new page), the GL account sections inside it
+  const branchList = p.allBranches ? branches : [{ brId: p.branchId, brName: branchName }];
+
   const sections: AgeingSection[] = [];
-  for (const id of glIds) {
-    const data = await service.getAgeing({ ...p, allAccounts: false, gAccountId: id });
-const totals = data.totals.length ? data.totals : Array(9).fill(0);
-sections.push({ title: `${branchName} | GL Account : ${id}`, rows: data.rows, totals });  }
+  for (const b of branchList) {
+    for (const id of glIds) {
+      const data = await service.getAgeing({ ...p, allBranches: false, branchId: b.brId, allAccounts: false, gAccountId: id });
+      const totals = data.totals.length ? data.totals : Array(9).fill(0);
+      sections.push({
+        // a block for each GL account: the branch is a line of its own (the heading, or the top of the branch's page)
+        title: `GL Account : ${id}`,
+        branch: p.allBranches ? b.brName : undefined,
+        rows: data.rows,
+        totals,
+      });
+    }
+  }
 
   const grand = Array.from({ length: 9 }, (_, i) =>
     Number(sections.reduce((t, s) => t + (s.totals[i] ?? 0), 0).toFixed(2)),
@@ -87,8 +99,13 @@ sections.push({ title: `${branchName} | GL Account : ${id}`, rows: data.rows, to
   return {
     coName,
     heading: `Ageing of Receivables as on ${p.asOnDate}`,
-    // single account: shown above the header as before; all accounts: each section has its own title
-    branch: p.allAccounts ? "" : (sections[0]?.title ?? `${branchName} | GL Account : ${p.gAccountId}`),
+    // single account: shown above the header as before; all accounts / all branches: each section has its own title
+    // "Branch : X" under the heading and, for one account, "GL Account : Y" on the next line; all accounts: "GL Account : Y" is the
+    // first line of each block; all branches: the branch is the first line of each branch's page
+    branch: p.allBranches ? "" : `Branch : ${branchName}`,
+    // one account: "GL Account : Y" on the line under the branch
+    account: p.allBranches || p.allAccounts ? undefined : `GL Account : ${p.gAccountId}`,
+    grouped: p.allAccounts || p.allBranches,
     reportInfo: `${p.userId}  ${dayjs().format("DD/MM/YYYY HH:mm")}`,
     head: [
       "Customer ID", "Customer Name", "Balance",
@@ -96,6 +113,7 @@ sections.push({ title: `${branchName} | GL Account : ${id}`, rows: data.rows, to
       two(last ? `${last.to} ${unit}` : "", "Before"),
       two("Collection", asOn.format("MMM-YYYY")),
     ],
+    byBranch: p.allBranches,
     sections,
     totals: grand,
   };

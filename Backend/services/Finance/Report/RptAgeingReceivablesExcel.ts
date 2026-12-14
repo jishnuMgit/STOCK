@@ -2,7 +2,8 @@ import ExcelJS from "exceljs";
 import { applyReportFont, levelFont, setPrintedFooter, thin } from "../../../utils/reportStyle.js";
 import type { AgeingRow } from "./RptAgeingReceivablesService.js";
 
-export type AgeingSection = { title: string; rows: AgeingRow[]; totals: number[] };
+// branch: set on every section when the report is run for All Branches (each branch is a page / a sheet of its own)
+export type AgeingSection = { title: string; rows: AgeingRow[]; totals: number[]; branch?: string };
 
 export type AgeingReport = {
   coName: string;
@@ -10,15 +11,35 @@ export type AgeingReport = {
   branch: string; // "" when the report is split into sections
   reportInfo: string;
   head: string[]; // 11 column labels, one row ("\n" = line break inside the cell)
+  account?: string; // "GL Account : Y" - the line under the branch (one account)
+  grouped?: boolean; // a block (title + rows + Total) for each GL account
+  byBranch?: boolean; // All Branches: one block (sheet) per branch, then the Grand Total of all branches
   sections: AgeingSection[];
   totals: number[]; // grand total
 };
 
 const AMOUNT = "#,##0;(#,##0);0";
 
-export const buildAgeingWorkbook = async (report: AgeingReport): Promise<Buffer> => {
-  const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("Ageing of Receivables", {
+// the sheet name: at most 31 characters, none of \ / ? * [ ] :
+const sheetName = (name: string, used: Set<string>) => {
+  const base = (name.replace(/[\\/?*[\]:]/g, " ").trim() || "Sheet").slice(0, 31);
+  let n = base;
+  for (let k = 2; used.has(n.toLowerCase()); k++) n = `${base.slice(0, 31 - String(k).length - 1)} ${k}`;
+  used.add(n.toLowerCase());
+  return n;
+};
+
+// one sheet: the titles, the column labels, then the blocks (a title + the rows + "Total :" for each GL account)
+const addSheet = (
+  wb: ExcelJS.Workbook,
+  name: string,
+  report: AgeingReport,
+  sections: AgeingSection[],
+  subTitle: string,
+  showTitles: boolean,
+  grand: { label: string; totals: number[] } | null,
+) => {
+  const ws = wb.addWorksheet(name, {
     views: [{ state: "frozen", ySplit: 4 }],
     pageSetup: {
       paperSize: 9,
@@ -41,7 +62,11 @@ export const buildAgeingWorkbook = async (report: AgeingReport): Promise<Buffer>
   };
   title(1, report.coName, "company", true);
   title(2, report.heading, "heading", true);
-  title(3, report.branch, "group", false);
+  title(3, subTitle, "group", false);
+  if (subTitle.includes("\n")) {
+    ws.getRow(3).height = 30;
+    ws.getCell("A3").alignment = { wrapText: true, vertical: "top" };
+  }
 
   setPrintedFooter(ws, report.reportInfo);
 
@@ -65,10 +90,8 @@ export const buildAgeingWorkbook = async (report: AgeingReport): Promise<Buffer>
     });
   };
 
-  const multi = report.sections.length > 1;
-
-  for (const s of report.sections) {
-    if (multi) {
+  for (const s of sections) {
+    if (showTitles) {
       const g = ws.addRow([s.title]);
       ws.mergeCells(`A${g.number}:K${g.number}`);
       g.getCell(1).font = levelFont("group", false);
@@ -86,8 +109,39 @@ export const buildAgeingWorkbook = async (report: AgeingReport): Promise<Buffer>
     addTotal("Total :", s.totals);
   }
 
-  if (multi) addTotal("Grand Total :", report.totals);
+  if (grand) addTotal(grand.label, grand.totals);
 
   applyReportFont(ws);
+};
+
+const sumTotals = (list: number[][]) =>
+  Array.from({ length: 9 }, (_, i) => Number(list.reduce((t, x) => t + (x[i] ?? 0), 0).toFixed(2)));
+
+export const buildAgeingWorkbook = async (report: AgeingReport): Promise<Buffer> => {
+  const wb = new ExcelJS.Workbook();
+
+  if (report.byBranch) {
+    // All Branches: a sheet for each branch (its GL account blocks, and a Branch Total when there are several), then one for all branches
+    const used = new Set<string>();
+    const order: string[] = [];
+    for (const s of report.sections) if (!order.includes(s.branch ?? "")) order.push(s.branch ?? "");
+
+    for (const b of order) {
+      const own = report.sections.filter((s) => (s.branch ?? "") === b);
+      addSheet(wb, sheetName(b, used), report, own, `Branch : ${b}`, true, own.length > 1 ? { label: "Branch Total :", totals: sumTotals(own.map((s) => s.totals)) } : null);
+    }
+    addSheet(wb, sheetName("Grand Total", used), report, [], "All Branches", false, { label: "Grand Total :", totals: report.totals });
+  } else {
+    addSheet(
+      wb,
+      "Ageing of Receivables",
+      report,
+      report.sections,
+      report.account ? `${report.branch}\n${report.account}` : report.branch,
+      report.sections.length > 1 || !!report.grouped,
+      report.sections.length > 1 ? { label: "Grand Total :", totals: report.totals } : null,
+    );
+  }
+
   return Buffer.from(await wb.xlsx.writeBuffer());
 };

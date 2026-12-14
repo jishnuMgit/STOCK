@@ -8,7 +8,8 @@ import { reportPrintCss } from "../../../common/reportStyle";
 
 export type AgeingRow = { accountId: string; accountName: string; amounts: number[] };
 
-export type AgeingSection = { title: string; rows: AgeingRow[]; totals: number[] };
+// branch: set on every section when the report is run for All Branches (each branch starts on a new page)
+export type AgeingSection = { title: string; rows: AgeingRow[]; totals: number[]; branch?: string };
 
 export type PrintReport = {
   coName: string;
@@ -16,6 +17,9 @@ export type PrintReport = {
   branch: string; // "" when the report is split into GL account sections
   reportInfo: string; // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page
   head: string[]; // one header row, "\n" = line break inside the cell
+  account?: string; // "GL Account : Y" - the line under the branch (one account)
+  grouped?: boolean; // a block (title, column labels, rows, Total) for each GL account; "" branch means the same (older reports)
+  byBranch?: boolean; // All Branches: a page (or more) per branch, then the Grand Total of all branches on a page of its own
   sections: AgeingSection[];
   totals: number[]; // grand total
 };
@@ -28,8 +32,61 @@ export const amount = (v: number) => {
   return v < 0 ? `(${value})` : value;
 };
 
-// Customer ID, Customer Name, Balance, 6 periods, Before, Collection
-export const COL_WIDTHS = [0.079, 0.201, 0.079, 0.079, 0.079, 0.079, 0.079, 0.079, 0.079, 0.085, 0.082];
+// Customer ID, Customer Name, Balance, 6 periods, Before, Collection (the preview, the print and the PDF)
+// Customer Name is wider by NAME_EXTRA; that is taken equally from the nine amount columns
+const BASE_WIDTHS = [0.079, 0.201, 0.079, 0.079, 0.079, 0.079, 0.079, 0.079, 0.079, 0.085, 0.082];
+// 340 px of the 1,213 px wide preview table = 28 % (the PDF and the print use the same share)
+const NAME_EXTRA = 0.28 - 0.201;
+export const COL_WIDTHS = BASE_WIDTHS.map((w, i) =>
+  i === 1 ? w + NAME_EXTRA : i > 1 ? w - NAME_EXTRA / (BASE_WIDTHS.length - 2) : w,
+);
+
+// A period column that has no label (fewer than six periods are set up) is not shown: not in the preview, the print or the PDF.
+// Returns the report without those columns and the widths of the columns left (the Customer Name keeps its width; the amount columns
+// share the width of the hidden ones).
+export const trimEmptyColumns = (r: PrintReport): { report: PrintReport; widths: number[] } => {
+  const keep = r.head.map((_, i) => i < 3 || i > 8 || r.head[i].trim() !== "").map((k, i) => (k ? i : -1)).filter((i) => i >= 0);
+  const amountKeep = keep.filter((i) => i >= 2).map((i) => i - 2);
+  const pick = <T,>(list: T[]) => amountKeep.map((i) => list[i]);
+
+  const freed = COL_WIDTHS.reduce((t, w, i) => (keep.includes(i) ? t : t + w), 0);
+  const amountCols = keep.filter((i) => i >= 2).length;
+  const widths = keep.map((i) => COL_WIDTHS[i] + (i >= 2 && amountCols ? freed / amountCols : 0));
+
+  return {
+    report: {
+      ...r,
+      head: keep.map((i) => r.head[i]),
+      sections: r.sections.map((s) => ({
+        ...s,
+        rows: s.rows.map((row) => ({ ...row, amounts: pick(row.amounts) })),
+        totals: pick(s.totals),
+      })),
+      totals: pick(r.totals),
+    },
+    widths,
+  };
+};
+
+// All Branches: the sections of one branch together (each group starts on a new page), with the Branch Total when it has several
+export type BranchGroup = { sections: AgeingSection[]; total: number[] | null };
+
+export const branchGroups = (r: PrintReport): BranchGroup[] => {
+  if (!r.byBranch) return [{ sections: r.sections, total: null }];
+
+  const groups: BranchGroup[] = [];
+  for (const s of r.sections) {
+    const last = groups[groups.length - 1];
+    if (last && (last.sections[0].branch ?? "") === (s.branch ?? "")) last.sections.push(s);
+    else groups.push({ sections: [s], total: null });
+  }
+  for (const g of groups) {
+    if (g.sections.length > 1) {
+      g.total = Array.from({ length: g.sections[0].totals.length }, (_, i) => Number(g.sections.reduce((t, s) => t + (s.totals[i] ?? 0), 0).toFixed(2)));
+    }
+  }
+  return groups;
+};
 
 const headHtml = (labels: string[]) =>
   `<tr>${labels
@@ -47,14 +104,18 @@ const totalHtml = (label: string, totals: number[]) => `<tr class="tot">
   ${totals.map((v) => `<td class="r"><b>${amount(v)}</b></td>`).join("")}
 </tr>`;
 
-const sectionHtml = (s: AgeingSection, grouped: boolean, head: string[]) => `
-  ${grouped ? `<tr><td colspan="11" class="group" style="text-align:left;font-weight:bold;border:0">${esc(s.title)}</td></tr>` : ""}
+const PAGE_BREAK = "break-before:page;page-break-before:always;";
+
+const sectionHtml = (s: AgeingSection, grouped: boolean, head: string[], cols: number, newPage = false) => `
+  ${grouped ? `<tr${newPage ? ` style="${PAGE_BREAK}"` : ""}><td colspan="${cols}" class="group" style="text-align:left;font-weight:bold;border:0">${esc(s.title)}</td></tr>` : ""}
   ${grouped ? headHtml(head) : ""}
   ${s.rows.map(rowHtml).join("\n")}
   ${totalHtml("Total :", s.totals)}`;
 
-export const buildHtml = (r: PrintReport) => {
-  const grouped = !r.branch; // all-accounts mode: one block per GL account
+export const buildHtml = (original: PrintReport) => {
+  const { report: r, widths } = trimEmptyColumns(original);
+  const cols = r.head.length;
+  const grouped = r.grouped ?? !r.branch; // all-accounts mode: one block per GL account
   return `<!doctype html>
 <html>
 <head>
@@ -67,18 +128,33 @@ export const buildHtml = (r: PrintReport) => {
 <body>
 <table>
   <colgroup>
-    ${COL_WIDTHS.map((w) => `<col style="width:${(w * 100).toFixed(2)}%" />`).join("\n    ")}
+    ${widths.map((w) => `<col style="width:${(w * 100).toFixed(2)}%" />`).join("\n    ")}
   </colgroup> 
   <thead>
-    <tr><td colspan="11" class="co"   style="border:0">${esc(r.coName)}</td></tr>
-    <tr><td colspan="11" class="head" style="border:0">${esc(r.heading)}</td></tr>
-    <tr><td colspan="11" class="pagerow" style="border:0"></td></tr>
-    ${!grouped ? `<tr><td colspan="11" class="sub" style="border:0">${esc(r.branch)}</td></tr>` : ""}
+    <tr><td colspan="${cols}" class="co"   style="border:0">${esc(r.coName)}</td></tr>
+    <tr><td colspan="${cols}" class="head" style="border:0">${esc(r.heading)}</td></tr>
+    <tr><td colspan="${cols}" class="pagerow" style="border:0"></td></tr>
+    ${r.branch ? `<tr><td colspan="${cols}" class="sub" style="border:0">${esc(r.branch)}</td></tr>` : ""}
+    ${r.account ? `<tr><td colspan="${cols}" class="sub" style="border:0">${esc(r.account)}</td></tr>` : ""}
     ${!grouped ? headHtml(r.head) : ""}
   </thead>
   <tbody>
-    ${r.sections.map((s) => sectionHtml(s, grouped, r.head)).join("\n")}
-    ${grouped && r.sections.length > 1 ? totalHtml("Grand Total :", r.totals) : ""}
+    ${branchGroups(r)
+      .map((g, gi) =>
+        (r.byBranch
+          ? `<tr${gi > 0 ? ` style="${PAGE_BREAK}"` : ""}><td colspan="${cols}" class="group" style="text-align:left;font-weight:bold;border:0">Branch : ${esc(g.sections[0].branch ?? "")}</td></tr>`
+          : "") +
+        g.sections.map((s) => sectionHtml(s, grouped, r.head, cols)).join("\n") +
+        (g.total ? totalHtml("Branch Total :", g.total) : ""),
+      )
+      .join("\n")}
+    ${grouped && r.byBranch
+      ? `<tr style="${PAGE_BREAK}"><td colspan="${cols}" class="group" style="text-align:left;font-weight:bold;border:0">All Branches</td></tr>
+    ${headHtml(r.head)}
+    ${totalHtml("Grand Total :", r.totals)}`
+      : grouped && r.sections.length > 1
+        ? totalHtml("Grand Total :", r.totals)
+        : ""}
   </tbody>
 </table>
 </body>
