@@ -1,5 +1,5 @@
 import { Play, X } from "lucide-react";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Select, {
   components,
   type DropdownIndicatorProps,
@@ -429,6 +429,16 @@ const StockAdjustmentPage: React.FC = () => {
   // the Entry No. box WITHOUT changing it must not load again - that would empty
   // the page
   const loadedDocNoRef = useRef("");
+
+  // the page scroll before Clear: put back as soon as the empty form is drawn, so the grid stays where it was
+  const scrollBeforeClearRef = useRef<{ el: HTMLElement; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const saved = scrollBeforeClearRef.current;
+    if (saved) {
+      saved.el.scrollTop = saved.top;
+      scrollBeforeClearRef.current = null;
+    }
+  });
   const [chkStrictSerial, setChkStrictSerial] = useState(false);
 
   const [dtpDate, setDtpDate] = useState(todayLocal);
@@ -666,9 +676,8 @@ const StockAdjustmentPage: React.FC = () => {
         return;
       }
 
-      // a quantity of 0 is shown empty: a line has Qty. In OR Qty. Out
-      const showQty = (value: string) =>
-        Number(value) !== 0 ? Number(value).toFixed(3) : "";
+      // both quantities are shown with 3 decimals, the one that is not used as 0.000 (as on the print)
+      const showQty = (value: string) => Number(value || 0).toFixed(3);
 
       const savedRows: StockRow[] = (result.data || []).map(
         (
@@ -954,6 +963,9 @@ const StockAdjustmentPage: React.FC = () => {
     if (value === "" || Number.isNaN(Number(value))) return;
 
     updateRow(rowIndex, "txtQtyIn", Number(value).toFixed(3));
+
+    // a line has Qty. In OR Qty. Out: the one that is not used shows 0.000
+    if (Number(value) !== 0 && rows[rowIndex].txtQtyOut === "") updateRow(rowIndex, "txtQtyOut", "0.000");
   };
 
   // on leaving Qty. Out: 3 decimals, and the old "Out Of Stock" warning (only a
@@ -965,6 +977,9 @@ const StockAdjustmentPage: React.FC = () => {
     const row = rows[rowIndex];
 
     updateRow(rowIndex, "txtQtyOut", qty.toFixed(3));
+
+    // a line has Qty. In OR Qty. Out: the one that is not used shows 0.000
+    if (qty !== 0 && row.txtQtyIn === "") updateRow(rowIndex, "txtQtyIn", "0.000");
 
     if (qty <= 0 || !row.lkpItemID) return;
 
@@ -1058,6 +1073,9 @@ const StockAdjustmentPage: React.FC = () => {
   // ----------------------------------------------------------
 
   const clearForm = () => {
+    const shell = document.querySelector<HTMLElement>(".app-shell-main");
+    scrollBeforeClearRef.current = shell ? { el: shell, top: shell.scrollTop } : null;
+
     resetDocument();
     setDtpDate(todayLocal());
 
@@ -1072,7 +1090,7 @@ const StockAdjustmentPage: React.FC = () => {
       () =>
         document
           .getElementById(lkpBranch || lkpDefaultBranch ? "txtDocNo" : "lkpBranch")
-          ?.focus(),
+          ?.focus({ preventScroll: true }), // the page does not scroll to it
       0,
     );
   };
@@ -2205,7 +2223,7 @@ const StockAdjustmentPage: React.FC = () => {
 
           {/* SAVED BY / LAST MODIFIED BY: C.: / M.: at the right end; a long user id makes it grow to the left, but no further than
               the left edge of the Clear button */}
-          <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} />
+          <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} keepSpace />
 
           {/* ACTION BUTTONS - the same buttons and keys as the Payment screen (Ctrl+S, Ctrl+F, Ctrl+D, Ctrl+P) */}
           <div className="-mb-3">

@@ -24,12 +24,14 @@ export type InvoiceHeader = {
 
 export type InvoiceRow = {
   description: string;
+  vatSlab: string;
   amountExclVat: string;
   vatPercent: string;
   vatAmt: string;
   amountInclVat: string;
 };
 
+export type VatSlabLookup = { id: string; vatPer: string; description: string };
 export type CustomerLookup = { id: string; name: string };
 export type BranchLookup = { id: string; name: string };
 
@@ -37,6 +39,7 @@ export type LoadedInvoice = {
   header: InvoiceHeader;
   rows: InvoiceRow[];
   savedBy?: string;
+  modifiedBy?: string;
 };
 
 export type SaveInvoicePayload = {
@@ -70,8 +73,9 @@ export const emptyHeader = (): InvoiceHeader => ({
 
 export const emptyRow = (): InvoiceRow => ({
   description: "",
+  vatSlab: "",
   amountExclVat: "",
-  vatPercent: DEFAULT_VAT,
+  vatPercent: "",
   vatAmt: "",
   amountInclVat: "",
 });
@@ -96,12 +100,14 @@ type InvoiceApi = {
   };
   rows: {
     description: string;
+    vatSlab: string;
     amountExclVat: string;
     vatPercent: string;
     vatAmt: string;
     amountInclVat: string;
   }[];
   savedBy: string;
+  modifiedBy: string;
 };
 
 const s = (v: unknown): string => (v == null ? "" : String(v));
@@ -176,6 +182,18 @@ export const useInvoice1 = () => {
     [],
   );
 
+  const fetchVatSlabs = useCallback(async (): Promise<VatSlabLookup[]> => {
+    const result = await apiRequest<{ data: VatSlabLookup[] }>(
+      "GET",
+      `${BASE}/vat-slabs`,
+    );
+    return (result.data ?? []).map((v) => ({
+      id: s(v.id),
+      vatPer: s(v.vatPer),
+      description: s(v.description),
+    }));
+  }, []);
+
   const fetchCustomers = useCallback(
     async (_coId?: string): Promise<CustomerLookup[]> => {
       // the company comes from the login session (x-co-id header / token)
@@ -222,12 +240,14 @@ export const useInvoice1 = () => {
         },
         rows: d.rows.map((r) => ({
           description: s(r.description),
+          vatSlab: s(r.vatSlab),
           amountExclVat: s(r.amountExclVat),
           vatPercent: s(r.vatPercent),
           vatAmt: s(r.vatAmt),
           amountInclVat: s(r.amountInclVat),
         })),
         savedBy: s(d.savedBy),
+        modifiedBy: s(d.modifiedBy),
       };
     },
     [],
@@ -256,6 +276,7 @@ export const useInvoice1 = () => {
             note: header.note,
             rows: rows.map((r) => ({
               description: r.description,
+              vatSlab: r.vatSlab,
               amountExclVat: r.amountExclVat,
               vatPercent: r.vatPercent,
             })),
@@ -280,6 +301,7 @@ export const useInvoice1 = () => {
     fetchDefaultBranch,
     fetchNextDocNo,
     fetchCustomers,
+    fetchVatSlabs,
     fetchInvoice,
     saveInvoice,
     deleteInvoice,

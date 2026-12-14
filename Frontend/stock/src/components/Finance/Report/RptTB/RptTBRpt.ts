@@ -80,7 +80,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
 <title>${esc(r.heading)}</title>
 <style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "landscape", marginLeft: "15mm", groupSelector: "td.group",
   extra: `
-  th { vertical-align: bottom; }
+  th { vertical-align: middle; }
   th.c { text-align: center; }
   th.group { padding-bottom: ${REPORT_STYLE.html.rowHeight * 0.03}px; }
   td.name { white-space: pre; } /* keeps the A/C group indent */` })}

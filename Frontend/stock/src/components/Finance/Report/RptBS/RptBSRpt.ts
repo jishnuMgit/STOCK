@@ -8,6 +8,7 @@
 // company, the heading and the branch repeat at the top of every page.
 import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
+import { colWidths as plColWidths, nameScreenPx as plNameScreenPx } from "../RptPL/RptPLRpt";
 
 export type BSLine = {
   kind: "group" | "sub" | "line" | "subTotal" | "groupTotal";
@@ -50,15 +51,38 @@ export const KIND_COLOR: Record<BSLine["kind"], string> = {
 export const isBold = (kind: BSLine["kind"]) => kind !== "line";
 export const isTotal = (kind: BSLine["kind"]) => kind === "subTotal" || kind === "groupTotal";
 
-// the column weights (Account Name gets the most)
-export const COL_WIDTHS = [0.46, 0.18, 0.18, 0.18];
+// the column weights: the As On Date and the year before (the year before that is not shown). Account Name is as wide as on the Profit &
+// Loss (with its three amount columns), the two amounts share the rest
+const PL_NAME = plColWidths(3)[1];
+export const COL_WIDTHS = [PL_NAME, (1 - PL_NAME) / 2, (1 - PL_NAME) / 2];
 
-const rowHtml = (l: BSLine) => `<tr style="color:${KIND_COLOR[l.kind]};${isBold(l.kind) ? "font-weight:bold" : ""}">
-  <td class="name${isTotal(l.kind) ? " r" : ""}">${esc(l.text)}</td>
+// on the screen (the print preview) the same: Account Name as many px as on the Profit & Loss, the amounts share the rest
+const SCREEN_CSS = `
+  @media screen {
+    col:nth-child(1) { width: ${plNameScreenPx(3)}px !important; }
+    col:nth-child(n+2) { width: auto !important; }
+  }`;
+
+// CURRENT ASSETS and the accounts are moved 2 px more to the right
+const SHIFT_PX = 2;
+
+// the names step in with their level: the group (ASSETS) at the left, its sub-group (CURRENT ASSETS) one step in, the accounts one more
+// (when the sub-groups are not printed, the accounts step in once, under the group)
+export const hasSubGroups = (lines: BSLine[]) => lines.some((l) => l.kind === "sub");
+export const indentOf = (l: BSLine, subGroups: boolean) => {
+  if (l.kind === "sub") return 1;
+  if (l.kind === "line") return subGroups ? 2 : 1;
+  return 0;
+};
+
+const rowHtml = (subGroups: boolean) => (l: BSLine) => {
+  const indent = indentOf(l, subGroups);
+  return `<tr style="color:${KIND_COLOR[l.kind]};${isBold(l.kind) ? "font-weight:bold" : ""}">
+  <td class="name${isTotal(l.kind) ? " r" : ""}"${indent ? ` style="padding-left:${4 + SHIFT_PX + indent * 12}px"` : ""}>${esc(l.text)}</td>
   <td class="r">${amount(l.current)}</td>
   <td class="r">${amount(l.previous)}</td>
-  <td class="r">${amount(l.yearBefore)}</td>
 </tr>`;
+};
 
 export const buildHtml = (r: PrintReport) => `<!doctype html>
 <html>
@@ -67,8 +91,8 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
 <title>${esc(r.heading)}</title>
 <style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "portrait", marginLeft: "15mm", groupSelector: "td.group",
   extra: `
-  th { vertical-align: bottom; }
-  td.name { white-space: pre-wrap; }` })}
+  th { vertical-align: middle; }
+  td.name { white-space: pre-wrap; }${SCREEN_CSS}` })}
 </style>
 </head>
 <body>
@@ -77,17 +101,17 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     ${COL_WIDTHS.map((w) => `<col style="width:${(w * 100).toFixed(2)}%" />`).join("\n    ")}
   </colgroup>
   <thead>
-    <tr><td colspan="4" class="co"   style="border:0">${esc(r.coName)}</td></tr>
-    <tr><td colspan="4" class="head" style="border:0">${esc(r.heading)}</td></tr>
-    <tr><td colspan="4" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="4" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
+    <tr><td colspan="3" class="co"   style="border:0">${esc(r.coName)}</td></tr>
+    <tr><td colspan="3" class="head" style="border:0">${esc(r.heading)}</td></tr>
+    <tr><td colspan="3" class="pagerow" style="border:0"></td></tr>
+    <tr><td colspan="3" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
     <tr>
       <th>Account Name</th>
-      <th class="r">${esc(r.dates[0])}</th><th class="r">${esc(r.dates[1])}</th><th class="r">${esc(r.dates[2])}</th>
+      <th class="r">This Year<br />${esc(r.dates[0])}</th><th class="r">Previous Year<br />${esc(r.dates[1])}</th>
     </tr>
   </thead>
   <tbody>
-    ${r.lines.map(rowHtml).join("\n")}
+    ${r.lines.map(rowHtml(hasSubGroups(r.lines))).join("\n")}
   </tbody>
 </table>
 </body>

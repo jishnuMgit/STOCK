@@ -201,12 +201,12 @@ const IdMenuList = (props: MenuListProps<AccountOption, false>) => (
   </components.MenuList>
 );
 
-const NameMenuList = (props: MenuListProps<AccountOption, false>) => (
-  <components.MenuList {...props}>
-    {lookupHeader(NAME_COLUMNS, "Account Name", "Account ID", "Status")}
-    {props.children}
-  </components.MenuList>
-);
+// const NameMenuList = (props: MenuListProps<AccountOption, false>) => (
+//   <components.MenuList {...props}>
+//     {lookupHeader(NAME_COLUMNS, "Account Name", "Account ID", "Status")}
+//     {props.children}
+//   </components.MenuList>
+// );
 
 const FieldLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="flex h-7.5 items-center justify-end border border-[#e0e5ea] bg-[#fafbfc] pr-3 text-[14px] ">

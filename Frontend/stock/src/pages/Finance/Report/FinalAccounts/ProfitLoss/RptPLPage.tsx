@@ -152,8 +152,9 @@ const RptPLPage: React.FC = () => {
           firstLabel: c.ccId,
           secondLabel: c.ccName,
         }));
-        setCostCenterPairOptions([...costCenters].sort((a, b) => a.firstLabel.localeCompare(b.firstLabel)));
-        setCostCenterNameOptions([...costCenters].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)));
+        // both boxes (ID and Name) list the cost centers in Position No. order, as the server sends them
+        setCostCenterPairOptions(costCenters);
+        setCostCenterNameOptions(costCenters);
       } catch {
         if (!cancelled) notify.error("Failed to load the lookups");
       }

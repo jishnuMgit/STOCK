@@ -110,7 +110,7 @@ const InvoiceFooter: React.FC<Props> = ({
 
         {/* Saved by */}
         {savedBy && (
-          <p className="col-[4/8] row-start-2 mt-2 text-right text-[11px] text-slate-500">
+          <p className="col-[1/4] row-start-3 mt-1 text-left text-[11px] text-slate-500">
             Saved By : {savedBy}
           </p>
         )}

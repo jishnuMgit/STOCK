@@ -557,7 +557,7 @@ export const ReportDatePicker: React.FC<{
         "& .MuiPickersInputBase-sectionsContainer": {
           paddingLeft: "8px !important",
           paddingRight: "0px !important",
-          marginBottom: "-5px !important",
+          // marginBottom: "-5px !important",
           marginLeft: "0px !important",
           boxSizing: "border-box",
           overflow: "hidden",
@@ -732,6 +732,26 @@ export const PeriodFilter: React.FC<{
     </div>
   </div>
 );
+
+// A date box that is clicked from outside starts at its DAY part - also when the click was on the month or the year (Tab and Enter
+// already start at the day). Spread it on an element around the date boxes. Clicks inside a box that already has the cursor are left alone.
+const DATE_BOX = ".MuiPickersInputBase-root";
+
+export const dayFirstProps = {
+  // before the click: is the cursor coming into this box from outside?
+  onMouseDownCapture: (event: React.MouseEvent<HTMLElement>) => {
+    const box = (event.target as HTMLElement).closest<HTMLElement>(DATE_BOX);
+    if (box) box.dataset.fromOutside = box.contains(document.activeElement) ? "" : "1";
+  },
+  // after the date box has put the cursor where it was clicked (its own click handler runs first)
+  onClick: (event: React.MouseEvent<HTMLElement>) => {
+    const box = (event.target as HTMLElement).closest<HTMLElement>(DATE_BOX);
+    if (!box || box.dataset.fromOutside !== "1") return;
+
+    box.dataset.fromOutside = "";
+    box.querySelector<HTMLElement>('[role="spinbutton"]')?.focus();
+  },
+};
 
 export const PeriodFilterDateOnly: React.FC<{
   from: string;

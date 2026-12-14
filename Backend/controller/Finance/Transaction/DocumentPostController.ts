@@ -3,24 +3,23 @@ import { Response } from "express";
 import type { AuthenticatedRequest } from "../../../middleware/authMiddleware.js";
 import { UserAudit } from "../../../utils/UserAudit.js";
 import { hasButtonRight } from "../../../utils/buttonRights.js";
-import { validateDocumentPost } from "../../../validators/DocumentPostValidator.js";
+import { validateDocumentPost, type PostBy } from "../../../validators/DocumentPostValidator.js";
 import { getBranches, getDefaultBranch } from "../../../services/Sales/Transaction/stockDocumentPostService.js";
-import {
-  getDocumentStatus,
-  getDocuments,
-  getUnpostedDocuments,
-  postDocument,
-} from "../../../services/Finance/Transaction/documentPostService.js";
+import { getDocumentPrefix, getDocuments, postDocuments as postDocumentsService } from "../../../services/Finance/Transaction/documentPostService.js";
 
 // The Document Post screen (Finance > Transaction > Document Post, the old frmFinDocPost). The logged-in company and
 // user come from the SESSION (authenticate), never from the request.
 //
 // The keys are the element ids of the page:
-//   lkpBranch      the branch
-//   lkpDocument    the finance document (BR, CR, BP, CP, JV, DN, CN ...)
-//   dtpAsOnDate    the As On Date (yyyy-mm-dd): the documents up to it are listed
-//   PstrYear       the login year (the documents of this year are listed and posted)
-//   documents      [{ lkpDocument, txtDocNo }] the documents that are ticked (POST /post)
+//   lkpBranch        the branch
+//   chkAllDocuments  ticked = all the documents are posted (By Document Date only)
+//   lkpDocument      the finance document (BR, CR, BP, CP, JV, DN, CN ...)
+//   rdgPost          "ID" By Document No. | "Date" By Document Date | "BG" Beginning Balance
+//   txtFromDocNo     the first Document No. (with its prefix: JD-26000011)
+//   txtToDocNo       the last Document No. (empty = the first)
+//   dtpFromDate      yyyy-mm-dd
+//   dtpToDate        yyyy-mm-dd
+//   PstrYear         the login year (the documents of this year are posted)
 
 // dbo.tblmenu fmenuid of the Document Post page (mnuFinDocPost)
 const MENU_ID = "110109";
@@ -74,12 +73,12 @@ export const getLookups = async (
 };
 
 /* =========================================================
-   GET /DocumentPost/list?lkpBranch=&dtpAsOnDate=&PstrYear=
-   (the old GetData) -> the documents that are not posted yet, up to the As On Date:
-   lkpDocument, txtDocNo, txtDate (yyyy-mm-dd), txtAccountID, txtDocAmt
+   GET /DocumentPost/prefix?PstrYear=&lkpBranch=&lkpDocument=  -> txtPrefix
+   The prefix of the Document Nos. of that document in that branch (e.g. "JD-26"); the From / To Document No. boxes start
+   with it (the old SetPrefix). "" when the document has no prefix.
 ========================================================= */
 
-export const getList = async (
+export const getPrefix = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<Response> => {
@@ -88,53 +87,25 @@ export const getList = async (
       return res.status(401).json({ success: false, message: "Authentication required" });
     }
 
-    const { CoID: PstrCoID, userId: PstrUserID } = req.user;
-    const q = req.query as Record<string, string | undefined>;
-
-    const check = await validateDocumentPost({
-      PstrCoID,
-      PstrYear: q.PstrYear,
-      PstrUserID,
-      lkpBranch: q.lkpBranch,
-      dtpAsOnDate: q.dtpAsOnDate,
+    const txtPrefix = await getDocumentPrefix({
+      PstrCoID: req.user.CoID,
+      PstrYear: text(req.query.PstrYear),
+      lkpBranch: text(req.query.lkpBranch),
+      lkpDocument: text(req.query.lkpDocument),
     });
 
-    if (!check.valid) {
-      return res.status(check.status).json({
-        success: false,
-        message: check.message,
-        field: check.field,
-      });
-    }
-
-    const documents = await getUnpostedDocuments({
-      PstrCoID,
-      PstrYear: text(q.PstrYear),
-      lkpBranch: text(q.lkpBranch),
-      dtpAsOnDate: text(q.dtpAsOnDate),
-    });
-
-    return res.status(200).json({
-      success: true,
-      rows: documents.map((d) => ({
-        lkpDocument: d.docType,
-        txtDocNo: d.docNo,
-        txtDate: d.date,
-        txtAccountID: d.accountId,
-        txtDocAmt: d.docAmt,
-      })),
-    });
+    return res.status(200).json({ success: true, txtPrefix });
   } catch (error: unknown) {
-    return sendError(res, error, "getList");
+    return sendError(res, error, "getPrefix");
   }
 };
 
 /* =========================================================
    POST /DocumentPost/post   (the Post button, the old cmdPost_Click)
-   body: { PstrYear, lkpBranch, dtpAsOnDate, documents: [{ lkpDocument, txtDocNo }] }
-   Needs the Post right (T). Every ticked document is posted on its own, one transaction each. A document that is
-   posted already (the list on the screen was old, or another user posted it) is not posted again and not counted.
-   -> txtPostedCount, txtAlreadyPostedCount, txtErrorMessage, and the message
+   body: { PstrYear, lkpBranch, chkAllDocuments, lkpDocument, rdgPost, txtFromDocNo, txtToDocNo, dtpFromDate, dtpToDate }
+   Needs the Post right (T). The documents that are not posted yet, picked by the Document No. range, the Document
+   Date range or the Beginning Balance, are posted in ONE transaction.
+   -> txtPostedCount and the message ("<n> Document(s) Posted", "Beginning Balance Posted" ...)
 ========================================================= */
 
 export const postDocuments = async (
@@ -147,22 +118,26 @@ export const postDocuments = async (
     }
 
     const { CoID: PstrCoID, userId: PstrUserID } = req.user;
-    const body = (req.body ?? {}) as {
-      PstrYear?: unknown;
-      lkpBranch?: unknown;
-      dtpAsOnDate?: unknown;
-      documents?: { lkpDocument?: unknown; txtDocNo?: unknown }[];
-    };
+    const body = (req.body ?? {}) as Record<string, unknown>;
 
     const PstrYear = text(body.PstrYear);
     const lkpBranch = text(body.lkpBranch);
+    // the validator below refuses anything but ID, Date or BG
+    const rdgPost = text(body.rdgPost) as PostBy;
+    const chkAllDocuments = body.chkAllDocuments === true || body.chkAllDocuments === "true";
 
     const check = await validateDocumentPost({
       PstrCoID,
       PstrYear,
       PstrUserID,
       lkpBranch,
-      dtpAsOnDate: body.dtpAsOnDate,
+      chkAllDocuments,
+      lkpDocument: body.lkpDocument,
+      rdgPost,
+      txtFromDocNo: body.txtFromDocNo,
+      txtToDocNo: body.txtToDocNo,
+      dtpFromDate: body.dtpFromDate,
+      dtpToDate: body.dtpToDate,
     });
 
     if (!check.valid) {
@@ -181,91 +156,99 @@ export const postDocuments = async (
       });
     }
 
-    const requested = (Array.isArray(body.documents) ? body.documents : [])
-      .map((d) => ({ lkpDocument: text(d.lkpDocument), txtDocNo: text(d.txtDocNo) }))
-      .filter((d) => d.txtDocNo !== "");
+    // the document type: BG for the Beginning Balance, "" for all the documents, else the chosen one - which has to be
+    // one of those posted here (the Document screen's "To Be Post" ones)
+    let lkpDocument = "";
+    let txtDocumentName = "All Documents";
 
-    if (requested.length === 0) {
+    if (rdgPost === "BG") {
+      lkpDocument = "BG";
+      txtDocumentName = "Beginning Balance";
+    } else if (!chkAllDocuments) {
+      lkpDocument = text(body.lkpDocument);
+
+      const allowed = (await getDocuments(PstrCoID)).find((d) => d.docType === lkpDocument);
+
+      if (!allowed) {
+        return res.status(400).json({
+          success: false,
+          message: `'${lkpDocument}' cannot be posted here`,
+          field: "lkpDocument",
+        });
+      }
+
+      txtDocumentName = allowed.docName;
+    }
+
+    const txtFromDocNo = rdgPost === "ID" ? text(body.txtFromDocNo) : "";
+    const txtToDocNo = rdgPost === "ID" ? text(body.txtToDocNo) || txtFromDocNo : "";
+    const dtpFromDate = rdgPost === "Date" ? text(body.dtpFromDate) : null;
+    const dtpToDate = rdgPost === "Date" ? text(body.dtpToDate) : null;
+
+    let txtPostedCount: number;
+
+    try {
+      txtPostedCount = await postDocumentsService({
+        PstrCoID,
+        PstrYear,
+        lkpBranch,
+        lkpDocument,
+        rdgPost,
+        txtFromDocNo,
+        txtToDocNo,
+        dtpFromDate,
+        dtpToDate,
+      });
+    } catch (error: unknown) {
+      // the database's own message (e.g. "Invalid Document No.") is shown as it is
+      console.error("documentPost post error:", error);
+
       return res.status(400).json({
         success: false,
-        message: "Please select a Document to post",
-        field: "lkpBranch",
+        message: error instanceof Error ? error.message : "The documents could not be posted",
+        field: rdgPost === "ID" ? "txtFromDocNo" : "lkpBranch",
       });
     }
 
-    // the documents that can be posted here (the Document screen's "To Be Post" ones)
-    const allowed = await getDocuments(PstrCoID);
-
-    let postedCount = 0;
-    let alreadyPostedCount = 0;
-    // the documents the database refused to post, with its reason (one line each)
-    const failedMessages: string[] = [];
-
-    for (const { lkpDocument, txtDocNo } of requested) {
-      const docName = allowed.find((d) => d.docType === lkpDocument)?.docName;
-
-      if (docName === undefined) {
-        failedMessages.push(`Doc. No.: ${lkpDocument}  ${txtDocNo}: '${lkpDocument}' cannot be posted here`);
-        continue;
-      }
-
-      const doc = { PstrCoID, PstrYear, lkpBranch, lkpDocument, txtDocNo };
-      const status = await getDocumentStatus(doc);
-
-      // posted already, or not there any more
-      if (!status.exists || status.posted) {
-        alreadyPostedCount += 1;
-        continue;
-      }
-
+    // USER AUDIT (only after the post has actually succeeded)
+    if (txtPostedCount > 0) {
       try {
-        postedCount += await postDocument(doc);
-      } catch (error: unknown) {
-        // a document that could not be posted: the others go on, as the old form did
-        console.error(`documentPost post ${lkpDocument} ${txtDocNo} error:`, error);
-        failedMessages.push(
-          `Doc. No.: ${lkpDocument}  ${txtDocNo}: ${error instanceof Error ? error.message : String(error)}`
-        );
-        continue;
-      }
+        const range =
+          rdgPost === "ID"
+            ? `No. ${txtFromDocNo} to ${txtToDocNo}`
+            : rdgPost === "Date"
+              ? `Date ${dtpFromDate} to ${dtpToDate}`
+              : "";
 
-      // USER AUDIT (only after the post has actually succeeded)
-      try {
         await UserAudit(
           PstrCoID,
           PstrYear,
           lkpBranch,
-          lkpDocument,
-          txtDocNo,
+          lkpDocument === "" ? "ALL" : lkpDocument,
+          rdgPost === "ID" ? txtFromDocNo : null,
           SCREEN_NAME,
           "T",
           PstrUserID,
-          `${docName} No. ${txtDocNo} posted`
+          `${txtPostedCount} ${txtDocumentName} document(s) posted ${range}`.trim()
         );
       } catch (auditError: unknown) {
-        // the document is already posted - don't fail the request over an audit-logging problem
+        // the documents are posted already - don't fail the request over an audit-logging problem
         console.error("UserAudit error (documentPost):", auditError);
       }
     }
 
-    const lines: string[] = [];
-
-    if (postedCount > 0) {
-      lines.push(`${SCREEN_NAME} posted successfully`);
-    }
-
-    if (alreadyPostedCount > 0) {
-      lines.push(`${alreadyPostedCount} Document(s) were already posted`);
-    }
-
-    const message = lines.length > 0 ? lines.join("\n") : `${SCREEN_NAME} could not be posted`;
+    // the old messages
+    const message =
+      rdgPost === "BG"
+        ? txtPostedCount > 0
+          ? "Beginning Balance Posted"
+          : "Beginning Balance already Posted"
+        : `${txtPostedCount} Document(s) Posted`;
 
     return res.status(200).json({
       success: true,
       message,
-      txtPostedCount: postedCount,
-      txtAlreadyPostedCount: alreadyPostedCount,
-      txtErrorMessage: failedMessages.join("\n"),
+      txtPostedCount,
     });
   } catch (error: unknown) {
     return sendError(res, error, "postDocuments");

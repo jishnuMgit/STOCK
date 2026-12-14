@@ -81,7 +81,7 @@ export const buildTrialBalanceWorkbook = async (
       const cell = ws.getCell(r, c);
       cell.font = levelFont("columnHead", true);
       cell.border = thin;
-      cell.alignment = { horizontal: "right", vertical: "bottom" };
+      cell.alignment = { horizontal: "right", vertical: "middle" };
     }
   }
 
@@ -89,16 +89,16 @@ export const buildTrialBalanceWorkbook = async (
     addr: string,
     value: string,
     horizontal: "left" | "center" | "right",
-    vertical: "top" | "middle" | "bottom" = "bottom",
+    vertical: "top" | "middle" | "bottom" = "middle",
   ) => {
     const cell = ws.getCell(addr);
     cell.value = value;
     cell.alignment = { horizontal, vertical };
   };
 
-  label("C4", "Opening", "center", "top");
-  label("D4", "Transactions", "center", "top");
-  label("G4", "Closing", "center", "top");
+  label("C4", "Opening", "center", "middle");
+  label("D4", "Transactions", "center", "middle");
+  label("G4", "Closing", "center", "middle");
   label("A5", "Account ID", "left");
   label("B5", "Account Name", "left");
   label("C5", "Debit/(Credit)", "right");

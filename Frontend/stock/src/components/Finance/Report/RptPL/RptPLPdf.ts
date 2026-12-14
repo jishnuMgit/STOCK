@@ -95,7 +95,7 @@ export const buildProfitLossPdf = async (report: PrintReport): Promise<Blob> => 
     // the stock look (common/reportPdf.ts, STOCK_DOCUMENT_PDF): the cell space, the thin light lines drawn once
     ...(() => {
       const s = stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX);
-      return { ...s, headStyles: { ...s.headStyles, valign: "bottom" as const } };
+      return { ...s, headStyles: { ...s.headStyles, valign: "middle" as const } };
     })(),
     columnStyles: Object.fromEntries(
       widths.map((w, i) => [i, { cellWidth: w * usable, halign: i < 2 ? ("left" as const) : ("right" as const) }]),

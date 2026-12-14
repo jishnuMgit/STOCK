@@ -62,18 +62,31 @@ export const shallowestLevel = (lines: PLLine[]) => {
 };
 
 // the column weights on paper (print and PDF): Account ID, Account Name, then the amounts
+// Account Name is 20 % narrower than the rest-of-the-page it used to get; that 20 % is shared equally by the amount columns
+export const NAME_SHRINK = 0.2;
+
+// Account Name is the same width For a Period (3 amounts) and For a Month (2 amounts); the amounts share the rest equally
 export const colWidths = (count: number) => {
-  const money = count === 3 ? 0.16 : 0.18;
-  return [0.12, 1 - 0.12 - money * count, ...Array<number>(count).fill(money)];
+  const name = (1 - 0.12 - 0.16 * 3) * (1 - NAME_SHRINK);
+  const money = (1 - 0.12 - name) / count;
+  return [0.12, name, ...Array<number>(count).fill(money)];
 };
 
-// on the screen (the print preview) the table is as wide as the Trial Balance: Account ID as wide as there, each amount column
-// 105 px, and Account Name takes the rest
-const SCREEN_CSS = `
+// on the screen (the print preview, 998 px wide) the table is as wide as the Trial Balance: Account ID as wide as there, each amount
+// column 105 px plus its share of the 20 % taken from Account Name (which takes the rest)
+const PREVIEW_WIDTH = 998;
+const MONEY_PX = 105;
+
+// the Account Name width on the screen (px): the same For a Period and For a Month (the Balance Sheet uses it too)
+export const nameScreenPx = (count = 3) =>
+  Math.round((PREVIEW_WIDTH * (1 - TB_WIDTHS[0]) - MONEY_PX * count) * (1 - NAME_SHRINK));
+
+// Account ID as wide as on the Trial Balance, Account Name a fixed width, the amount columns share the rest equally
+const screenCss = () => `
   @media screen {
     col:nth-child(1) { width: ${TB_WIDTHS[0] * 100}% !important; }
-    col:nth-child(2) { width: auto !important; }
-    col:nth-child(n+3) { width: 105px !important; }
+    col:nth-child(2) { width: ${nameScreenPx()}px !important; }
+    col:nth-child(n+3) { width: auto !important; }
   }`;
 
 export const buildHtml = (r: PrintReport) => {
@@ -103,9 +116,9 @@ export const buildHtml = (r: PrintReport) => {
 <title>${esc(r.heading)}</title>
 <style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "portrait", marginLeft: "15mm", groupSelector: "td.group",
   extra: `
-  th { vertical-align: bottom; }
+  th { vertical-align: middle; }
   td.name { white-space: pre-wrap; }
-  td.sub.two { padding-bottom: 8px; }${SCREEN_CSS}` })}
+  td.sub.two { padding-bottom: 8px; }${screenCss()}` })}
 </style>
 </head>
 <body>
