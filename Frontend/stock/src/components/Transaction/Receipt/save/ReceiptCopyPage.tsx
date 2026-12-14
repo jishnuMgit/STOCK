@@ -1,0 +1,320 @@
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import CloseButton from "../../../common/CloseButton";
+import CommonTableSelect, {
+  type TableSelectOption,
+} from "../../../common/CommonTableSelect";
+import type { SelectOption } from "../../../../types/receiptypes";
+
+dayjs.extend(customParseFormat);
+
+export interface CopyReceiptValues {
+  branchId: string;
+  documentNo: string;
+  date: string;
+}
+
+interface ReceiptCopyPageProps {
+  branchOptions: SelectOption[];
+  defaultBranchId: string;
+  defaultDocumentNo: string;
+  defaultDate: string;
+  onClose: () => void;
+  onCopy: (values: CopyReceiptValues) => void | Promise<void>;
+}
+
+const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
+  branchOptions,
+  defaultBranchId,
+  defaultDocumentNo,
+  defaultDate,
+  onClose,
+  onCopy,
+}) => {
+  const [branchId, setBranchId] = useState(defaultBranchId);
+  const [documentNo, setDocumentNo] = useState(defaultDocumentNo);
+  const [date, setDate] = useState(defaultDate);
+  const [copying, setCopying] = useState(false);
+  const documentNoRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setBranchId(defaultBranchId);
+    setDocumentNo(defaultDocumentNo);
+    setDate(defaultDate);
+  }, [defaultBranchId, defaultDocumentNo, defaultDate]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  const selectedBranch =
+    branchOptions.find((option) => option.value === branchId) ?? null;
+  const branchTableOptions: TableSelectOption[] = branchOptions.map(
+    (option) => ({
+      label: option.label,
+      value: option.value,
+      id: option.id,
+      name: option.name,
+    }),
+  );
+  const selectedBranchTableOption: TableSelectOption | null = selectedBranch
+    ? {
+        label: selectedBranch.label,
+        value: selectedBranch.value,
+        id: selectedBranch.id,
+        name: selectedBranch.name,
+      }
+    : null;
+
+  const handleCopy = async () => {
+    if (!branchId || !documentNo.trim() || !date) return;
+
+    setCopying(true);
+    try {
+      await onCopy({
+        branchId,
+        documentNo: documentNo.trim(),
+        date,
+      });
+    } finally {
+      setCopying(false);
+    }
+  };
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/10 p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Receipt Copy"
+        className="w-[520px] max-w-full border border-gray-400 bg-white shadow-xl"
+      >
+        <header className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] pr-2">
+          <h1 className="ml-2.5 text-[17px] font-semibold">
+           Receipt Copy 
+          </h1>
+          <div className="ml-auto">
+            <CloseButton onClose={onClose} />
+          </div>
+        </header>
+
+        <div className="px-3 py-3">
+          <div className="grid grid-cols-[150px_1fr] items-center gap-x-3 gap-y-2">
+            <label className="text-right text-[14px]">Copy To Branch :</label>
+            <CommonTableSelect
+              inputId="lkpCopyToBranch"
+              options={branchTableOptions}
+              columns={[
+                { key: "label", label: "Branch" },
+                { key: "value", label: "ID", width: "50px" },
+              ]}
+              value={selectedBranchTableOption}
+              onChange={(option) =>
+                setBranchId(option?.value || "")
+              }
+              isDisabled={copying}
+              placeholder="Select Branch"
+              width="250px"
+              menuWidth="300px"
+              controlHeight={30}
+              controlFontSize="14px"
+              headerFontSize="12px"
+              borderColor="#d1d5db"
+              hoverBorderColor="#9fdfbc"
+              menuZIndex={10001}
+              menuPortalTarget={document.body}
+              listLook="receipt"
+              noOptionsMessage={() => "No Branch Found"}
+            />
+
+            <label className="text-right text-[14px]" htmlFor="txtCopyToDocNo">
+              Copy To Receipt No. :
+            </label>
+            <input
+              id="txtCopyToDocNo"
+              ref={documentNoRef}
+              value={documentNo}
+              onChange={(event) => setDocumentNo(event.target.value)}
+              disabled={copying}
+              className="h-[30px] w-full rounded border border-gray-300 px-2 text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void handleCopy();
+                }
+              }}
+              autoFocus
+            />
+
+            <label className="text-right text-[14px]">Copy To Date :</label>
+           <LocalizationProvider dateAdapter={AdapterDayjs}>
+  <DatePicker
+    value={date ? dayjs(date, "DD/MM/YYYY") : null}
+    onChange={(newValue) => {
+      setDate(
+        newValue?.isValid()
+          ? newValue.format("DD/MM/YYYY")
+          : "",
+      );
+    }}
+    format="DD/MM/YYYY"
+    disabled={copying}
+    slotProps={{
+      textField: {
+        id: "dtpDate",
+        size: "small",
+      },
+      openPickerButton: {
+        sx: {
+          padding: "2px",
+          margin: 0,
+        },
+      },
+      inputAdornment: {
+        sx: {
+          margin: 0,
+          padding: 0,
+        },
+      },
+    }}
+    sx={{
+      width: "140px",
+
+      "& .MuiPickersTextField-root": {
+        width: "120px",
+        margin: 0,
+      },
+
+      "& .MuiPickersInputBase-root": {
+        width: "140px",
+        height: "28px",
+        minHeight: "28px",
+        boxSizing: "border-box",
+        borderRadius: "4px",
+        backgroundColor: "#ffffff",
+        fontSize: "12px",
+        padding: "0px !important",
+        overflow: "hidden",
+        position: "relative",
+      },
+
+      "& .MuiPickersOutlinedInput-root": {
+        padding: "0px !important",
+        minHeight: "28px",
+      },
+
+      "& .MuiPickersInputBase-sectionsContainer": {
+        padding: "0px !important",
+        margin: "0px !important",
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        justifyContent: "start",
+        alignItems: "center",
+        lineHeight: "1",
+        boxSizing: "border-box",
+        overflow: "hidden",
+      },
+
+      "& .MuiPickersInputBase-sectionContent": {
+        fontSize: "12px",
+        color: "#304054",
+        lineHeight: "1",
+      },
+
+      "& .MuiPickersInputBase-input": {
+        minWidth: 0,
+        width: "100%",
+        fontSize: "12px",
+        padding: "0px",
+        height: "28px",
+        boxSizing: "border-box",
+        textAlign: "left",
+        lineHeight: "1",
+      },
+
+      "& .MuiInputAdornment-root": {
+        position: "absolute",
+        right: "2px",
+        margin: 0,
+        padding: 0,
+      },
+
+      "& .MuiIconButton-root": {
+        width: "24px",
+        height: "24px",
+        padding: "2px",
+        margin: 0,
+      },
+
+      "& .MuiSvgIcon-root": {
+        fontSize: "16px",
+      },
+
+      "& .MuiPickersOutlinedInput-notchedOutline": {
+        borderColor: "#B7C7D7 !important",
+      },
+
+      "& .MuiPickersInputBase-root:hover .MuiPickersOutlinedInput-notchedOutline": {
+        borderColor: "#B7C7D7 !important",
+      },
+
+      "& .MuiPickersInputBase-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline": {
+        borderColor: "#B7C7D7 !important",
+        borderWidth: "1px",
+      },
+
+      "& .MuiPickersInputBase-root.Mui-error .MuiPickersOutlinedInput-notchedOutline": {
+        borderColor: "#B7C7D7 !important",
+      },
+
+      "& .MuiPickersInputBase-root.Mui-error:hover .MuiPickersOutlinedInput-notchedOutline": {
+        borderColor: "#B7C7D7 !important",
+      },
+
+      "& .MuiPickersInputBase-root.Mui-error.Mui-focused .MuiPickersOutlinedInput-notchedOutline": {
+        borderColor: "#B7C7D7 !important",
+      },
+    }}
+  />
+</LocalizationProvider>
+          </div>
+
+          <div className="mt-3 flex justify-center">
+            <button
+              type="button"
+              disabled={
+                copying ||
+                !branchId ||
+                !documentNo.trim() ||
+                !date
+              }
+              onClick={() => void handleCopy()}
+              className="btn-style"
+            >
+              Copy
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+};
+
+export default ReceiptCopyPage;

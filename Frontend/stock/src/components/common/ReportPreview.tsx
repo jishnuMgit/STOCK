@@ -28,6 +28,7 @@ type Props = {
   showClose?: boolean;
   // false: hide the Print button and Alt+P shortcut
   showPrint?: boolean;
+  width?:String
 };
 
 type FileFormat = "Excel" | "PDF";
@@ -74,6 +75,7 @@ const ReportPreview: React.FC<Props> = ({
   onClose,
   showClose = true,
   showPrint = true,
+  width,
 }) => {
   const { notify, dialog: messageDialog } = useMessageModal();
   const [rdgReportFile, setRdgReportFile] = useState<FileFormat>("Excel");
@@ -229,7 +231,7 @@ const ReportPreview: React.FC<Props> = ({
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/40 p-4">
       {messageDialog}
-      <div className="flex h-[90vh] w-full max-w-250 flex-col overflow-hidden border border-gray-400 bg-white shadow-xl">
+      <div className={`flex h-[90vh] ${width ? "w-320" :"w-full max-w-250"}   flex-col overflow-hidden border border-gray-400 bg-white shadow-xl `}>
         <Header Name="Print Preview" onClose={onClose} />
 
         <iframe

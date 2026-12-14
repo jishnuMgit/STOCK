@@ -260,7 +260,7 @@ const InfoBox: React.FC<{
           <span style={{marginLeft:"-110px"}}>: {data.jvTypeName || "Standard"}</span>
         </div>
       </div>
-      <div className="receipt-info-right" style={{marginLeft:"120px"}}>
+      <div className="receipt-info-right" style={{marginLeft:"90px"}}>
         <div className="receipt-info-row">
           <span className="receipt-label">JV No.</span>
           <span className="receipt-colon">:</span>

@@ -2,7 +2,7 @@
 import type { Request, Response } from "express";
 import dayjs from "dayjs";
 import * as service from "../../../../services/Finance/Report/RptAgeingReceivablesService.js";
-import { buildAgeingWorkbook, type AgeingReport } from "../../../../services/Finance/Report/RptAgeingReceivablesExcel.js";
+import { buildAgeingWorkbook, type AgeingReport, type AgeingSection } from "../../../../services/Finance/Report/RptAgeingReceivablesExcel.js";
 
 // session first, the values sent by the page only as a fallback
 const getUser = (req: Request) => {
@@ -50,11 +50,11 @@ const readParams = (req: Request): service.AgeingParams => {
 };
 
 const buildReport = async (p: service.AgeingParams): Promise<AgeingReport> => {
-  const [coName, periods, data, branches] = await Promise.all([
+  const [coName, periods, branches, glAccounts] = await Promise.all([
     service.getCompanyName(p.coId),
     service.getAgeingPeriods(p.coId, p.ageingMode),
-    service.getAgeing(p),
     service.getUserBranches(p.coId, p.userId),
+    p.allAccounts ? service.getGAccountsById(p.coId) : Promise.resolve([] as service.Account[]),
   ]);
 
   const unit = p.ageingMode === "Days" ? "Days" : "Months";
@@ -67,23 +67,37 @@ const buildReport = async (p: service.AgeingParams): Promise<AgeingReport> => {
     ? "All Branches"
     : (branches.find((b) => b.brId === p.branchId)?.brName ?? p.branchId);
 
+  // one section per GL account when "All accounts" is chosen
+  const glIds = p.allAccounts
+    ? [...new Set(glAccounts.map((a) => a.accountId).filter(Boolean))]
+    : [p.gAccountId];
+
+  const sections: AgeingSection[] = [];
+  for (const id of glIds) {
+    const data = await service.getAgeing({ ...p, allAccounts: false, gAccountId: id });
+const totals = data.totals.length ? data.totals : Array(9).fill(0);
+sections.push({ title: `${branchName} | GL Account : ${id}`, rows: data.rows, totals });  }
+
+  const grand = Array.from({ length: 9 }, (_, i) =>
+    Number(sections.reduce((t, s) => t + (s.totals[i] ?? 0), 0).toFixed(2)),
+  );
+
+  const two = (top: string, bottom: string) => [top, bottom].filter(Boolean).join("\n");
+
   return {
     coName,
     heading: `Ageing of Receivables as on ${p.asOnDate}`,
-    branch: `${branchName}   |   GL Account : ${p.allAccounts ? "All" : p.gAccountId}`,
+    // single account: shown above the header as before; all accounts: each section has its own title
+    branch: p.allAccounts ? "" : (sections[0]?.title ?? `${branchName} | GL Account : ${p.gAccountId}`),
     reportInfo: `${p.userId}  ${dayjs().format("DD/MM/YYYY HH:mm")}`,
-    headTop: [
+    head: [
       "Customer ID", "Customer Name", "Balance",
-      ...six.map((r) => (r ? `${r.from} - ${r.to}` : "")),
-      "Before", asOn.format("MMM-YYYY"),
+      ...six.map((r) => (r ? two(unit, `${r.from} - ${r.to}`) : "")),
+      two(last ? `${last.to} ${unit}` : "", "Before"),
+      two("Collection", asOn.format("MMM-YYYY")),
     ],
-    headBottom: [
-      "", "", "",
-      ...six.map(() => unit),
-      last ? `${last.to} ${unit}` : "", "Collection",
-    ],
-    rows: data.rows,
-    totals: data.totals,
+    sections,
+    totals: grand,
   };
 };
 
