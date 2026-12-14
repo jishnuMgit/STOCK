@@ -29,6 +29,7 @@ const hexToRgb = (hex: string): RGB => [
 
 const PAGE_W = 210; // A4 portrait, mm
 const INDENT = 3; // mm per step (the sub-group, then its accounts)
+const HEAD_HEIGHT = 14; // mm - the column label row (taller than a body row): the label, a blank line (where the thin line is drawn), the date
 const SHIFT = 0.5; // mm - CURRENT ASSETS and the accounts are moved a little to the right (2 px on the screen)
 
 export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> => {
@@ -80,6 +81,8 @@ export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> =
           s.didParseCell(hook);
           const own = (hook.cell.raw as { styles?: { cellPadding?: unknown } } | null | undefined)?.styles?.cellPadding;
           if (hook.section === "body" && own !== undefined) hook.cell.styles.cellPadding = own as never;
+          // the column label row is taller than a body row
+          if (hook.section === "head") hook.cell.styles.minCellHeight = HEAD_HEIGHT;
         },
       };
     })(),
@@ -92,11 +95,32 @@ export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> =
     head: [
       [
         { content: "Account Name", styles: { halign: "left" } },
-        { content: `This Year\n${report.dates[0]}`, styles: { halign: "right" } },
-        { content: `Previous Year\n${report.dates[1]}`, styles: { halign: "right" } },
+        // the date is drawn in didDrawCell (at the right of the column); the blank lines keep its place
+        { content: "This Year\n\n ", styles: { halign: "right", minCellHeight: HEAD_HEIGHT } },
+        { content: "Previous Year\n\n ", styles: { halign: "right", minCellHeight: HEAD_HEIGHT } },
       ],
     ],
     body: report.lines.map(bodyRow),
+    // a thin line between the label (This Year) and its date, across the cell
+    didDrawCell: (hook: CellHookData) => {
+      if (hook.section !== "head" || hook.column.index === 0) return;
+      const y = hook.cell.y + hook.cell.height / 2;
+      // the same line as the table lines (colour and thickness), from one side of the cell to the other
+      doc.setDrawColor(...STOCK_DOCUMENT_PDF.lineColor);
+      doc.setLineWidth(STOCK_DOCUMENT_PDF.lineWidth);
+      doc.line(hook.cell.x, y, hook.cell.x + hook.cell.width, y);
+
+      // the date stays where it was: at the right of the column, on the line under the thin line
+      const st = hook.cell.styles;
+      const lineH = (st.fontSize / doc.internal.scaleFactor) * 1.15;
+      doc.setFont(st.font, st.fontStyle);
+      doc.setFontSize(st.fontSize);
+      doc.setTextColor(0, 0, 0);
+      doc.text(report.dates[hook.column.index - 1], hook.cell.x + hook.cell.width - STOCK_DOCUMENT_PDF.cellPaddingX, y + lineH, {
+        align: "right",
+        baseline: "middle",
+      });
+    },
     // company / heading / branch - drawn on every page
     didDrawPage: () =>
       drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false), // the branch name not bold
