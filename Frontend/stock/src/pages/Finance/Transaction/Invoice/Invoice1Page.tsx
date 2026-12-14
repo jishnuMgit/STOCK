@@ -122,10 +122,12 @@ const dateSx = {
     overflow: "hidden",
   },
   "& .MuiPickersInputBase-sectionsContainer": {
-    paddingLeft: "6px !important",
+    paddingLeft: "2px !important",
+
     paddingRight: "0px !important",
-    marginBottom: "-5px !important",
+    marginTop: "0px !important",
     marginLeft: "0px !important",
+    transform: "translateY(1px)",
     boxSizing: "border-box",
     overflow: "hidden",
   },
@@ -271,10 +273,10 @@ const Dropdown: React.FC<DropdownProps> = ({
     menuWidth={menuWidth}
     {...(cellLook
       ? {
-          listLook: "receipt" as const,
-          borderColor: "transparent",
-          hoverBorderColor: "transparent",
-        }
+        listLook: "receipt" as const,
+        borderColor: "transparent",
+        hoverBorderColor: "transparent",
+      }
       : {})}
     controlHeight={30}
     controlFontSize="14px"
