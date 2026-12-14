@@ -8,7 +8,7 @@
 // company, the heading and the branch repeat at the top of every page.
 import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
-import { colWidths as plColWidths, nameScreenPx as plNameScreenPx } from "../RptPL/RptPLRpt";
+import { nameScreenPx as plNameScreenPx } from "../RptPL/RptPLRpt";
 
 export type BSLine = {
   kind: "group" | "sub" | "line" | "subTotal" | "groupTotal";
@@ -51,10 +51,12 @@ export const KIND_COLOR: Record<BSLine["kind"], string> = {
 export const isBold = (kind: BSLine["kind"]) => kind !== "line";
 export const isTotal = (kind: BSLine["kind"]) => kind === "subTotal" || kind === "groupTotal";
 
-// the column weights: the As On Date and the year before (the year before that is not shown). Account Name is as wide as on the Profit &
-// Loss (with its three amount columns), the two amounts share the rest
-const PL_NAME = plColWidths(3)[1];
-export const COL_WIDTHS = [PL_NAME, (1 - PL_NAME) / 2, (1 - PL_NAME) / 2];
+// the column weights (used by the PDF and the printed HTML): the As On Date and the year before (the year before that is not shown).
+// The same proportions as the Print Preview on the screen: Account Name is as wide as on the Profit & Loss preview (about 48 % of the
+// 998 px preview), the two amounts share the rest - so the print matches what the preview shows
+const PREVIEW_WIDTH = 998;
+const NAME_WEIGHT = plNameScreenPx(3) / PREVIEW_WIDTH;
+export const COL_WIDTHS = [NAME_WEIGHT, (1 - NAME_WEIGHT) / 2, (1 - NAME_WEIGHT) / 2];
 
 // on the screen (the print preview) the same: Account Name as many px as on the Profit & Loss, the amounts share the rest
 const SCREEN_CSS = `

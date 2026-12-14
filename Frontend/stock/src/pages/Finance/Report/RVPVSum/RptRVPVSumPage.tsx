@@ -351,6 +351,9 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
           setRdgAccount(mode);
           // the old form clears the account when the choice changes
           setLkpAccountID("");
+
+          // One Account: the cursor goes to the Account ID box
+          if (mode === "One Account") setTimeout(() => document.getElementById("lkpAccountID")?.focus(), 0);
         }}
         options={accountPairOptions}
         value={lkpAccountID}

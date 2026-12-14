@@ -61,15 +61,18 @@ export const shallowestLevel = (lines: PLLine[]) => {
   return levels.length ? Math.min(...levels) : 0;
 };
 
-// the column weights on paper (print and PDF): Account ID, Account Name, then the amounts
 // Account Name is 20 % narrower than the rest-of-the-page it used to get; that 20 % is shared equally by the amount columns
 export const NAME_SHRINK = 0.2;
 
-// Account Name is the same width For a Period (3 amounts) and For a Month (2 amounts); the amounts share the rest equally
+// the column weights on paper (print and PDF): Account ID, Account Name, then the amounts - the same proportions as the Print Preview
+// on the screen (below), so the print matches what the preview shows. Account Name is the same width For a Period (3 amounts) and For
+// a Month (2 amounts); the amounts share the rest equally
 export const colWidths = (count: number) => {
-  const name = (1 - 0.12 - 0.16 * 3) * (1 - NAME_SHRINK);
-  const money = (1 - 0.12 - name) / count;
-  return [0.12, name, ...Array<number>(count).fill(money)];
+  // Account ID needs 12 % on paper to hold its heading (9 % on the screen); the 3 % comes from Account Name
+  const id = 0.12;
+  const name = nameScreenPx() / PREVIEW_WIDTH - (id - TB_WIDTHS[0]);
+  const money = (1 - id - name) / count;
+  return [id, name, ...Array<number>(count).fill(money)];
 };
 
 // on the screen (the print preview, 998 px wide) the table is as wide as the Trial Balance: Account ID as wide as there, each amount
