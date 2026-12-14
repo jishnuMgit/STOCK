@@ -19,6 +19,7 @@ export type PrintReport = {
   head: string[]; // one header row, "\n" = line break inside the cell
   account?: string; // "GL Account : Y" - the line under the branch (one account)
   grouped?: boolean; // a block (title, column labels, rows, Total) for each GL account; "" branch means the same (older reports)
+  allAccounts?: boolean; // all GL accounts: All Branches has no Grand Total page
   byBranch?: boolean; // All Branches: a page (or more) per branch, then the Grand Total of all branches on a page of its own
   sections: AgeingSection[];
   totals: number[]; // grand total
@@ -148,7 +149,9 @@ export const buildHtml = (original: PrintReport) => {
         (g.total ? totalHtml("Branch Total :", g.total) : ""),
       )
       .join("\n")}
-    ${grouped && r.byBranch
+    ${grouped && r.byBranch && r.allAccounts
+      ? ""
+      : grouped && r.byBranch
       ? `<tr style="${PAGE_BREAK}"><td colspan="${cols}" class="group" style="text-align:left;font-weight:bold;border:0">All Branches</td></tr>
     ${headHtml(r.head)}
     ${totalHtml("Grand Total :", r.totals)}`
