@@ -197,7 +197,7 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
       });
       const v = ws.addRow([...a.ageing.buckets, a.ageing.total]);
       for (let c = 1; c <= 7; c++) {
-        v.getCell(c).numFmt = MONEY;
+        v.getCell(c).numFmt = BALANCE; // 1,643.00 Cr (the number stays a number, a credit is not shown with a minus)
         v.getCell(c).border = thin;
       }
     }
