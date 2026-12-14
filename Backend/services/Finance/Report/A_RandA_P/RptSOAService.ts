@@ -183,13 +183,16 @@ const validate = (p: SoaRequest) => {
 // ------------------------------------------------------------
 // AGEING HEADINGS (VB GetAgeingPeriod + CreateRptHeading)
 // ------------------------------------------------------------
+// the screen says "Months", the ageing periods (tblageingperiod) and the procedure know it as "Month"
+const dbAgeingMode = (mode: string | null) => (mode === "Months" ? "Month" : mode);
+
 const getAgeingHeadings = async (coId: string, mode: string): Promise<string[]> => {
   const { rows } = await pool.query(
     `SELECT frptcolumnid, ffrom, fto
        FROM dbo.tblageingperiod
       WHERE fcoid = $1 AND fmoduleid = 'FIN' AND fageingmode = $2
       ORDER BY frptcolumnid`,
-    [coId, mode],
+    [coId, dbAgeingMode(mode)],
   );
   const unit = mode === "Months" ? "Months" : "Days";
   const list = rows.slice(0, 5);
@@ -225,7 +228,7 @@ const callProc = async (coId: string, userId: string, p: SoaRequest) => {
     p.fromDate.replace(/-/g, "/"), //                     p_strfromdate   DD/MM/YYYY
     p.toDate.replace(/-/g, "/"), //                       p_strtodate     DD/MM/YYYY
     !!p.ageing, //                                        p_cboageing
-    p.ageing ? p.ageingMode : null, //                    p_strageingmode 'Days' | 'Months'
+    p.ageing ? dbAgeingMode(p.ageingMode) : null, //      p_strageingmode 'Days' | 'Month'
     post, //                                              p_cbopoststatus 0 unposted / 1 posted / 2 all
     p.soaType === "Outstanding" ? 0 : 1, //               p_rdgsoatype    0 outstanding / 1 SOA
     !!p.print0Balance, //                                 p_blnprint0bal
