@@ -39,7 +39,6 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
       styles: {
         halign: i >= 2 ? ("right" as const) : ("left" as const),
         valign: "bottom" as const,
-        ...(grouped ? { fontStyle: "bold" as const } : {}),
       },
     }));
 
@@ -51,7 +50,7 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
   ];
 
   const titleRow = (content: string): CellDef[] => [
-    { content, colSpan: cols, styles: { halign: "left" as const, fontStyle: "bold" as const } },
+    { content, colSpan: cols, styles: { halign: "left" as const, fontStyle: "normal" as const } },
   ];
 
   // the blocks of rows; each one is a table of its own, and starts on a new page (All Branches: one block for each branch, then one for
