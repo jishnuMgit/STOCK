@@ -28,19 +28,41 @@ export const buildAgeingReceivablesPdf = async (report: PrintReport): Promise<Bl
   const right = { halign: "right" as const };
   const tot = { halign: "right" as const, fontStyle: "bold" as const };
 
-  const head: CellDef[][] = [report.headTop, report.headBottom].map((labels) =>
-    labels.map((content, i) => ({ content, styles: { halign: i >= 2 ? ("right" as const) : ("left" as const) } })),
-  );
+  const grouped = !report.branch; // all-accounts mode: one block per GL account
 
-  const body: CellDef[][] = report.rows.map((r) => [
-    { content: r.accountId },
-    { content: r.accountName },
-    ...r.amounts.map((v) => ({ content: amount(v), styles: right })),
-  ]);
-  body.push([
-    { content: "Total :", colSpan: 2, styles: tot },
-    ...report.totals.map((v) => ({ content: amount(v), styles: tot })),
-  ]);
+  const headCells = (): CellDef[] =>
+    report.head.map((content, i) => ({
+      content,
+      styles: {
+        halign: i >= 2 ? ("right" as const) : ("left" as const),
+        valign: "bottom" as const,
+        ...(grouped ? { fontStyle: "bold" as const } : {}),
+      },
+    }));
+
+  const head: CellDef[][] = grouped ? [] : [headCells()];
+  const body: CellDef[][] = [];
+
+  const totalRow = (label: string, totals: number[]): CellDef[] => [
+    { content: label, colSpan: 2, styles: tot },
+    ...totals.map((v) => ({ content: amount(v), styles: tot })),
+  ];
+
+  for (const s of report.sections) {
+    if (grouped) {
+      body.push([{ content: s.title, colSpan: 11, styles: { halign: "left" as const, fontStyle: "bold" as const } }]);
+      body.push(headCells());
+    }
+    s.rows.forEach((r) =>
+      body.push([
+        { content: r.accountId },
+        { content: r.accountName },
+        ...r.amounts.map((v: number) => ({ content: amount(v), styles: right })),
+      ]),
+    );
+    body.push(totalRow("Total :", s.totals));
+  }
+  if (grouped && report.sections.length > 1) body.push(totalRow("Grand Total :", report.totals));
 
   const columnStyles: Record<number, { cellWidth: number }> = {};
   COL_WIDTHS.forEach((w, i) => {

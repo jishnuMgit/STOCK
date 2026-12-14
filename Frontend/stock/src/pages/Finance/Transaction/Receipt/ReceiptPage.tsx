@@ -38,6 +38,9 @@ import AttachPopup, {
   type AttachmentRecord,
   type AttachmentSaveRow,
 } from "../../../../components/common/AttachPopup";
+import ReceiptCopyPage, {
+  type CopyReceiptValues,
+} from "../../../../components/Transaction/Receipt/save/ReceiptCopyPage";
 
 import { apiFetch, getSession } from "../../../../utils/session";
 import { GetStrDocType } from "../../../../utils/receiptHelpers";
@@ -205,6 +208,7 @@ const ReceiptPage: React.FC = () => {
 
   const [showAttach, setShowAttach] = useState(false);
   const [attachments, setAttachments] = useState<AttachmentRecord[]>([]);
+  const [showReceiptCopy, setShowReceiptCopy] = useState(false);
 
   const [focusReceiptNoAfterClear, setFocusReceiptNoAfterClear] = useState(0);
   const [dtpDate, setDtpDate] = useState(getTodayDate);
@@ -1849,6 +1853,15 @@ const ReceiptPage: React.FC = () => {
     setFocusReceiptNoAfterClear((current) => current + 1);
   }, [resetTableAndLoadNextReceiptNumber]);
 
+  const handleCopyReceipt = useCallback((values: CopyReceiptValues) => {
+    setLkpBranch(values.branchId);
+    setTxtDocNo(values.documentNo);
+    setDtpDate(values.date);
+    setIsModifyMode(false);
+    setIsPosted(false);
+    setShowReceiptCopy(false);
+  }, []);
+
   /* =======================================================
      POST
   ======================================================= */
@@ -2202,6 +2215,7 @@ const ReceiptPage: React.FC = () => {
               </>
             }
             isPosted={isPosted}
+            onCopy={() => setShowReceiptCopy(true)}
             onAttach={() => void handleAttach()}
           />
         </div>
@@ -2231,6 +2245,17 @@ const ReceiptPage: React.FC = () => {
           />
         )}
       </div>
+
+      {showReceiptCopy && (
+        <ReceiptCopyPage
+          branchOptions={branchSelectOptions}
+          defaultBranchId={lkpBranch}
+          defaultDocumentNo={txtDocNo}
+          defaultDate={dtpDate}
+          onClose={() => setShowReceiptCopy(false)}
+          onCopy={handleCopyReceipt}
+        />
+      )}
 
       {isPrint && printData && (
         <ReceiptPrint

@@ -392,7 +392,7 @@ export const PairFilter: React.FC<{
             advanceOnEnter(event, (event.target as HTMLElement).id === firstId ? [secondId] : undefined)
           }
         >
-         <div className={`${required ? "" : range ? "mt-1.5" : "" } `}>
+         <div className={`${required ? "" : range ? "mt-1.5" : "mt-1.5" } `}>
 
            <CustomLinkedPairSelect
             firstSelectRef={firstSelectRef}
