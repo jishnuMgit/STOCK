@@ -13,8 +13,7 @@ export type AgeingReport = {
   head: string[]; // 11 column labels, one row ("\n" = line break inside the cell)
   account?: string; // "GL Account : Y" - the line under the branch (one account)
   grouped?: boolean; // a block (title + rows + Total) for each GL account
-  allAccounts?: boolean; // all GL accounts (All Branches then has no Grand Total sheet)
-  byBranch?: boolean; // All Branches: one block (sheet) per branch, then the Grand Total of all branches
+  byBranch?: boolean; // All Branches: one block (sheet) per branch (no Grand Total of all branches)
   sections: AgeingSection[];
   totals: number[]; // grand total
 };
@@ -122,7 +121,7 @@ export const buildAgeingWorkbook = async (report: AgeingReport): Promise<Buffer>
   const wb = new ExcelJS.Workbook();
 
   if (report.byBranch) {
-    // All Branches: a sheet for each branch (its GL account blocks, and a Branch Total when there are several), then one for all branches
+    // All Branches: a sheet for each branch (its GL account blocks, and a Branch Total when there are several)
     const used = new Set<string>();
     const order: string[] = [];
     for (const s of report.sections) if (!order.includes(s.branch ?? "")) order.push(s.branch ?? "");
@@ -130,9 +129,6 @@ export const buildAgeingWorkbook = async (report: AgeingReport): Promise<Buffer>
     for (const b of order) {
       const own = report.sections.filter((s) => (s.branch ?? "") === b);
       addSheet(wb, sheetName(b, used), report, own, `Branch : ${b}`, true, own.length > 1 ? { label: "Branch Total :", totals: sumTotals(own.map((s) => s.totals)) } : null);
-    }
-    if (!report.allAccounts) {
-      addSheet(wb, sheetName("Grand Total", used), report, [], "All Branches", false, { label: "Grand Total :", totals: report.totals });
     }
   } else {
     addSheet(
