@@ -21,10 +21,7 @@ import Select, {
   type SelectInstance,
 } from "react-select";
 
-import {
-  selectStyles,
-  accountDropdownStyles,
-} from "../Receipt/save/ReactSelectStyles";
+import { accountDropdownStyles } from "../Receipt/save/ReactSelectStyles";
 
 import "../Receipt/save/commanReceipt.css";
 import CommonTableSelect, {
@@ -317,7 +314,7 @@ interface JournalRowProps {
   index: number;
   isSelected: boolean;
   realAccountOptions: AccountOption[];
-  ccIdOptions: SelectOption[];
+  ccIdOptions: TableSelectOption[];
   fetchDivisions?: (accountId: string) => Promise<CustomerDivision[]>;
   setSelectedRowId: (id: number) => void;
   setRowRef: (rowIndex: number, field: TableField, value: RowRefValue) => void;
@@ -656,15 +653,6 @@ const JournalRow = memo(
       [isSelected]
     );
 
-    const RowNormalDropdownIndicator = useCallback(
-      (props: DropdownIndicatorProps<SelectOption, false>) => (
-        <components.DropdownIndicator {...props}>
-          <span className="receipt-dropdown-arrow">▼</span>
-        </components.DropdownIndicator>
-      ),
-      []
-    );
-
     return (
       <tr
         onClick={handleRowClick}
@@ -847,33 +835,38 @@ const JournalRow = memo(
         {/* CC ID (enabled only when the account allows a cost center) */}
 
         <td className="receipt-cell">
-          <Select<SelectOption, false>
-            ref={(instance) => setRowRef(index, "ccId", instance)}
+          <CommonTableSelect
+            inputId={`lkpCCId-${row.id}`}
+            selectRef={(instance) => setRowRef(index, "ccId", instance)}
             value={selectedCcId}
-            onKeyDown={(event) =>
-              handleSelectKeyDown(event, "ccId", ccIdMenuOpenRef)
-            }
-            onMenuOpen={handleCcMenuOpen}
-            onMenuClose={handleCcMenuClose}
-            onChange={(option: SingleValue<SelectOption>) => {
-              handleRowChange(row.id, "ccId", option?.value || "");
-
-              setSelectedRowId(row.id);
-            }}
             options={ccIdOptions}
+            columns={[
+              { key: "id", label: "ID", width: "72px" },
+              { key: "name", label: "Cost Center" },
+            ]}
             placeholder=""
-            styles={selectStyles}
-            components={{ DropdownIndicator: RowNormalDropdownIndicator }}
+            width="100%"
+            menuWidth="200px"
+            menuMaxHeight="260px"
+            valueKey="value"
             isSearchable
             isClearable={false}
             isDisabled={
               !selectedAccount?.haveCc || ccIdOptions.length === 0
             }
             menuPlacement="auto"
-            menuPosition="fixed"
             menuPortalTarget={document.body}
-            menuShouldScrollIntoView={false}
             filterOption={selectFilterOption}
+            onKeyDown={(event) =>
+              handleSelectKeyDown(event, "ccId", ccIdMenuOpenRef)
+            }
+            onMenuOpen={handleCcMenuOpen}
+            onMenuClose={handleCcMenuClose}
+            onChange={(option) => {
+              handleRowChange(row.id, "ccId", option?.value || "");
+
+              setSelectedRowId(row.id);
+            }}
             noOptionsMessage={() => "No CC ID Found"}
           />
         </td>
@@ -1062,7 +1055,7 @@ const JournalTable = forwardRef<JournalTableRef, JournalTableProps>(
 
     /* COST CENTER OPTIONS */
 
-    const ccIdOptions = useMemo<SelectOption[]>(() => {
+    const ccIdOptions = useMemo<TableSelectOption[]>(() => {
       if (!Array.isArray(costCenters)) {
         return [];
       }
@@ -1071,7 +1064,9 @@ const JournalTable = forwardRef<JournalTableRef, JournalTableProps>(
         .sort((first, second) => first.fpositionno - second.fpositionno)
         .map((costCenter) => ({
           value: costCenter.fccid,
-          label: costCenter.fccid,
+          label: costCenter.fccname || costCenter.fccid,
+          id: costCenter.fccid,
+          name: costCenter.fccname || costCenter.fccid,
         }));
     }, [costCenters]);
 
