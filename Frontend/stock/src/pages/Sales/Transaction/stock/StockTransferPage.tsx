@@ -1,5 +1,5 @@
 import { Play, X } from "lucide-react";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Select, {
   components,
   type DropdownIndicatorProps,
@@ -595,6 +595,16 @@ const StockTransferPage: React.FC = () => {
   // the Entry No. box WITHOUT changing it must not load again - that would empty
   // the page
   const loadedDocNoRef = useRef("");
+
+  // the page scroll before Clear: put back as soon as the empty form is drawn, so the grid stays where it was
+  const scrollBeforeClearRef = useRef<{ el: HTMLElement; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const saved = scrollBeforeClearRef.current;
+    if (saved) {
+      saved.el.scrollTop = saved.top;
+      scrollBeforeClearRef.current = null;
+    }
+  });
   const [chkStrictSerial, setChkStrictSerial] = useState(false);
 
   const [dtpDate, setDtpDate] = useState(todayLocal);
@@ -1248,6 +1258,9 @@ const StockTransferPage: React.FC = () => {
   // ----------------------------------------------------------
 
   const clearForm = () => {
+    const shell = document.querySelector<HTMLElement>(".app-shell-main");
+    scrollBeforeClearRef.current = shell ? { el: shell, top: shell.scrollTop } : null;
+
     resetDocument();
     setDtpDate(todayLocal());
 
@@ -1262,7 +1275,7 @@ const StockTransferPage: React.FC = () => {
       () =>
         document
           .getElementById(lkpBranch || lkpDefaultBranch ? "txtDocNo" : "lkpBranch")
-          ?.focus(),
+          ?.focus({ preventScroll: true }), // the page does not scroll to it
       0,
     );
   };
@@ -2377,7 +2390,7 @@ const StockTransferPage: React.FC = () => {
 
           {/* SAVED BY / LAST MODIFIED BY: C.: / M.: at the right end; a long user id makes it grow to the left, but no further than
               the left edge of the Clear button */}
-          <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} />
+          <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} keepSpace />
 
           {/* ACTION BUTTONS - the same buttons and keys as the Payment screen (Ctrl+S, Ctrl+D, Ctrl+P, Ctrl+O) */}
           <div className="-mb-3">
