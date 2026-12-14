@@ -17,7 +17,7 @@ import {
 } from "../../../common/reportPdf";
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { amount, COL_WIDTHS, isBold, isTotal, KIND_COLOR, type BSLine, type PrintReport } from "./RptBSRpt";
+import { amount, COL_WIDTHS, hasSubGroups, indentOf, isBold, isTotal, KIND_COLOR, type BSLine, type PrintReport } from "./RptBSRpt";
 
 type RGB = [number, number, number];
 
@@ -28,6 +28,8 @@ const hexToRgb = (hex: string): RGB => [
 ];
 
 const PAGE_W = 210; // A4 portrait, mm
+const INDENT = 3; // mm per step (the sub-group, then its accounts)
+const SHIFT = 0.5; // mm - CURRENT ASSETS and the accounts are moved a little to the right (2 px on the screen)
 
 export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -36,16 +38,26 @@ export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> =
   const usable = PAGE_W - margin.left - margin.right;
   const tableTop = stockReportTableTop(margin);
 
+  const subGroups = hasSubGroups(report.lines);
+  const padding = STOCK_DOCUMENT_PDF.cellPaddingX;
+
   const bodyRow = (l: BSLine): CellDef[] => {
+    const indent = indentOf(l, subGroups) ? indentOf(l, subGroups) * INDENT + SHIFT : 0;
     const base = {
       textColor: hexToRgb(KIND_COLOR[l.kind]),
       fontStyle: isBold(l.kind) ? ("bold" as const) : ("normal" as const),
     };
     return [
-      { content: l.text, styles: { ...base, halign: isTotal(l.kind) ? ("right" as const) : ("left" as const) } },
+      {
+        content: l.text,
+        styles: {
+          ...base,
+          halign: isTotal(l.kind) ? ("right" as const) : ("left" as const),
+          ...(indent ? { cellPadding: { top: 1, bottom: 1, right: padding, left: padding + indent } } : {}),
+        },
+      },
       { content: amount(l.current), styles: base },
       { content: amount(l.previous), styles: base },
-      { content: amount(l.yearBefore), styles: base },
     ];
   };
 
@@ -65,15 +77,13 @@ export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> =
       0: { cellWidth: COL_WIDTHS[0] * usable },
       1: { cellWidth: COL_WIDTHS[1] * usable, halign: "right" },
       2: { cellWidth: COL_WIDTHS[2] * usable, halign: "right" },
-      3: { cellWidth: COL_WIDTHS[3] * usable, halign: "right" },
     },
     // the column labels - repeated on every page
     head: [
       [
         { content: "Account Name", styles: { halign: "left" } },
-        { content: report.dates[0], styles: { halign: "right" } },
-        { content: report.dates[1], styles: { halign: "right" } },
-        { content: report.dates[2], styles: { halign: "right" } },
+        { content: `This Year\n${report.dates[0]}`, styles: { halign: "right" } },
+        { content: `Previous Year\n${report.dates[1]}`, styles: { halign: "right" } },
       ],
     ],
     body: report.lines.map(bodyRow),
