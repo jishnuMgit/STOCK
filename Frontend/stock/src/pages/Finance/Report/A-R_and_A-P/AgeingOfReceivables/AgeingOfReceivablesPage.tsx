@@ -305,7 +305,8 @@ const RptAgeingReceivablesPage: React.FC<RptAgeingReceivablesPageProps> = ({ onC
       cellFocus
       overlay={
         preview && (
-          <ReportPreview
+        
+  <ReportPreview
             showClose={false}
             html={buildHtml(preview.report)}
             fileBase={preview.fileBase}
@@ -313,7 +314,10 @@ const RptAgeingReceivablesPage: React.FC<RptAgeingReceivablesPageProps> = ({ onC
             buildPdf={() => buildAgeingReceivablesPdf(preview.report)}
             fetchExcel={() => fetchExcel(preview.request)}
             onClose={() => setPreview(null)}
+            width="350"
           />
+
+       
         )
       }
     >
