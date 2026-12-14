@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
-import { FilterRow, PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";
+import { dayFirstProps, FilterRow, PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";
 import CommonTableSelect, { type TableSelectOption } from "../../../../components/common/CommonTableSelect";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
@@ -143,6 +143,13 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
     if (next === "BG") setLkpDocument(null);
 
     if (next === "ID") setTimeout(() => document.getElementById("txtFromDocNo")?.focus(), 0);
+
+    // By Document Date: the cursor goes to the From date (its day part), as it goes to the From Doc. No. above
+    if (next === "Date") {
+      setTimeout(() => {
+        document.getElementById("dtpFromDate")?.parentElement?.querySelector<HTMLElement>('[role="spinbutton"]')?.focus();
+      }, 0);
+    }
   };
 
   const handleClose = () => onClose?.();
@@ -240,6 +247,7 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
         <ReportForm
           title="Document Un-Post"
           labelWidth={175}
+          cellFocus
           onKeyDown={handleEnterAsTab}
           overlay={<>{messageDialog}{confirmDialog}</>}
         >
@@ -375,7 +383,7 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
               )}
 
               {/* From / To date */}
-              <div className={byDate ? "mt-8" : "pointer-events-none opacity-50 hidden"}>
+              <div className={byDate ? "mt-8" : "pointer-events-none opacity-50 hidden"} {...dayFirstProps}>
                 <PeriodFilterDateOnly
                   from={dtpFromDate}
                   to={dtpToDate}
