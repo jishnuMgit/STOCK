@@ -4,7 +4,7 @@
 // accounts slate; headings and totals bold). "Page x of y" on a line of its own under the heading; "Printed By : ..." at the bottom
 // right (the stock look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
-import autoTable, { type CellDef } from "jspdf-autotable";
+import autoTable, { type CellDef, type CellHookData } from "jspdf-autotable";
 
 import {
   STOCK_DOCUMENT_PDF,
@@ -71,7 +71,17 @@ export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> =
     // the stock look (common/reportPdf.ts, STOCK_DOCUMENT_PDF): the cell space, the thin light lines drawn once
     ...(() => {
       const s = stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX);
-      return { ...s, headStyles: { ...s.headStyles, valign: "middle" as const } };
+      return {
+        ...s,
+        headStyles: { ...s.headStyles, valign: "middle" as const },
+        // the common hook gives the FIRST column its own cell space - which would undo the step-in of the account names (they are in the
+        // first column here), so a body cell that names its own cell space gets it back
+        didParseCell: (hook: CellHookData) => {
+          s.didParseCell(hook);
+          const own = (hook.cell.raw as { styles?: { cellPadding?: unknown } } | null | undefined)?.styles?.cellPadding;
+          if (hook.section === "body" && own !== undefined) hook.cell.styles.cellPadding = own as never;
+        },
+      };
     })(),
     columnStyles: {
       0: { cellWidth: COL_WIDTHS[0] * usable },
