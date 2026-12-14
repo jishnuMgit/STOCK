@@ -16,15 +16,19 @@ interface AuditInfoRowProps {
   createdBy?: string | null;
   modifiedBy?: string | null;
   className?: string;
+  // keeps the row's height when there is nothing to show (an empty form), so the page does not
+  // get shorter - and the grid above does not move - when a saved document is cleared
+  keepSpace?: boolean;
 }
 
 const AuditInfoRow: React.FC<AuditInfoRowProps> = ({
   createdBy,
   modifiedBy,
   className = "",
+  keepSpace = false,
 }) => {
   const hasInfo = !!(createdBy ?? "").trim() || !!(modifiedBy ?? "").trim();
-  if (!hasInfo) return null;
+  if (!hasInfo) return keepSpace ? <div className={`min-h-[35px] ${className}`} aria-hidden="true" /> : null;
 
   return (
     <div className={`flex justify-start ${className}`}>
