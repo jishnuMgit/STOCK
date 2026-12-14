@@ -114,7 +114,6 @@ const buildReport = async (p: service.AgeingParams): Promise<AgeingReport> => {
       two("Collection", asOn.format("MMM-YYYY")),
     ],
     byBranch: p.allBranches,
-    allAccounts: p.allAccounts, // All Branches + all GL accounts: no Grand Total page
     sections,
     totals: grand,
   };
