@@ -217,13 +217,13 @@ const BRANCH_COLUMNS = [
 ];
 
 const VAT_SLAB_COLUMNS = [
-  { key: "value", label: "Code", width: "50px" },
-  { key: "name", label: "Description", width: "150px" },
-  { key: "vatPer", label: "VAT %", width: "60px" },
+  { key: "value", label: "ID", width: "70px" },
+  { key: "name", label: "Description", width: "1fr" },
+  { key: "vatPer", label: "VAT %", width: "70px" },
 ];
 
 const CUSTOMER_ID_COLUMNS = [
-  { key: "value", label: "ID", width: "120px" },
+  { key: "value", label: "Customer ID", width: "120px" },
   { key: "name", label: "Customer Name" },
 ];
 
@@ -243,6 +243,8 @@ type DropdownProps = {
   clearable?: boolean;
   menuWidth?: string;
   noOptionsText?: string;
+  /* grid-cell look of the Receipt Account ID lookup: no "Select" text, no box border, Receipt list colours */
+  cellLook?: boolean;
 };
 
 const Dropdown: React.FC<DropdownProps> = ({
@@ -256,6 +258,7 @@ const Dropdown: React.FC<DropdownProps> = ({
   clearable,
   menuWidth = "310px",
   noOptionsText = "No match",
+  cellLook,
 }) => (
   <CommonTableSelect
     inputId={inputId}
@@ -263,9 +266,16 @@ const Dropdown: React.FC<DropdownProps> = ({
     value={options.find((o) => o.value === value) ?? null}
     onChange={(o) => onChange(o?.value ?? "")}
     columns={columns}
-    placeholder={placeholder}
+    placeholder={cellLook ? "" : placeholder}
     width={width}
     menuWidth={menuWidth}
+    {...(cellLook
+      ? {
+          listLook: "receipt" as const,
+          borderColor: "transparent",
+          hoverBorderColor: "transparent",
+        }
+      : {})}
     controlHeight={30}
     controlFontSize="14px"
     headerFontSize="12px"
@@ -865,7 +875,7 @@ const Invoice1Page: React.FC = () => {
                         />
                       </div>
 
-                      <div className={`${cellCls} flex items-center px-1`}>
+                      <div className={`${cellCls} flex items-center [&>div]:w-full`}>
                         <Dropdown
                           inputId={`lkpVatSlab-${i}`}
                           value={row.vatSlab}
@@ -875,6 +885,7 @@ const Invoice1Page: React.FC = () => {
                           width="100%"
                           menuWidth="290px"
                           noOptionsText="No VAT Slab Found"
+                          cellLook
                         />
                       </div>
 
