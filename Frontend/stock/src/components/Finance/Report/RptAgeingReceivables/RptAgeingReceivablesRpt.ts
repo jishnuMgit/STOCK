@@ -107,7 +107,7 @@ const totalHtml = (label: string, totals: number[]) => `<tr class="tot">
 const PAGE_BREAK = "break-before:page;page-break-before:always;";
 
 const sectionHtml = (s: AgeingSection, grouped: boolean, head: string[], cols: number, newPage = false) => `
-  ${grouped ? `<tr${newPage ? ` style="${PAGE_BREAK}"` : ""}><td colspan="${cols}" class="group" style="text-align:left;font-weight:bold;border:0">${esc(s.title)}</td></tr>` : ""}
+  ${grouped ? `<tr${newPage ? ` style="${PAGE_BREAK}"` : ""}><td colspan="${cols}" class="group" style="text-align:left;font-weight:normal;border:0">${esc(s.title)}</td></tr>` : ""}
   ${grouped ? headHtml(head) : ""}
   ${s.rows.map(rowHtml).join("\n")}
   ${totalHtml("Total :", s.totals)}`;
@@ -142,7 +142,7 @@ export const buildHtml = (original: PrintReport) => {
     ${branchGroups(r)
       .map((g, gi) =>
         (r.byBranch
-          ? `<tr${gi > 0 ? ` style="${PAGE_BREAK}"` : ""}><td colspan="${cols}" class="group" style="text-align:left;font-weight:bold;border:0">Branch : ${esc(g.sections[0].branch ?? "")}</td></tr>`
+          ? `<tr${gi > 0 ? ` style="${PAGE_BREAK}"` : ""}><td colspan="${cols}" class="group" style="text-align:left;font-weight:normal;border:0">Branch : ${esc(g.sections[0].branch ?? "")}</td></tr>`
           : "") +
         g.sections.map((s) => sectionHtml(s, grouped, r.head, cols)).join("\n") +
         (g.total ? totalHtml("Branch Total :", g.total) : ""),
