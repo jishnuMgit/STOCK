@@ -79,7 +79,9 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
     blocks.push(body);
   });
 
-  if (grouped && report.byBranch) {
+  if (grouped && report.byBranch && report.allAccounts) {
+    // All Branches, all GL accounts: each branch has its own total, no page for the Grand Total
+  } else if (grouped && report.byBranch) {
     blocks.push([titleRow("All Branches"), headCells(), totalRow("Grand Total :", report.totals)]);
   } else if (grouped && report.sections.length > 1) {
     blocks[blocks.length - 1].push(totalRow("Grand Total :", report.totals));
