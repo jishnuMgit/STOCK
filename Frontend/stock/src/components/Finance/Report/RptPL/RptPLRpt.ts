@@ -62,19 +62,36 @@ export const shallowestLevel = (lines: PLLine[]) => {
 };
 
 // the column weights on paper (print and PDF): Account ID, Account Name, then the amounts
+// Account Name is 20 % narrower than the rest-of-the-page it used to get; that 20 % is shared equally by the amount columns
+export const NAME_SHRINK = 0.2;
+
 export const colWidths = (count: number) => {
   const money = count === 3 ? 0.16 : 0.18;
-  return [0.12, 1 - 0.12 - money * count, ...Array<number>(count).fill(money)];
+  const oldName = 1 - 0.12 - money * count;
+  const extra = (oldName * NAME_SHRINK) / count;
+  return [0.12, oldName * (1 - NAME_SHRINK), ...Array<number>(count).fill(money + extra)];
 };
 
-// on the screen (the print preview) the table is as wide as the Trial Balance: Account ID as wide as there, each amount column
-// 105 px, and Account Name takes the rest
-const SCREEN_CSS = `
+// on the screen (the print preview, 998 px wide) the table is as wide as the Trial Balance: Account ID as wide as there, each amount
+// column 105 px plus its share of the 20 % taken from Account Name (which takes the rest)
+const PREVIEW_WIDTH = 998;
+const MONEY_PX = 105;
+
+// the Account Name width on the screen (px) with that many amount columns - the Balance Sheet uses the same width
+export const nameScreenPx = (count: number) =>
+  Math.round((PREVIEW_WIDTH * (1 - TB_WIDTHS[0]) - MONEY_PX * count) * (1 - NAME_SHRINK));
+
+const screenCss = (count: number) => {
+  const nameNow = PREVIEW_WIDTH * (1 - TB_WIDTHS[0]) - MONEY_PX * count;
+  const moneyPx = Math.round(MONEY_PX + (nameNow * NAME_SHRINK) / count);
+
+  return `
   @media screen {
     col:nth-child(1) { width: ${TB_WIDTHS[0] * 100}% !important; }
     col:nth-child(2) { width: auto !important; }
-    col:nth-child(n+3) { width: 105px !important; }
+    col:nth-child(n+3) { width: ${moneyPx}px !important; }
   }`;
+};
 
 export const buildHtml = (r: PrintReport) => {
   const count = r.columns.length;
@@ -105,7 +122,7 @@ export const buildHtml = (r: PrintReport) => {
   extra: `
   th { vertical-align: middle; }
   td.name { white-space: pre-wrap; }
-  td.sub.two { padding-bottom: 8px; }${SCREEN_CSS}` })}
+  td.sub.two { padding-bottom: 8px; }${screenCss(count)}` })}
 </style>
 </head>
 <body>

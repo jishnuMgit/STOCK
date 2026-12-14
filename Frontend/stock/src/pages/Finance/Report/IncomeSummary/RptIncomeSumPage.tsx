@@ -81,8 +81,8 @@ const RptIncomeSumPage: React.FC<RptIncomeSumPageProps> = ({
     value: option.value,
     firstLabel: option.value,
     secondLabel: option.label,
-  })).sort((a, b) => a.firstLabel.localeCompare(b.firstLabel)); // the ID box lists the cost centers by ID
-  const costCenterNamePairOptions = [...costCenterPairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel)); // and the Name box by name
+  })); // both boxes list the cost centers in Position No. order, as the server sends them
+  const costCenterNamePairOptions = costCenterPairOptions;
 
   useEffect(() => {
     const loadLookups = async () => {

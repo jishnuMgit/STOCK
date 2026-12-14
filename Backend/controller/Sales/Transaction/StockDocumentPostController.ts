@@ -391,7 +391,7 @@ export const postDocuments = async (
     const lines: string[] = [];
 
     if (postedCount > 0) {
-      lines.push(`${SCREEN_NAME} posted successfully`);
+      lines.push("Posted successfully");
     }
 
     if (outOfStockCount > 0) {
