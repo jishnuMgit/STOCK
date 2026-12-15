@@ -71,6 +71,8 @@ interface CommonTableSelectProps {
   optionRowHeight?: number;
   // show the dropdown arrow only while the box is focused (default: always shown)
   arrowOnFocusOnly?: boolean;
+  // shows or hides the dropdown arrow from the page's own state (e.g. the selected grid row); overrides arrowOnFocusOnly
+  showArrow?: boolean;
   // shifts the open list sideways (e.g. "-1px" cancels the list's own 1px border so its columns line up with a grid behind it)
   menuMarginLeft?: string;
 }
@@ -113,6 +115,7 @@ const CommonTableSelect = ({
   menuGap = "4px",
   optionRowHeight = 32,
   arrowOnFocusOnly = false,
+  showArrow,
   menuMarginLeft,
 }:CommonTableSelectProps) => {
   const receipt = listLook === "receipt";
@@ -250,15 +253,15 @@ const CommonTableSelect = ({
       height: `${controlHeight - 1}px`,
     }),
 
-    ...(arrowOnFocusOnly
+    ...(arrowOnFocusOnly || showArrow !== undefined
       ? {
           dropdownIndicator: (base, state) => ({
             ...base,
-            display: state.isFocused ? base.display : "none",
+            display: (showArrow ?? state.isFocused) ? base.display : "none",
           }),
           indicatorSeparator: (base, state) => ({
             ...base,
-            display: state.isFocused ? base.display : "none",
+            display: (showArrow ?? state.isFocused) ? base.display : "none",
           }),
         }
       : {}),

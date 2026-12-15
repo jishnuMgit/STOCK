@@ -1994,6 +1994,7 @@ const ReceiptRow = memo(
             width="100%"
             menuWidth="170px"
             menuMaxHeight="260px"
+            showArrow={isSelected}
             valueKey="value"
             isSearchable
             isClearable={false}
@@ -2067,6 +2068,7 @@ const ReceiptRow = memo(
             width="100%"
             menuWidth="200px"
             menuMaxHeight="260px"
+            showArrow={isSelected}
             valueKey="value"
             isSearchable
             isClearable={false}
