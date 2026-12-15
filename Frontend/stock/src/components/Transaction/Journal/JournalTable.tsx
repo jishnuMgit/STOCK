@@ -847,7 +847,7 @@ const JournalRow = memo(
             ]}
             placeholder=""
             width="100%"
-            menuWidth="200px"
+            menuWidth="240px"
             menuMaxHeight="260px"
             showArrow={isSelected}
             valueKey="value"

@@ -241,7 +241,7 @@ const CUSTOMER_ID_COLUMNS = [
 
 const CUSTOMER_NAME_COLUMNS = [
   { key: "name", label: "Customer Name" },
-  { key: "value", label: "ID", width: "120px" },
+  { key: "value", label: "Customer ID", width: "120px" },
 ];
 
 type DropdownProps = {
