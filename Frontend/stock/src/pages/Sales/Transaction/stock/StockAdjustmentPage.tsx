@@ -1766,10 +1766,16 @@ const StockAdjustmentPage: React.FC = () => {
 
   return (
     <div className="pt-6 flex min-h-full w-full justify-center bg-gray-100 px-3 pb-5">
-      {/* no outer scroll bar beside the screen (the open item list reaches below the window); the mouse wheel still scrolls */}
+      {/* the right (up / down) scroll bar stays; the bottom one is hidden, Shift + wheel and the touch pad still scroll sideways */}
       <style>{`
-        .app-shell-main { scrollbar-width: none; }
-        .app-shell-main::-webkit-scrollbar { display: none; }
+        /* the right bar: the grey rounded bar with the arrows (height 0 = no bottom bar) */
+        .app-shell-main::-webkit-scrollbar { width: 15px; height: 0; }
+        .app-shell-main::-webkit-scrollbar-track { background: #f5f5f5; }
+        .app-shell-main::-webkit-scrollbar-thumb { background: #858585; border: 4px solid transparent; border-radius: 999px; background-clip: content-box; }
+        .app-shell-main::-webkit-scrollbar-thumb:hover { background: #5f5f5f; background-clip: content-box; }
+        .app-shell-main::-webkit-scrollbar-button:vertical:single-button { height: 15px; background-color: #f5f5f5; background-repeat: no-repeat; background-position: center; }
+        .app-shell-main::-webkit-scrollbar-button:vertical:start:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M4 9.5 7.5 6 11 9.5' fill='none' stroke='%23505050' stroke-width='1.6'/%3E%3C/svg%3E"); }
+        .app-shell-main::-webkit-scrollbar-button:vertical:end:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M4 6 7.5 9.5 11 6' fill='none' stroke='%23505050' stroke-width='1.6'/%3E%3C/svg%3E"); }
       `}</style>
       <main className="flex h-fit w-full max-w-300 flex-col overflow-hidden border border-gray-400 bg-white text-[12px] text-slate-700">
 
@@ -2221,12 +2227,10 @@ const StockAdjustmentPage: React.FC = () => {
             />
           )}
 
-          {/* SAVED BY / LAST MODIFIED BY: C.: / M.: at the right end; a long user id makes it grow to the left, but no further than
-              the left edge of the Clear button */}
-          <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} keepSpace />
-
           {/* ACTION BUTTONS - the same buttons and keys as the Payment screen (Ctrl+S, Ctrl+F, Ctrl+D, Ctrl+P) */}
-          <div className="-mb-3">
+          <div className="relative -mt-2.5 -mb-3">
+            {/* SAVED BY / LAST MODIFIED BY: C.: / M.: at the bottom left, in the row of the buttons (the same place as on the Receipt screen) */}
+            <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} className="absolute bottom-0 left-0" />
             <TransactionActions
               actions={[
                 {

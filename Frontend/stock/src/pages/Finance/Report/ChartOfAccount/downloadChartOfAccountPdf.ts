@@ -93,7 +93,8 @@ export const buildChartOfAccountPdf = async (report: PrintReport): Promise<Blob>
     rowPageBreak: "avoid",
     showHead: "everyPage",
     styles: { ...pdfTableStyles(look), overflow: "ellipsize" as const },
-    headStyles: pdfHeadStyles(look),
+    // the column headings are the size of the rows (11 px), as on the other reports
+    headStyles: { ...pdfHeadStyles(look), fontSize: look.size.pdfBody },
     columnStyles,
     head: [
       [
