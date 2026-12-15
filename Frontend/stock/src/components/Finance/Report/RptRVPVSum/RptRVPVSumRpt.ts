@@ -44,7 +44,9 @@ export const formatAmount = (value: number) => {
 
 // the column weights (the old report's, widened where the 14 px column labels need room): Entry No. | Date |
 // Cash/Bank Account Name | Received From/Paid To | Amount
-export const COLUMN_WEIGHTS = [0.125, 0.14, 0.285, 0.295, 0.155];
+// 20 px of the 936 px wide preview table is taken from the Date column and given to Cash/Bank Account Name (the print and the PDF use the same share)
+const DATE_TO_ACCOUNT = 20 / 936;
+export const COLUMN_WEIGHTS = [0.125, 0.14 - DATE_TO_ACCOUNT, 0.285 + DATE_TO_ACCOUNT, 0.295, 0.155];
 
 // the column of the amount (the only number)
 export const AMOUNT_COLUMN = 4;

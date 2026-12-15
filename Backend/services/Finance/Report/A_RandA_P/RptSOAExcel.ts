@@ -66,13 +66,13 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
   });
 
   ws.columns = [
-    { width: 16 }, // Date   (also the left label column of the info block)
+    { width: 13 }, // Date   (also the left label column of the info block; 20 px narrower, given to Description)
     { width: 8 }, //  Br. ID
     { width: 18 }, // Doc. No.
-    { width: 46 }, // Description
-    { width: 17 }, // Debit  (also the right label column of the info block)
-    { width: 16 }, // Credit
-    { width: 16 }, // Balance
+    { width: 49 }, // Description
+    { width: 17 }, // Debit
+    { width: 17 }, // Credit (also the right label column of the info block)
+    { width: 18 }, // Balance (also the right value column: fits 2,147,483,647.00, the biggest Credit Limit)
   ];
 
   const merged = (text: string, font: Partial<ExcelJS.Font>, align: "center" | "right" | "left") => {
@@ -96,8 +96,8 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
     // header: English on the left, Arabic on the right (like the VB header)
     const pair = (left: string, right: string, font: Partial<ExcelJS.Font>) => {
       const r = ws.addRow([left, "", "", "", right]);
-      ws.mergeCells(r.number, 1, r.number, 3); // English
-      ws.mergeCells(r.number, 5, r.number, 7); // Arabic (column D is for the logo)
+      ws.mergeCells(r.number, 1, r.number, 4); // English (A:D, so a long company name shows fully; the logo sits in the right part of D)
+      ws.mergeCells(r.number, 5, r.number, 7); // Arabic
       r.getCell(1).font = font;
       r.getCell(5).font = font;
       r.getCell(1).alignment = { horizontal: "left" };
@@ -116,7 +116,8 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
       const rowsHigh = Math.max(ws.rowCount - headerRow0, 5);
       const scale = Math.min(200 / logo.w, (rowsHigh * ROW_PX - 6) / logo.h);
       ws.addImage(logoId, {
-        tl: { col: 3.15, row: headerRow0 + 0.1 },
+        // 150 px into column D, so the logo starts after the company name (a col 3.x fraction counts only 1/10 of the column)
+        tl: { nativeCol: 3, nativeColOff: 150 * 9525, nativeRow: headerRow0, nativeRowOff: 3 * 9525 } as unknown as ExcelJS.Anchor,
         ext: { width: logo.w * scale, height: logo.h * scale },
       });
     }
@@ -127,25 +128,24 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
     ws.addRow([]).height = report.branchLabel ? 18 : 15;
 
     // left block : Customer ID / Customer Name / Division    (label in A, value in B:E)
-    // right block: Payment Terms / Credit Limit / Currency   (label in F, value in G:H, right aligned)
+    // right block: Payment Terms / Credit Limit / Currency   (label in F, value in G: at the right edge, next to the label)
     // the colon is part of the label text, so there is no gap before it
     const info = (l1: string, v1: string | number, l2: string, v2: string | number) => {
-      const r = ws.addRow([`${l1} :`, v1, "", "", `${l2} :`, v2]);
+      const r = ws.addRow([`${l1} :`, v1, "", "", "", `${l2} :`, v2]);
       r.height = INFO_ROW_HEIGHT;
-      ws.mergeCells(r.number, 2, r.number, 4); // left value
-      ws.mergeCells(r.number, 6, r.number, 7); // right value
+      ws.mergeCells(r.number, 2, r.number, 5); // left value
       r.getCell(1).font = levelFont("group", true);
       r.getCell(2).font = levelFont("group", false);
-      r.getCell(5).font = levelFont("group", true);
-      r.getCell(6).font = levelFont("group", false);
+      r.getCell(6).font = levelFont("group", true);
+      r.getCell(7).font = levelFont("group", false);
       r.getCell(1).alignment = { horizontal: "left" };
       r.getCell(2).alignment = { horizontal: "left" };
-      r.getCell(5).alignment = { horizontal: "left" };
-      r.getCell(6).alignment = { horizontal: "right" };
+      r.getCell(6).alignment = { horizontal: "left" };
+      r.getCell(7).alignment = { horizontal: "left" };
       return r;
     };
     info("Customer ID", a.accountId, "Payment Terms", `${a.paymentDays} DAYS`);
-    info("Customer Name", a.accountName, "Credit Limit", a.creditLimit).getCell(6).numFmt = MONEY;
+    info("Customer Name", a.accountName, "Credit Limit", a.creditLimit).getCell(7).numFmt = MONEY;
     info("Division", a.division, "Currency", report.currency);
     ws.addRow([]);
 

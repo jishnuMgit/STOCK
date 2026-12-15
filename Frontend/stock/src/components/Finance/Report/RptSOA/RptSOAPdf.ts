@@ -25,7 +25,7 @@ const INFO_VERTICAL_PADDING = 0.96;
 const BRANCH_INFO_GAP = 3.6;
 
 // same column proportions as the printed page
-const COL_PCT = [11, 9, 15, 22, 14, 14.5, 14.5]; // wide enough for the 14 px labels and a 6-figure amount, with the cell padding
+const COL_PCT = [9, 9, 15, 24, 14, 14.5, 14.5]; // wide enough for the 14 px labels and a 6-figure amount, with the cell padding
 
 // Arabic needs a font with Arabic letters. jsPDF cannot use the system fonts, so
 // the file public/fonts/ArabicPdf.ttf (a small DejaVu Sans subset) is fetched
@@ -82,6 +82,19 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
     };
   });
 
+  // the Date column is never narrower than its longest date (plus the cell space): a narrower one cut the date ("05-Dec-...");
+  // what it needs beyond its share is taken from the Description column
+  doc.setFont(look.font, "normal");
+  doc.setFontSize(look.size.pdfBody);
+  const dateNeeded =
+    Math.max(doc.getTextWidth("Date"), ...report.accounts.flatMap((acc) => acc.rows.map((r) => doc.getTextWidth(r.date)))) +
+    2 * STOCK_DOCUMENT_PDF.cellPaddingX +
+    1;
+  if (dateNeeded > columnStyles[0].cellWidth) {
+    columnStyles[3].cellWidth -= dateNeeded - columnStyles[0].cellWidth;
+    columnStyles[0].cellWidth = dateNeeded;
+  }
+
   // moves to a new page when the next block does not fit
   const ensureSpace = (y: number, needed: number) => {
     if (y + needed > PAGE_H - bottom) {
@@ -103,7 +116,9 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
     // header: company name, address 1/2/4/3 and telephone on the left
     doc.setFont(look.font, "bold");
     doc.setFontSize(look.size.company);
-    doc.text(a.company.name || report.coName, MARGIN.left, (y += 4));
+    const companyName = a.company.name || report.coName;
+    doc.text(companyName, MARGIN.left, (y += 4));
+    const nameEnd = MARGIN.left + doc.getTextWidth(companyName); // where the English name ends (company font, bold)
 
     doc.setFont(look.font, "normal");
     doc.setFontSize(look.size.group);
@@ -112,12 +127,16 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
       .forEach((l) => doc.text(l, MARGIN.left, (y += 5.2)));
 
     // the same header in Arabic on the right
+    let arabicStart = PAGE_W - MARGIN.right;
     if (hasArabic) {
       const xr = PAGE_W - MARGIN.right;
       let ya = MARGIN.top + 4;
       doc.setFont("ArabicPdf", "normal");
       doc.setFontSize(look.size.company);
-      if (a.company.nameAr) doc.text(a.company.nameAr, xr, ya, { align: "right" });
+      if (a.company.nameAr) {
+        doc.text(a.company.nameAr, xr, ya, { align: "right" });
+        arabicStart = xr - doc.getTextWidth(a.company.nameAr); // where the Arabic name starts
+      }
       doc.setFontSize(look.size.group);
       [...a.company.addressAr, a.company.telephone]
         .filter((l) => l !== "")
@@ -133,7 +152,10 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
         const s = Math.min(40 / p.width, 37 / p.height);
         const w = p.width * s;
         const h = p.height * s;
-        doc.addImage(report.logo, "JPEG", centre - w / 2, MARGIN.top, w, h);
+        // in the middle, but pushed to the right when the company name is long, so it never covers the name
+        // (and kept clear of the Arabic name on the right)
+        const x = Math.min(Math.max(centre - w / 2, nameEnd + 3), arabicStart - w - 2);
+        doc.addImage(report.logo, "JPEG", Math.max(x, nameEnd + 3), MARGIN.top, w, h);
         y = Math.max(y, MARGIN.top + h);
       } catch {
         // an unreadable image is skipped
@@ -171,10 +193,11 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
         // the label has no right padding and the colon sits right after it
         0: { fontStyle: "bold", cellWidth: 24, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0, right: 0 } },
         1: { halign: "left", cellWidth: 3, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0, right: 0 } },
-        2: { cellWidth: 0.62 * usable - 27 },
+        2: { cellWidth: usable - 84 },
         3: { fontStyle: "bold", cellWidth: 24, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0.8, right: 0 } },
         4: { halign: "left", cellWidth: 3, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0, right: 0 } },
-        5: { halign: "right", cellWidth: 0.38 * usable - 27 },
+        // the right-hand block sits at the right edge; its values start right after the colon (30 mm fits the biggest Credit Limit: an integer column, 2,147,483,647.00)
+        5: { halign: "left", cellWidth: 30, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 2, right: 0 } },
       },
       body: [
         ["Customer ID", ":", a.accountId, "Payment Terms", ":", `${a.paymentDays} DAYS`],
@@ -249,7 +272,10 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
     doc.setFont(look.font, "normal");
     doc.setFontSize(look.size.small);
     const note = doc.splitTextToSize(report.statementNote, usable) as string[];
-    y = ensureSpace(y + 6, note.length * 3.6 + 40);
+    // the room the note + bank details + "Prepared By" really need (not a fixed 40 mm), so they stay under the table
+    // on the same page whenever they fit
+    const bankHeight = a.bank.accountNo || a.bank.iban ? 3 + 5 * 4.2 + 3 : 0;
+    y = ensureSpace(y + 6, note.length * 3.6 + 2 + bankHeight + 6 + 2);
     doc.text(note, MARGIN.left, y);
     y += note.length * 3.6 + 2;
 

@@ -14,6 +14,7 @@ import { useScrollbarWidth } from "../../../../hooks/useScrollbarWidth";
 import { useAdvanceAfterSelect } from "../../../../hooks/useAdvanceAfterSelect";
 import { useCtrlShortcuts } from "../../../../hooks/useCtrlShortcuts";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
+import { usePageKeyScroll } from "../../../../hooks/usePageKeyScroll";
 import { useGridCellFocus } from "../../../../hooks/useGridCellFocus";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
@@ -560,7 +561,7 @@ const makeItemListStyles = (firstWidth: number, secondWidth: number, idFirst: bo
 // ============================================================
 
 const createInitialRows = (): StockRow[] =>
-  Array.from({ length: 11 }, (_, index) => ({
+  Array.from({ length: 12 }, (_, index) => ({
     id: index + 1,
     txtSlNo: index + 1,
     lkpItemID: null,
@@ -1871,6 +1872,9 @@ const StockTransferPage: React.FC = () => {
     window.setTimeout(() => document.getElementById(`lkpItemID-${index}`)?.focus(), 0);
   };
 
+  // Page Down / Page Up scroll the screen even while the cursor is in a grid cell
+  usePageKeyScroll();
+
   // The keys of the Payment screen: Ctrl+S Save (new) or Modify (saved), Ctrl+D Delete, Ctrl+P Print.
   // With the Print Preview open only Ctrl+P works: it prints the report that is shown (Save, Delete and Post are off).
   useCtrlShortcuts(
@@ -2058,8 +2062,8 @@ const StockTransferPage: React.FC = () => {
           <main className="customer-table-scroll flex shrink-0 flex-col bg-white">
             <div
               ref={gridScroll.ref}
-              // Seven rows show before the list scrolls.
-              className="customer-table-scroll h-[339px] shrink-0 overflow-auto border border-[#bfe8d0]"
+              // Twelve rows (28 px each + the 28 px heading) show before the list scrolls.
+              className="customer-table-scroll h-[367px] shrink-0 overflow-auto border border-[#bfe8d0]"
             >
               <table className="customer-table-scroll w-full min-w-[900px] table-fixed border-collapse border border-[#bfe8d0]">
                 <colgroup>
@@ -2388,12 +2392,11 @@ const StockTransferPage: React.FC = () => {
             />
           )}
 
-          {/* SAVED BY / LAST MODIFIED BY: C.: / M.: at the right end; a long user id makes it grow to the left, but no further than
-              the left edge of the Clear button */}
-          <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} keepSpace />
-
           {/* ACTION BUTTONS - the same buttons and keys as the Payment screen (Ctrl+S, Ctrl+D, Ctrl+P, Ctrl+O) */}
-          <div className="-mb-3">
+          <div className="relative -mb-3">
+            {/* SAVED BY / LAST MODIFIED BY: C.: / M.: at the bottom left, in the row of the buttons (the same place as on the Receipt screen) */}
+            <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} className="absolute bottom-0 -left-3" />
+
             <TransactionActions
               actions={[
                 {
