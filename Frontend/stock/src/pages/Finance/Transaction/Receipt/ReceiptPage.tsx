@@ -2274,7 +2274,7 @@ const ReceiptPage: React.FC = () => {
       )}
       {showAttach && (
         <AttachPopup
-          headerName="Attach - Receipt"
+          headerName="Receipt Attach"
           attachments={attachments}
           loadAttachmentFile={loadAttachmentFile}
           onSave={handleAttachSave}

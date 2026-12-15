@@ -69,6 +69,10 @@ interface CommonTableSelectProps {
   menuGap?: string;
   // height of one list row in px (default 32)
   optionRowHeight?: number;
+  // show the dropdown arrow only while the box is focused (default: always shown)
+  arrowOnFocusOnly?: boolean;
+  // shifts the open list sideways (e.g. "-1px" cancels the list's own 1px border so its columns line up with a grid behind it)
+  menuMarginLeft?: string;
 }
 
 const CommonTableSelect = ({
@@ -108,7 +112,9 @@ const CommonTableSelect = ({
   clearIconSize,
   menuGap = "4px",
   optionRowHeight = 32,
-}: CommonTableSelectProps) => {
+  arrowOnFocusOnly = false,
+  menuMarginLeft,
+}:CommonTableSelectProps) => {
   const receipt = listLook === "receipt";
   const effectiveMenuMaxHeight =
     menuMaxHeight ?? (showHeader ? "260px" : "224px");
@@ -244,6 +250,19 @@ const CommonTableSelect = ({
       height: `${controlHeight - 1}px`,
     }),
 
+    ...(arrowOnFocusOnly
+      ? {
+          dropdownIndicator: (base, state) => ({
+            ...base,
+            display: state.isFocused ? base.display : "none",
+          }),
+          indicatorSeparator: (base, state) => ({
+            ...base,
+            display: state.isFocused ? base.display : "none",
+          }),
+        }
+      : {}),
+
     menu: (base) => ({
       ...base,
       fontFamily: SELECT_FONT_FAMILY,
@@ -251,6 +270,7 @@ const CommonTableSelect = ({
       minWidth: "100%",
       maxWidth: "calc(100vw - 16px)",
       marginTop: menuGap,
+      ...(menuMarginLeft ? { marginLeft: menuMarginLeft } : {}),
       borderRadius: receipt ? 0 : "4px",
       border: receipt ? "1px solid #aaaaaa" : "1px solid #E5E7EB",
       boxShadow: receipt ? "2px 2px 5px rgba(0, 0, 0, 0.18)" : "0 4px 10px rgba(0,0,0,0.12)",
