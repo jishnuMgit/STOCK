@@ -398,7 +398,7 @@ const makeItemListStyles = (firstWidth: number, secondWidth: number, idFirst: bo
 // ============================================================
 
 const createInitialRows = (): StockRow[] =>
-  Array.from({ length: 11 }, (_, index) => ({
+  Array.from({ length: 12 }, (_, index) => ({
     id: index + 1,
     txtSlNo: index + 1,
     lkpItemID: null,
@@ -1891,7 +1891,7 @@ const StockAdjustmentPage: React.FC = () => {
             <div
               ref={gridScroll.ref}
               // Seven rows show before the list scrolls.
-              className="customer-table-scroll h-[339px] shrink-0 overflow-auto border border-[#bfe8d0]"
+              className="customer-table-scroll h-[367px] shrink-0 overflow-auto border border-[#bfe8d0]"
             >
               <table className="customer-table-scroll w-full min-w-[900px] table-fixed border-collapse border border-[#bfe8d0]">
                 <colgroup>

@@ -37,6 +37,9 @@ import AuditInfo from "../../../../components/common/AuditInfo";
 import { useDocAttachments } from "../../../../hooks/useDocAttachments";
 import PaymentPrint from "../../../../components/Transaction/Receipt/save/Payment.print";
 import { buildReceiptPdf } from "../../../../components/Transaction/Receipt/save/ReceiptPdf";
+import PaymentCopyPage, {
+  type CopyReceiptValues,
+} from "../../../../components/Transaction/Payment/PaymentCopyPage";
 
 import { apiFetch, getSession } from "../../../../utils/session";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
@@ -230,6 +233,7 @@ const PaymentPage: React.FC = () => {
   const [focusPaymentNoAfterClear, setFocusPaymentNoAfterClear] = useState(0);
   const [dtpDate, setDtpDate] = useState(getTodayDate);
   const [showAttach, setShowAttach] = useState(false);
+  const [showPaymentCopy, setShowPaymentCopy] = useState(false);
   const [printData, setPrintData] = useState<ReceiptPrintData | null>(null);
   const docAttach = useDocAttachments("/Payment");
 
@@ -1608,6 +1612,15 @@ const PaymentPage: React.FC = () => {
     setFocusPaymentNoAfterClear((current) => current + 1);
   }, [resetTableAndLoadNextPaymentNumber]);
 
+  const handleCopyPayment = useCallback((values: CopyReceiptValues) => {
+    setLkpBranch(values.branchId);
+    setTxtDocNo(values.documentNo);
+    setDtpDate(values.date);
+    setIsModifyMode(false);
+    setIsPosted(false);
+    setShowPaymentCopy(false);
+  }, []);
+
   /* =======================================================
      POST
   ======================================================= */
@@ -1878,6 +1891,7 @@ const PaymentPage: React.FC = () => {
               </>
             }
             isPosted={isPosted}
+            onCopy={() => setShowPaymentCopy(true)}
             onAttach={handleAttach}
           />
         </div>
@@ -1907,6 +1921,17 @@ const PaymentPage: React.FC = () => {
           />
         )}
       </div>
+
+      {showPaymentCopy && (
+        <PaymentCopyPage
+          branchOptions={branchSelectOptions}
+          defaultBranchId={lkpBranch}
+          defaultDocumentNo={txtDocNo}
+          defaultDate={dtpDate}
+          onClose={() => setShowPaymentCopy(false)}
+          onCopy={handleCopyPayment}
+        />
+      )}
 
       {printData && (
         <PaymentPrint
