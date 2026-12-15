@@ -151,7 +151,7 @@ const PaymentCopyPage: React.FC<PaymentCopyPageProps> = ({
               value={documentNo}
               onChange={(event) => setDocumentNo(event.target.value)}
               disabled={copying}
-              className="h-[30px] w-35 rounded border border-gray-300 px-2 text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"
+              className="h-[30px] w-35 rounded border border-gray-300 px-[2px] text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
