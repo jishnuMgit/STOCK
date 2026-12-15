@@ -32,7 +32,8 @@ export const buildRVPVSumWorkbook = async (report: RVPVSumReport): Promise<Buffe
     },
   });
 
-  ws.columns = [{ width: 16 }, { width: 14 }, { width: 34 }, { width: 40 }, { width: 16 }];
+  // Date is 20 px (about 3 characters) narrower, Cash/Bank Account Name that much wider (the same move as the print and the PDF)
+  ws.columns = [{ width: 16 }, { width: 11 }, { width: 37 }, { width: 40 }, { width: 16 }];
 
   // ---- company / heading / branch + report info (rows 1-3): the same on every report ----
   addReportTitle(ws, report, report.txtBranch, 5, 3, undefined, false); // the branch name not bold

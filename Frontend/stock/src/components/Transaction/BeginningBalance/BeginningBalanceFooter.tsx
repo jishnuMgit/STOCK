@@ -11,6 +11,9 @@ import AuditInfoRow from "../../common/AuditInfoRow";
 const inputClass =
   "h-7.5 rounded border border-gray-300 bg-white px-2 text-[14px] text-[#344054] outline-none";
 
+// the columns of the table above (BeginningBalanceTable colgroup): the row mark | Account ID | Account Name | CC ID | Debit | Credit | the x of the row
+const FOOTER_GRID_COLUMNS = "15px 105px 1fr 68px 130px 132px 22px";
+
 // ============================================================
 // PROPS: the totals and the buttons belong to the page
 // ============================================================
@@ -64,129 +67,82 @@ const BeginningBalanceFooter: React.FC<Props> = ({
   const actionWord = chkSaved ? "Modify" : "Save";
 
   return (
-    <footer
-      id="beginning-balance-footer"
-      className="
-        relative
-        h-[130px]
-        w-full
-        shrink-0
-        overflow-hidden
-        bg-white
-      "
-    >
-
+    <footer id="beginning-balance-footer" className="w-full shrink-0 bg-white pb-1 pt-2">
       {/* ======================================================
-          TOTALS
+          TOTALS: the columns of the table above, so Total sits under Debit and Credit and the Difference
+          under Credit (the Receipt screen's rows: 30 px boxes, 8 px between the rows)
       ====================================================== */}
 
-      <div
-        className="
-          absolute
-          right-[17px]
-          top-[10px]
-          flex
+      <div className="grid w-full items-center gap-y-2 pl-[18px] pr-[17px]" style={{ gridTemplateColumns: FOOTER_GRID_COLUMNS, boxSizing: "border-box" }}>
+        {/* Total : Debit Credit */}
+        <label
+          htmlFor="txtDebitTotal"
+          className="whitespace-nowrap pr-2 text-right text-[14px] text-[#505050]"
+          style={{ gridColumn: "3 / span 2", gridRow: 1 }}
+        >
+          Total :
+        </label>
 
-          h-[25px]
-          items-center
-        "
-      >
-        {/* Debit Total */}
-        <label className="  mr-[8px]
-            whitespace-nowrap
-            text-[13px]
-            text-[#505050]" htmlFor="">Total :</label>
+        <div className="px-[2px]" style={{ gridColumn: 5, gridRow: 1 }}>
+          <input
+            id="txtDebitTotal"
+            name="txtDebitTotal"
+            type="text"
+            value={txtDebitTotal}
+            readOnly
+            tabIndex={-1}
+            className={`${inputClass} w-full pr-[2px] text-right`}
+          />
+        </div>
 
-        <input
-          id="txtDebitTotal"
-          name="txtDebitTotal"
-          type="text"
-          value={txtDebitTotal}
-          readOnly
-          tabIndex={-1}
-          className={`${inputClass} w-[129px] pr-[2px] text-right`}
-        />
+        <div className="px-[2px]" style={{ gridColumn: 6, gridRow: 1 }}>
+          <input
+            id="txtCreditTotal"
+            name="txtCreditTotal"
+            type="text"
+            value={txtCreditTotal}
+            readOnly
+            tabIndex={-1}
+            className={`${inputClass} w-full pr-[2px] text-right`}
+          />
+        </div>
 
-        {/* Credit Total */}
-
-        <input
-          id="txtCreditTotal"
-          name="txtCreditTotal"
-          type="text"
-          value={txtCreditTotal}
-          readOnly
-          tabIndex={-1}
-          className={`${inputClass} mr-[22px] ml-[4px] w-[129px] pr-[2px] text-right`}
-        />
-      </div>
-
-      {/* ======================================================
-          DIFFERENCE
-      ====================================================== */}
-
-      <div
-        className="
-          absolute
-          right-[37px]
-          top-[44.5px]
-          flex
-          h-[25px]
-          items-center
-        "
-      >
-      <div className="absolute bottom-8 right-82.5 flex items-center">
-          <label
+        {/* Diff. : (Dr.- Cr.) under the Credit box */}
+        <label
           htmlFor="txtDifference"
-          className="
-            mr-[8px]
-            whitespace-nowrap
-            text-[13px]
-            text-[#505050]
-          "
+          className="whitespace-nowrap pr-2 text-right text-[14px] text-[#505050]"
+          style={{ gridColumn: "3 / span 3", gridRow: 2 }}
         >
           Diff. : (Dr.- Cr.) :
         </label>
 
-        <input
-          id="txtDifference"
-          name="txtDifference"
-          type="text"
-          value={txtDifference}
-          readOnly
-          tabIndex={-1}
-          className={`
-            h-7.5
-            w-[130px]
-            rounded
-            border
-            border-gray-300
-            bg-white
-            px-2
-            text-right
-            text-[14px]
-            outline-none
-            ${chkDifferent ? "text-red-600" : "text-red-600"}
-          `}
-        />
-      </div>
+        <div className="px-[2px]" style={{ gridColumn: 6, gridRow: 2 }}>
+          <input
+            id="txtDifference"
+            name="txtDifference"
+            type="text"
+            value={txtDifference}
+            readOnly
+            tabIndex={-1}
+            className={`${inputClass} w-full pr-[2px] text-right ${chkDifferent ? "text-red-600" : "text-red-600"}`}
+          />
+        </div>
       </div>
 
       {/* ======================================================
-          SAVED BY / LAST MODIFIED BY
+          ACTION BUTTONS (the Receipt screen's row: centred, 12 px above and below) + C.: / M.: at its left end
       ====================================================== */}
 
+      <div className="relative py-3">
+      {/* C.: / M.: at the bottom left, in the row of the buttons (the same place as on the Receipt screen) */}
       <AuditInfoRow
         createdBy={audit.createdBy}
         modifiedBy={audit.modifiedBy}
-        className="absolute left-3 top-[40px]"
+        className="absolute bottom-3 left-4"
       />
 
-      {/* ======================================================
-          ACTION BUTTONS
-      ====================================================== */}
-
       <TransactionActions
-        className="absolute bottom-[12px]  left-1/2 flex -translate-x-1/2 gap-[15px]"
+        className="flex w-full flex-wrap items-center justify-center gap-2.75"
         actions={[
           {
             id: chkSaved ? "btnModify" : "btnSave",
@@ -226,6 +182,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
           },
         ]}
       />
+      </div>
     </footer>
   );
 };

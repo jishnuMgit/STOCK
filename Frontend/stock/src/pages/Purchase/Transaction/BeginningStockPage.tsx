@@ -2045,12 +2045,10 @@ const BeginningStockPage: React.FC = () => {
             />
           )}
 
-          {/* SAVED BY / LAST MODIFIED BY: C.: / M.: at the right end; a long user id makes it grow to the left, but no further than
-              the left edge of the Clear button */}
-          <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} />
-
           {/* ACTION BUTTONS - the same buttons and keys as the Payment screen (Ctrl+S, Ctrl+D, Ctrl+P, Alt+T) */}
-          <div className="-mb-3">
+          <div className="relative -mt-2.5 -mb-3">
+            {/* SAVED BY / LAST MODIFIED BY: C.: / M.: at the bottom left, in the row of the buttons (the same place as on the Receipt screen) */}
+            <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} className="absolute bottom-0 left-0" />
             <TransactionActions
               actions={[
                 {

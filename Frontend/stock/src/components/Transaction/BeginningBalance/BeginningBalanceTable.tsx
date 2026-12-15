@@ -596,7 +596,7 @@ const BeginningBalanceTable: React.FC<Props> = ({
       -mt-2
         mx-[16px]
         flex
-        max-h-[376px]
+        max-h-[407px]
         min-h-0
         flex-col
         overflow-hidden
@@ -604,7 +604,7 @@ const BeginningBalanceTable: React.FC<Props> = ({
         border-[#bdebd4]
       "
     >
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="min-h-0 flex-1 overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 
         <table
           className="

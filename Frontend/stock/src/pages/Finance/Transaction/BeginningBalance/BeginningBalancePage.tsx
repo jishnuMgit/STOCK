@@ -29,6 +29,7 @@ import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { deleteSuccessMessage } from "../../../../hooks/useDeleteToast";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
+import { usePageKeyScroll } from "../../../../hooks/usePageKeyScroll";
 
 // ============================================================
 
@@ -585,6 +586,9 @@ const BeginningBalance: React.FC = () => {
 
   // The keys of the Payment screen: Ctrl+S Save (nothing saved yet) or Modify (saved), Ctrl+D Delete, Ctrl+P Print.
   // With the Print Preview open only Ctrl+P works: it prints the report that is shown (Save, Delete and Post are off).
+  // Page Down / Page Up scroll the screen even while the cursor is in a grid cell
+  usePageKeyScroll();
+
   useCtrlShortcuts(
     preview
       ? { p: () => printBeginningBalanceReport(preview.report) }
@@ -592,13 +596,19 @@ const BeginningBalance: React.FC = () => {
   );
 
   return (
-    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-[#eeeeee] ">
-      {/* no outer scroll bar beside the screen (the open account list reaches below the window); the mouse wheel still scrolls */}
+    <div className="pt-6 min-h-fit bg-slate-100 px-5 pb-2 flex flex-col justify-start items-center gap-2.5">
+      {/* the right (up / down) scroll bar stays; the bottom one is hidden, Shift + wheel and the touch pad still scroll sideways */}
       <style>{`
-        .app-shell-main { scrollbar-width: none; }
-        .app-shell-main::-webkit-scrollbar { display: none; }
+        /* the right bar: the grey rounded bar with the arrows (height 0 = no bottom bar) */
+        .app-shell-main::-webkit-scrollbar { width: 15px; height: 0; }
+        .app-shell-main::-webkit-scrollbar-track { background: #f5f5f5; }
+        .app-shell-main::-webkit-scrollbar-thumb { background: #858585; border: 4px solid transparent; border-radius: 999px; background-clip: content-box; }
+        .app-shell-main::-webkit-scrollbar-thumb:hover { background: #5f5f5f; background-clip: content-box; }
+        .app-shell-main::-webkit-scrollbar-button:vertical:single-button { height: 15px; background-color: #f5f5f5; background-repeat: no-repeat; background-position: center; }
+        .app-shell-main::-webkit-scrollbar-button:vertical:start:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M4 9.5 7.5 6 11 9.5' fill='none' stroke='%23505050' stroke-width='1.6'/%3E%3C/svg%3E"); }
+        .app-shell-main::-webkit-scrollbar-button:vertical:end:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M4 6 7.5 9.5 11 6' fill='none' stroke='%23505050' stroke-width='1.6'/%3E%3C/svg%3E"); }
       `}</style>
-      <main className="h-fit w-full min-w-[950px] max-w-[1010px] overflow-hidden bg-white border border-gray-400  text-[#202020]">
+      <main className="relative mx-auto h-fit lg:w-275 md:w-[55%] max-w-362.5 min-w-[950px] overflow-hidden bg-white border border-gray-400 text-[#202020]">
         <div className="flex h-full w-full flex-col">
           <BeginningBalanceHeader
             lkpBranch={lkpBranch}
