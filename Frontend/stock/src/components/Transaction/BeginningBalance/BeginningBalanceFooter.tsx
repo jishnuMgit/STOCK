@@ -138,7 +138,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
       <AuditInfoRow
         createdBy={audit.createdBy}
         modifiedBy={audit.modifiedBy}
-        className="absolute bottom-3 left-3"
+        className="absolute bottom-3 left-4"
       />
 
       <TransactionActions

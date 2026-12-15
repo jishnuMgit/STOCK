@@ -2401,7 +2401,7 @@ const StockTransferPage: React.FC = () => {
           {/* ACTION BUTTONS - the same buttons and keys as the Payment screen (Ctrl+S, Ctrl+D, Ctrl+P, Ctrl+O) */}
           <div className="relative -mt-2.5 -mb-3">
             {/* SAVED BY / LAST MODIFIED BY: C.: / M.: at the bottom left, in the row of the buttons (the same place as on the Receipt screen) */}
-            <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} className="absolute bottom-0 -left-3" />
+            <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} className="absolute bottom-0 left-0" />
 
             <TransactionActions
               actions={[
