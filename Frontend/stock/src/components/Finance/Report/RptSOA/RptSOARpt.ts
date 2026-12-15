@@ -104,7 +104,7 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
   <table class="info">
     <colgroup>
       <col style="width:92px" /><col style="width:10px" /><col />
-      <col style="width:92px" /><col style="width:10px" /><col style="width:22%" />
+      <col style="width:92px" /><col style="width:10px" /><col style="width:112px" />
     </colgroup>
     <tr><td class="k">Customer ID</td><td class="c">:</td><td>${esc(a.accountId)}</td>
         <td class="k">Payment Terms</td><td class="c">:</td><td class="v">${esc(a.paymentDays)} DAYS</td></tr>
@@ -116,8 +116,8 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
 
   <table class="grid">
     <colgroup>
-      <col style="width:11%" /><col style="width:9%" />
-      <col style="width:15%" /><col style="width:22%" />
+      <col style="width:9%" /><col style="width:9%" />
+      <col style="width:15%" /><col style="width:24%" />
       <col style="width:14%" /><col style="width:14.5%" /><col style="width:14.5%" />
     </colgroup>
     <thead>
@@ -216,7 +216,7 @@ export const buildHtml = (r: PrintReport) => {
   .info .k { font-weight: bold; padding-right: 0; }          /* fixed label width: the colon sits right after the label */
   .info tr td:first-child { padding-left: 0; }               /* lines up with the Branch line above */
   .info .c { text-align: left; padding: 1.2px 0; }
-  .info .v { text-align: right; }
+  .info .v { text-align: left; padding-left: 8px; }          /* the right-hand block sits at the right edge; its values start right after the colon (112 px fits the biggest Credit Limit: an integer column, 2,147,483,647.00) */
   th { border: 1px solid ${lineColor}; height: ${REPORT_STYLE.html.rowHeight}px; font-size: 11px;
        padding: 0 ${REPORT_STYLE.html.cellPaddingX}px; font-weight: normal; text-align: left; }
   .grid td { border: 1px solid ${lineColor}; border-top: 0; padding: 2px ${REPORT_STYLE.html.cellPaddingX}px; font-size: 11px;

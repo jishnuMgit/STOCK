@@ -101,13 +101,13 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-// dd-MMM-yyyy of a date the database sent (a Date or a yyyy-mm-dd text)
-const ddmmmyyyy = (value: unknown): string => {
+// dd-MMM-yy of a date the database sent (a Date or a yyyy-mm-dd text)
+const ddmmmyy = (value: unknown): string => {
   const d = value instanceof Date ? value : new Date(`${text(value).slice(0, 10)}T00:00:00`);
 
   if (Number.isNaN(d.getTime())) return "";
 
-  return `${String(d.getDate()).padStart(2, "0")}-${MONTHS[d.getMonth()]}-${d.getFullYear()}`;
+  return `${String(d.getDate()).padStart(2, "0")}-${MONTHS[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
 };
 
 // CALL and FETCH must run in ONE transaction
@@ -152,7 +152,7 @@ export const getRVPVSum = async (p: RVPVSumParams): Promise<RVPVSumResult> => {
 
     const lines: RVPVSumLine[] = rows.map((r) => ({
       txtDocNo: text(r.fdocno).trim(),
-      txtDate: ddmmmyyyy(r.fdate),
+      txtDate: ddmmmyy(r.fdate),
       txtAccountName: text(r.fcbaccountname).trim(),
       txtReceivedFromPaidTo: text(r.freceivedfrompaidto).trim(),
       txtAmount: num(r.famt),

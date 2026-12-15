@@ -177,7 +177,9 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
     );
 
     // One Customer / One Supplier: the cursor goes to the Account ID box
+    // Range Customer / Range Supplier: the cursor goes to the From box
     if (mode.startsWith("One")) setTimeout(() => document.getElementById("lkpOneCustomerID")?.focus(), 0);
+    else if (mode.startsWith("Range")) setTimeout(() => document.getElementById(`lkpFrom${csLabel.replace(/\s+/g, "")}`)?.focus(), 0);
   };
 
   // ------------------------------------------------------------
