@@ -190,6 +190,125 @@ export const getReceiptType = async (
 };
 
 /* =========================================================
+   COPY RECEIPT (DUMMY API)
+========================================================= */
+
+
+
+
+export const copyReceipt = async (
+  req: Request,
+  res: Response,
+): Promise<Response> => {
+  try {
+    const payload = req.body ?? {};
+
+    const {
+      gstrCoID,
+      PstrYear,
+      strBrID,
+      strDocNo,
+      strSourceBrID,
+      strDocType,
+      strSourceDocNo,
+      dtpDate,
+      PstrUserID,
+    } = payload;
+
+    // Validate required fields
+    if (
+      !gstrCoID ||
+      !PstrYear ||
+      !strBrID ||
+      !strDocNo ||
+      !strSourceBrID ||
+      !strDocType ||
+      !strSourceDocNo ||
+      !dtpDate ||
+      !PstrUserID
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing required receipt copy fields",
+      });
+    }
+
+    // Convert DD/MM/YYYY to PostgreSQL timestamp
+    const dateParts = dtpDate.split("/");
+
+    if (
+      dateParts.length !== 3 ||
+      !/^\d{2}$/.test(dateParts[0]) ||
+      !/^\d{2}$/.test(dateParts[1]) ||
+      !/^\d{4}$/.test(dateParts[2])
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid date format. Expected DD/MM/YYYY",
+      });
+    }
+
+    const [day, month, year] = dateParts.map(Number);
+
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid receipt date",
+      });
+    }
+
+    const formattedDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")} 00:00:00`;
+
+    // Execute PostgreSQL procedure
+    await pool.query(
+      `CALL dbo.sp_frmrvscopy(
+        $1, $2, $3, $4, $5,
+        $6, $7, $8, $9, $10
+      )`,
+      [
+        gstrCoID,
+        Number(PstrYear),
+        strBrID,
+        strDocNo,
+        strSourceBrID,
+        strDocType,
+        strSourceDocNo,
+        formattedDate,
+        PstrUserID,
+        null,
+      ],
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Receipt copied successfully",
+      data: {
+        strBrID,
+        strDocNo,
+        strSourceBrID,
+        strSourceDocNo,
+        strDocType,
+        dtpDate,
+      },
+    });
+  } catch (error: any) {
+    console.error("Receipt copy error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to copy receipt",
+    });
+  }
+};
+
+
+/* =========================================================
    GET DOCUMENT NUMBER
 ========================================================= */
 

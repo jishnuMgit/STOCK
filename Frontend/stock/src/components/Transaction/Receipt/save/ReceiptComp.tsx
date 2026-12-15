@@ -2538,6 +2538,7 @@ interface ReceiptBottomFormProps {
   onCopy?: () => void;
   onAttach?: () => void;
   isPosted?: boolean;
+  isCopyEnabled?: boolean;
 }
 
 /*
@@ -2568,6 +2569,7 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
   onCopy,
   onAttach,
   isPosted = false,
+  isCopyEnabled,
 }) => {
   return (
     <div
@@ -2629,7 +2631,7 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
         <ActionButton
           id="btnCopy"
           label="Copy"
-          disabled={isPosted}
+          disabled={isCopyEnabled === undefined ? isPosted : !isCopyEnabled}
           onClick={onCopy ?? (() => { })}
         />
 
