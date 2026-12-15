@@ -118,6 +118,13 @@ const RptPLPage: React.FC = () => {
 
   const isPeriod = dateMode === "For A Period";
 
+  // For A Month / For A Period: the cursor goes to the first date box (its first part), after the box has been drawn
+  const focusDateBox = (id: string) =>
+    setTimeout(
+      () => document.getElementById(id)?.parentElement?.querySelector<HTMLElement>('[role="spinbutton"]')?.focus(),
+      0,
+    );
+
   // the cursor starts in the first date (From Date) on loading (green outline): on its day part
   useEffect(() => {
     document.getElementById("dtpFromDate")?.parentElement?.querySelector<HTMLElement>('[role="spinbutton"]')?.focus();
@@ -336,6 +343,8 @@ const RptPLPage: React.FC = () => {
             onModeChange={(mode) => {
               setCostCenterMode(mode);
               setCostCenter("");
+              // One Cost Center: the cursor goes to the Cost Center ID box
+              if (mode === "One Cost Center") setTimeout(() => document.getElementById("lkpCostCenterID")?.focus(), 0);
             }}
             options={costCenterPairOptions}
             nameOptions={costCenterNameOptions}
@@ -355,14 +364,20 @@ const RptPLPage: React.FC = () => {
                   value="For A Month"
                   label="For A Month"
                   checked={dateMode === "For A Month"}
-                  onChange={() => setDateMode("For A Month")}
+                  onChange={() => {
+                    setDateMode("For A Month");
+                    focusDateBox("dtpMonth");
+                  }}
                 />
                 <CustomRadio
                   name="rdgDate"
                   value="For A Period"
                   label="For A Period"
                   checked={dateMode === "For A Period"}
-                  onChange={() => setDateMode("For A Period")}
+                  onChange={() => {
+                    setDateMode("For A Period");
+                    focusDateBox("dtpFromDate");
+                  }}
                 />
               </RadioPanel>
             }

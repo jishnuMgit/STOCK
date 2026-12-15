@@ -659,7 +659,12 @@ const BeginningBalance: React.FC = () => {
       {preview && (
         <ReportPreview
           showClose={false}
-          html={buildHtml(preview.report)}
+          // the preview only: the C.C. ID column is 6% wide, as the C.C ID of the General Ledger preview (the Name column
+          // takes the rest). Print and the PDF keep their own widths
+          html={buildHtml(preview.report).replace(
+            '<col style="width:51%" /><col style="width:10%" />',
+            '<col style="width:55%" /><col style="width:6%" />',
+          )}
           fileBase={preview.fileBase}
           onPrint={() => printBeginningBalanceReport(preview.report)}
           buildPdf={() => buildBeginningBalancePdf(preview.report)}
