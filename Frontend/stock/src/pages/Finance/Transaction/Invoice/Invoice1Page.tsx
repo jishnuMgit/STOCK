@@ -924,7 +924,18 @@ const Invoice1Page: React.FC = () => {
                               amountExclVat: cleanNumber(e.target.value),
                             })
                           }
-                          onBlur={() => handleAddRowIfLast(i)}
+                          onBlur={() => {
+                            /* format to 2 decimals on leaving the field (empty stays empty) */
+                            const v = row.amountExclVat;
+                            if (v !== "" && v !== ".") {
+                              handleRowChange(i, {
+                                amountExclVat: num(v).toFixed(2),
+                              });
+                            } else if (v === ".") {
+                              handleRowChange(i, { amountExclVat: "" });
+                            }
+                            handleAddRowIfLast(i);
+                          }}
                         />
                       </div>
                       {/* VAT % column hidden
