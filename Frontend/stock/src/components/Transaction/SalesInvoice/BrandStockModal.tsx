@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import type { BranchStockRow } from "../../../hooks/useSalesInvoice"; // adjust path
+import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
 type BranchStockModalProps = {
   open: boolean;
@@ -34,11 +35,13 @@ const BranchStockModal: React.FC<BranchStockModalProps> = ({
   const closeRef = useRef<HTMLButtonElement>(null);
 
   // focus the Close button, and let Esc / Enter close the popup
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     if (!open) return;
     closeRef.current?.focus();
 
     const onKey = (e: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (e.key === "Escape" || e.key === "Enter") {
         e.preventDefault();
         onClose();

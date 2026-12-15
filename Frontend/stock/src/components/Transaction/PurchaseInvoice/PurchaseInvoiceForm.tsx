@@ -12,6 +12,7 @@ import PurchaseExpense from "./PurchaseInvoiceExpense";
 import CommonTableSelect from "../../common/CommonTableSelect";
 import MiscListModal from "../../common/MiscListModal";
 import { usePurchaseInvoice } from "../../../hooks/Purchase/Transaction/usePurchaseInvoice";
+import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
 type Option = { value: string; label: string; name?: string };
 
@@ -277,9 +278,11 @@ const PurchaseForm: React.FC<Props> = ({
     onChange("vatNo", m?.vatNo ?? "");
   };
 
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     if (!expenseOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (e.key === "Escape") setExpenseOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);

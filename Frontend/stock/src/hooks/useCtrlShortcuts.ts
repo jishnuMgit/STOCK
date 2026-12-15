@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useWindowActiveRef } from "../components/Mdi/WindowContext";
 
 /* =========================================================
    CTRL+KEY SHORTCUTS
@@ -21,8 +22,10 @@ import { useEffect } from "react";
 type ShortcutMap = Record<string, () => void>;
 
 export function useCtrlShortcuts(shortcuts: ShortcutMap) {
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (!event.ctrlKey || event.altKey || event.metaKey) {
         return;
       }

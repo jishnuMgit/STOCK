@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { handleKeyboardAction } from "../../../hooks/useMatchKeyboard";
 import ActionButton from "../../common/ActionButton";
+import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
 interface MatchFooterProps {
   noteRef: React.RefObject<HTMLInputElement | null>;
@@ -34,8 +35,10 @@ const MatchFooter: React.FC<MatchFooterProps> = ({
   handleActionKeyDown,
   executeAction,
 }) => {
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") {
         return;
       }

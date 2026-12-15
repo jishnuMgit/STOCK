@@ -8,6 +8,7 @@ import type {
   SalesTotals,
   SalesUserInfo,
 } from "../../../hooks/useSalesInvoice"; // adjust path to your hook
+import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
 // ============================================================
 // TYPES
@@ -215,8 +216,10 @@ const SalesInvoiceFooter: React.FC<SalesInvoiceFooterProps> = ({
       .join("   |   ")
     : "";
 
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (!(event.ctrlKey || event.metaKey)) return;
 
       switch (event.key.toLowerCase()) {

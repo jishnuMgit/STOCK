@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useWindowActiveRef } from "../components/Mdi/WindowContext";
 
 /* =========================================================
    ALT+KEY SHORTCUTS
@@ -27,8 +28,10 @@ import { useEffect } from "react";
 type ShortcutMap = Record<string, () => void>;
 
 export function useAltShortcuts(shortcuts: ShortcutMap) {
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (!event.altKey) {
         return;
       }

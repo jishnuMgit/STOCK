@@ -17,6 +17,7 @@ import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { apiFetch } from "../../../utils/session";
 import { tryGetServerDate } from "../../../utils/serverDate";
+import { useWindowActiveRef } from "../../../components/Mdi/WindowContext";
 
 /* =========================================================
    CUSTOMER DIVISION (Finance > Setup > Customer Division)
@@ -573,8 +574,10 @@ const CustomerDivisionPage: React.FC = () => {
      No dependency array on purpose: the listener is attached again after every render, so it always sees the latest
      rows / rights / handlers. */
 
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (
         event.ctrlKey &&
         event.key === "Delete" &&

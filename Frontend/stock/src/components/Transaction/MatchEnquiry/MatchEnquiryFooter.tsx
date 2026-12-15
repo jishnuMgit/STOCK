@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import ActionButton from "../../common/ActionButton";
+import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
 interface MatchFooterProps {
   totalDebit: number;
@@ -25,8 +26,10 @@ const MatchEnquiryFooter: React.FC<MatchFooterProps> = ({
   handleActionKeyDown,
   executeAction,
 }) => {
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "p") {
         return;
       }

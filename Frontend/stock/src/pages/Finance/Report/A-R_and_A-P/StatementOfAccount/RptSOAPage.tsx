@@ -24,6 +24,7 @@ import {
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
 import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
+import { useWindowActiveRef } from "../../../../../components/Mdi/WindowContext";
 
 // Statement Of Account - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like
 // every other report page. The Print Preview, the lookups and the criteria sent to the server are as they were.
@@ -570,8 +571,10 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
 
   // Alt+P prints, Alt+C clears, Escape closes the preview. Re-attached every
   // render so it always sees the latest state.
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (preview) {
         if (event.key === "Escape") setPreview(null);
         return;

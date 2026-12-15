@@ -5,6 +5,7 @@ import { saveFile } from "../../../pages/Finance/Report/ChartOfAccount/saveFile"
 
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import CloseButton from "../../../components/common/CloseButton";
+import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
 export interface JournalPrintRow {
   slNo: number;
@@ -303,8 +304,10 @@ const JournalPrint: React.FC<JournalPrintProps> = ({
     useState<HTMLElement | null>(null);
 
   // Esc closes the Print Preview (the other previews do the same)
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (event.key === "Escape") onClose();
     };
 

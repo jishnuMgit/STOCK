@@ -17,6 +17,7 @@ import {
 } from "../../../../components/common/ReportFilters";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import { useWindowActiveRef } from "../../../../components/Mdi/WindowContext";
 
 type Option = { value: string; label: string };
 
@@ -367,8 +368,10 @@ const RptItemListPage: React.FC<RptItemListPageProps> = ({ onClose }) => {
 
   // Alt+P prints, Alt+C closes (Ctrl+P / Ctrl+L of the old form clash with the
   // browser). Re-attached every render so it always sees the latest state.
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (preview) {
         if (event.key === "Escape") setPreview(null);
         return;

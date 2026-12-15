@@ -4,6 +4,7 @@ import { SquarePen, X } from "lucide-react";
 import { useSupplier, type Supplier } from "../../../../hooks/useSupplier";
 import SupplierPage from "./SupplierPage";
 import Header from "../../../../components/common/Header";
+import { useWindowActiveRef } from "../../../../components/Mdi/WindowContext";
 
 // ============================================================
 // STYLES & COLUMNS
@@ -48,9 +49,11 @@ const SupplierList: React.FC = () => {
     const { suppliers, fetchSuppliers, loading, error } = useSupplier();
     const [modal, setModal] = useState<ModalState>(null);
 
+    const windowActive = useWindowActiveRef();
     useEffect(() => {
         if (!modal) return;
         const onKey = (e: KeyboardEvent) => {
+            if (!windowActive.current) return; // only the front MDI window reacts
             if (e.key === "Escape") setModal(null);
         };
         window.addEventListener("keydown", onKey);

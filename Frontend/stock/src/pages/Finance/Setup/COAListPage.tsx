@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight, Plus, SquarePen, X } from "lucide-react";
 import COAPage, { type CoaMode } from "./COAPage";
 import { useCoa, type CoaNode } from "../../../hooks/useCoa";
 import Header from "../../../components/common/Header";
+import { useWindowActiveRef } from "../../../components/Mdi/WindowContext";
 
 // ============================================================
 // HELPER - GET EXPANDED NODES FOR MINIMUM VISIBLE ROWS
@@ -306,10 +307,12 @@ const COAListPage: React.FC = () => {
   // ESCAPE KEY
   // ============================================================
 
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     if (!popup) return;
 
     const handleEscape = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (event.key === "Escape") setPopup(null);
     };
 

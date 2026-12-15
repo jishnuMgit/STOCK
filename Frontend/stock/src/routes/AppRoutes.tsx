@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { useCloseWindow } from "../components/Mdi/WindowContext";
 import SetDocumentNo from "../pages/Settings/SetDocumentNoPage";
 import ProtectedRoute from "./ProtectedRoutes";
 import SetBranchInfo from "../pages/Settings/SetBranchInfoPage";
@@ -156,17 +157,34 @@ const PageLoader = () => (
 );
 
 
-const AppRoutes = () => {
+/* An address matching no page, opened inside an MDI window: drop the window. */
+const CloseUnknownWindow = () => {
+  const closeWindow = useCloseWindow();
+  useEffect(() => {
+    closeWindow();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+};
+
+interface AppRoutesProps {
+  /** render this address instead of the browser's (one MDI window's page) */
+  location?: string;
+  /** inside an MDI window: auth is checked once by the workspace */
+  embedded?: boolean;
+}
+
+const AppRoutes = ({ location, embedded = false }: AppRoutesProps) => {
   return (
     <Suspense fallback={<PageLoader />}>
-      <Routes>
+      <Routes location={location}>
         {/* Public */}
         <Route element={<PublicRoute />}>
           <Route path="/login" element={<Login />} />
         </Route>
 
         {/* Protected - everything below requires login */}
-        <Route element={<ProtectedRoute />}>
+        <Route element={embedded ? <Outlet /> : <ProtectedRoute />}>
           {/* Home */}
           {/* Home -> dashboard */}
           <Route path="/" element={<Navigate to="/dashboard/general" replace />} />
@@ -601,7 +619,12 @@ const AppRoutes = () => {
           {/* <Route path="/dev/MatchEnquiryPage" element={<MatchEnquiryPage />} /> */}
 
           {/* Unknown URL -> back to "/" ("/" has its own element, so no loop) */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route
+            path="*"
+            element={
+              embedded ? <CloseUnknownWindow /> : <Navigate to="/" replace />
+            }
+          />
         </Route>
       </Routes>
     </Suspense>

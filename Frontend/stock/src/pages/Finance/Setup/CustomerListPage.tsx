@@ -4,6 +4,7 @@ import { SquarePen, X } from "lucide-react";
 import { useCustomer, type Customer } from "../../../hooks/useCustomer";
 import CustomerPage from "./CustomerPage";
 import Header from "../../../components/common/Header";
+import { useWindowActiveRef } from "../../../components/Mdi/WindowContext";
 
 // ============================================================
 // STYLES & COLUMNS
@@ -47,9 +48,11 @@ const CustomerList: React.FC = () => {
   const { customers, fetchCustomers, loading, error } = useCustomer();
   const [modal, setModal] = useState<ModalState>(null);
 
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     if (!modal) return;
     const onKey = (e: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (e.key === "Escape") setModal(null);
     };
     window.addEventListener("keydown", onKey);

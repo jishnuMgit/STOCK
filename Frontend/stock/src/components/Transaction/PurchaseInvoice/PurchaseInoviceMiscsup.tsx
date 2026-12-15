@@ -5,6 +5,7 @@ import {
   usePurchaseInvoice,
   type CashSupplier,
 } from "../../../hooks/Purchase/Transaction/usePurchaseInvoice";
+import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
 export interface MiscSupplierData {
   miscSupId: string;
@@ -83,9 +84,11 @@ const PurchaseInoviceMiscsup: React.FC<Props> = ({
   }, [open, editRecord, fetchNextCashSupplierId, fetchCashSuppliers]);
 
   /* Esc closes the popup */
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);

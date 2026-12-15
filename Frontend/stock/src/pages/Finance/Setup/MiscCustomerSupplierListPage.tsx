@@ -14,6 +14,7 @@ import type {
 } from "../../../hooks/useSalesInvoice";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../hooks/useMessageModal";
+import { useWindowActiveRef } from "../../../components/Mdi/WindowContext";
 
 // ============================================================
 // Misc. Customer/Supplier list (Finance > Setup).
@@ -156,9 +157,11 @@ const MiscCustomerSupplierList: React.FC = () => {
     void fetchRows();
   }, [fetchRows]);
 
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     if (!chooseOpen) return;
     const onKey = (e: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (e.key === "Escape") setChooseOpen(false);
     };
     window.addEventListener("keydown", onKey);

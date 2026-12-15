@@ -9,6 +9,7 @@ import {
 import { buildSupplierListPdf } from "../../../../components/Finance/Report/RptSupplierList/RptSupplierListPdf";
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import { useWindowActiveRef } from "../../../../components/Mdi/WindowContext";
 
 const API = `${import.meta.env.VITE_API_URL}/RptSupplierList`;
 
@@ -123,8 +124,10 @@ const RptSupplierListPage: React.FC<RptSupplierListPageProps> = ({ onClose }) =>
   };
 
   // Alt+P prints, Alt+C closes. Re-attached every render so it sees the latest state.
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (preview) {
         if (event.key === "Escape") setPreview(null);
         return;

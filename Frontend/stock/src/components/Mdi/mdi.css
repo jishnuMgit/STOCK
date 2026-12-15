@@ -1,0 +1,48 @@
+/* All rules are scoped to the MDI classes; nothing global changes. */
+
+/* The ONE shared workspace background (same slate as the app body). It never
+   moves and has no window controls. */
+.mdi-workspace {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #f1f5f9;
+}
+
+/* Per-page layer: same size as the workspace so each page keeps its own
+   layout/width. Transparent and click-through, so only the page's own card
+   is visible and grabbable; a page wider than the workspace scrolls instead
+   of being cut off. */
+.mdi-window {
+  position: absolute;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  pointer-events: none;
+}
+
+/* the page's card takes clicks again */
+.mdi-window > * { pointer-events: auto; }
+
+/* Pages that draw their own slate backdrop around the card: that backdrop is
+   the workspace's job now, so it is transparent + click-through and only its
+   children (the card) are interactive. */
+.mdi-window > .bg-slate-100,
+.mdi-window > .bg-slate-50,
+.mdi-window > .bg-gray-100,
+.mdi-window > .bg-gray-50 {
+  background: transparent;
+  pointer-events: none;
+}
+.mdi-window > .bg-slate-100 > *,
+.mdi-window > .bg-slate-50 > *,
+.mdi-window > .bg-gray-100 > *,
+.mdi-window > .bg-gray-50 > * {
+  pointer-events: auto;
+}
+
+/* pages sized to the full screen fill the window instead of overflowing it */
+.mdi-window .min-h-screen { min-height: 100%; }
+.mdi-window .h-screen { height: 100%; }

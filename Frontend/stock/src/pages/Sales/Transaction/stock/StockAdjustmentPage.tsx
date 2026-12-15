@@ -33,6 +33,7 @@ import { filterLabelOrValue } from "../../../../components/BranchSelect/branchSe
 import { SELECT_FONT_FAMILY } from "../../../../components/sharecomponents/selectComponents";
 import Header from "../../../../components/common/Header";
 import { tryGetServerDate } from "../../../../utils/serverDate";
+import { useWindowActiveRef } from "../../../../components/Mdi/WindowContext";
 
 // ============================================================
 // STOCK ADJUSTMENT (the old frmADJ)
@@ -1740,10 +1741,12 @@ const StockAdjustmentPage: React.FC = () => {
   });
 
   // Esc closes the Search list
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     if (!chkFindOpen) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (event.key === "Escape") setChkFindOpen(false);
     };
 

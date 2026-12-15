@@ -65,6 +65,7 @@ import SingleSelect from "../../common/SingleSelect";
 import Header from "../../common/Header";
 import ActionButton from "../../common/ActionButton";
 import { useMessageModal } from "../../../hooks/useMessageModal";
+import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
 export type TableField =
     | "accountId"
@@ -2771,8 +2772,10 @@ export const PaymentActions = forwardRef<
             setActiveIndex(index);
         };
 
+        const windowActive = useWindowActiveRef();
         useEffect(() => {
             const handleGlobalKeyDown = (event: KeyboardEvent) => {
+                if (!windowActive.current) return; // only the front MDI window reacts
                 if (!(event.ctrlKey || event.metaKey)) return;
 
                 switch (event.key.toLowerCase()) {

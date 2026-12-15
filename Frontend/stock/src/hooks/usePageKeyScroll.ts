@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useWindowActiveRef } from "../components/Mdi/WindowContext";
 
 /* =========================================================
    PAGE DOWN / PAGE UP SCROLL
@@ -19,8 +20,10 @@ import { useEffect } from "react";
 ========================================================= */
 
 export function usePageKeyScroll() {
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (event.key !== "PageDown" && event.key !== "PageUp") return;
       if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
 

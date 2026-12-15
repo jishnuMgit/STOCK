@@ -18,6 +18,7 @@ import {
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
 import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
+import { useWindowActiveRef } from "../../../../../components/Mdi/WindowContext";
 
 // Receivables - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every other
 // report page. The Print Preview, the lookups and the request sent to the server are as they were.
@@ -260,8 +261,10 @@ const RptReceivablesPage: React.FC<RptReceivablesPageProps> = ({ onClose }) => {
   // Alt+P prints, Alt+C closes (Ctrl+P / Ctrl+L of the old form clash with the
   // browser); Esc closes the preview. Re-attached every render so it always
   // sees the latest state.
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (preview) {
         if (event.key === "Escape") setPreview(null);
         return;

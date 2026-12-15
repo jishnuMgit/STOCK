@@ -8,6 +8,7 @@ import {
 import { buildCustomerListPdf } from "../../../../components/Finance/Report/RptCustomerList/RptCustomerListPdf";
 import { saveFile } from "./saveFile";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import { useWindowActiveRef } from "../../../../components/Mdi/WindowContext";
 
 // ============================================================
 // TYPES
@@ -426,8 +427,10 @@ const RptCustomerListPage: React.FC<RptCustomerListPageProps> = ({
 
   // Alt+P prints, Alt+C closes (Ctrl+P / Ctrl+L of the old form clash with the
   // browser). Re-attached every render so it always sees the latest state.
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (preview) {
         if (event.key === "Escape") setPreview(null);
         return;

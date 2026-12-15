@@ -7,6 +7,7 @@ import Header from "../../../components/common/Header";
 import ActionButton from "../../../components/common/ActionButton";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import selectComponents from "../../../components/common/selectComponents";
+import { useWindowActiveRef } from "../../../components/Mdi/WindowContext";
 
 // ============================================================
 // TYPES
@@ -405,8 +406,10 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
   // render, so it always sees the latest state / permissions / handlers.
   // ============================================================
 
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (event.ctrlKey && !event.altKey && !event.metaKey) {
         if (event.code === "KeyM") {
           event.preventDefault();

@@ -30,6 +30,7 @@ import AuditInfo from "../../../../components/common/AuditInfo";
 import Header from "../../../../components/common/Header";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
+import { useWindowActiveRef } from "../../../../components/Mdi/WindowContext";
 
 dayjs.extend(customParseFormat);
 
@@ -680,8 +681,10 @@ const Invoice1Page: React.FC = () => {
 
   const shortcutBusyRef = useRef(false);
 
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) {
         return;
       }

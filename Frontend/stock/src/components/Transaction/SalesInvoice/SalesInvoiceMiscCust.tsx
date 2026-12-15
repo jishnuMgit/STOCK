@@ -5,6 +5,7 @@ import type {
   CashCustomer,
   SaveCashCustomerPayload,
 } from "../../../hooks/useSalesInvoice";
+import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
 export interface MiscCustomerData {
   miscCustId: string;
@@ -86,9 +87,11 @@ const SalesInvoiceMiscCust: React.FC<Props> = ({
   }, [open, editRecord, fetchNextCashCustomerId, fetchCashCustomers]);
 
   /* Esc closes the popup */
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);

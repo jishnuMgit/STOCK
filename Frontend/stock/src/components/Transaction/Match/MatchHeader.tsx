@@ -12,6 +12,7 @@ import {
 } from "react-select";
 
 import CloseButton from "../../common/CloseButton";
+import { useCloseWindow } from "../../Mdi/WindowContext";
 import { useNavigate } from "react-router-dom";
 import type { TableSelectOption } from "../../common/CommonTableSelect";
 import CommonTableSelect from "../../common/CommonTableSelect";
@@ -244,6 +245,7 @@ const MatchHeader: React.FC<MatchHeaderProps> = ({
   };
 
   const navigate = useNavigate();
+  const closeWindow = useCloseWindow(() => navigate("/"));
 
   return (
     <>
@@ -254,7 +256,7 @@ const MatchHeader: React.FC<MatchHeaderProps> = ({
         </span>
 
         <div className="ml-auto">
-          <CloseButton onClose={() => navigate("/")} />
+          <CloseButton onClose={closeWindow} />
         </div>
       </div>
 

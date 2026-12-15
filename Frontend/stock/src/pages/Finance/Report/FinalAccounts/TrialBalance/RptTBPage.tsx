@@ -22,6 +22,7 @@ import {
   ReportPrintRow,
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
+import { useWindowActiveRef } from "../../../../../components/Mdi/WindowContext";
 
 // Trial Balance - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every
 // other report page. The Print Preview, the lookups and the request sent to the server are as they were.
@@ -337,8 +338,10 @@ const RptTBPage: React.FC = () => {
 
   // Alt+P prints, Alt+E exports, Alt+C clears (Ctrl+P of the old form clashes
   // with the browser). Re-attached every render so it sees the latest state.
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (preview) {
         if (event.key === "Escape") setPreview(null);
         return;

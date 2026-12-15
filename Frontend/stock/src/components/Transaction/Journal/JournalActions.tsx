@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 
 import "../Receipt/save/commanReceipt.css";
 import ActionButton from "../../common/ActionButton";
+import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
 /* =========================================================
    TYPES
@@ -144,8 +145,10 @@ const JournalActions = forwardRef<JournalActionsRef, JournalActionsProps>(
             setActiveIndex(index);
         };
 
+        const windowActive = useWindowActiveRef();
         useEffect(() => {
             const handleGlobalKeyDown = (event: KeyboardEvent) => {
+                if (!windowActive.current) return; // only the front MDI window reacts
                 if (!(event.ctrlKey || event.metaKey)) return;
 
                 switch (event.key.toLowerCase()) {

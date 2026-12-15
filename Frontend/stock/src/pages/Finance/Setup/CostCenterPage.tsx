@@ -8,6 +8,7 @@ import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import Header from "../../../components/common/Header";
+import { useWindowActiveRef } from "../../../components/Mdi/WindowContext";
 
 // ============================================================
 // TYPES
@@ -626,8 +627,10 @@ const CostCenterPage: React.FC = () => {
   // No dependency array on purpose: the listener is re-attached after every
   // render, so it always sees the latest rows / permissions / handlers
   // (and no ref is read or written during render).
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       // Ctrl + Delete when focus is NOT in a box (inside a box the cell
       // handler already does it, so skip it here to avoid deleting twice)
       if (

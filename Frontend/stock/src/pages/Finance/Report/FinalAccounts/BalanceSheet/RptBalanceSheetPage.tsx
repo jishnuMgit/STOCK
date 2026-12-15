@@ -19,6 +19,7 @@ import {
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
 import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
+import { useWindowActiveRef } from "../../../../../components/Mdi/WindowContext";
 
 // Balance Sheet - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every other
 // report page. Print shows the Print Preview (Print = printer, Download = PDF / Excel file).
@@ -240,8 +241,10 @@ const RptBalanceSheetPage: React.FC = () => {
 
   // Alt+P prints (Ctrl+P of the old form clashes with the browser); Esc closes the preview.
   // Re-attached every render so it always sees the latest state.
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (preview) {
         if (event.key === "Escape") setPreview(null);
         return;

@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import ActionButton from "../../common/ActionButton";
 import AuditInfo from "../../common/AuditInfo";
+import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
 interface Props {
   note: string;
@@ -33,8 +34,10 @@ const PurchaseFooter: React.FC<Props> = ({
   onPost,
   onClear,
 }) => {
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (!(event.ctrlKey || event.metaKey)) return;
 
       switch (event.key.toLowerCase()) {

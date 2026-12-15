@@ -1,11 +1,15 @@
 import React, { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import TopNav from "../TopNav/TopNav"; 
 import SideNav from "../../pages/nav/SideNav";
 import { useMenuTree } from "../../hooks/useMenuTree";
 import { getMenuRoute } from "../../config/menuConfig";
 import type { MenuNode } from "../../types/menu";
 import { useMessageModal } from "../../hooks/useMessageModal";
+import { WindowProvider } from "../Mdi/WindowProvider";
+import { useWindowManager } from "../Mdi/WindowContext";
+import MdiWorkspace from "../Mdi/MdiWorkspace";
+import ProtectedRoute from "../../routes/ProtectedRoutes";
 
 interface Section {
   parent: MenuNode; // main menu, e.g. Finance
@@ -13,6 +17,17 @@ interface Section {
 }
 
 export default function NavShell({ children }: { children: React.ReactNode }) {
+  return (
+    <WindowProvider>
+      <Shell>{children}</Shell>
+    </WindowProvider>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const mdi = useWindowManager();
+  const hasWindows = (mdi?.windows.length ?? 0) > 0;
+  const showWindows = hasWindows && !mdi?.onDashboard;
   const { notify, dialog: messageDialog } = useMessageModal();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -61,7 +76,29 @@ export default function NavShell({ children }: { children: React.ReactNode }) {
           />
         )}
 
-        <main className="app-shell-main">{children}</main>
+        <main
+          className="app-shell-main"
+          style={showWindows ? { overflow: "hidden" } : undefined}
+        >
+          {/* every open page stays mounted as a window; while the dashboard
+              is showing they are only hidden, so their data is kept */}
+          {hasWindows && (
+            <div
+              style={{
+                width: "100%",
+                height: "100%",
+                display: showWindows ? undefined : "none",
+              }}
+            >
+              <Routes>
+                <Route element={<ProtectedRoute />}>
+                  <Route path="*" element={<MdiWorkspace />} />
+                </Route>
+              </Routes>
+            </div>
+          )}
+          {!showWindows && children}
+        </main>
       </div>
     </div>
   );

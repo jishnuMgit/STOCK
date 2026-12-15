@@ -9,6 +9,7 @@ import type {
 } from "../../../../types/receiptypes";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import CloseButton from "../../../common/CloseButton";
+import { useWindowActiveRef } from "../../../Mdi/WindowContext";
 
 const FIRST_PAGE_ROWS = 7;
 const NEXT_PAGE_ROWS = 13;
@@ -346,8 +347,10 @@ const PaymentPrint: React.FC<ReceiptPrintProps> = ({
     useState<HTMLElement | null>(null);
 
   // Esc closes the Print Preview (the other previews do the same)
+  const windowActive = useWindowActiveRef();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!windowActive.current) return; // only the front MDI window reacts
       if (event.key === "Escape") onClose();
     };
 
