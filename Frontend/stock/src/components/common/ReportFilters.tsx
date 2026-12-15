@@ -161,7 +161,11 @@ export const BranchFilter: React.FC<{
             value="One Branch"
             label="One Branch"
             checked={mode === "One Branch"}
-            onChange={() => onModeChange("One Branch")}
+            onChange={() => {
+              onModeChange("One Branch");
+              // One Branch: the cursor goes to the Branch box (after it has been drawn)
+              window.setTimeout(() => document.getElementById("lkpBranch")?.focus(), 0);
+            }}
           />
           {withSelected && (
             <CustomRadio

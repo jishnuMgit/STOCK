@@ -404,6 +404,9 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
           setAccountId("");
           setFromAccount("");
           setToAccount("");
+          // One Account: the cursor goes to the Account ID box; Range Account: to the From box
+          if (mode.startsWith("One")) setTimeout(() => document.getElementById("lkpAccountID")?.focus(), 0);
+          else if (mode.startsWith("Range")) setTimeout(() => document.getElementById("lkpFromAccount")?.focus(), 0);
         }}
         options={accountOptions}
         nameOptions={accountNameOptions}

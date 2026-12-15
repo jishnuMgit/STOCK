@@ -149,6 +149,13 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
 
   const isPeriod = rdgDate === "For A Period";
 
+  // Up to Month / For a Period: the cursor goes to the first date box (its first part), after the box has been drawn
+  const focusDateBox = (id: string) =>
+    setTimeout(
+      () => document.getElementById(id)?.parentElement?.querySelector<HTMLElement>('[role="spinbutton"]')?.focus(),
+      0,
+    );
+
   // the Print Preview (after Print) and the Print button while the server makes the report
   const [printing, setPrinting] = useState(false);
   const [preview, setPreview] = useState<{
@@ -350,7 +357,11 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
       <PairFilter
         name="Cost Center"
         mode={rdgCostCenter}
-        onModeChange={setRdgCostCenter}
+        onModeChange={(mode) => {
+          setRdgCostCenter(mode);
+          // One Cost Center: the cursor goes to the Cost Center ID box
+          if (mode === "One Cost Center") setTimeout(() => document.getElementById("lkpCostCenter")?.focus(), 0);
+        }}
         options={costCenterPairOptions}
         nameOptions={costCenterNamePairOptions}
         value={lkpCostCenter?.value ?? ""}
@@ -370,14 +381,20 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
               value="Up To Month"
               label="Up to Month"
               checked={rdgDate === "Up To Month"}
-              onChange={() => setRdgDate("Up To Month")}
+              onChange={() => {
+                setRdgDate("Up To Month");
+                focusDateBox("dtpMonth");
+              }}
             />
             <CustomRadio
               name="rdgDate"
               value="For A Period"
               label="For a Period"
               checked={rdgDate === "For A Period"}
-              onChange={() => setRdgDate("For A Period")}
+              onChange={() => {
+                setRdgDate("For A Period");
+                focusDateBox("dtpFromDate");
+              }}
             />
           </RadioPanel>
         }
