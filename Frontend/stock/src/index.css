@@ -148,3 +148,13 @@ html body .MuiPickersInputBase-root .MuiPickersInputBase-sectionsContainer {
   align-self: center;
   line-height: normal;
 }
+
+/* =========================================================
+   DATE PICKERS: the typed/shown date value renders lighter
+   than the text in the app's other inputs. One medium weight
+   for every picker's value (size, family, colour untouched).
+   ========================================================= */
+html body .MuiPickersInputBase-root .MuiPickersInputBase-sectionContent,
+html body .MuiPickersInputBase-root .MuiPickersInputBase-input {
+  font-weight: 500;
+}

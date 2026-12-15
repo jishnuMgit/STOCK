@@ -159,9 +159,9 @@ const MiscListModal: React.FC<Props> = ({
             <table className="w-full table-fixed border-collapse">
               <thead className="sticky top-0 z-10">
                 <tr className="h-8 bg-[#f4f8fb]">
-                  <th className={`${TH} w-24 border-r text-left`}>{idLabel}</th>
-                  <th className={`${TH} border-r text-left`}>{nameLabel}</th>
-                  <th className={`${TH} w-28 !px-1.5 text-left`}>VAT No.</th>
+                  <th className={`${TH} w-24 border-r text-left`}>Cust/Supp ID</th>
+                  <th className={`${TH} border-r text-left`}>Cust/Supp Name</th>
+                  <th className={`${TH} w-36 !px-1.5 text-left`}>VAT No.</th>
                 </tr>
               </thead>
               <tbody>
