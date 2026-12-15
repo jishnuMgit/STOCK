@@ -597,14 +597,7 @@ const AppRoutes = () => {
             path="/Finance/Transaction/Invoice"
             element={<Invoice1Page />}
           />
-          <Route
-          path="/dev/ReceiptCopyPage"
-          element={<ReceiptCopyPage branchOptions={[]} defaultBranchId={""} defaultDocumentNo={""} defaultDate={""} onClose={function (): void {
-            throw new Error("Function not implemented.");
-          } } onCopy={function (_values: CopyReceiptValues): void | Promise<void> {
-            throw new Error("Function not implemented.");
-          } }/>}
-          />
+          
 
           {/* <Route path="/dev/MatchEnquiryPage" element={<MatchEnquiryPage />} /> */}
 

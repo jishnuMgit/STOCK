@@ -4,6 +4,7 @@ import {
   getReceipt,
   getReceiptType,
   getDocNo,
+  copyReceipt,
   getDivID,
   saveReceipt,
   modifyReceipt,
@@ -26,6 +27,7 @@ router.use(requireReceiptContext);
 router.get("/getReceipt", getReceipt);
 router.post("/getReceiptType", getReceiptType);
 router.post("/getDocNo", getDocNo);
+router.post("/copy", copyReceipt);
 router.post("/getDivID", getDivID);
 router.post("/saveReceipt", saveReceipt);
 router.post("/modifyReceipt", modifyReceipt);
