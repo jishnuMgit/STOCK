@@ -777,7 +777,7 @@ const AssetActions: React.FC<{
   onSearch: () => void;
   onDelete: () => void;
   onCancel: () => void;
-}> = ({ canDelete, onSave, onSearch, onDelete, onCancel }) => (
+}> = ({  onSave, onSearch, onDelete, onCancel }) => (
   <div className="flex justify-center gap-2">
     
     <ActionButton

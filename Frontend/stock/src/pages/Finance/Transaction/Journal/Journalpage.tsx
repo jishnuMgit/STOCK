@@ -182,6 +182,7 @@ const JournalPage: React.FC = () => {
   );
 
   const defaultBranchRef = useRef("");
+  const skipDocNoFetchRef = useRef(false);
   const defaultTypeRef = useRef("");
 
   const { confirm, dialog: confirmDialog } = useConfirmModal();
@@ -285,6 +286,12 @@ const JournalPage: React.FC = () => {
   ======================================================= */
 
   useEffect(() => {
+    /* Copy sets the branch AND loads the copied journal: keep its number */
+    if (skipDocNoFetchRef.current) {
+      skipDocNoFetchRef.current = false;
+      return;
+    }
+
     setIsExisting(false);
     setIsPosted(false);
 
@@ -374,15 +381,15 @@ const JournalPage: React.FC = () => {
     setIsPosted(false);
   }, []);
 
-  const handleJournalNoEnter = useCallback(async () => {
-    const docNo = journalNo.trim();
-
-    if (!branch || !docNo) {
+  /* load a saved journal into the form (explicit branch / no.: Copy calls it
+     before its state updates have landed) */
+  const loadJournalDocument = useCallback(async (brId: string, docNo: string) => {
+    if (!brId || !docNo) {
       dateRef.current?.focus();
       return;
     }
 
-    const result = await fetchJournal(branch, docNo);
+    const result = await fetchJournal(brId, docNo);
 
     /* not found = new journal */
     if (!result) {
@@ -421,7 +428,12 @@ const JournalPage: React.FC = () => {
     setActiveDescriptionRow(0);
 
     focusTableField(0, "accountId");
-  }, [branch, journalNo, fetchJournal, accountOptions, focusTableField]);
+  }, [fetchJournal, accountOptions, focusTableField]);
+
+  const handleJournalNoEnter = useCallback(
+    () => loadJournalDocument(branch, journalNo.trim()),
+    [loadJournalDocument, branch, journalNo],
+  );
 
   /* =======================================================
      ROW CHANGE
@@ -732,18 +744,60 @@ const JournalPage: React.FC = () => {
     [branch],
   );
 
-  const handleCopyJournal = useCallback((values: CopyReceiptValues) => {
-    setBranch(values.branchId);
-    setJournalNo(values.documentNo);
-    setJournalDate(values.date);
-    setIsExisting(false);
-    setIsPosted(false);
-    setShowJournalCopy(false);
+  const handleCopyJournal = useCallback(
+    async (values: CopyReceiptValues) => {
+      try {
+        const response = await apiFetch(
+          `${import.meta.env.VITE_API_URL}/journal/copy`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              strBrID: values.branchId,
+              strDocNo: values.documentNo,
+              strSourceBrID: branch,
+              strSourceDocNo: journalNo,
+              dtpDate: values.date,
+            }),
+          },
+        );
 
-    requestAnimationFrame(() => {
-      branchRef.current?.focus();
-    });
-  }, []);
+        const result = (await response.json().catch(() => ({}))) as {
+          success?: boolean;
+          message?: string;
+        };
+
+        if (!response.ok || result.success === false) {
+          throw new Error(
+            result.message || `Journal copy failed (error ${response.status}).`,
+          );
+        }
+      } catch (error) {
+        console.error("Journal copy API error:", error);
+        notify.error(
+          error instanceof Error
+            ? error.message
+            : "Cannot connect to the Journal Copy API.",
+        );
+        return;
+      }
+
+      setShowJournalCopy(false);
+
+      // the copied journal stays on screen: load it once the user clicks OK
+      notify.success("Copied successfully", async () => {
+        if (values.branchId !== branch) {
+          skipDocNoFetchRef.current = true;
+          setBranch(values.branchId);
+        }
+        setJournalNo(values.documentNo);
+        setJournalDate(values.date);
+        setIsPosted(false);
+        await loadJournalDocument(values.branchId, values.documentNo);
+      });
+    },
+    [branch, journalNo, notify, loadJournalDocument],
+  );
 
   /* =======================================================
      SAVE JOURNAL
@@ -1101,6 +1155,7 @@ const JournalPage: React.FC = () => {
           defaultBranchId={branch}
           defaultDocumentNo={journalNo}
           defaultDate={journalDate}
+          fetchDocumentNo={fetchNextDocNo}
           onClose={() => setShowJournalCopy(false)}
           onCopy={handleCopyJournal}
         />
