@@ -17,7 +17,7 @@ import {
 } from "../../../common/reportPdf";
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { amount, COL_WIDTHS, hasSubGroups, indentOf, isBold, isTotal, KIND_COLOR, type BSLine, type PrintReport } from "./RptBSRpt";
+import { amount, COL_WIDTHS, colorOf, hasSubGroups, indentOf, isBold, isTotal, type BSLine, type PrintReport } from "./RptBSRpt";
 
 type RGB = [number, number, number];
 
@@ -31,6 +31,7 @@ const PAGE_W = 210; // A4 portrait, mm
 const INDENT = 3; // mm per step (the sub-group, then its accounts)
 const HEAD_HEIGHT = 14; // mm - the column label row (taller than a body row): the label, a blank line (where the thin line is drawn), the date
 const SHIFT = 0.5; // mm - CURRENT ASSETS and the accounts are moved a little to the right (2 px on the screen)
+const TOTAL_FILL: RGB = [234, 241, 250];
 
 export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -44,16 +45,19 @@ export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> =
 
   const bodyRow = (l: BSLine): CellDef[] => {
     const indent = indentOf(l, subGroups) ? indentOf(l, subGroups) * INDENT + SHIFT : 0;
+    const total = isTotal(l.kind);
     const base = {
-      textColor: hexToRgb(KIND_COLOR[l.kind]),
+      textColor: hexToRgb(colorOf(l.accountLevel)),
       fontStyle: isBold(l.kind) ? ("bold" as const) : ("normal" as const),
+      ...(total ? { fillColor: TOTAL_FILL } : {}),
     };
     return [
+      { content: l.accountId, styles: base },
       {
         content: l.text,
         styles: {
           ...base,
-          halign: isTotal(l.kind) ? ("right" as const) : ("left" as const),
+          halign: total ? ("right" as const) : ("left" as const),
           ...(indent ? { cellPadding: { top: 1, bottom: 1, right: padding, left: padding + indent } } : {}),
         },
       },
@@ -88,14 +92,15 @@ export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> =
     })(),
     columnStyles: {
       0: { cellWidth: COL_WIDTHS[0] * usable },
-      1: { cellWidth: COL_WIDTHS[1] * usable, halign: "right" },
+      1: { cellWidth: COL_WIDTHS[1] * usable },
       2: { cellWidth: COL_WIDTHS[2] * usable, halign: "right" },
+      3: { cellWidth: COL_WIDTHS[3] * usable, halign: "right" },
     },
     // the column labels - repeated on every page
     head: [
       [
+        { content: "Account ID", styles: { halign: "left" } },
         { content: "Account Name", styles: { halign: "left" } },
-        // the date is drawn in didDrawCell (at the right of the column); the blank lines keep its place
         { content: "This Year\n\n ", styles: { halign: "right", minCellHeight: HEAD_HEIGHT } },
         { content: "Previous Year\n\n ", styles: { halign: "right", minCellHeight: HEAD_HEIGHT } },
       ],
@@ -103,7 +108,7 @@ export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> =
     body: report.lines.map(bodyRow),
     // a thin line between the label (This Year) and its date, across the cell
     didDrawCell: (hook: CellHookData) => {
-      if (hook.section !== "head" || hook.column.index === 0) return;
+      if (hook.section !== "head" || hook.column.index < 2) return;
       const y = hook.cell.y + hook.cell.height / 2;
       // the same line as the table lines (colour and thickness), from one side of the cell to the other
       doc.setDrawColor(...STOCK_DOCUMENT_PDF.lineColor);
@@ -116,7 +121,7 @@ export const buildBalanceSheetPdf = async (report: PrintReport): Promise<Blob> =
       doc.setFont(st.font, st.fontStyle);
       doc.setFontSize(st.fontSize);
       doc.setTextColor(0, 0, 0);
-      doc.text(report.dates[hook.column.index - 1], hook.cell.x + hook.cell.width - STOCK_DOCUMENT_PDF.cellPaddingX, y + lineH, {
+      doc.text(report.dates[hook.column.index - 2], hook.cell.x + hook.cell.width - STOCK_DOCUMENT_PDF.cellPaddingX, y + lineH, {
         align: "right",
         baseline: "middle",
       });
