@@ -114,7 +114,11 @@ const ReportPreview: React.FC<Props> = ({
   // the preview (its 20px margin, and the scrollbar of a long report)
   const [fileBoxRight, setFileBoxRight] = useState(20);
 
+  // the report that is already drawn in the preview (the page count waits for it)
+  const [drawnHtml, setDrawnHtml] = useState("");
+
   const onPreviewLoad = () => {
+    setDrawnHtml(previewHtml);
     showPageCount();
 
     const frame = frameRef.current;
@@ -125,26 +129,37 @@ const ReportPreview: React.FC<Props> = ({
     if (space >= 0) setFileBoxRight(space);
   };
 
+  // counting the pages builds the whole PDF, which holds the screen for a moment (a long report: a second or more). So it
+  // is done only after the report is drawn - otherwise the preview stays blank meanwhile - and only when the preview shows
+  // the "Page x of y" label (the General Ledger draws its own page numbers and hides it)
   useEffect(() => {
-    let active = true;
+    pageCountRef.current = 1;
 
-    Promise.resolve()
-      .then(() => buildPdf())
-      .then(countPdfPages)
-      .then((pages) => {
-        if (!active || pages < 1) return;
-        pageCountRef.current = pages;
-        showPageCount();
-      })
-      .catch(() => {
-        /* the label stays "Page 1 of 1" */
-      });
+    const label = frameRef.current?.contentDocument?.querySelector(".preview-page");
+    const view = label?.ownerDocument.defaultView;
+    if (!drawnHtml || !label || !view || view.getComputedStyle(label).display === "none") return;
+
+    let active = true;
+    const timer = window.setTimeout(() => {
+      Promise.resolve()
+        .then(() => buildPdf())
+        .then(countPdfPages)
+        .then((pages) => {
+          if (!active || pages < 1) return;
+          pageCountRef.current = pages;
+          showPageCount();
+        })
+        .catch(() => {
+          /* the label stays "Page 1 of 1" */
+        });
+    }, 50); // the browser paints the report first
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [html]);
+  }, [drawnHtml]);
 
   // Print: the PDF of the report goes to the browser's print window - the same page as Download (the page number on
   // the branch line, the report info at the bottom). When the PDF cannot be made or opened, the web page is printed.
