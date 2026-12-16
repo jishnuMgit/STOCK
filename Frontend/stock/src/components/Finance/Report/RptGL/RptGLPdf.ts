@@ -17,7 +17,7 @@ import {
 } from "../../../common/reportPdf";
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { amount, COL_LABELS, COL_WIDTHS, documentNo, FIRST_AMOUNT_COL, type GLAccount, type PrintReport } from "./RptGLRpt";
+import { amount, COL_LABELS, COL_WIDTHS, FIRST_AMOUNT_COL, type GLAccount, type PrintReport } from "./RptGLRpt";
 
 const PAGE_W = 297; // A4 landscape, mm
 
@@ -72,7 +72,7 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
     const body: CellDef[][] = acc.rows.map((r) => [
       { content: r.date },
       { content: r.brId },
-      { content: documentNo(r) },
+      { content: r.txtDocNo },
       { content: r.description },
       { content: r.ccId },
       { content: amount(r.debit), styles: { halign: "right" as const } },

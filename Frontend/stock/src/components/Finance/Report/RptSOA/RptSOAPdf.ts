@@ -13,7 +13,7 @@ import {
   registerReportPdfFont,
   stockDocumentTable,
 } from "../../../common/reportPdf";
-import { balanceWithDrCr, blankZero, money, type PrintReport } from "./RptSOARpt";
+import { balanceWithDrCr, money, type PrintReport } from "./RptSOARpt";
 
 type RGB = [number, number, number];
 const BLACK: RGB = [0, 0, 0];
@@ -25,7 +25,7 @@ const INFO_VERTICAL_PADDING = 0.96;
 const BRANCH_INFO_GAP = 3.6;
 
 // same column proportions as the printed page
-const COL_PCT = [9, 9, 15, 24, 14, 14.5, 14.5]; // wide enough for the 14 px labels and a 6-figure amount, with the cell padding
+const COL_PCT = [9, 7, 14.3, 26.7, 14, 14.5, 14.5]; // wide enough for the 14 px labels and a 6-figure amount, with the cell padding
 
 // Arabic needs a font with Arabic letters. jsPDF cannot use the system fonts, so
 // the file public/fonts/ArabicPdf.ttf (a small DejaVu Sans subset) is fetched
@@ -191,10 +191,10 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
       columnStyles: {
         // left: Customer ID / Customer Name / Division     right: Payment Terms / Credit Limit / Currency
         // the label has no right padding and the colon sits right after it
-        0: { fontStyle: "bold", cellWidth: 24, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0, right: 0 } },
+        0: { cellWidth: 24, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0, right: 0 } },
         1: { halign: "left", cellWidth: 3, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0, right: 0 } },
         2: { cellWidth: usable - 84 },
-        3: { fontStyle: "bold", cellWidth: 24, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0.8, right: 0 } },
+        3: { cellWidth: 24, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0.8, right: 0 } },
         4: { halign: "left", cellWidth: 3, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 0, right: 0 } },
         // the right-hand block sits at the right edge; its values start right after the colon (30 mm fits the biggest Credit Limit: an integer column, 2,147,483,647.00)
         5: { halign: "left", cellWidth: 30, cellPadding: { top: INFO_VERTICAL_PADDING, bottom: INFO_VERTICAL_PADDING, left: 2, right: 0 } },
@@ -223,7 +223,7 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
       ...stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX),
       columnStyles,
       head: [
-        ["Date", "Br. ID", "Doc. No.", "Description", "Debit", "Credit", "Balance"].map(
+        ["Date", "Br. ID", "Document No.", "Description", "Debit", "Credit", "Balance"].map(
           (t, i) => ({
             content: t,
             styles: { halign: i >= 4 ? ("right" as const) : ("left" as const) },
@@ -236,8 +236,8 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
           r.brId,
           r.docNo,
           r.description,
-          blankZero(r.debit),
-          blankZero(r.credit),
+          money(r.debit),
+          money(r.credit),
           balanceWithDrCr(r.balance),
         ]),
         [

@@ -16,10 +16,6 @@ export type GLReport = {
 const AMOUNT = "#,##0.00";
 const LAST_COL = "H";
 
-// the Document No.: the document type and number together ("BR JD-26000003"; the opening balance has only "OP")
-const documentNo = (docType: string, docNo: string) =>
-  [docType, docNo].filter((t) => t && t.trim() !== "").join(" ");
-
 export const buildGLWorkbook = async (report: GLReport): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("General Ledger", {
@@ -87,7 +83,7 @@ export const buildGLWorkbook = async (report: GLReport): Promise<Buffer> => {
     // ---- detail ----
     for (const r of acc.rows) {
       const row = ws.addRow([
-        r.date, r.brId, documentNo(r.docType, r.docNo), r.description,
+        r.date, r.brId, r.txtDocNo, r.description,
         r.ccId, r.debit, r.credit, r.balance,
       ]);
       row.eachCell({ includeEmpty: true }, (c, col) => {
