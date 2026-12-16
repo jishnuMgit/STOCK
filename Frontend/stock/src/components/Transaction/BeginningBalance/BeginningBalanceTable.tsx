@@ -596,7 +596,7 @@ const BeginningBalanceTable: React.FC<Props> = ({
       -mt-2
         mx-[16px]
         flex
-        max-h-[407px]
+        max-h-[469px]
         min-h-0
         flex-col
         overflow-hidden

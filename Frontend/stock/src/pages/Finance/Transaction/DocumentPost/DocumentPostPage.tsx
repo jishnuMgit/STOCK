@@ -228,7 +228,8 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
         return;
       }
 
-      notify.success(result.message);
+      // the server's own words (passed as an element, so the message box does not reword them to "Posted Successfully")
+      notify.success(<>{result.message}</>);
     } catch {
       notify.error("Cannot connect to Document Post API.");
     } finally {

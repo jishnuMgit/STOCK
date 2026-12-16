@@ -1903,7 +1903,7 @@ const StockAdjustmentPage: React.FC = () => {
                   <col style={{ width: "80px" }} />
                   <col style={{ width: "80px" }} />
                   <col style={{ width: "95px" }} />
-                  <col style={{ width: "94px" }} />
+                  <col style={{ width: "113px" }} />
                   <col style={{ width: "22px" }} />
                 </colgroup>
 
@@ -2131,7 +2131,7 @@ const StockAdjustmentPage: React.FC = () => {
                   <col style={{ width: "80px" }} />
                   <col style={{ width: "80px" }} />
                   <col style={{ width: "95px" }} />
-                  <col style={{ width: "94px" }} />
+                  <col style={{ width: "113px" }} />
                   <col style={{ width: "22px" }} />
                 </colgroup>
 
