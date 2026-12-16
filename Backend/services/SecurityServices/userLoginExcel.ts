@@ -27,9 +27,9 @@ export const buildUserLoginWorkbook = async ({ companyName, reportInfo, rows }: 
 
   ws.columns = [
     { width: 18.7 }, // User ID
-    { width: 41.7 }, // User Name
-    { width: 16.25 }, // User Type
-    { width: 12.65 }, // User Status
+    { width: 43.1 }, // User Name
+    { width: 15.55 }, // User Type
+    { width: 11.95 }, // User Status
     { width: 18.7 }, // Created By
   ];
 
