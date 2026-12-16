@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -24,6 +24,8 @@ interface JournalCopyPageProps {
   defaultBranchId: string;
   defaultDocumentNo: string;
   defaultDate: string;
+  /* next number of the selected (target) branch */
+  fetchDocumentNo: (branchId: string) => Promise<string>;
   onClose: () => void;
   onCopy: (values: CopyReceiptValues) => void | Promise<void>;
 }
@@ -31,22 +33,54 @@ interface JournalCopyPageProps {
 const JournalCopyPage: React.FC<JournalCopyPageProps> = ({
   branchOptions,
   defaultBranchId,
-  defaultDocumentNo,
+  defaultDocumentNo: _defaultDocumentNo,
   defaultDate,
+  fetchDocumentNo,
   onClose,
   onCopy,
 }) => {
   const [branchId, setBranchId] = useState(defaultBranchId);
-  const [documentNo, setDocumentNo] = useState(defaultDocumentNo);
+  const [documentNo, setDocumentNo] = useState("");
   const [date, setDate] = useState(defaultDate);
   const [copying, setCopying] = useState(false);
+  const [loadingDocumentNo, setLoadingDocumentNo] = useState(false);
+  const documentNoRequestRef = useRef(0);
   const documentNoRef = useRef<HTMLInputElement>(null);
+
+  const loadDocumentNo = useCallback(
+    async (selectedBranchId: string) => {
+      if (!selectedBranchId) {
+        setDocumentNo("");
+        return;
+      }
+
+      // only the latest branch selection may set the number
+      const requestId = ++documentNoRequestRef.current;
+      setLoadingDocumentNo(true);
+
+      try {
+        const next = await fetchDocumentNo(selectedBranchId);
+        if (requestId === documentNoRequestRef.current) setDocumentNo(next);
+      } catch (error) {
+        if (requestId === documentNoRequestRef.current) {
+          console.error("Copy document number API error:", error);
+          setDocumentNo("");
+        }
+      } finally {
+        if (requestId === documentNoRequestRef.current) {
+          setLoadingDocumentNo(false);
+        }
+      }
+    },
+    [fetchDocumentNo],
+  );
 
   useEffect(() => {
     setBranchId(defaultBranchId);
-    setDocumentNo(defaultDocumentNo);
     setDate(defaultDate);
-  }, [defaultBranchId, defaultDocumentNo, defaultDate]);
+    setDocumentNo("");
+    void loadDocumentNo(defaultBranchId);
+  }, [defaultBranchId, defaultDate, loadDocumentNo]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -124,9 +158,11 @@ const JournalCopyPage: React.FC<JournalCopyPageProps> = ({
                 { key: "value", label: "ID", width: "50px" },
               ]}
               value={selectedBranchTableOption}
-              onChange={(option) =>
-                setBranchId(option?.value || "")
-              }
+              onChange={(option) => {
+                const selectedBranchId = option?.value || "";
+                setBranchId(selectedBranchId);
+                void loadDocumentNo(selectedBranchId);
+              }}
               isDisabled={copying}
               placeholder="Select Branch"
               width="250px"
@@ -149,9 +185,9 @@ const JournalCopyPage: React.FC<JournalCopyPageProps> = ({
               id="txtCopyToDocNo"
               ref={documentNoRef}
               value={documentNo}
-              onChange={(event) => setDocumentNo(event.target.value)}
-              disabled={copying}
-              className="h-[30px] w-35 rounded border border-gray-300 px-2 text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"
+              readOnly
+              disabled={copying || loadingDocumentNo}
+              className="h-[30px] w-35 rounded border border-gray-300 px-[2px] text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
