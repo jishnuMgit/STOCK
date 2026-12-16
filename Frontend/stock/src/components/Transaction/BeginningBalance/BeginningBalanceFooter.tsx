@@ -69,16 +69,15 @@ const BeginningBalanceFooter: React.FC<Props> = ({
   return (
     <footer id="beginning-balance-footer" className="w-full shrink-0 bg-white pb-1 pt-2">
       {/* ======================================================
-          TOTALS: the columns of the table above, so Total sits under Debit and Credit and the Difference
-          under Credit (the Receipt screen's rows: 30 px boxes, 8 px between the rows)
+          TOTALS, one row: the Difference left of "Total", then Total under the Debit and Credit columns of the table above
       ====================================================== */}
 
-      <div className="grid w-full items-center gap-y-2 pl-[18px] pr-[17px]" style={{ gridTemplateColumns: FOOTER_GRID_COLUMNS, boxSizing: "border-box" }}>
+      <div className="grid w-full items-center pl-[18px] pr-[17px]" style={{ gridTemplateColumns: FOOTER_GRID_COLUMNS, boxSizing: "border-box" }}>
         {/* Total : Debit Credit */}
         <label
           htmlFor="txtDebitTotal"
           className="whitespace-nowrap pr-2 text-right text-[14px] text-[#505050]"
-          style={{ gridColumn: "3 / span 2", gridRow: 1 }}
+          style={{ gridColumn: 4, gridRow: 1 }}
         >
           Total :
         </label>
@@ -107,16 +106,11 @@ const BeginningBalanceFooter: React.FC<Props> = ({
           />
         </div>
 
-        {/* Diff. : (Dr.- Cr.) under the Credit box */}
-        <label
-          htmlFor="txtDifference"
-          className="whitespace-nowrap pr-2 text-right text-[14px] text-[#505050]"
-          style={{ gridColumn: "3 / span 3", gridRow: 2 }}
-        >
-          Diff. : (Dr.- Cr.) :
-        </label>
-
-        <div className="px-[2px]" style={{ gridColumn: 6, gridRow: 2 }}>
+        {/* Diff. : (Dr.- Cr.) left of "Total" */}
+        <div className="flex items-center justify-end gap-2" style={{ gridColumn: "2 / span 2", gridRow: 1 }}>
+          <label htmlFor="txtDifference" className="whitespace-nowrap text-[14px] text-[#505050]">
+            Diff. : (Dr.- Cr.) :
+          </label>
           <input
             id="txtDifference"
             name="txtDifference"
@@ -124,7 +118,7 @@ const BeginningBalanceFooter: React.FC<Props> = ({
             value={txtDifference}
             readOnly
             tabIndex={-1}
-            className={`${inputClass} w-full pr-[2px] text-right ${chkDifferent ? "text-red-600" : "text-red-600"}`}
+            className={`${inputClass} w-[126px] pr-[2px] text-right ${chkDifferent ? "text-red-600" : "text-red-600"}`}
           />
         </div>
       </div>
