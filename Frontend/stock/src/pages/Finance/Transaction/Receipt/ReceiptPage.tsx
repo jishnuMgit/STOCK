@@ -1901,6 +1901,7 @@ const ReceiptPage: React.FC = () => {
     setIsModifyMode(false);
     setIsPosted(false);
     setShowReceiptCopy(false);
+    notify.success("Copied successfully");
   }, [lkpBranch, lkpType, txtDocNo, notify, clearForm]);
 
   /* =======================================================
