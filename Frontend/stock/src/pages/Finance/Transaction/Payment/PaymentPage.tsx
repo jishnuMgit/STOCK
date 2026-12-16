@@ -447,20 +447,28 @@ const PaymentPage: React.FC = () => {
      LOAD PAYMENT FOR MODIFY
   ======================================================= */
 
-  const getPayment = useCallback(async () => {
-    const requestedDocumentNo = txtDocNo.trim();
+  /* lookup: load this document instead of the one currently on screen
+     (used right after Copy, before the state updates have landed) */
+  const getPayment = useCallback(async (lookup?: {
+    branchId: string;
+    paymentType: string;
+    documentNo: string;
+  }) => {
+    const requestedBranch = lookup?.branchId ?? lkpBranch;
+    const requestedType = lookup?.paymentType ?? lkpType;
+    const requestedDocumentNo = (lookup?.documentNo ?? txtDocNo).trim();
 
-    if (!lkpBranch || !requestedDocumentNo) {
+    if (!requestedBranch || !requestedDocumentNo) {
       console.log("Modify lookup skipped:", {
-        lkpBranch,
+        lkpBranch: requestedBranch,
         requestedDocumentNo,
       });
 
       return;
     }
 
-    const lookupKey = `${lkpBranch}|${getPaymentStrDocType(
-      lkpType,
+    const lookupKey = `${requestedBranch}|${getPaymentStrDocType(
+      requestedType,
     )}|${requestedDocumentNo}`;
 
     if (lastLookupKeyRef.current === lookupKey) {
@@ -473,8 +481,8 @@ const PaymentPage: React.FC = () => {
 
     try {
       const query = new URLSearchParams({
-        lkpBranch: lkpBranch,
-        lkpType: getPaymentStrDocType(lkpType),
+        lkpBranch: requestedBranch,
+        lkpType: getPaymentStrDocType(requestedType),
         txtDocNo: requestedDocumentNo,
       });
 
@@ -544,7 +552,7 @@ const PaymentPage: React.FC = () => {
          HEADER
       =============================================== */
 
-      setLkpBranch(result.header.lkpBranch || lkpBranch);
+      setLkpBranch(result.header.lkpBranch || requestedBranch);
 
       /* CP / C -> Cash, otherwise Bank */
       setLkpType(
@@ -1612,14 +1620,91 @@ const PaymentPage: React.FC = () => {
     setFocusPaymentNoAfterClear((current) => current + 1);
   }, [resetTableAndLoadNextPaymentNumber]);
 
-  const handleCopyPayment = useCallback((values: CopyReceiptValues) => {
-    setLkpBranch(values.branchId);
-    setTxtDocNo(values.documentNo);
-    setDtpDate(values.date);
-    setIsModifyMode(false);
-    setIsPosted(false);
-    setShowPaymentCopy(false);
-  }, []);
+  /* next Payment No. of the branch picked in the Copy dialog */
+  const fetchCopyDocumentNo = useCallback(
+    async (branchId: string): Promise<string> => {
+      const response = await apiFetch(
+        `${import.meta.env.VITE_API_URL}/payment/getDocNo`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            lkpBranch: branchId,
+            strDocType: getPaymentStrDocType(lkpType || "B"),
+          }),
+        },
+      );
+
+      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+
+      const result = await response.json();
+      return result.success && Array.isArray(result.data)
+        ? String(result.data[0]?.fdocno ?? "")
+        : "";
+    },
+    [lkpType],
+  );
+
+  const handleCopyPayment = useCallback(
+    async (values: CopyReceiptValues) => {
+      const copiedType = lkpType;
+
+      try {
+        const response = await apiFetch(
+          `${import.meta.env.VITE_API_URL}/payment/copy`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              strBrID: values.branchId,
+              strDocNo: values.documentNo,
+              strSourceBrID: lkpBranch,
+              strSourceDocNo: txtDocNo,
+              strDocType: getPaymentStrDocType(lkpType),
+              dtpDate: values.date,
+            }),
+          },
+        );
+
+        const result = (await response.json().catch(() => ({}))) as {
+          success?: boolean;
+          message?: string;
+        };
+
+        if (!response.ok || result.success === false) {
+          throw new Error(
+            result.message || `Payment copy failed (error ${response.status}).`,
+          );
+        }
+      } catch (error) {
+        console.error("Payment copy API error:", error);
+        notify.error(
+          error instanceof Error
+            ? error.message
+            : "Cannot connect to the Payment Copy API.",
+        );
+        return;
+      }
+
+      setShowPaymentCopy(false);
+
+      // the copied document stays on screen: load it once the user clicks OK
+      notify.success("Copied successfully", async () => {
+        lastLookupKeyRef.current = "";
+        setLkpBranch(values.branchId);
+        setLkpType(copiedType);
+        setTxtDocNo(values.documentNo);
+        setDtpDate(values.date);
+        setIsPosted(false);
+        await getPayment({
+          branchId: values.branchId,
+          paymentType: copiedType,
+          documentNo: values.documentNo,
+        });
+      });
+    },
+    [lkpBranch, lkpType, txtDocNo, notify, getPayment],
+  );
 
   /* =======================================================
      POST
@@ -1928,6 +2013,7 @@ const PaymentPage: React.FC = () => {
           defaultBranchId={lkpBranch}
           defaultDocumentNo={txtDocNo}
           defaultDate={dtpDate}
+          fetchDocumentNo={fetchCopyDocumentNo}
           onClose={() => setShowPaymentCopy(false)}
           onCopy={handleCopyPayment}
         />

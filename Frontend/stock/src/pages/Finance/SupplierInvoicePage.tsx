@@ -32,7 +32,7 @@ import AuditInfo from "../../components/common/AuditInfo";
 import Header from "../../components/common/Header";
 import { useEnterAsTab } from "../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../hooks/useInitialFocus";
-import { Plus, PlusCircle } from "lucide-react";
+import { Plus } from "lucide-react";
 
 dayjs.extend(customParseFormat);
 
@@ -285,7 +285,6 @@ const Dropdown: React.FC<DropdownProps> = ({
   columns,
   width,
   placeholder = "Select",
-  clearable,
   menuWidth = "310px",
   noOptionsText = "No match",
   cellLook,
@@ -611,10 +610,6 @@ const SupplierInvoicePage: React.FC = () => {
     );
   }, []);
 
-  /* Add: new Misc. Supplier (TODO: open your Misc. Supplier master / dialog here) */
-  const handleAddMiscSupplier = useCallback(() => {
-    notify.warning("Add Misc. Supplier is not connected yet");
-  }, [notify]);
 
   const handleClear = useCallback(async () => {
     setHeader(emptyHeader());
@@ -790,7 +785,6 @@ const SupplierInvoicePage: React.FC = () => {
     notify.warning("Post is not connected yet");
   }, [notify]);
 
-  const handleClose = useCallback(() => window.history.back(), []);
 
   /* ---------- keyboard shortcuts: Ctrl+S / D / M / P ---------- */
 

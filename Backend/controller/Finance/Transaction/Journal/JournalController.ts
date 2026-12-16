@@ -237,3 +237,79 @@ export const getJournalPrint = async (
 };
 
 /* Route:  router.get("/journal/print", getJournalPrint); */
+/* POST /api/journal/copy  (dbo.sp_pagejvcopy, same flow as Receipt copy)
+   body: { strBrID, strDocNo, strSourceBrID, strSourceDocNo,
+           dtpDate (DD/MM/YYYY or DD-MM-YYYY) } */
+export async function copyJournal(req: Request, res: Response) {
+    try {
+        const { pstrCoID, pstrYear, pstrUserID } = getCtx(res);
+        const { strBrID, strDocNo, strSourceBrID, strSourceDocNo, dtpDate } =
+            req.body ?? {};
+
+        if (!strBrID || !strDocNo || !strSourceBrID || !strSourceDocNo || !dtpDate) {
+            return res.status(400).json({
+                success: false,
+                message: "Missing required journal copy fields",
+            });
+        }
+
+        const parts = String(dtpDate).split(/[/-]/);
+        const [day, month, year] = parts.map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day));
+
+        if (
+            parts.length !== 3 ||
+            !/^\d{4}$/.test(parts[2]) ||
+            date.getUTCFullYear() !== year ||
+            date.getUTCMonth() !== month - 1 ||
+            date.getUTCDate() !== day
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid journal date. Expected DD/MM/YYYY",
+            });
+        }
+
+        const formattedDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")} 00:00:00`;
+        const targetNo = String(strDocNo).trim();
+        const digits = targetNo.match(/(\d{1,9})$/);
+
+        const exists = await pool.query(
+            `SELECT 1 FROM dbo.tblfintrans
+              WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3
+                AND fdoctype = $4 AND fdocno = $5
+              LIMIT 1`,
+            [pstrCoID, Number(pstrYear), strBrID, JOURNAL_DOC_TYPE, targetNo],
+        );
+
+        if (exists.rows.length > 0) {
+            return res.status(409).json({
+                success: false,
+                message: "Journal No. already exists",
+            });
+        }
+
+        await pool.query(
+            `CALL dbo.sp_pagejvcopy($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+            [
+                pstrCoID,
+                Number(pstrYear),
+                strBrID,
+                targetNo,
+                digits ? parseInt(digits[1], 10) : 0,
+                strSourceBrID,
+                String(strSourceDocNo).trim(),
+                formattedDate,
+                pstrUserID,
+                "Journal",
+            ],
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Journal copied successfully",
+        });
+    } catch (error) {
+        return handleError(res, error, "Failed to copy journal");
+    }
+}

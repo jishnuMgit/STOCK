@@ -8,6 +8,7 @@ import {
     GetPaymentDatas,
     DeletePayment,
     getPaymentPrint,
+    copyPayment,
 } from "../../../../controller/Finance/Transaction/Payment/PaymentController.js";
 
 /* Generic handlers shared with the receipt module:
@@ -32,6 +33,7 @@ router.post("/getDocNo", getPaymentDocNo);
 router.post("/getDivID", getDivID);
 router.post("/savePayment", savePayment);
 router.post("/modifyPayment", modifyPayment);
+router.post("/copy", copyPayment);
 
 router.get("/attachments", getAttachments);
 router.get("/attachments/file", getAttachmentFile);
