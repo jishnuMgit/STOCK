@@ -32,7 +32,7 @@ const parentPairOptions: PairSelectOption[] = [
 const parentNamePairOptions = [...parentPairOptions].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel));
 
 const ageingModeOptions: Option[] = [
-  { value: "MONTH", label: "Month" },
+  { value: "MONTHS", label: "Months" },
   { value: "DAYS", label: "Days" },
 ];
 const postStatusOptions: Option[] = [
