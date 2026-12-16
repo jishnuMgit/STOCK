@@ -73,7 +73,7 @@ const addSheet = (
   // ---- column labels (row 4, two lines in one cell) ----
   const headRow = ws.getRow(4);
   headRow.values = report.head;
-  headRow.height = 32;
+  headRow.height = 36;
   headRow.eachCell({ includeEmpty: true }, (c, col) => {
     c.font = levelFont("columnHead", true);
     c.border = thin;

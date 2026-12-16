@@ -39,6 +39,13 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
       styles: {
         halign: i >= 2 ? ("right" as const) : ("left" as const),
         valign: "bottom" as const,
+        // the two-line column headings ("Months / 0 - 3") need room
+        cellPadding: {
+          top: REPORT_STYLE.pdf.cellPadding + 1,
+          bottom: REPORT_STYLE.pdf.cellPadding + 1,
+          left: STOCK_DOCUMENT_PDF.cellPaddingX,
+          right: STOCK_DOCUMENT_PDF.cellPaddingX,
+        },
       },
     }));
 
@@ -49,8 +56,18 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
     ...totals.map((v) => ({ content: amount(v), styles: tot })),
   ];
 
-  const titleRow = (content: string): CellDef[] => [
-    { content, colSpan: cols, styles: { halign: "left" as const, fontStyle: "normal" as const } },
+  const titleRow = (content: string, gapAbove = 1.5): CellDef[] => [
+    // no box and no left padding: the line starts at the same left edge as the Branch line
+    {
+      content,
+      colSpan: cols,
+      styles: {
+        halign: "left" as const,
+        fontStyle: "normal" as const,
+        lineWidth: 0,
+        cellPadding: { top: gapAbove, right: 0, bottom: 1.5, left: 0 },
+      },
+    },
   ];
 
   // the blocks of rows; each one is a table of its own, and starts on a new page (All Branches: one block for each branch, then one for
@@ -60,9 +77,9 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
   branchGroups(report).forEach((g) => {
     const body: CellDef[][] = [];
     if (report.byBranch) body.push(titleRow(`Branch : ${g.sections[0].branch ?? ""}`));
-    for (const s of g.sections) {
+    for (const [si, s] of g.sections.entries()) {
       if (grouped) {
-        body.push(titleRow(s.title));
+        body.push(titleRow(s.title, si > 0 ? 5 : 1.5)); // the next GL account: a gap after the Total row above
         body.push(headCells());
       }
       s.rows.forEach((r) =>

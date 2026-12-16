@@ -26,7 +26,7 @@ export const REPORT_HEADING = "User Login";
 
 export const COL_LABELS = ["User ID", "User Name", "User Type", "User Status", "Created By"];
 // percent of the width
-export const COL_PCT = [18.7, 39.3, 14.45, 10.85, 16.7];
+export const COL_PCT = [18.7, 40.7, 13.75, 10.15, 16.7];
 
 const rowHtml = (row: UserLoginLine) => `<tr>
       <td>${esc(row.txtUserID)}</td>
