@@ -695,7 +695,7 @@ export const copyUserPermissions = async (
 
     const serverDate = await resolveServerDate(client, dtpServerDate);
 
-    await client.query(`CALL dbo.sp_frmuserrightcopy($1, $2, $3, $4, $5::timestamp)`, [
+    await client.query(`CALL dbo.sp_userrightcopy($1, $2, $3, $4, $5::timestamp)`, [
       PstrCoID,
       lkpCopyToUserID,
       lkpUserID,
@@ -732,5 +732,5 @@ export const copyUserPermissions = async (
     console.error("UserAudit error (copyUserPermissions):", auditError);
   }
 
-  res.json({ success: true, message: "Copied successfully" });
+  res.json({ success: true, message: "Copied Successfully" });
 };

@@ -921,7 +921,7 @@ const UserPermission: React.FC = () => {
       }
 
       handleCloseCopy();
-      notify.success("Copied successfully");
+      notify.success("Copied Successfully");
       return true;
     } catch (err) {
       console.error("Copy permissions failed:", err);
