@@ -743,10 +743,12 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
                         onMenuClose={() => setOpenSelect(null)}
                         onChange={(option) => {
                             const selectedBranch = option?.value || "";
+                            if (selectedBranch === lkpBranch) return;
                             setLkpBranch(selectedBranch);
-                            if (!isModifyMode) {
-                                getReceiptDocNumber(selectedBranch, lkpType || "B");
-                            }
+                            // loaded / entered data belongs to the old branch: clear it
+                            onClearForTypeChange?.();
+                            // always the newly selected branch (not the stale state value)
+                            getReceiptDocNumber(selectedBranch, lkpType || "B");
                         }}
                     />
                 </div>

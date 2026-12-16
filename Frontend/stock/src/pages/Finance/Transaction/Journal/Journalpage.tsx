@@ -714,6 +714,24 @@ const JournalPage: React.FC = () => {
     setDocNoRefresh((count) => count + 1);
   }, []);
 
+  /* branch changed by the user: clear what belongs to the old branch.
+     The next journal no. is then fetched by the [branch] effect above,
+     which always runs with the newly selected branch. */
+  const handleBranchChange = useCallback(
+    (value: string) => {
+      if (value === branch) return;
+      setJournalDate(todayDDMMYYYY());
+      setNote("");
+      setActiveDescriptionRow(null);
+      setRows(createRows());
+      setIsExisting(false);
+      setIsPosted(false);
+      setJournalNo("");
+      setBranch(value);
+    },
+    [branch],
+  );
+
   const handleCopyJournal = useCallback((values: CopyReceiptValues) => {
     setBranch(values.branchId);
     setJournalNo(values.documentNo);
@@ -1004,7 +1022,7 @@ const JournalPage: React.FC = () => {
 
         <JournalForm
           branch={branch}
-          setBranch={setBranch}
+          setBranch={handleBranchChange}
           type={type}
           setType={setType}
           journalNo={journalNo}

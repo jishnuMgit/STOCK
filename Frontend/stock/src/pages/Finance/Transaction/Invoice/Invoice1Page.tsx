@@ -44,7 +44,7 @@ dayjs.extend(customParseFormat);
 
 const DATE_FORMAT = "DD-MM-YYYY";
 
-const ROW_COUNT = 9;
+const ROW_COUNT = 8;
 const createRows = () => Array.from({ length: ROW_COUNT }, emptyRow);
 
 // login year (PstrYear is stored after /login)
@@ -332,6 +332,8 @@ const Invoice1Page: React.FC = () => {
   const [branches, setBranches] = useState<Option[]>([]);
   const [customers, setCustomers] = useState<CustomerLookup[]>([]);
   const [defaultsLoaded, setDefaultsLoaded] = useState(false);
+  /* defined Invoice No. width (taken from the generated number); 0 = no limit */
+  const [docNoLen, setDocNoLen] = useState(0);
 
   /* Enter moves to the next field (not in a textarea: Tab does that) */
   const handleEnterAsTab = useEnterAsTab();
@@ -430,6 +432,8 @@ const Invoice1Page: React.FC = () => {
         docNo = "";
       }
 
+      if (docNo) setDocNoLen(docNo.length);
+
       return { brId, docNo };
     } catch {
       return null;
@@ -466,7 +470,10 @@ const Invoice1Page: React.FC = () => {
       // new entry: a different branch has its own invoice no.
       if (field === "brId" && mode === "S" && value) {
         fetchNextDocNo(getYear(), String(value))
-          .then((docNo) => setHeader((prev) => ({ ...prev, docNo })))
+          .then((docNo) => {
+            if (docNo) setDocNoLen(docNo.length);
+            setHeader((prev) => ({ ...prev, docNo }));
+          })
           .catch(() => undefined);
       }
     },
@@ -782,6 +789,7 @@ const Invoice1Page: React.FC = () => {
             <div className="w-40">
               <input
                 id="txtDocNo"
+                maxLength={docNoLen > 0 ? docNoLen : undefined}
                 className={inputCls}
                 value={header.docNo}
                 onChange={(e) => handleHeaderChange("docNo", e.target.value)}
@@ -790,7 +798,7 @@ const Invoice1Page: React.FC = () => {
             </div>
 
 
-            <label htmlFor="dtpDate" className={labelCls}>
+            <label htmlFor="dtpDate" className={`${labelCls} md:-mr-6`}>
               Date :
             </label>
             <div className="flex justify-end">
