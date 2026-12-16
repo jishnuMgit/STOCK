@@ -116,6 +116,15 @@ const itemNameOptions: Option[] = itemOptions.map((item) => ({
 }));
 
 // ==================================================
+// COST CENTER OPTIONS
+// ==================================================
+
+const costCenterOptions: Option[] = ["CC1", "CC2", "CC3"].map((ccId) => ({
+  value: ccId,
+  label: ccId,
+}));
+
+// ==================================================
 // REACT SELECT STYLES
 // ==================================================
 
@@ -213,7 +222,7 @@ const tableSelectStyles = {
 // ==================================================
 
 const createRows = (): BeginningBalanceRow[] =>
-  Array.from({ length: 15 }, (_, index) => ({
+  Array.from({ length: 13 }, (_, index) => ({
     id: index + 1,
     itemId: null,
     itemName: null,
@@ -637,16 +646,16 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               <col style={{ width: "auto" }} />
               <col style={{ width: "75px" }} />
               <col style={{ width: "120px" }} />
-              <col style={{ width: "140px" }} />
+              <col style={{ width: "120px" }} />
             </colgroup>
 
             <thead>
               <tr>
                 <th>Line</th>
-                <th>Item ID</th>
-                <th>Item Name</th>
+                <th>Asset ID</th>
+                <th>Asset Name</th>
                 <th className="text-center">CC. ID</th>
-                <th className="text-right">Pur. Price</th>
+                <th className="text-right">purchase Price</th>
                 <th className="text-right">Accu. Depr. Amt.</th>
               </tr>
             </thead>
@@ -680,7 +689,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                         typeof document !== "undefined" ? document.body : undefined
                       }
                       menuPosition="fixed"
-                      isClearable
+                     
                       
                       isSearchable
                       placeholder=""
@@ -702,7 +711,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                         typeof document !== "undefined" ? document.body : undefined
                       }
                       menuPosition="fixed"
-                      isClearable
+                     
                       isSearchable
                       placeholder=""
                     />
@@ -711,12 +720,26 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                   {/* COST CENTER ID */}
 
                   <td>
-                    <input
-                      type="text"
-                      value={row.ccId}
+                    <Select<Option, false>
+                      inputId={`ccId-${row.id}`}
+                      options={costCenterOptions}
+                      components={selectComponents}
+                      value={
+                        costCenterOptions.find(
+                          (option) => option.value === row.ccId,
+                        ) ?? null
+                      }
+                      onChange={(option) =>
+                        handleRowChange(row.id, "ccId", option?.value ?? "")
+                      }
                       onFocus={() => setActiveRow(row.id)}
-                      onChange={(e) => handleRowChange(row.id, "ccId", e.target.value)}
-                      className="receipt-grid-input text-center"
+                      styles={tableSelectStyles}
+                      menuPortalTarget={
+                        typeof document !== "undefined" ? document.body : undefined
+                      }
+                      menuPosition="fixed"
+                      isSearchable
+                      placeholder=""
                     />
                   </td>
 
@@ -760,14 +783,14 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             TOTAL - below the grid, at the right end, as on Receipt
         ===================================================== */}
 
-        <div className="mt-2.5 mr-22 ml-auto flex w-55 items-center gap-2 text-[13px]">
+        <div className="mt-2.5 -mr-9 ml-auto flex w-55 items-center gap-2 text-[13px]">
           <label className="whitespace-nowrap text-[14px]">Total :</label>
 
           <input
             id="txtTotAccumulatedDepreciation"
             value={totalAccumulatedDepreciation.toFixed(2)}
             readOnly
-            className="ml-1 h-7.5 w-25 rounded border border-gray-300 px-2 text-right outline-none text-[#344054]"
+            className="ml-1 h-7.5 w-30 rounded border border-gray-300 px-2 text-right outline-none text-[#344054]"
           />
         </div>
 

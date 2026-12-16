@@ -112,10 +112,10 @@ const COLS =
   "grid-cols-[44px_130px_540px_90px_90px_130px_105px_130px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const numInputCls =
-  "h-full w-full bg-transparent px-2 text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
+  "h-full w-full bg-transparent px-[2px] text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
 
 const totalCellCls =
-  "flex h-7.5 items-center justify-end rounded border border-gray-300 bg-white px-2 text-[14px] text-[#344054]";
+  "flex h-7.5 items-center justify-end rounded border border-gray-300 bg-white px-[2px] text-[14px] text-[#344054]";
 
 /* ---------- date picker (MUI) ---------- */
 
@@ -309,7 +309,7 @@ const Dropdown: React.FC<DropdownProps> = ({
     controlHeight={30}
     controlFontSize="14px"
     headerFontSize="12px"
-    isClearable={clearable}
+    // isClearable={clearable}
     filterOption={lookupFilter}
     noOptionsMessage={() => noOptionsText}
     menuPortalTarget={
@@ -773,7 +773,7 @@ const SupplierInvoicePage: React.FC = () => {
   const handlePrint = useCallback(() => window.print(), []);
 
   /* Find: jump to Entry No. so the user can type a number and tab out to load it */
-  const handleFind = useCallback(() => {
+  const handleSearch = useCallback(() => {
     document.getElementById("txtDocNo")?.focus();
   }, []);
 
@@ -869,7 +869,7 @@ const SupplierInvoicePage: React.FC = () => {
             Header form: one grid so labels and fields share column lines.
               cols: label | left field | label | field | label | field
           */}
-          <section className="grid grid-cols-1 relative items-center gap-x-2 gap-y-2 bg-white px-3 py-3 md:grid-cols-[120px_302px_96px_minmax(30px,1fr)_130px_140px]">
+          <section className="grid grid-cols-1 relative items-center gap-x-2 gap-y-2 bg-white px-3 py-3 md:grid-cols-[120px_432px_96px_minmax(30px,1fr)_130px_140px]">
             {/* row 1 : Branch | Entry No. | Date */}
             <label htmlFor="cmbBranch" className={labelCls}>
               Branch :
@@ -912,7 +912,7 @@ const SupplierInvoicePage: React.FC = () => {
             {/* row 2 : Supplier */}
             <label
               htmlFor="lkpSupplierID"
-              className={`${labelCls} w-25 md:col-start-1 md:row-start-2`}
+              className={`${labelCls} w-25 md:col-start-1 md:row-start-2 ml-5`}
             >
               Supplier :
             </label>
@@ -930,7 +930,7 @@ const SupplierInvoicePage: React.FC = () => {
                   clearable
                 />
               </div>
-              <div className="w-112.5 shrink-0">
+              <div className="w-145 shrink-0">
                 <Dropdown
                   inputId="lkpSupplierName"
                   value={header.supplierId}
@@ -943,16 +943,20 @@ const SupplierInvoicePage: React.FC = () => {
                   clearable
                 />
               </div>
+             <div className="ml-4 flex gap-2 w-[200px] justify-center items-center text-[14px]">
+              <label className="whitespace-nowrap" htmlFor="">Misc. Supplier :</label>
+               <input type="checkbox" className=" accent-green-600" />
+             </div>
             </div>
 
             {/* row 3 : Misc Supplier + Add */}
             <label
               htmlFor="lkpMiscSupplierID"
-              className={`${labelCls} w-25 md:col-start-1 md:row-start-3`}
+              className={`${labelCls} w-25 md:col-start-1 md:row-start-3 ml-5`}
             >
-               Misc Sup. :
+               Misc. Sup. :
             </label>
-            <div className="flex min-w-0 gap-1 md:col-start-2 md:col-span-4 md:row-start-3">
+            <div className="flex min-w-0 gap-1 md:col-start-2 md:col-span-4 md:row-start-3 ">
               <div className="w-30 shrink-0">
                 <Dropdown
                   inputId="lkpMiscSupplierID"
@@ -966,7 +970,7 @@ const SupplierInvoicePage: React.FC = () => {
                   clearable
                 />
               </div>
-              <div className="min-w-0 w-[780px]">
+              <div className="min-w-0 w-[580px]">
                 <Dropdown
                   inputId="lkpMiscSupplierName"
                   value={header.miscSupplierId}
@@ -980,7 +984,7 @@ const SupplierInvoicePage: React.FC = () => {
                 />
               </div>
             </div>
-            <div className="flex h-[30px] absolute right-50 top-22 cursor-pointer">
+            <div className="flex h-[30px] absolute right-100 top-22 cursor-pointer">
               <div className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-green-600">
                 <Plus color="white" />
               </div>
@@ -1021,34 +1025,40 @@ const SupplierInvoicePage: React.FC = () => {
           </section>
 
           {/* line grid (no inner scroll: it grows with the lines) */}
-          <div className="mx-3 border border-[#B7ECD0]">
+          <div className="mx-3 border border-[#B7ECD0] -mt-1 z-30">
             <section className="overflow-x-auto bg-white [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <div className="min-w-250">
                 <div
                   className={`grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-semibold text-slate-700`}
                 >
-                  <div className="border-r border-[#B7ECD0] px-1 py-2 text-center">
-                    Sl.#
+                  <div className="border-r border-[#B7ECD0] px-[2px] py-2 text-center">
+                    
+                    
+
+
+
+
+                    Line
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-2 py-2">
+                  <div className="border-r border-[#B7ECD0] px-[2px] py-2">
                     Account ID
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-2 py-2">
+                  <div className="border-r border-[#B7ECD0] px-[2px] py-2">
                     Account Name
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-2 py-2">
+                  <div className="border-r border-[#B7ECD0] px-[2px] py-2">
                     C.C. ID
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-2 py-2">
+                  <div className="border-r border-[#B7ECD0] px-[2px] py-2">
                     VAT Slab
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-1 py-2 text-right leading-tight">
+                  <div className="border-r border-[#B7ECD0] px-[2px] py-2 text-right leading-tight">
                     Amt. Ex. VAT
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-1 py-2 text-right">
+                  <div className="border-r border-[#B7ECD0] px-[2px] py-2 text-right">
                     VAT Amt.
                   </div>
-                  <div className="px-1 py-2 text-right leading-tight">
+                  <div className="px-[2px] py-2 text-right leading-tight">
                     Amt. In. VAT
                   </div>
                 </div>
@@ -1155,14 +1165,14 @@ const SupplierInvoicePage: React.FC = () => {
 
                       {/* vat amt. */}
                       <div
-                        className={`${cellCls} flex items-center justify-end px-2 text-slate-700`}
+                        className={`${cellCls} flex items-center justify-end px-[2px] text-slate-700`}
                       >
                         {moneyStr(row.vatAmt)}
                       </div>
 
                       {/* amt. in. vat */}
                       <div
-                        className={`${cellCls} flex items-center justify-end border-r-0 px-2 text-slate-700`}
+                        className={`${cellCls} flex items-center justify-end border-r-0 px-[2px] text-slate-700`}
                       >
                         {moneyStr(row.amountInclVat)}
                       </div>
@@ -1174,23 +1184,23 @@ const SupplierInvoicePage: React.FC = () => {
           </div>
 
           {/* line totals: sit under their columns */}
-          <div className="mx-2 overflow-x-auto">
+          <div className="mx-3 ml-2.5 overflow-x-hidden">
             <div className="min-w-250">
-              <div className={`grid ${COLS} items-center bg-white py-2 ml-2`}>
+              <div className={`grid ${COLS} items-center bg-white py-2 ml-1.5`}>
                 <div className="col-span-4 " />
                 <label htmlFor="" className="z-[1000] ml-10 text-[14px]">Total :</label>
 
-                <div className="px-1">
+                <div className="px-[3px]">
                   <div className={totalCellCls}>
                     {money(invoiceAmt.exclTotal)}
                   </div>
                 </div>
-                <div className="px-1">
+                <div className="px-[3px]">
                   <div className={totalCellCls}>
                     {money(invoiceAmt.vatTotal)}
                   </div>
                 </div>
-                <div className="px-1">
+                <div className="px-[2px]">
                   <div className={totalCellCls}>
                     {money(invoiceAmt.inclTotal)}
                   </div>
@@ -1200,16 +1210,16 @@ const SupplierInvoicePage: React.FC = () => {
           </div>
 
           {/* GL description, note and the Invoice Amt. */}
-          <section className="grid grid-cols-1 relative  items-center gap-x-2 gap-y-2 bg-white px-5 py-2 md:grid-cols-[110px_minmax(0,1fr)_120px_285px] ">
+          <section className="grid grid-cols-1 relative  items-center gap-x-2 gap-y-2 bg-white px-5 py-2 md:grid-cols-[157px_minmax(0,1fr)_120px_313px] ">
             <label
-              htmlFor="txtGlDescription"
+              htmlFor="txtDescription"
               className={`${labelCls} md:col-start-1 md:row-start-1 -mt-15`}
             >
-              GL Description :
+              Description :
             </label>
-            <div className="min-w-0 md:col-start-2 md:row-start-1 -mt-15">
+            <div className="min-w-0 md:col-start-2 md:row-start-1 -mt-15 ">
               <input
-                id="txtGlDescription"
+                id="txtDescription"
                 className={inputCls}
                 value={header.glDescription}
                 onChange={(e) =>
@@ -1221,36 +1231,24 @@ const SupplierInvoicePage: React.FC = () => {
 
             <label
               htmlFor="txtNote"
-              className={`${labelCls} md:col-start-1 md:row-start-2 -mt-12`}
+              className={`${labelCls} md:col-start-1 md:row-start-2 -mt-4`}
             >
               Note :
             </label>
-            <div className="min-w-0 md:col-start-2 md:row-start-2 -mt-3">
-              <textarea
+            <div className="min-w-0 md:col-start-2 md:row-start-2 -mt-3.5">
+              <input
                 id="txtNote"
-                rows={2}
+                
                 className={inputCls}
-                style={{ height: "60px", minHeight: "40px" }}
+                style={{width:"958px"}}
                 value={header.note}
                 onChange={(e) => handleHeaderChange("note", e.target.value)}
               />
             </div>
            
            
-<div className=" absolute flex justify-center items-center gap-2 right-3 top-2">
-      <div className="whitespace-nowrap text-right text-[14px] font-bold text-red-600 md:col-start-3 md:row-start-2">
-              Invoice Amt. :
-            </div>
-            <div className="md:col-start-4 md:row-start-2">
-              <div
-                className={`${totalCellCls} w-[123px] font-bold !text-red-600`}
-                id="txtInvoiceAmt"
-              >
-                {money(invoiceAmt.inclTotal)}
-              </div>
-            </div>
-</div>
- <div className="mt-1 absolute right-84 top-2">
+
+ <div className="mt-0 absolute right-3 top-0 z-1000">
                 <ActionButton
                 id="btnAttach"
                 label="Attach"
@@ -1263,7 +1261,7 @@ const SupplierInvoicePage: React.FC = () => {
           </section>
 
           {/* actions */}
-          <footer className="relative bg-white px-4 pb-3">
+          <footer className="relative bg-white px-4  pb-3">
             <AuditInfo
               createdBy={audit.savedBy}
               modifiedBy={audit.modifiedBy}
@@ -1279,13 +1277,13 @@ const SupplierInvoicePage: React.FC = () => {
                 onClick={handleSave}
               />
               <ActionButton
-                id="btnFind"
-                label="Find"
+                id="btnSearch"
+                label="Search"
                 underlineIndex={0}
-                onClick={handleFind}
+                onClick={handleSearch}
               />
               <ActionButton
-                id="btnDelete"
+                id="btnDelete" 
                 label="Delete"
                 underlineIndex={0}
                 disabled={loading || mode !== "M"}

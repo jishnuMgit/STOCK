@@ -432,20 +432,26 @@ const ReceiptPage: React.FC = () => {
      LOAD RECEIPT FOR MODIFY
   ======================================================= */
 
-  const getReceipt = useCallback(async () => {
-    const requestedDocumentNo = txtDocNo.trim();
+  const getReceipt = useCallback(async (lookup?: {
+    branchId: string;
+    receiptType: string;
+    documentNo: string;
+  }) => {
+    const requestedBranch = lookup?.branchId ?? lkpBranch;
+    const requestedType = lookup?.receiptType ?? lkpType;
+    const requestedDocumentNo = (lookup?.documentNo ?? txtDocNo).trim();
 
-    if (!lkpBranch || !requestedDocumentNo) {
+    if (!requestedBranch || !requestedDocumentNo) {
       console.log("Modify lookup skipped:", {
-        lkpBranch,
+        lkpBranch: requestedBranch,
         requestedDocumentNo,
       });
 
       return;
     }
 
-    const lookupKey = `${lkpBranch}|${GetStrDocType(
-      lkpType,
+    const lookupKey = `${requestedBranch}|${GetStrDocType(
+      requestedType,
     )}|${requestedDocumentNo}`;
 
     if (lastLookupKeyRef.current === lookupKey) {
@@ -458,8 +464,8 @@ const ReceiptPage: React.FC = () => {
 
     try {
       const query = new URLSearchParams({
-        lkpBranch: lkpBranch,
-        lkpType: GetStrDocType(lkpType),
+        lkpBranch: requestedBranch,
+        lkpType: GetStrDocType(requestedType),
         txtDocNo: requestedDocumentNo,
       });
 
@@ -529,7 +535,7 @@ const ReceiptPage: React.FC = () => {
              HEADER
           =============================================== */
 
-      setLkpBranch(result.header.lkpBranch || lkpBranch);
+      setLkpBranch(result.header.lkpBranch || requestedBranch);
 
       setLkpType(
         result.header.lkpType === "CR" || result.header.lkpType === "C"
@@ -1869,6 +1875,8 @@ const ReceiptPage: React.FC = () => {
       PstrUserID: pstrUserID,
     };
 
+    let copyResult: { success: boolean; message?: string };
+
     try {
       const response = await apiFetch(
         `${import.meta.env.VITE_API_URL}/Receipt/copy`,
@@ -1883,25 +1891,39 @@ const ReceiptPage: React.FC = () => {
         throw new Error(`Receipt copy API failed with status ${response.status}`);
       }
 
-      const result = await response.json();
+      copyResult = await response.json();
       console.log("Receipt copy payload:", payload);
-      console.log("Receipt copy API response:", result);
+      console.log("Receipt copy API response:", copyResult);
+
+      if (!copyResult.success) {
+        notify.error(copyResult.message || "Receipt copy failed.");
+        return;
+      }
     } catch (error) {
       console.error("Receipt copy API error:", error);
       notify.error("Cannot connect to the Receipt Copy API.");
       return;
     }
 
-    await clearForm();
-
-    setLkpBranch(values.branchId);
-    setLkpType(copiedType);
-    setTxtDocNo(values.documentNo);
-    setDtpDate(values.date);
-    setIsModifyMode(false);
-    setIsPosted(false);
     setShowReceiptCopy(false);
-  }, [lkpBranch, lkpType, txtDocNo, notify, clearForm]);
+
+    notify.success(
+      copyResult.message || "Receipt copied successfully.",
+      async () => {
+        lastLookupKeyRef.current = "";
+        setLkpBranch(values.branchId);
+        setLkpType(copiedType);
+        setTxtDocNo(values.documentNo);
+        setDtpDate(values.date);
+        setIsPosted(false);
+        await getReceipt({
+          branchId: values.branchId,
+          receiptType: copiedType,
+          documentNo: values.documentNo,
+        });
+      },
+    );
+  }, [lkpBranch, lkpType, txtDocNo, notify, getReceipt]);
 
   /* =======================================================
      POST
