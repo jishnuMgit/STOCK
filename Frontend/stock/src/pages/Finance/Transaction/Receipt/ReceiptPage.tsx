@@ -1853,14 +1853,55 @@ const ReceiptPage: React.FC = () => {
     setFocusReceiptNoAfterClear((current) => current + 1);
   }, [resetTableAndLoadNextReceiptNumber]);
 
-  const handleCopyReceipt = useCallback((values: CopyReceiptValues) => {
+  const handleCopyReceipt = useCallback(async (values: CopyReceiptValues) => {
+    const { pstrCoID, pstrYear, pstrUserID } = getSession();
+    const copiedType = lkpType;
+
+    const payload = {
+      gstrCoID: pstrCoID,
+      PstrYear: Number(pstrYear),
+      strBrID: values.branchId,
+      strDocNo: values.documentNo,
+      strSourceBrID: lkpBranch,
+      strDocType: GetStrDocType(lkpType),
+      strSourceDocNo: txtDocNo,
+      dtpDate: values.date,
+      PstrUserID: pstrUserID,
+    };
+
+    try {
+      const response = await apiFetch(
+        `${import.meta.env.VITE_API_URL}/Receipt/copy`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error(`Receipt copy API failed with status ${response.status}`);
+      }
+
+      const result = await response.json();
+      console.log("Receipt copy payload:", payload);
+      console.log("Receipt copy API response:", result);
+    } catch (error) {
+      console.error("Receipt copy API error:", error);
+      notify.error("Cannot connect to the Receipt Copy API.");
+      return;
+    }
+
+    await clearForm();
+
     setLkpBranch(values.branchId);
+    setLkpType(copiedType);
     setTxtDocNo(values.documentNo);
     setDtpDate(values.date);
     setIsModifyMode(false);
     setIsPosted(false);
     setShowReceiptCopy(false);
-  }, []);
+  }, [lkpBranch, lkpType, txtDocNo, notify, clearForm]);
 
   /* =======================================================
      POST
@@ -2215,6 +2256,7 @@ const ReceiptPage: React.FC = () => {
               </>
             }
             isPosted={isPosted}
+            isCopyEnabled={isModifyMode && !isPosted}
             onCopy={() => setShowReceiptCopy(true)}
             onAttach={() => void handleAttach()}
           />
@@ -2252,6 +2294,7 @@ const ReceiptPage: React.FC = () => {
           defaultBranchId={lkpBranch}
           defaultDocumentNo={txtDocNo}
           defaultDate={dtpDate}
+          receiptType={lkpType}
           onClose={() => setShowReceiptCopy(false)}
           onCopy={handleCopyReceipt}
         />
@@ -2274,7 +2317,7 @@ const ReceiptPage: React.FC = () => {
       )}
       {showAttach && (
         <AttachPopup
-          headerName="Attach - Receipt"
+          headerName="Receipt Attach"
           attachments={attachments}
           loadAttachmentFile={loadAttachmentFile}
           onSave={handleAttachSave}

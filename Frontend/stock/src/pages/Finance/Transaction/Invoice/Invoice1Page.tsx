@@ -44,7 +44,7 @@ dayjs.extend(customParseFormat);
 
 const DATE_FORMAT = "DD-MM-YYYY";
 
-const ROW_COUNT = 10;
+const ROW_COUNT = 9;
 const createRows = () => Array.from({ length: ROW_COUNT }, emptyRow);
 
 // login year (PstrYear is stored after /login)
@@ -95,7 +95,7 @@ const labelCls =
   "text-black md:pr-1 md:text-right text-[14px] whitespace-nowrap ";
 
 /* line grid: Line # | Description | VAT Slab | Excl. | VAT Amt | Incl. (VAT % column hidden) */
-const COLS = "grid-cols-[44px_minmax(0,1fr)_90px_130px_105px_130px]";
+const COLS = "grid-cols-[44px_minmax(0,1fr)_70px_130px_105px_130px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const numInputCls =
   "h-full w-full bg-transparent px-2 text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
@@ -218,11 +218,21 @@ const BRANCH_COLUMNS = [
   { key: "value", label: "ID", width: "50px" },
 ];
 
+/* widths reuse the line grid (COLS): VAT Slab 70px, Amt. Ex. VAT 130px, VAT Amt. 105px.
+   The lookup draws each divider as the LEFT border of the next column, while the grid draws it as the RIGHT border
+   (last pixel) of its cell, so the ID column is 1px narrower (69px): divider at x=69, the same pixel as the grid's.
+   The list's own 1px border is cancelled with a -1px margin, so x=0 of the columns is the cell's left edge. */
+const VAT_SLAB_COL_W = "70px";
+const AMT_EX_VAT_COL_W = "130px";
+const VAT_AMT_COL_W = "105px";
 const VAT_SLAB_COLUMNS = [
-  { key: "value", label: "ID", width: "70px" },
-  { key: "name", label: "Description", width: "1fr" },
-  { key: "vatPer", label: "VAT %", width: "70px" },
+  { key: "value", label: "ID", width: `calc(${VAT_SLAB_COL_W} - 1px)` },
+  { key: "name", label: "Description", width: AMT_EX_VAT_COL_W },
+  { key: "vatPer", label: "VAT %", width: VAT_AMT_COL_W },
 ];
+/* columns (70 - 1 + 130 + 105) + the list's two 1px borders */
+const VAT_SLAB_MENU_W = `calc(${VAT_SLAB_COL_W} + ${AMT_EX_VAT_COL_W} + ${VAT_AMT_COL_W} + 1px)`;
+
 
 const CUSTOMER_ID_COLUMNS = [
   { key: "value", label: "Customer ID", width: "120px" },
@@ -231,7 +241,7 @@ const CUSTOMER_ID_COLUMNS = [
 
 const CUSTOMER_NAME_COLUMNS = [
   { key: "name", label: "Customer Name" },
-  { key: "value", label: "ID", width: "120px" },
+  { key: "value", label: "Customer ID", width: "120px" },
 ];
 
 type DropdownProps = {
@@ -247,6 +257,9 @@ type DropdownProps = {
   noOptionsText?: string;
   /* grid-cell look of the Receipt Account ID lookup: no "Select" text, no box border, Receipt list colours */
   cellLook?: boolean;
+  menuMaxHeight?: string;
+  arrowOnFocusOnly?: boolean;
+  menuMarginLeft?: string;
 };
 
 const Dropdown: React.FC<DropdownProps> = ({
@@ -261,6 +274,9 @@ const Dropdown: React.FC<DropdownProps> = ({
   menuWidth = "310px",
   noOptionsText = "No match",
   cellLook,
+  menuMaxHeight,
+  arrowOnFocusOnly,
+  menuMarginLeft,
 }) => (
   <CommonTableSelect
     inputId={inputId}
@@ -281,6 +297,9 @@ const Dropdown: React.FC<DropdownProps> = ({
     controlHeight={30}
     controlFontSize="14px"
     headerFontSize="12px"
+    menuMaxHeight={menuMaxHeight}
+    arrowOnFocusOnly={arrowOnFocusOnly}
+    menuMarginLeft={menuMarginLeft}
     isClearable={clearable}
     filterOption={lookupFilter}
     noOptionsMessage={() => noOptionsText}
@@ -885,8 +904,11 @@ const Invoice1Page: React.FC = () => {
                           onChange={(v) => handleVatSlabChange(i, v)}
                           columns={VAT_SLAB_COLUMNS}
                           width="100%"
-                          menuWidth="290px"
+                          menuWidth={VAT_SLAB_MENU_W}
+                          menuMarginLeft="-1px"
                           noOptionsText="No VAT Slab Found"
+                          menuMaxHeight="323px" /* 35px header + 9 rows x 32px */
+                          arrowOnFocusOnly
                           cellLook
                         />
                       </div>
@@ -902,7 +924,18 @@ const Invoice1Page: React.FC = () => {
                               amountExclVat: cleanNumber(e.target.value),
                             })
                           }
-                          onBlur={() => handleAddRowIfLast(i)}
+                          onBlur={() => {
+                            /* format to 2 decimals on leaving the field (empty stays empty) */
+                            const v = row.amountExclVat;
+                            if (v !== "" && v !== ".") {
+                              handleRowChange(i, {
+                                amountExclVat: num(v).toFixed(2),
+                              });
+                            } else if (v === ".") {
+                              handleRowChange(i, { amountExclVat: "" });
+                            }
+                            handleAddRowIfLast(i);
+                          }}
                         />
                       </div>
                       {/* VAT % column hidden

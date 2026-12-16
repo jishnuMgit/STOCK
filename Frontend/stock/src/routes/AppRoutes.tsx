@@ -114,7 +114,6 @@ import SupplierPage from "../pages/Finance/Setup/Supplier/SupplierPage";
 import Invoice1Page from "../pages/Finance/Transaction/Invoice/Invoice1Page";
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPostDocuments";
 import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
-import ReceiptCopyPage, { type CopyReceiptValues } from "../components/Transaction/Receipt/save/ReceiptCopyPage";
 
 const Login = lazy(() => import("../pages/Auth/LoginPage"));
 const ReceiptPage = lazy(
@@ -597,14 +596,7 @@ const AppRoutes = () => {
             path="/Finance/Transaction/Invoice"
             element={<Invoice1Page />}
           />
-          <Route
-          path="/dev/ReceiptCopyPage"
-          element={<ReceiptCopyPage branchOptions={[]} defaultBranchId={""} defaultDocumentNo={""} defaultDate={""} onClose={function (): void {
-            throw new Error("Function not implemented.");
-          } } onCopy={function (_values: CopyReceiptValues): void | Promise<void> {
-            throw new Error("Function not implemented.");
-          } }/>}
-          />
+          
 
           {/* <Route path="/dev/MatchEnquiryPage" element={<MatchEnquiryPage />} /> */}
 

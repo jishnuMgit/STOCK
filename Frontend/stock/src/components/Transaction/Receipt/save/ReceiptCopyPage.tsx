@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -10,6 +10,8 @@ import CommonTableSelect, {
   type TableSelectOption,
 } from "../../../common/CommonTableSelect";
 import type { SelectOption } from "../../../../types/receiptypes";
+import { apiFetch } from "../../../../utils/session";
+import { GetStrDocType } from "../../../../utils/receiptHelpers";
 
 dayjs.extend(customParseFormat);
 
@@ -24,6 +26,7 @@ interface ReceiptCopyPageProps {
   defaultBranchId: string;
   defaultDocumentNo: string;
   defaultDate: string;
+  receiptType: string;
   onClose: () => void;
   onCopy: (values: CopyReceiptValues) => void | Promise<void>;
 }
@@ -31,22 +34,72 @@ interface ReceiptCopyPageProps {
 const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
   branchOptions,
   defaultBranchId,
-  defaultDocumentNo,
+  defaultDocumentNo: _defaultDocumentNo,
   defaultDate,
+  receiptType,
   onClose,
   onCopy,
 }) => {
   const [branchId, setBranchId] = useState(defaultBranchId);
-  const [documentNo, setDocumentNo] = useState(defaultDocumentNo);
+  const [documentNo, setDocumentNo] = useState("");
   const [date, setDate] = useState(defaultDate);
   const [copying, setCopying] = useState(false);
+  const [loadingDocumentNo, setLoadingDocumentNo] = useState(false);
   const documentNoRef = useRef<HTMLInputElement>(null);
+  const documentNoRequestRef = useRef(0);
+
+  const loadDocumentNo = useCallback(async (selectedBranchId: string) => {
+    if (!selectedBranchId) {
+      setDocumentNo("");
+      return;
+    }
+
+    const requestId = ++documentNoRequestRef.current;
+    setLoadingDocumentNo(true);
+
+    try {
+      const response = await apiFetch(
+        `${import.meta.env.VITE_API_URL}/Receipt/getDocNo`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            lkpBranch: selectedBranchId,
+            strDocType: GetStrDocType(receiptType),
+          }),
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error(`HTTP Error: ${response.status}`);
+      }
+
+      const result = await response.json();
+      if (requestId !== documentNoRequestRef.current) return;
+
+      if (result.success && Array.isArray(result.data) && result.data.length > 0) {
+        setDocumentNo(result.data[0]?.fdocno || "");
+      } else {
+        setDocumentNo("");
+      }
+    } catch (error) {
+      if (requestId === documentNoRequestRef.current) {
+        console.error("Receipt copy document number API error:", error);
+        setDocumentNo("");
+      }
+    } finally {
+      if (requestId === documentNoRequestRef.current) {
+        setLoadingDocumentNo(false);
+      }
+    }
+  }, [receiptType]);
 
   useEffect(() => {
     setBranchId(defaultBranchId);
-    setDocumentNo(defaultDocumentNo);
     setDate(defaultDate);
-  }, [defaultBranchId, defaultDocumentNo, defaultDate]);
+    setDocumentNo("");
+    void loadDocumentNo(defaultBranchId);
+  }, [defaultBranchId, defaultDate, loadDocumentNo]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -93,7 +146,7 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/10 p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/10 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -102,7 +155,7 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Receipt Copy"
-        className="w-[520px] max-w-full border border-gray-400 bg-white shadow-xl"
+        className="w-[440px] max-w-full border border-gray-400 bg-white shadow-xl"
       >
         <header className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] pr-2">
           <h1 className="ml-2.5 text-[17px] font-semibold">
@@ -124,9 +177,11 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
                 { key: "value", label: "ID", width: "50px" },
               ]}
               value={selectedBranchTableOption}
-              onChange={(option) =>
-                setBranchId(option?.value || "")
-              }
+              onChange={(option) => {
+                const selectedBranchId = option?.value || "";
+                setBranchId(selectedBranchId);
+                void loadDocumentNo(selectedBranchId);
+              }}
               isDisabled={copying}
               placeholder="Select Branch"
               width="250px"
@@ -149,9 +204,9 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
               id="txtCopyToDocNo"
               ref={documentNoRef}
               value={documentNo}
-              onChange={(event) => setDocumentNo(event.target.value)}
-              disabled={copying}
-              className="h-[30px] w-full rounded border border-gray-300 px-2 text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"
+              readOnly
+              disabled={copying || loadingDocumentNo}
+              className="h-[30px] w-35 rounded border border-gray-300 px-[2px] text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
@@ -163,136 +218,141 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
 
             <label className="text-right text-[14px]">Copy To Date :</label>
            <LocalizationProvider dateAdapter={AdapterDayjs}>
-  <DatePicker
-    value={date ? dayjs(date, "DD/MM/YYYY") : null}
-    onChange={(newValue) => {
-      setDate(
-        newValue?.isValid()
-          ? newValue.format("DD/MM/YYYY")
-          : "",
-      );
-    }}
-    format="DD/MM/YYYY"
-    disabled={copying}
-    slotProps={{
-      textField: {
-        id: "dtpDate",
-        size: "small",
-      },
-      openPickerButton: {
-        sx: {
-          padding: "2px",
-          margin: 0,
-        },
-      },
-      inputAdornment: {
-        sx: {
-          margin: 0,
-          padding: 0,
-        },
-      },
-    }}
-    sx={{
-      width: "140px",
-
-      "& .MuiPickersTextField-root": {
-        width: "120px",
-        margin: 0,
-      },
-
-      "& .MuiPickersInputBase-root": {
-        width: "140px",
-        height: "28px",
-        minHeight: "28px",
-        boxSizing: "border-box",
-        borderRadius: "4px",
-        backgroundColor: "#ffffff",
-        fontSize: "12px",
-        padding: "0px !important",
-        overflow: "hidden",
-        position: "relative",
-      },
-
-      "& .MuiPickersOutlinedInput-root": {
-        padding: "0px !important",
-        minHeight: "28px",
-      },
-
-      "& .MuiPickersInputBase-sectionsContainer": {
-        padding: "0px !important",
-        margin: "0px !important",
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        justifyContent: "start",
-        alignItems: "center",
-        lineHeight: "1",
-        boxSizing: "border-box",
-        overflow: "hidden",
-      },
-
-      "& .MuiPickersInputBase-sectionContent": {
-        fontSize: "12px",
-        color: "#304054",
-        lineHeight: "1",
-      },
-
-      "& .MuiPickersInputBase-input": {
-        minWidth: 0,
-        width: "100%",
-        fontSize: "12px",
-        padding: "0px",
-        height: "28px",
-        boxSizing: "border-box",
-        textAlign: "left",
-        lineHeight: "1",
-      },
-
-      "& .MuiInputAdornment-root": {
-        position: "absolute",
-        right: "2px",
-        margin: 0,
-        padding: 0,
-      },
-
-      "& .MuiIconButton-root": {
-        width: "24px",
-        height: "24px",
-        padding: "2px",
-        margin: 0,
-      },
-
-      "& .MuiSvgIcon-root": {
-        fontSize: "16px",
-      },
-
-      "& .MuiPickersOutlinedInput-notchedOutline": {
-        borderColor: "#B7C7D7 !important",
-      },
-
-      "& .MuiPickersInputBase-root:hover .MuiPickersOutlinedInput-notchedOutline": {
-        borderColor: "#B7C7D7 !important",
-      },
-
-      "& .MuiPickersInputBase-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline": {
-        borderColor: "#B7C7D7 !important",
-        borderWidth: "1px",
-      },
-
-      "& .MuiPickersInputBase-root.Mui-error .MuiPickersOutlinedInput-notchedOutline": {
-        borderColor: "#B7C7D7 !important",
-      },
-
-      "& .MuiPickersInputBase-root.Mui-error:hover .MuiPickersOutlinedInput-notchedOutline": {
-        borderColor: "#B7C7D7 !important",
-      },
-
-      "& .MuiPickersInputBase-root.Mui-error.Mui-focused .MuiPickersOutlinedInput-notchedOutline": {
-        borderColor: "#B7C7D7 !important",
-      },
-    }}
-  />
-</LocalizationProvider>
+                     <DatePicker
+                        value={
+                          date
+                            ? dayjs(date, ["DD-MM-YYYY", "DD/MM/YYYY"], true).isValid()
+                              ? dayjs(date, ["DD-MM-YYYY", "DD/MM/YYYY"], true)
+                              : null
+                            : null
+                        }
+                        onChange={(newValue) => {
+                          if (newValue?.isValid()) {
+                            setDate(newValue.format("DD-MM-YYYY"));
+                          } else {
+                            setDate("");
+                          }
+                        }}
+                       format="DD-MM-YYYY"
+                      //  inputRef={dateRef}
+                       slotProps={{
+                         textField: {
+                           id: "dtpDate",
+         
+                          //  onKeyDown: (event) =>
+                          //    handleInputKeyDown(event, () =>
+                          //      receivedFromRef.current?.focus(),
+                          //    ),
+                         },
+         
+                         openPickerButton: {
+                           sx: {
+                             padding: "2px",
+                             margin: 0,
+                             zIndex:1000,
+                           },
+                         },
+         
+                         inputAdornment: {
+                           sx: {
+                             margin: 0,
+                             padding: 0,
+                           },
+                         },
+                       }}
+                       sx={{
+                         width: "140px",
+         
+                         "& .MuiPickersTextField-root": {
+                           width: "120px",
+                         },
+         
+                         "& .MuiPickersInputBase-root": {
+                           width: "140px",
+                           height: "30px",
+                           minHeight: "30px",
+                           boxSizing: "border-box",
+                           borderRadius: "4px",
+                           backgroundColor: "#ffffff",
+                           fontSize: "12px",
+                           padding: 0,
+                           overflow: "hidden",
+                         },
+         
+                         "& .MuiPickersInputBase-sectionsContainer": {
+                           paddingLeft: "2px !important",
+         
+                           paddingRight: "0px !important",
+                           marginTop: "0px !important",
+                           marginLeft: "0px !important",
+                           transform: "translateY(1px)",
+                           boxSizing: "border-box",
+                           overflow: "hidden",
+                         },
+         
+                         "& .MuiPickersInputBase-sectionContent": {
+                           fontSize: "12px",
+                           color: "#344054",
+                         },
+         
+                         "& .MuiPickersInputBase-input": {
+                           minWidth: 0,
+                           width: "100%",
+                           fontSize: "12px",
+                           padding: 0,
+                           height: "30px",
+                           boxSizing: "border-box",
+                         },
+         
+                         "& .MuiInputAdornment-root": {
+                           margin: 0,
+                           padding: 0,
+                         },
+         
+                         "& .MuiIconButton-root": {
+                           width: "24px",
+                           height: "24px",
+                           padding: "2px",
+                           margin: 0,
+                         },
+         
+                         "& .MuiSvgIcon-root": {
+                           fontSize: "16px",
+                         },
+         
+                         "& .MuiPickersOutlinedInput-notchedOutline": {
+                           borderColor: "#B7C7D7 !important",
+                         },
+         
+                         "& .MuiPickersInputBase-root:hover .MuiPickersOutlinedInput-notchedOutline":
+                         {
+                           borderColor: "#B7C7D7 !important",
+                         },
+         
+                         "& .MuiPickersInputBase-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline":
+                         {
+                           borderColor: "#B7C7D7 !important",
+         
+                           borderWidth: "1px",
+                         },
+         
+                         "& .MuiPickersInputBase-root.Mui-error .MuiPickersOutlinedInput-notchedOutline":
+                         {
+                           borderColor: "#B7C7D7 !important",
+                         },
+         
+                         "& .MuiPickersInputBase-root.Mui-error:hover .MuiPickersOutlinedInput-notchedOutline":
+                         {
+                           borderColor: "#B7C7D7 !important",
+                         },
+         
+                         "& .MuiPickersInputBase-root.Mui-error.Mui-focused .MuiPickersOutlinedInput-notchedOutline":
+                         {
+                           borderColor: "#B7C7D7 !important",
+                         },
+                       }}
+                     />
+                   </LocalizationProvider>
           </div>
 
           <div className="mt-3 flex justify-center">
@@ -300,6 +360,7 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
               type="button"
               disabled={
                 copying ||
+                loadingDocumentNo ||
                 !branchId ||
                 !documentNo.trim() ||
                 !date

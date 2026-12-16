@@ -24,6 +24,9 @@ import JournalActions, {
 import JournalPrint, {
   type JournalPrintData,
 } from "../../../../components/Transaction/Journal/JournalPrint";
+import JournalCopyPage, {
+  type CopyReceiptValues,
+} from "../../../../components/Transaction/Journal/JournalCopyPage";
 import { buildReceiptPdf } from "../../../../components/Transaction/Receipt/save/ReceiptPdf";
 
 import AttachPopup from "../../../../components/common/AttachPopup";
@@ -149,6 +152,7 @@ const JournalPage: React.FC = () => {
   const [audit, setAudit] = useState({ savedBy: "", modifiedBy: "" });
 
   const [showAttach, setShowAttach] = useState(false);
+  const [showJournalCopy, setShowJournalCopy] = useState(false);
   const [printData, setPrintData] = useState<JournalPrintData | null>(null);
   const docAttach = useDocAttachments(JOURNAL_ATTACH_BASE);
 
@@ -708,6 +712,15 @@ const JournalPage: React.FC = () => {
     setIsExisting(false);
     setIsPosted(false);
     setDocNoRefresh((count) => count + 1);
+  }, []);
+
+  const handleCopyJournal = useCallback((values: CopyReceiptValues) => {
+    setBranch(values.branchId);
+    setJournalNo(values.documentNo);
+    setJournalDate(values.date);
+    setIsExisting(false);
+    setIsPosted(false);
+    setShowJournalCopy(false);
 
     requestAnimationFrame(() => {
       branchRef.current?.focus();
@@ -1039,6 +1052,7 @@ const JournalPage: React.FC = () => {
           debitTotal={debitTotal}
           creditTotal={creditTotal}
           isPosted={isPosted}
+          onCopy={() => setShowJournalCopy(true)}
           onAttach={handleAttach}
         />
 
@@ -1063,6 +1077,16 @@ const JournalPage: React.FC = () => {
           />
         )}
       </div>
+      {showJournalCopy && (
+        <JournalCopyPage
+          branchOptions={branchSelectOptions}
+          defaultBranchId={branch}
+          defaultDocumentNo={journalNo}
+          defaultDate={journalDate}
+          onClose={() => setShowJournalCopy(false)}
+          onCopy={handleCopyJournal}
+        />
+      )}
       {printData && (
         <JournalPrint
           data={printData}

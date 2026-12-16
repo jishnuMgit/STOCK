@@ -1994,6 +1994,7 @@ const ReceiptRow = memo(
             width="100%"
             menuWidth="170px"
             menuMaxHeight="260px"
+            showArrow={isSelected}
             valueKey="value"
             isSearchable
             isClearable={false}
@@ -2065,8 +2066,9 @@ const ReceiptRow = memo(
             ]}
             placeholder=""
             width="100%"
-            menuWidth="200px"
+            menuWidth="240px"
             menuMaxHeight="260px"
+            showArrow={isSelected}
             valueKey="value"
             isSearchable
             isClearable={false}
@@ -2538,6 +2540,7 @@ interface ReceiptBottomFormProps {
   onCopy?: () => void;
   onAttach?: () => void;
   isPosted?: boolean;
+  isCopyEnabled?: boolean;
 }
 
 /*
@@ -2568,6 +2571,7 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
   onCopy,
   onAttach,
   isPosted = false,
+  isCopyEnabled,
 }) => {
   return (
     <div
@@ -2629,7 +2633,7 @@ export const ReceiptBottomForm: React.FC<ReceiptBottomFormProps> = ({
         <ActionButton
           id="btnCopy"
           label="Copy"
-          disabled={isPosted}
+          disabled={isCopyEnabled === undefined ? isPosted : !isCopyEnabled}
           onClick={onCopy ?? (() => { })}
         />
 

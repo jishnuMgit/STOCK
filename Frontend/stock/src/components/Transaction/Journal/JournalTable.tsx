@@ -799,6 +799,7 @@ const JournalRow = memo(
             width="100%"
             menuWidth="170px"
             menuMaxHeight="260px"
+            showArrow={isSelected}
             valueKey="value"
             isSearchable
             isClearable={false}
@@ -846,8 +847,9 @@ const JournalRow = memo(
             ]}
             placeholder=""
             width="100%"
-            menuWidth="200px"
+            menuWidth="240px"
             menuMaxHeight="260px"
+            showArrow={isSelected}
             valueKey="value"
             isSearchable
             isClearable={false}
