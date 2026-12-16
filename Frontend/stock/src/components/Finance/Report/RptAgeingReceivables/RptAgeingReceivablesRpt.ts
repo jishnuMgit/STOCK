@@ -127,7 +127,7 @@ export const buildHtml = (original: PrintReport) => {
   /* the GL Account line, as the Account line of the General Ledger: the same left edge as the Branch line, 11 px, 12 px under it */
   td.group { font-size: 11px; height: auto; vertical-align: top; padding: 0 0 12px 0; white-space: pre-wrap; }
   tr.tot + tr td.group { padding-top: 14px; } /* the next GL account: a gap after the Total row above */
-  th { padding-top: 7px; padding-bottom: 7px; line-height: 17px; } /* the two-line column headings ("Months / 0 - 3") need room */` })}
+  th { padding-top: 5px; padding-bottom: 5px; line-height: 15px; } /* the two-line column headings ("Months / 0 - 3") need room */` })}
 </style>
 
 </head>
