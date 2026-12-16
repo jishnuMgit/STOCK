@@ -67,9 +67,9 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
 
   ws.columns = [
     { width: 13 }, // Date   (also the left label column of the info block; 20 px narrower, given to Description)
-    { width: 8 }, //  Br. ID
-    { width: 18 }, // Doc. No.
-    { width: 49 }, // Description
+    { width: 6.5 }, // Br. ID
+    { width: 17.3 }, // Document No.
+    { width: 51.2 }, // Description
     { width: 17 }, // Debit
     { width: 17 }, // Credit (also the right label column of the info block)
     { width: 18 }, // Balance (also the right value column: fits 2,147,483,647.00, the biggest Credit Limit)
@@ -134,9 +134,9 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
       const r = ws.addRow([`${l1} :`, v1, "", "", "", `${l2} :`, v2]);
       r.height = INFO_ROW_HEIGHT;
       ws.mergeCells(r.number, 2, r.number, 5); // left value
-      r.getCell(1).font = levelFont("group", true);
+      r.getCell(1).font = levelFont("group", false);
       r.getCell(2).font = levelFont("group", false);
-      r.getCell(6).font = levelFont("group", true);
+      r.getCell(6).font = levelFont("group", false);
       r.getCell(7).font = levelFont("group", false);
       r.getCell(1).alignment = { horizontal: "left" };
       r.getCell(2).alignment = { horizontal: "left" };
@@ -149,7 +149,7 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
     info("Division", a.division, "Currency", report.currency);
     ws.addRow([]);
 
-    const head = ws.addRow(["Date", "Br. ID", "Doc. No.", "Description", "Debit", "Credit", "Balance"]);
+    const head = ws.addRow(["Date", "Br. ID", "Document No.", "Description", "Debit", "Credit", "Balance"]);
     head.eachCell((cell, col) => {
       cell.font = levelFont("columnHead", true);
       cell.border = thin;
@@ -162,8 +162,8 @@ export const buildSoaWorkbook = async (report: SoaReport): Promise<Buffer> => {
         r.brId,
         r.docNo,
         r.description,
-        r.debit || null,
-        r.credit || null,
+        r.debit || 0,
+        r.credit || 0,
         r.balance,
       ]);
       row.eachCell({ includeEmpty: true }, (cell, col) => {
