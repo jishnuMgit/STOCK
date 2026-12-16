@@ -54,7 +54,7 @@ const UserRightCopyPage: React.FC<UserRightCopyPageProps> = ({ userOptions, ques
         role="dialog"
         aria-modal="true"
         aria-label="User Permission Copy"
-        className="w-[420px] max-w-full border border-gray-400 bg-white shadow-xl"
+        className="w-[510px] max-w-full border border-gray-400 bg-white shadow-xl"
       >
         <header className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] pr-2">
           <h1 className="ml-2.5 text-[17px] font-semibold">User Permission Copy</h1>
@@ -73,7 +73,7 @@ const UserRightCopyPage: React.FC<UserRightCopyPageProps> = ({ userOptions, ques
               inputId="lkpCopyToUserID"
               options={userOptions}
               columns={[
-                { key: "label", label: "User ID", width: "250px" },
+                { key: "label", label: "User ID", width: "340px" },
                 { key: "txtUserTypeName", label: "User Type", width: "125px" },
                 { key: "txtUserStatusName", label: "Status" },
               ]}
@@ -81,8 +81,9 @@ const UserRightCopyPage: React.FC<UserRightCopyPageProps> = ({ userOptions, ques
               onChange={(option) => setLkpCopyToUserID(option?.value || "")}
               isDisabled={copying}
               placeholder="Select"
-              width="250px"
-              menuWidth="450px"
+              // as wide as the User ID box of the page, with the same list
+              width="340px"
+              menuWidth="540px"
               menuZIndex={10001}
               menuPortalTarget={document.body}
               noOptionsMessage={() => "No User Found"}

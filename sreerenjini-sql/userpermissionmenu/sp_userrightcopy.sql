@@ -1,5 +1,5 @@
 -- =====================================================================
--- PROCEDURE: dbo.sp_frmuserrightcopy
+-- PROCEDURE: dbo.sp_userrightcopy
 --   (Postgres port of the SQL Server SP_frmUserRightCopy - User Permission - Menu, the Copy button)
 --
 -- Copies the menu rights of p_strsourceuserid to p_strcopytouserid, in this company only. What the target user
@@ -13,7 +13,10 @@
 -- Safe to run more than once.
 -- =====================================================================
 
-CREATE OR REPLACE PROCEDURE dbo.sp_frmuserrightcopy(
+-- renamed from sp_frmuserrightcopy: the old name is removed
+DROP PROCEDURE IF EXISTS dbo.sp_frmuserrightcopy(character varying, character varying, character varying, character varying, timestamp without time zone);
+
+CREATE OR REPLACE PROCEDURE dbo.sp_userrightcopy(
     IN p_strcoid           character varying,
     IN p_strcopytouserid   character varying,
     IN p_strsourceuserid   character varying,
