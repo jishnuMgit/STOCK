@@ -267,7 +267,7 @@ export const copyReceipt = async (
 
     // Execute PostgreSQL procedure
     await pool.query(
-      `CALL dbo.sp_frmrvscopy(
+      `CALL dbo.sp_pagervscopy(
         $1, $2, $3, $4, $5,
         $6, $7, $8, $9, $10
       )`,

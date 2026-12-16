@@ -227,7 +227,8 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
         return;
       }
 
-      notify.success(Number(result.txtUnPostedCount) > 0 ? "Unposted successfully" : result.message);
+      // the server's own words (passed as an element, so the message box does not reword them)
+      notify.success(<>{result.message}</>);
     } catch {
       notify.error("Cannot connect to Document Un-Post API.");
     } finally {
