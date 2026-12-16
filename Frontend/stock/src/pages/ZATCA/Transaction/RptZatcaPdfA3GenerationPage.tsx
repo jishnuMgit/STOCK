@@ -255,9 +255,9 @@ const columns = [
   { key: "docDate", label: "Doc. Date", width: "98px" },
   { key: "issueTime", label: "Document Issue Time", width: "140px" },
   { key: "customerName", label: "Customer Name", width: "255px" },
-  { key: "amountExVat", label: "Inv. Amt. Excl. VAT", width: "118px", right: true },
+  { key: "amountExVat", label: "Amt. Ex. VAT", width: "118px", right: true },
   { key: "vatAmount", label: "VAT Amt.", width: "98px", right: true },
-  { key: "amountInVat", label: "Inv. Amt. Incl. VAT", width: "125px", right: true },
+  { key: "amountInVat", label: "Amt. In. VAT", width: "125px", right: true },
 ] as const;
 
 const MIN_ROWS = 14; // the old grid always showed empty lines
