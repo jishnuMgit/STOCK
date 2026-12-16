@@ -7,6 +7,9 @@ import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
+import ActionButton from "../../../components/common/ActionButton";
+import UserRightCopyPage from "../../../components/Security/UserPermissionMenu/UserRightCopyPage";
+import { tryGetServerDate } from "../../../utils/serverDate";
 import { GRID_CELL_FOCUS_CLASS } from "../../../hooks/useGridCellFocus";
 import { useInitialFocus } from "../../../hooks/useInitialFocus";
 
@@ -482,6 +485,11 @@ const UserPermission: React.FC = () => {
   // filled in, its window changing size - a blink on every opening (the same as on Set Document No.)
   const [firstLoadDone, setFirstLoadDone] = useState(false);
 
+  // the User Permission Copy window (the Copy button)
+  const [showCopy, setShowCopy] = useState(false);
+  // true while that window asks "replace them?"
+  const [askingReplace, setAskingReplace] = useState(false);
+
   // ==========================================================
   // LOAD PERMISSIONS
   // With a user picked: GET /api/user-permission/:lkpUserID
@@ -713,6 +721,8 @@ const UserPermission: React.FC = () => {
 
     try {
       const permissions = flattenSelected(menuTree);
+      // the time of the save: the database server's clock (fcuserdate of the rows)
+      const dtpServerDate = await tryGetServerDate();
 
       const response = await fetch(
         `${API_URL}/${encodeURIComponent(lkpUserID.trim())}`,
@@ -722,7 +732,7 @@ const UserPermission: React.FC = () => {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ PstrCoID, PstrYear, PstrUserID, permissions }),
+          body: JSON.stringify({ PstrCoID, PstrYear, PstrUserID, permissions, dtpServerDate }),
         }
       );
 
@@ -829,14 +839,104 @@ const UserPermission: React.FC = () => {
   };
 
   // ==========================================================
+  // COPY (the old frmUserRightCopy): the saved menu rights of the
+  // user on the page are copied to another user
+  // POST /api/user-permission/:lkpUserID/copy
+  // ==========================================================
+
+  const handleOpenCopy = () => {
+    if (!perms.save) {
+      notify.error("You do not have permission to Save.");
+      return;
+    }
+
+    if (!lkpUserID.trim()) {
+      notify.warning("Please Select 'User ID'");
+      return;
+    }
+
+    // the SAVED rights are copied
+    if (JSON.stringify(flattenSelected(menuTree)) !== loadedRightsRef.current) {
+      notify.warning("Please Save the changes before Copy.");
+      return;
+    }
+
+    if (loadedRightsRef.current === "[]") {
+      notify.info("No records for copying");
+      return;
+    }
+
+    setShowCopy(true);
+  };
+
+  const handleCloseCopy = useCallback(() => {
+    setShowCopy(false);
+    window.setTimeout(() => document.getElementById("btnCopy")?.focus(), 0);
+  }, []);
+
+  const handleCopy = async (lkpCopyToUserID: string, chkReplace = false): Promise<boolean> => {
+    if (!lkpCopyToUserID) {
+      notify.warning("Please Select 'User ID'");
+      return false;
+    }
+
+    const PstrCoID = localStorage.getItem("PstrCoID");
+    const PstrYear = localStorage.getItem("PstrYear");
+    const PstrUserID = localStorage.getItem("PstrUserID");
+
+    if (!PstrCoID || !PstrYear || !PstrUserID) {
+      notify.error("Company ID / Year / User ID not found. Please log in again.");
+      return false;
+    }
+
+    try {
+      const dtpServerDate = await tryGetServerDate();
+
+      const response = await fetch(`${API_URL}/${encodeURIComponent(lkpUserID.trim())}/copy`, {
+        method: "POST",
+        credentials: "include", // the server checks the session, idle and rights
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ PstrCoID, PstrYear, PstrUserID, lkpCopyToUserID, chkReplace, dtpServerDate }),
+      });
+
+      const result: ApiResponse & { exists?: boolean } = await response.json();
+
+      // the user picked has rights already: ask, then send again
+      if (result.exists && result.message) {
+        setAskingReplace(true);
+        const replace = await confirm({
+          title: "User Permission Copy",
+          message: result.message,
+          confirmLabel: "Yes",
+          cancelLabel: "No",
+        });
+        setAskingReplace(false);
+
+        return replace ? handleCopy(lkpCopyToUserID, true) : false;
+      }
+
+      if (!response.ok || result.success === false) {
+        notify.error(result.message || "Not Copied, try again");
+        return false;
+      }
+
+      handleCloseCopy();
+      notify.success("Copied successfully");
+      return true;
+    } catch (err) {
+      console.error("Copy permissions failed:", err);
+      notify.error("Not Copied, try again");
+      return false;
+    }
+  };
+
+  // ==========================================================
   // KEYBOARD SHORTCUTS
   // The keys of the Payment screen: Ctrl+S Save, Ctrl+D Delete.
   // ==========================================================
 
-  useCtrlShortcuts({
-    s: handleSave,
-    d: handleDelete,
-  });
+  // off while the User Permission Copy window is open
+  useCtrlShortcuts(showCopy ? {} : { s: handleSave, d: handleDelete });
 
   // The old form's behaviour: Enter on a BUTTON presses it (expand / collapse, Save,
   // Delete, Clear). Enter anywhere else moves on to the next box, as on the other pages.
@@ -984,9 +1084,13 @@ const UserPermission: React.FC = () => {
           )}
         </section>
 
-        {/* Action buttons */}
+        {/* Action buttons: Copy at the left, the others in the middle */}
+        <div className="relative mt-[14px]">
+        <div className="absolute bottom-0 left-0">
+          <ActionButton id="btnCopy" label="Copy" onClick={handleOpenCopy} disabled={saving || loading || !perms.save} />
+        </div>
         <TransactionActions
-          className="mt-[14px] flex shrink-0 justify-center gap-3"
+          className="flex shrink-0 justify-center gap-3"
           actions={[
             {
               id: "btnSave",
@@ -1005,6 +1109,7 @@ const UserPermission: React.FC = () => {
             { id: "btnClear", label: "Clear", onClick: handleClear, disabled: saving || loading },
           ]}
         />
+        </div>
 
         </div>
       </main>
@@ -1014,6 +1119,17 @@ const UserPermission: React.FC = () => {
         Enter handling does not take the Enter of the Yes / No buttons */}
     {dialog}
     {messageDialog}
+
+    {/* the User Permission Copy window (the Copy button) */}
+    {showCopy && (
+      <UserRightCopyPage
+        // ADMIN is not in the list already; nor is the user copied from
+        userOptions={userIdOptions.filter((option) => option.value !== lkpUserID)}
+        questionOpen={askingReplace}
+        onClose={handleCloseCopy}
+        onCopy={handleCopy}
+      />
+    )}
     </>
   );
 };

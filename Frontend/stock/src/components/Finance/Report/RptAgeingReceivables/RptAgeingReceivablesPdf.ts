@@ -46,6 +46,15 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
           left: STOCK_DOCUMENT_PDF.cellPaddingX,
           right: STOCK_DOCUMENT_PDF.cellPaddingX,
         },
+        // the lines of a heading, named here for two reasons: the heading of a GL account is a row of the body, which gets
+        // no top line by itself; and a cell that names its line width keeps its padding, so that "Customer ID" (the first
+        // column) stands level with the other headings
+        lineWidth: {
+          top: STOCK_DOCUMENT_PDF.lineWidth,
+          right: STOCK_DOCUMENT_PDF.lineWidth,
+          bottom: STOCK_DOCUMENT_PDF.lineWidth,
+          left: i === 0 ? STOCK_DOCUMENT_PDF.lineWidth : 0,
+        },
       },
     }));
 
@@ -119,6 +128,14 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
       columnStyles,
       head,
       body,
+      // a block that runs on to the next page starts there with rows only: close them at the top
+      didDrawCell: (hook) => {
+        const textRow = (hook.cell.raw as { styles?: { lineWidth?: unknown } } | null)?.styles?.lineWidth === 0;
+        if (hook.section !== "body" || textRow || Math.abs(hook.cell.y - tableTop) > 0.01) return;
+        doc.setDrawColor(...(hook.cell.styles.lineColor as [number, number, number]));
+        doc.setLineWidth(STOCK_DOCUMENT_PDF.lineWidth);
+        doc.line(hook.cell.x, hook.cell.y, hook.cell.x + hook.cell.width, hook.cell.y);
+      },
       didDrawPage: () => {
         drawStockReportTitle(doc, pageW, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false);
         if (report.account) {
