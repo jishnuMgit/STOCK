@@ -67,7 +67,7 @@ export const COL_LABELS = [
 export const FIRST_AMOUNT_COL = 5;
 
 // the Document No.: the document type and number ("BR JD-26000003"; the opening balance has only "OP")
-export const documentNo = (r: GLLine) => [r.docType, r.docNo].filter((t) => t && t.trim() !== "").join(" ");
+export const documentNo = (r: GLLine) => [r.docType, r.docNo].filter((t) => t && t.trim() !== "").join("/");
 
 const rowHtml = (r: GLLine) => `<tr>
   <td>${esc(r.date)}</td>
