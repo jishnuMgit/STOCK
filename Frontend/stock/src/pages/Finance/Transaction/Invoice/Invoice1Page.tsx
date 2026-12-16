@@ -484,6 +484,23 @@ const Invoice1Page: React.FC = () => {
     [],
   );
 
+  /* typing Amt. In. VAT works backwards: Excl. VAT and VAT Amt follow it */
+  const handleInclChange = useCallback((index: number, value: string) => {
+    setRows((prev) =>
+      prev.map((row, i) => {
+        if (i !== index) return row;
+        const incl = num(value);
+        const excl = incl / (1 + num(row.vatPercent) / 100);
+        return {
+          ...row,
+          amountInclVat: value,
+          amountExclVat: incl ? excl.toFixed(2) : "",
+          vatAmt: incl ? (incl - excl).toFixed(2) : "",
+        };
+      }),
+    );
+  }, []);
+
   /* the slab brings its percentage into the line */
   const handleVatSlabChange = useCallback(
     (index: number, slabId: string) => {
@@ -625,8 +642,10 @@ const Invoice1Page: React.FC = () => {
       });
       if (saved.docNoChanged)
         notify.warning(`Invoice No. is changed to ${saved.docNo}`);
-      notify.success(mode === "S" ? "Saved" : "Modified");
-      handleClear();
+      // the form is cleared only after the user clicks OK on the message
+      notify.success(mode === "S" ? "Saved" : "Modified", () => {
+        void handleClear();
+      });
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Not saved, try again");
     }
@@ -774,11 +793,13 @@ const Invoice1Page: React.FC = () => {
             <label htmlFor="dtpDate" className={labelCls}>
               Date :
             </label>
-            <DateField
-              id="dtpDate"
-              value={header.date}
-              onChange={(v) => handleHeaderChange("date", v)}
-            />
+            <div className="flex justify-end">
+              <DateField
+                id="dtpDate"
+                value={header.date}
+                onChange={(v) => handleHeaderChange("date", v)}
+              />
+            </div>
 
             {/* row 2 */}
             <label htmlFor="lkpCustomerID" className={`${labelCls} md:col-start-1 md:row-start-2`}>
@@ -816,7 +837,7 @@ const Invoice1Page: React.FC = () => {
             </label>
             <div className="min-w-0 md:col-span-3 md:col-start-4 md:row-start-2">
               <input
-                maxLength={20}
+                maxLength={40}
                 id="txtReference"
                 className={inputCls}
                 value={header.refNo}
@@ -960,10 +981,25 @@ const Invoice1Page: React.FC = () => {
                         {moneyStr(row.vatAmt)}
                       </div>
 
-                      <div
-                        className={`${cellCls} flex items-center justify-end border-r-0 px-2 text-slate-700`}
-                      >
-                        {moneyStr(row.amountInclVat)}
+                      <div className={`${cellCls} border-r-0`}>
+                        <input
+                          id={`txtAmountInclVat-${i}`}
+                          inputMode="decimal"
+                          className={numInputCls}
+                          value={row.amountInclVat}
+                          onChange={(e) =>
+                            handleInclChange(i, cleanNumber(e.target.value))
+                          }
+                          onBlur={() => {
+                            const v = row.amountInclVat;
+                            if (v === ".") {
+                              handleInclChange(i, "");
+                            } else if (v !== "") {
+                              handleInclChange(i, num(v).toFixed(2));
+                            }
+                            handleAddRowIfLast(i);
+                          }}
+                        />
                       </div>
                     </div>
                   ))}
@@ -1010,7 +1046,13 @@ const Invoice1Page: React.FC = () => {
                   <div className={totalCellCls}>{money(totals.vatAmt)}</div>
                 </div>
                 <div className="px-1">
-                  <div className={totalCellCls}>
+                  <div
+                    className={`${totalCellCls} ${
+                      totals.amountInclVat > 0
+                        ? "border-green-500! font-semibold text-green-600!"
+                        : ""
+                    }`}
+                  >
                     {money(totals.amountInclVat)}
                   </div>
                 </div>

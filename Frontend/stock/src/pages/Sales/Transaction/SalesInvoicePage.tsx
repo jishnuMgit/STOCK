@@ -29,7 +29,7 @@ import { useConfirmModal } from "../../../hooks/useConfirmModal";
 // HELPERS
 // ============================================================
 
-const ROW_COUNT = 10;
+const ROW_COUNT = 11;
 
 const n = (v: unknown): number => {
   const x = Number(v);
