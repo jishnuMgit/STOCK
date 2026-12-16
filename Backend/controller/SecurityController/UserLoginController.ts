@@ -5,10 +5,12 @@ import { validateSecurityWrite } from "../../validators/SecurityPageValidator.js
 import pool from "../../DB/db.js";
 import {
   getUserLoginListService,
+  getUserLoginPrintService,
   saveUserLoginListService,
   deleteUserLoginRowService,
   type UserLoginRowPayload,
 } from "../../services/SecurityServices/userLoginService.js";
+import { buildUserLoginWorkbook } from "../../services/SecurityServices/userLoginExcel.js";
 import { UserAudit } from "../../utils/UserAudit.js";
 import { mapRows, userTypeListKeys, userStatusListKeys } from "../../utils/responseKeys.js";
 
@@ -219,7 +221,44 @@ export const saveUserLoginList = async (
       return res.status(403).json({ success: false, message: notAllowed });
     }
 
-    await saveUserLoginListService(PstrCoID, rows);
+    // the time the page got from /datetime/server-date (the service checks it)
+    const dtpServerDate = req.body?.dtpServerDate as string | undefined;
+
+    await saveUserLoginListService(PstrCoID, rows, req.user!.userId, dtpServerDate);
+
+    // =====================================================
+    // USER AUDIT (dbo.tbluseraudit): one row for every user added ('S') or
+    // changed ('M') - only after the save has actually succeeded. The page sends
+    // only new and changed users. The password itself is never written.
+    // =====================================================
+
+    for (const row of rows) {
+      const txtUserID = row.txtUserID.trim();
+      const txtOriginal_UserID = row.txtOriginal_UserID;
+
+      const note = !txtOriginal_UserID
+        ? `Added UserID '${txtUserID}'`
+        : `Modified UserID '${txtUserID}'` +
+          (row.txtPwd ? ", password changed" : "");
+
+      try {
+        await UserAudit(
+          PstrCoID,
+          (req.body?.PstrYear as string | undefined) || null,
+          null,
+          null,
+          txtUserID,
+          "User Login",
+          txtOriginal_UserID ? "M" : "S",
+          req.user!.userId,
+          note
+        );
+      } catch (auditError: unknown) {
+        // the user is already saved - don't fail the request over
+        // an audit-logging problem, just log it
+        console.error("UserAudit error (saveUserLoginList):", auditError);
+      }
+    }
 
     return res.status(200).json({
       success: true,
@@ -354,5 +393,69 @@ export const deleteUserLoginRow = async (
       message:
         error instanceof Error ? error.message : "User could not be deleted",
     });
+  }
+};
+
+/* =========================================================
+   PRINT / EXCEL of the user list (Admin Users only, the session user)
+========================================================= */
+
+const prepareUserLoginPrint = async (req: AuthenticatedRequest, res: Response) => {
+  const PstrCoID = String(req.body?.PstrCoID ?? "");
+
+  if (!PstrCoID) {
+    res.status(400).json({ success: false, message: "Company ID is required" });
+    return null;
+  }
+
+  const notAllowed = await checkAdminUser(PstrCoID, req.user!.userId);
+
+  if (notAllowed) {
+    res.status(403).json({ success: false, message: notAllowed });
+    return null;
+  }
+
+  const data = await getUserLoginPrintService(PstrCoID);
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return {
+    ...data,
+    txtReportInfo: `${req.user!.userId}  ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`,
+  };
+};
+
+export const printUserLogin = async (req: AuthenticatedRequest, res: Response): Promise<Response | void> => {
+  try {
+    const report = await prepareUserLoginPrint(req, res);
+    if (!report) return;
+
+    return res.status(200).json({ success: true, data: report });
+  } catch (error: unknown) {
+    console.error("printUserLogin error:", error);
+
+    return res.status(500).json({ success: false, message: "The user list could not be printed" });
+  }
+};
+
+export const downloadUserLoginExcel = async (req: AuthenticatedRequest, res: Response): Promise<Response | void> => {
+  try {
+    const report = await prepareUserLoginPrint(req, res);
+    if (!report) return;
+
+    const file = await buildUserLoginWorkbook({
+      companyName: report.txtCoName,
+      reportInfo: report.txtReportInfo,
+      rows: report.rows,
+    });
+
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", 'attachment; filename="UserLogin.xlsx"');
+
+    return res.status(200).send(file);
+  } catch (error: unknown) {
+    console.error("downloadUserLoginExcel error:", error);
+
+    return res.status(500).json({ success: false, message: "Could not create the Excel file" });
   }
 };
