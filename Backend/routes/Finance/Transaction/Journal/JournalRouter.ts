@@ -10,6 +10,7 @@ import {
     deleteJournal,
     postJournal,
     getJournalPrint,
+    copyJournal,
 } from "../../../../controller/Finance/Transaction/Journal/JournalController.js";
 import { authenticate } from "../../../../middleware/authMiddleware.js";
 import { requireReceiptContext } from "../../../../middleware/receiptContext.js";
@@ -30,6 +31,7 @@ router.get("/", getJournal);
 router.post("/", saveJournal);
 router.put("/", updateJournal);
 
+router.post("/copy", copyJournal);
 router.post("/post", postJournal);
 
 router.delete("/", deleteJournal);
