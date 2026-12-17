@@ -73,8 +73,8 @@ const UserRightCopyPage: React.FC<UserRightCopyPageProps> = ({ userOptions, ques
               inputId="lkpCopyToUserID"
               options={userOptions}
               columns={[
-                { key: "label", label: "User ID", width: "340px" },
-                { key: "txtUserTypeName", label: "User Type", width: "125px" },
+                { key: "label", label: "User ID", width: "275px" },
+                { key: "txtUserTypeName", label: "User Type", width: "118px" },
                 { key: "txtUserStatusName", label: "Status" },
               ]}
               value={userOptions.find((option) => option.value === lkpCopyToUserID) ?? null}
@@ -82,8 +82,8 @@ const UserRightCopyPage: React.FC<UserRightCopyPageProps> = ({ userOptions, ques
               isDisabled={copying}
               placeholder="Select"
               // as wide as the User ID box of the page, with the same list
-              width="340px"
-              menuWidth="540px"
+              width="275px"
+              menuWidth="455px"
               menuZIndex={10001}
               menuPortalTarget={document.body}
               noOptionsMessage={() => "No User Found"}

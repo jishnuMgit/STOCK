@@ -1,6 +1,6 @@
 // RptUserLoginPdf.ts
 // The User Login list as a PDF (returned as a Blob; saveFile.ts saves it): the same layout as the printed list
-// (RptUserLoginRpt.ts) - A4 portrait, company name, heading, the five columns. Column labels repeat on every page;
+// (RptUserLoginRpt.ts) - A4 landscape, company name, heading, the five columns. Column labels repeat on every page;
 // "Page x of y" on a line of its own under the heading; "Printed By : ..." at the bottom right.
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -16,12 +16,12 @@ import {
 } from "../../common/reportPdf";
 import { REPORT_STYLE } from "../../common/reportStyle";
 
-import { COL_LABELS, COL_PCT, REPORT_HEADING, type PrintReport } from "./RptUserLoginRpt";
+import { COL_LABELS, COL_PCT, REPORT_HEADING, createdByText, type PrintReport } from "./RptUserLoginRpt";
 
-const PAGE_W = 210; // A4 portrait, mm
+const PAGE_W = 297; // A4 landscape, mm
 
 export const buildUserLoginPdf = async (report: PrintReport): Promise<Blob> => {
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
 
   const margin = pdfMargin(15);
@@ -39,7 +39,7 @@ export const buildUserLoginPdf = async (report: PrintReport): Promise<Blob> => {
     ...stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX),
     columnStyles: Object.fromEntries(COL_PCT.map((p, index) => [index, { cellWidth: (p / 100) * usable }])),
     head: [COL_LABELS.map((content) => ({ content, styles: { halign: "left" as const } }))],
-    body: report.rows.map((r) => [r.txtUserID, r.txtUserName, r.txtUserTypeName, r.txtUserStatusName, r.txtCreatedBy]),
+    body: report.rows.map((r) => [r.txtUserID, r.txtUserName, r.txtUserTypeName, r.txtUserStatusName, createdByText(r)]),
     // company / heading - drawn on every page
     didDrawPage: () =>
       drawStockReportTitle(doc, PAGE_W, margin, { txtCoName: report.txtCoName, txtHeading: REPORT_HEADING }, "", look),

@@ -1,9 +1,10 @@
 // services/SecurityServices/userLoginExcel.ts
-// The User Login list as an Excel file (the same columns as the print: User ID, User Name, User Type, User Status, Created By).
+// The User Login list as an Excel file (the same columns as the print: User ID, User Name, User Type, User Status, Created By -
+// the user ID, and the date and time it was created).
 import ExcelJS from "exceljs";
 import { REPORT_FONT_SIZE, applyReportFont, font, setPrintedFooter, thin } from "../../utils/reportStyle.js";
 
-import type { UserLoginPrintRow } from "./userLoginService.js";
+import { createdByText, type UserLoginPrintRow } from "./userLoginService.js";
 
 export type UserLoginExcelReport = {
   companyName: string;
@@ -17,7 +18,7 @@ export const buildUserLoginWorkbook = async ({ companyName, reportInfo, rows }: 
     views: [{ state: "frozen", ySplit: 3 }],
     pageSetup: {
       paperSize: 9, // A4
-      orientation: "portrait",
+      orientation: "landscape",
       fitToPage: true,
       fitToWidth: 1,
       fitToHeight: 0,
@@ -26,11 +27,11 @@ export const buildUserLoginWorkbook = async ({ companyName, reportInfo, rows }: 
   });
 
   ws.columns = [
-    { width: 18.7 }, // User ID
+    { width: 33 }, // User ID (a 30 character ID fits on one line)
     { width: 43.1 }, // User Name
     { width: 15.55 }, // User Type
     { width: 11.95 }, // User Status
-    { width: 18.7 }, // Created By
+    { width: 52 }, // Created By (a 30 character ID, then the date and time)
   ];
 
   // ---- company / heading (rows 1-2) ----
@@ -40,7 +41,7 @@ export const buildUserLoginWorkbook = async ({ companyName, reportInfo, rows }: 
   ws.getCell("A1").alignment = { horizontal: "center" };
 
   ws.mergeCells("A2:E2");
-  ws.getCell("A2").value = "User Login";
+  ws.getCell("A2").value = "User Login List";
   ws.getCell("A2").font = font(REPORT_FONT_SIZE.heading);
   ws.getCell("A2").alignment = { horizontal: "center" };
 
@@ -54,7 +55,7 @@ export const buildUserLoginWorkbook = async ({ companyName, reportInfo, rows }: 
   });
 
   for (const row of rows) {
-    const line = ws.addRow([row.txtUserID, row.txtUserName, row.txtUserTypeName, row.txtUserStatusName, row.txtCreatedBy]);
+    const line = ws.addRow([row.txtUserID, row.txtUserName, row.txtUserTypeName, row.txtUserStatusName, createdByText(row)]);
     line.eachCell({ includeEmpty: true }, (cell) => {
       cell.border = thin;
       cell.alignment = { horizontal: "left" };

@@ -276,7 +276,7 @@ export async function deleteUserLoginRowService(
 }
 
 /* =========================================================
-   PRINT: User ID, User Name, User Type, User Status, Created By
+   PRINT: User ID, User Name, User Type, User Status, Created By (the user ID, and the date and time it was created)
 ========================================================= */
 
 export interface UserLoginPrintRow {
@@ -285,7 +285,20 @@ export interface UserLoginPrintRow {
   txtUserTypeName: string;
   txtUserStatusName: string;
   txtCreatedBy: string;
+  // the date and time the user was added, "dd/mm/yyyy hh:mm" (empty for a user added before it was recorded); printed in the Created By cell
+  txtCreatedDate: string;
 }
+
+// fcuserdate as the database holds it ("2026-12-16T08:07:29" - no time zone, so nothing is shifted) -> "16/12/2026 08:07"
+const createdDateText = (value: unknown): string => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(value ?? ""));
+
+  return match ? `${match[3]}/${match[2]}/${match[1]} ${match[4]}:${match[5]}` : "";
+};
+
+// the Created By cell of the print: the user ID, then the date and time it was created
+export const createdByText = (row: { txtCreatedBy: string; txtCreatedDate: string }): string =>
+  [row.txtCreatedBy, row.txtCreatedDate].filter((part) => part !== "").join("  ");
 
 export async function getUserLoginPrintService(
   PstrCoID: string
@@ -299,10 +312,11 @@ export async function getUserLoginPrintService(
     mapRows(statusList.rows, userStatusListKeys).map((r) => [r.lkpUserStatus, r.txtUserStatusName])
   );
 
-  // read through to_jsonb, so the list still prints (Created By empty) before the fcuserid column is added
-  // (sreerenjini-sql/userlogin/userlogin_createdby_print.sql)
+  // read through to_jsonb, so the list still prints (Created By / Created Date empty) before the fcuserid and fcuserdate
+  // columns are added (sreerenjini-sql/userlogin/userlogin_createdby_print.sql)
   const users = await pool.query(
-    `SELECT u.fuserid, u.fusername, u.fusertype, u.fuserstatus, to_jsonb(u)->>'fcuserid' AS fcuserid
+    `SELECT u.fuserid, u.fusername, u.fusertype, u.fuserstatus, to_jsonb(u)->>'fcuserid' AS fcuserid,
+            to_jsonb(u)->>'fcuserdate' AS fcuserdate
        FROM dbo.tbluserlogin u
       WHERE u.fcoid = $1
       ORDER BY u.fuserid`,
@@ -317,6 +331,7 @@ export async function getUserLoginPrintService(
       txtUserTypeName: String(typeName.get(r.fusertype) ?? r.fusertype ?? "").trim(),
       txtUserStatusName: String(statusName.get(r.fuserstatus) ?? r.fuserstatus ?? "").trim(),
       txtCreatedBy: String(r.fcuserid ?? "").trim(),
+      txtCreatedDate: createdDateText(r.fcuserdate),
     })),
   };
 }
