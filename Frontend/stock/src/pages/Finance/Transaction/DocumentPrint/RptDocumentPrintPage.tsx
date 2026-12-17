@@ -53,7 +53,7 @@ const RptDocumentPrintPage: React.FC = () => {
   const [fromDate, setFromDate] = useState(""); // dtpFromDate
   const [toDate, setToDate] = useState(""); // dtpToDate
 
-  const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[1]); // lkpPostStatus
+  const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
 
   const byDocNo = filterMode === "By Document No.";
 

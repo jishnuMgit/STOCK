@@ -172,7 +172,7 @@ const SalesInvoiceMiscCust: React.FC<Props> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="miscCustTitle"
-        className="w-[720px] overflow-hidden border border-slate-400 bg-white text-[12px] text-slate-800 shadow-xl"
+        className="w-[676px] overflow-hidden border border-slate-400 bg-white text-[12px] text-slate-800 shadow-xl"
       >
         {/* TITLE */}
         <div className="relative flex h-[30px] w-full shrink-0 items-center border-b border-slate-300 bg-[#78d4a4]">
@@ -196,7 +196,7 @@ const SalesInvoiceMiscCust: React.FC<Props> = ({
         </div>
 
         {/* FORM */}
-        <div className="px-[25px] py-[22px]">
+        <div className="pb-0 pl-[25px] pr-[15px] pt-[12px]">
           {/* Search existing */}
           {/* <div className="mb-[12px] flex items-start">
             <label

@@ -1689,7 +1689,7 @@ const PaymentPage: React.FC = () => {
       setShowPaymentCopy(false);
 
       // the copied document stays on screen: load it once the user clicks OK
-      notify.success("Copied successfully", async () => {
+      notify.success(`Payment copied to ${values.documentNo}`, async () => {
         lastLookupKeyRef.current = "";
         setLkpBranch(values.branchId);
         setLkpType(copiedType);

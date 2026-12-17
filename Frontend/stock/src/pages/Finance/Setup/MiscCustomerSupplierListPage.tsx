@@ -86,8 +86,8 @@ const TD =
 
 // widths are in px; the table and the container size themselves from the sum
 const COLUMNS = [
-  { label: "Customer/Supplier ID", width: 130, align: "text-left" },
-  { label: "Customer/Supplier Name", width: 450, align: "text-left" },
+  { label: "Cust./Sup. ID", width: 130, align: "text-left" },
+  { label: "Cust./Sup. Name", width: 450, align: "text-left" },
   { label: "VAT Number", width: 130, align: "text-left" },
   { label: "Modify", width: 70, align: "text-center" },
   { label: "Delete", width: 70, align: "text-center" },

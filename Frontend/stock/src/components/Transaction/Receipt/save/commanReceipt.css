@@ -232,6 +232,39 @@
   overflow: hidden;
 }
 
+/* =========================================================
+   DEPRECIATION BEGINNING-BALANCE GRID
+   Uses the same compact, borderless select controls as Receipt.
+========================================================= */
+
+.depr-beginning-table .receipt-table [class*="-control"] {
+  min-height: 27px !important;
+  height: 27px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  cursor: pointer;
+}
+
+.depr-beginning-table .receipt-table [class*="-value-container"] {
+  height: 27px;
+  padding: 0 6px;
+}
+
+.depr-beginning-table .receipt-table [class*="-indicators"] {
+  height: 27px;
+}
+
+.depr-beginning-table .receipt-table [class*="-indicatorSeparator"] {
+  display: none;
+}
+
+.depr-beginning-table .receipt-table [class*="-dropdownIndicator"] {
+  padding: 3px;
+  color: #75869a;
+}
+
 
 /* =========================================================
    SELECTED ROW

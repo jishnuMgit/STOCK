@@ -115,6 +115,7 @@ import Invoice1Page from "../pages/Finance/Transaction/Invoice/Invoice1Page";
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPostDocuments";
 import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
 import SupplierInvoicePage from "../pages/Finance/SupplierInvoicePage";
+import CSBeginningBalancePage from "../pages/Finance/CSBeginningBalancePage";
 
 const Login = lazy(() => import("../pages/Auth/LoginPage"));
 const ReceiptPage = lazy(
@@ -601,6 +602,10 @@ const AppRoutes = () => {
           path="/dev/SupplierInvoicePage"
           element={<SupplierInvoicePage/>}
           />
+
+          <Route
+          path="/dev/CSBeginningBalancePage"
+          element={<CSBeginningBalancePage/>}/>
           
 
           {/* <Route path="/dev/MatchEnquiryPage" element={<MatchEnquiryPage />} /> */}

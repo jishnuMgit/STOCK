@@ -41,7 +41,7 @@ const toOptions = (values: string[]): Option[] =>
 const branchOptions: TableSelectOption[] = toOptions([
   "JEDDAH",
   "RIYADH",
-]).map((option) => ({ ...option, id: option.value }));
+]).map((option) => ({ ...option, id: option.value.slice(0,3) }));
 const costCenterOptions: TableSelectOption[] = toOptions([
   "CC1",
   "CC2",
@@ -459,18 +459,18 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
           onChange={(option) => set("branch", option?.value ?? null)}
           columns={[
             { key: "label", label: "Branch" },
-            { key: "id", label: "ID", width: "70px" },
+            { key: "id", label: "ID", width: "67px" },
           ]}
           placeholder=""
           width="100%"
-          menuWidth="300px"
+          menuWidth="280px"
           isSearchable={false}
           noOptionsMessage={() => "No Branch Found"}
         />
       </div>
     </Field>
     <Field label="C.C ID :" labelClassName="w-[68px]" className="lg:col-span-2">
-      <div className="w-[90px]">
+      <div className="w-[100px] -ml-1">
         <CommonTableSelect
   inputId="lkpCostCenter"
   options={costCenterOptions}
@@ -481,7 +481,7 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
   }
   onChange={(option) => set("costCenter", option?.value ?? null)}
   columns={[
-    { key: "id", label: "ID", width: "72px" },
+    { key: "id", label: "ID", width: "85px" },
     { key: "name", label: "Cost Center" },
   ]}
   placeholder=""
@@ -599,7 +599,7 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
         secondHeader="Asset Account Name"
         firstWidth={140}
         secondWidth={570}
-        gap={10}
+        gap={5}
         headerFontSize="14px"
         onChange={(option) => set("assetAccount", option?.value ?? null)}
       />

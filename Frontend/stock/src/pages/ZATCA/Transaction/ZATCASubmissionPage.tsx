@@ -482,7 +482,7 @@ const ZATCASubmission: React.FC = () => {
         );
       })
       .catch((e: Error) => notify.error(e.message));
-  }, []);
+  }, [notify]);
 
   // ==================================================
   // SEARCH
