@@ -183,7 +183,10 @@ const DocumentPage: React.FC = () => {
     // module shown before (e.g. Finance with many rows), and with 9 rows or fewer
     // the scroll bar is hidden, so the first rows could not be scrolled back to
     if (gridRef.current) gridRef.current.scrollTop = 0;
-    document.getElementById(`txtDocType-${rowIndex}`)?.focus();
+    // preventScroll: the cursor goes to the first empty row but the grid stays at the top. Without it the browser scrolled
+    // the grid down to that row, so with more than 9 documents (e.g. Finance after a Save) only the last ones were
+    // in view and the first ones looked missing
+    document.getElementById(`txtDocType-${rowIndex}`)?.focus({ preventScroll: true });
   }, [rows]);
   const lastLoaded = useRef<{ module: string; key: number } | null>(null);
 

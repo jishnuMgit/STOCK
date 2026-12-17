@@ -55,7 +55,7 @@ const DOCUMENT_TITLE: Record<string, string> = {
 };
 
 // the title of a document type (a type that has none above keeps its name from tbldocument)
-const documentTitle = (docType: string, docName: string): string =>
+export const documentTitle = (docType: string, docName: string): string =>
   DOCUMENT_TITLE[docType] ?? docName;
 
 const text = (value: unknown): string => String(value ?? "").trim();
