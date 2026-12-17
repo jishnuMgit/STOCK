@@ -98,6 +98,8 @@ const SetDocumentNo: React.FC = () => {
 
   const [yearOptions, setYearOptions] = useState<SelectOption[]>([]);
   const [lkpBranch, setLkpBranch] = useState<string>("");
+  // the user's default branch (what Clear goes back to)
+  const [defaultBranch, setDefaultBranch] = useState<string>("");
   const [branchOptions, setBranchOptions] = useState<SelectOption[]>([]);
   const [lkpModule, setLkpModule] = useState<string>("");
 
@@ -189,6 +191,7 @@ const SetDocumentNo: React.FC = () => {
 
         if (result.data) {
           setLkpBranch(result.data);
+          setDefaultBranch(result.data);
         }
       } catch (error) {
         console.error("getDefaultBranch error:", error);
@@ -626,14 +629,16 @@ const SetDocumentNo: React.FC = () => {
   // ==========================================================
   // CLEAR
   // ==========================================================
-  //@ts-ignore
+  // Back to the page-open state, as the other Settings screens do: the login year, the user's default branch and the first
+  // module, with the saved numbering loaded again (what was typed and not saved is dropped). The cursor goes where it went
+  // when the page opened.
   const handleClear = () => {
-    setLkpYear("");
-    setLkpBranch("");
-    setLkpModule("");
-    setRows([]);
-
+    setLkpYear(localStorage.getItem("PstrYear") || "");
+    setLkpBranch(defaultBranch);
+    setLkpModule(moduleOptions[0]?.value ?? "");
     setCopyToNextYearbtn(false);
+    setReloadKey((previous) => previous + 1);
+    cursorStarted.current = false;
   };
 
   // ==========================================================
@@ -1196,8 +1201,9 @@ const SetDocumentNo: React.FC = () => {
             BUTTONS
         ====================================================== */}
 
+            {/* Save and Clear are centred; Copy To Next Year (the last button) sits at the left of the same row */}
             <TransactionActions
-              className="mt-[14px] flex justify-center gap-3"
+              className="relative mt-[14px] flex justify-center gap-3 [&>button:last-child]:absolute [&>button:last-child]:top-0 [&>button:last-child]:left-0"
               actions={[
                 {
                   id: "Save",
@@ -1206,6 +1212,7 @@ const SetDocumentNo: React.FC = () => {
                   onClick: handleSave,
                   disabled: !canSaveOrModify,
                 },
+                { id: "btnClear", label: "Clear", onClick: handleClear },
                 {
                   id: "CopyToNextYearbtn",
                   label: "Copy To Next Year",
