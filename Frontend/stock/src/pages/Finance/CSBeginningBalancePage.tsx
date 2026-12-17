@@ -406,17 +406,12 @@ const CSBeginningBalancePage: React.FC = () => {
             onClick={handlePost}
           />
           <ActionButton
-            id="btnCancel"
-            label="Cancel"
+            id="btnClear"
+            label="Clear"
             underlineIndex={0}
             onClick={() => handlePartyChange("")}
           />
-          <ActionButton
-            id="btnClose"
-            label="Close"
-            underlineIndex={1}
-            onClick={() => window.history.back()}
-          />
+            
         </footer>
 
         {dialog}
