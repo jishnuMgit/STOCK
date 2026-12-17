@@ -5,6 +5,8 @@ import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFor
 import { dayFirstProps, FilterRow, PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";//PeriodFilter
 import CommonTableSelect, { type TableSelectOption } from "../../../../components/common/CommonTableSelect";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import { useConfirmModal } from "../../../../hooks/useConfirmModal";
+import { tryGetServerDate } from "../../../../utils/serverDate";
 import { useAltShortcuts } from "../../../../hooks/useAltShortcuts";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
@@ -28,6 +30,8 @@ const INPUT_CLS =
 
 const StockDocumentUnPost: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const { notify, dialog: messageDialog } = useMessageModal("Document Un-Post");
+  // the common Yes / No question window
+  const { confirm, dialog: confirmDialog } = useConfirmModal();
 
   // the two lists come from the server (GET /StockDocumentUnPost/lookups)
   const [branchOptions, setBranchOptions] = useState<Option[]>([]);
@@ -179,16 +183,54 @@ const StockDocumentUnPost: React.FC<{ onClose?: () => void }> = ({ onClose }) =>
     return true;
   };
 
-  // UI only: validates, confirms, then pretends to work for a moment
-  const handleUnPost = () => {
+  // the Un-Post button: validates, confirms, then un-posts on the server (POST /StockDocumentUnPost/unpost)
+  const handleUnPost = async () => {
     if (busy || !validate()) return;
-    if (!window.confirm("Do you want to Un-Post the selected documents?")) return;
+
+    const shouldUnPost = await confirm({
+      title: "Document Un-Post",
+      message: "Do you want to unpost the document?",
+      confirmLabel: "Yes",
+      cancelLabel: "No",
+    });
+    if (!shouldUnPost) return;
 
     setBusy(true);
-    setTimeout(() => {
+    try {
+      // the time of the un-post: the database server's clock (the common /datetime/server-date)
+      const dtpServerDate = await tryGetServerDate();
+
+      const response = await fetch(`${api}/StockDocumentUnPost/unpost`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          PstrYear: localStorage.getItem("PstrYear") ?? "",
+          dtpServerDate,
+          lkpBranch: lkpBranch?.value ?? "",
+          lkpDocument: lkpDocument?.value ?? "",
+          rdgPost,
+          txtFromDocNo: txtFromDocNo.trim(),
+          txtToDocNo: txtToDocNo.trim(),
+          dtpFromDate: dayjs(dtpFromDate, DATE_FORMAT).format("YYYY-MM-DD"),
+          dtpToDate: dayjs(dtpToDate, DATE_FORMAT).format("YYYY-MM-DD"),
+        }),
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        notify.error(result.message || "The documents could not be un-posted");
+        if (result.field) setTimeout(() => document.getElementById(result.field)?.focus(), 0);
+        return;
+      }
+
+      // the server's own words ("<n> Document(s) Un-Posted" is shown as it is)
+      notify.success(result.message);
+    } catch {
+      notify.error("Cannot connect to Stock Document Un-Post API.");
+    } finally {
       setBusy(false);
-      notify.error("Documents Un-Posted successfully");
-    }, 600);
+    }
   };
 
   // Alt+U -> Un-Post, Alt+C -> Close (the underlined letters on the buttons)
@@ -204,7 +246,7 @@ const StockDocumentUnPost: React.FC<{ onClose?: () => void }> = ({ onClose }) =>
           title="Stock Document Un-Post"
           labelWidth={165}
           onKeyDown={handleEnterAsTab}
-          overlay={<>{messageDialog}</>}
+          overlay={<>{messageDialog}{confirmDialog}</>}
         >
           {/* Branch */}
           <div className="flex items-center gap-2">
