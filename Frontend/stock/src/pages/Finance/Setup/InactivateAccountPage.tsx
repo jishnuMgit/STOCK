@@ -453,11 +453,11 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
       {messageDialog}
       {/* 713px (it was 640px): the Account Name box takes the rest of the row, so it is 20% wider - about 366px, now about 439px */}
       <div className="mx-auto min-h-full w-[713px] max-w-full bg-white p-0">
-        <main className="w-full overflow-hidden border border-[#d5dce2] bg-white">
+        <main className="w-full overflow-hidden border border-gray-400 bg-white">
           <Header Name="Inactivate Account" />
 
           <section className="p-3">
-            <div className="grid grid-cols-[100px_1fr] items-center gap-x-4 gap-y-4">
+            <div className="grid grid-cols-[100px_1fr] items-center gap-x-2 gap-y-2">
               <FieldLabel>Account :</FieldLabel>
               <div
                 ref={accountRowRef}
@@ -556,7 +556,7 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
             </div>
 
             {/* Actions */}
-            <div className="mt-5 flex justify-center gap-3">
+            <div className="mt-3 flex justify-center gap-3">
               <ActionButton
                 id="btnModify"
                 label="Modify"

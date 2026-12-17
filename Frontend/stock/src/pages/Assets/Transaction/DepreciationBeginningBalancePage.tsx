@@ -33,8 +33,8 @@ type Option = {
 
 type BeginningBalanceRow = {
   id: number;
-  itemId: Option | null;
-  itemName: Option | null;
+  lkpAssetID: Option | null;
+  lkpAssetName: Option | null;
   ccId: string;
   purchasePrice: string;
   accumulatedDepreciation: string;
@@ -100,7 +100,7 @@ const itemOptions: Option[] = [
   { value: "IT004", label: "IT004" },
 ];
 
-const itemNameLabels: Record<string, string> = {
+const lkpAssetNameLabels: Record<string, string> = {
   IT001: "Computer",
   IT002: "Printer",
   IT003: "Office Furniture",
@@ -109,9 +109,9 @@ const itemNameLabels: Record<string, string> = {
 
 const itemTableOptions: TableSelectOption[] = itemOptions.map((item) => ({
   value: item.value,
-  label: itemNameLabels[item.value] ?? "",
+  label: lkpAssetNameLabels[item.value] ?? "",
   id: item.value,
-  name: itemNameLabels[item.value] ?? "",
+  name: lkpAssetNameLabels[item.value] ?? "",
 }));
 
 // ==================================================
@@ -131,8 +131,8 @@ const costCenterOptions: TableSelectOption[] = [
 const createRows = (): BeginningBalanceRow[] =>
   Array.from({ length: 12 }, (_, index) => ({
     id: index + 1,
-    itemId: null,
-    itemName: null,
+    lkpAssetID: null,
+    lkpAssetName: null,
     ccId: "",
     purchasePrice: "",
     accumulatedDepreciation: "",
@@ -257,11 +257,11 @@ const DepreciationBeginningBalancePage: React.FC = () => {
     rowId: number,
     option: TableSelectOption | null,
   ) => {
-    const itemId =
+    const lkpAssetID =
       option
         ? { value: option.value, label: option.value }
         : null;
-    const itemName =
+    const lkpAssetName =
       option
         ? { value: option.value, label: option.label }
         : null;
@@ -271,8 +271,8 @@ const DepreciationBeginningBalancePage: React.FC = () => {
         row.id === rowId
           ? {
               ...row,
-              itemId,
-              itemName,
+              lkpAssetID,
+              lkpAssetName,
             }
           : row,
       ),
@@ -315,8 +315,8 @@ const DepreciationBeginningBalancePage: React.FC = () => {
         ...prev,
         {
           id: nextId,
-          itemId: null,
-          itemName: null,
+          lkpAssetID: null,
+          lkpAssetName: null,
           ccId: "",
           purchasePrice: "",
           accumulatedDepreciation: "",
@@ -338,7 +338,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
       expenseAccount,
       rows: rows.filter(
         (row) =>
-          row.itemId ||
+          row.lkpAssetID ||
           row.ccId ||
           row.purchasePrice ||
           row.accumulatedDepreciation,
@@ -559,7 +559,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               <col style={{ width: "120px" }} />
               <col style={{ width: "auto" }} />
               <col style={{ width: "80px" }} />
-              <col style={{ width: "100px" }} />
+              <col style={{ width: "120px" }} />
               <col style={{ width: "120px" }} />
             </colgroup>
 
@@ -592,11 +592,11 @@ const DepreciationBeginningBalancePage: React.FC = () => {
 
                   <td>
                     <CommonTableSelect
-                      inputId={`itemId-${row.id}`}
+                      inputId={`lkpAssetID-${row.id}`}
                       options={itemTableOptions}
                       value={
                         itemTableOptions.find(
-                          (option) => option.value === row.itemId?.value,
+                          (option) => option.value === row.lkpAssetID?.value,
                         ) ?? null
                       }
                       onChange={(option) => handleItemChange(row.id, option)}
@@ -626,11 +626,11 @@ const DepreciationBeginningBalancePage: React.FC = () => {
 
                   <td>
                     <CommonTableSelect
-                      inputId={`itemName-${row.id}`}
+                      inputId={`lkpAssetName-${row.id}`}
                       options={itemTableOptions}
                       value={
                         itemTableOptions.find(
-                          (option) => option.value === row.itemName?.value,
+                          (option) => option.value === row.lkpAssetName?.value,
                         ) ?? null
                       }
                       onChange={(option) => handleItemChange(row.id, option)}
@@ -732,14 +732,14 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             TOTAL - below the grid, at the right end, as on Receipt
         ===================================================== */}
 
-        <div className="mt-2 mr-16.5 ml-auto flex w-55 items-center  text-[13px]">
+        <div className="mt-2 mr-20 ml-auto flex w-55 items-center  text-[13px]">
           <label className="whitespace-nowrap text-[14px]">Total :</label>
 
           <input
             id="txtTotAccumulatedDepreciation"
             // value={totalAccumulatedDepreciation.toFixed(2)}
             readOnly
-            className="ml-1 h-7.5 w-25.5 rounded border border-gray-300 px-2 text-right outline-none text-[#344054] ml-3 "
+            className="ml-1 h-7.5 w-29 rounded border border-gray-300 px-2 text-right outline-none text-[#344054] ml-3 "
           />
            <input
             id="txtTotAccumulatedDepreciation"

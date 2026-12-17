@@ -207,7 +207,7 @@ const inputClass =
   "h-[30px] w-full min-w-0 input-style";
 
 const readOnlyClass =
-  "h-[30px] w-full min-w-0 rounded-[4px] border border-[#cfd7df] bg-[#eef1f4] px-2 text-[14px] text-[#24364d] outline-none";
+  "h-[30px] w-full min-w-0 rounded-[4px] border border-[#cfd7df] bg-[#eef1f4] px-[2px] text-[14px] text-[#24364d] outline-none";
 
 /** bordered group box */
 const GroupBox: React.FC<{ children: React.ReactNode; className?: string }> = ({
@@ -230,10 +230,10 @@ const Field: React.FC<{
   labelClassName?: string;
   children: React.ReactNode;
 }> = ({ label, htmlFor, className = "", labelClassName = "", children }) => (
-  <div className={`flex min-w-0 items-center gap-2 ${className}`}>
+  <div className={`flex min-w-0 items-center gap-1 ${className}`}>
     <label
       htmlFor={htmlFor}
-      className={`shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-[#405066] ${labelClassName}`}
+      className={`shrink-0 whitespace-nowrap pr-1 text-right text-[14px] text-[#405066] ${labelClassName}`}
     >
       {label}
     </label>
@@ -469,8 +469,8 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
         />
       </div>
     </Field>
-    <Field label="C.C ID :" labelClassName="w-[68px]" className="lg:col-span-2">
-      <div className="w-[100px] -ml-1">
+    <Field label="C.C ID :" labelClassName="w-[48px]" className="lg:col-span-2 ">
+      <div className="w-[100px] ml-1">
         <CommonTableSelect
   inputId="lkpCostCenter"
   options={costCenterOptions}
@@ -637,7 +637,7 @@ const DepreciationGroup: React.FC<
         labelClassName={LR}
         className="lg:col-span-6 -ml-10"
       >
-        <div className="w-35 ml-10">
+        <div className="w-35 ml-8.5">
           <ReadOnlyBox
             id="txtMonthlyDepreciation"
             value={formatAmount(monthly)}
@@ -650,9 +650,9 @@ const DepreciationGroup: React.FC<
       <Field
         label="Depr. Beg. Balance :"
         labelClassName={LL}
-        className="lg:col-span-6"
+        className="lg:col-span-6 -ml-1.5"
       >
-        <div className="w-35">
+        <div className="w-35 ml-1.5">
           <ReadOnlyBox
             id="txtDeprBegBalance"
             value={formatAmount(toNumber(form.deprBegBalance))}
@@ -666,7 +666,7 @@ const DepreciationGroup: React.FC<
         labelClassName={LR}
         className="lg:col-span-6 -ml-18"
       >
-        <div className="w-35 ml-18">
+        <div className="w-35 ml-16.5">
           <AmountInput
             id="txtAccumulatedDepreciation"
             value={form.accumulatedDepreciation}
@@ -695,7 +695,7 @@ const DepreciationGroup: React.FC<
         labelClassName={LR}
         className="lg:col-span-6 -ml-12"
       >
-        <div className="w-35 ml-12">
+        <div className="w-35 ml-10.5">
           <ReadOnlyBox id="txtDeprCalcUptoDate" value={form.deprCalcUptoDate} />
         </div>
       </Field>
@@ -715,7 +715,7 @@ const DepreciationGroup: React.FC<
           />
         </div>
       </Field>
-      <Field label="Book Value :" labelClassName={LR} className="lg:col-span-6">
+      <Field label="Book Value :" labelClassName={LR} className="lg:col-span-6 -ml-1.5">
         <div className="w-35">
           <ReadOnlyBox
             id="txtBookValue"
