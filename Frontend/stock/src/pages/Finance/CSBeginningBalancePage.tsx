@@ -307,7 +307,7 @@ const CSBeginningBalancePage: React.FC = () => {
           <label htmlFor="lkpPartyID" className="pr-1 text-[14px] text-black">
             Customer/Supplier :
           </label>
-          <div className="w-32">
+          <div className="w-30">
             <Dropdown
               inputId="lkpPartyID"
               value={partyId}
@@ -317,7 +317,7 @@ const CSBeginningBalancePage: React.FC = () => {
               menuWidth="715px"
             />
           </div>
-          <div className="w-145">
+          <div className="w-112.5">
             <Dropdown
               inputId="lkpPartyName"
               value={partyId}
@@ -376,7 +376,7 @@ const CSBeginningBalancePage: React.FC = () => {
           <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.credit)}</div>
         </div>
 
-        <footer className="flex flex-wrap justify-center gap-2 pb-3">
+        <footer className="flex flex-wrap justify-center gap-2 pb-3 mt-1">
           <ActionButton
             id={mode === "M" ? "btnModify" : "btnSave"}
             label={mode === "M" ? "Modify" : "Save"}
@@ -411,7 +411,7 @@ const CSBeginningBalancePage: React.FC = () => {
             underlineIndex={0}
             onClick={() => handlePartyChange("")}
           />
-            
+
         </footer>
 
         {dialog}

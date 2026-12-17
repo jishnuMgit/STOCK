@@ -54,7 +54,7 @@ const accountOptions: Option[] = [
 
 const accountColumns = [
   { key: "accountName", label: "Account Name", width: "1fr" },
-  { key: "value", label: "ID", width: "70px", align: "right" as const },
+  { key: "value", label: "Account ID", width: "100px", align: "right" as const },
 ];
 
 // ==================================================
@@ -158,7 +158,7 @@ const ActionButton: React.FC<{
 // ==================================================
 
 const createInitialRows = (): AssetSettingRow[] =>
-  Array.from({ length: 15 }, (_, index) => ({
+  Array.from({ length: 13 }, (_, index) => ({
     id: index + 1,
     assetAccount: null,
     accumulatedDepreciationAccount: null,
@@ -229,7 +229,7 @@ const AssetSettingPage: React.FC = () => {
   return (
     <div className="pt-6 min-h-full w-full bg-white px-1 pb-1 sm:px-2 sm:pb-2">
 
-      <main className="mx-auto w-full max-w-330 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
+      <main className="mx-auto w-full max-w-275 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
 
         <Header Name="Asset Setting" />
 
@@ -294,7 +294,7 @@ const AssetSettingPage: React.FC = () => {
                         }
                         columns={accountColumns}
                         width="100%"
-                        menuWidth="119%"
+                        menuWidth="129%"
                         controlHeight={26}
                         menuPortalTarget={
                           typeof document !== "undefined"
@@ -323,7 +323,7 @@ const AssetSettingPage: React.FC = () => {
                         }
                         columns={accountColumns}
                         width="100%"
-                        menuWidth="119%"
+                        menuWidth="129%"
                         controlHeight={26}
                         menuPortalTarget={
                           typeof document !== "undefined"
@@ -352,7 +352,7 @@ const AssetSettingPage: React.FC = () => {
                         }
                         columns={accountColumns}
                         width="100%"
-                        menuWidth="119%"
+                        menuWidth="129%"
                         controlHeight={26}
                         menuPortalTarget={
                           typeof document !== "undefined"
