@@ -51,7 +51,7 @@ export const COL_WIDTHS = plColWidths(2);
 // on the screen (the print preview) the same: Account Name as many px as on the Profit & Loss, the amounts share the rest
 const SCREEN_CSS = `
   @media screen {
-    col:nth-child(1) { width: 9% !important; }
+    col:nth-child(1) { width: 11% !important; }
     col:nth-child(2) { width: ${plNameScreenPx(2)}px !important; }
     col:nth-child(n+3) { width: auto !important; }
   }`;
