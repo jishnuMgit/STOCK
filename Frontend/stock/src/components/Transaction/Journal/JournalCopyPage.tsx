@@ -202,19 +202,19 @@ const JournalCopyPage: React.FC<JournalCopyPageProps> = ({
                      <DatePicker
                        value={
                          date
-                           ? dayjs(date, ["DD/MM/YYYY", "DD-MM-YYYY"], true).isValid()
-                             ? dayjs(date, ["DD/MM/YYYY", "DD-MM-YYYY"], true)
+                           ? dayjs(date, ["DD/MM/YYYY", "DD/MM/YYYY"], true).isValid()
+                             ? dayjs(date, ["DD/MM/YYYY", "DD/MM/YYYY"], true)
                              : null
                            : null
                        }
                        onChange={(newValue) => {
                          if (newValue?.isValid()) {
-                             setDate(newValue.format("DD-MM-YYYY"));
+                             setDate(newValue.format("DD/MM/YYYY"));
                          } else {
                            setDate("");
                          }
                        }}
-                         format="DD-MM-YYYY"
+                         format="DD/MM/YYYY"
                       //  inputRef={dateRef}
                        slotProps={{
                          textField: {
