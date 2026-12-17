@@ -77,7 +77,9 @@ const addSheet = (
   headRow.eachCell({ includeEmpty: true }, (c, col) => {
     c.font = levelFont("columnHead", true);
     c.border = thin;
-    c.alignment = { horizontal: col >= 3 ? "right" : "left", vertical: "bottom", wrapText: true };
+    // the Months headings ("Months / 0 - 3" ... "Months / 24 +") are centred
+    const period = /^(Months|Days)\n/.test(String(c.value ?? ""));
+    c.alignment = { horizontal: period ? "center" : col >= 3 ? "right" : "left", vertical: "bottom", wrapText: true };
   });
 
   const addTotal = (label: string, totals: number[]) => {

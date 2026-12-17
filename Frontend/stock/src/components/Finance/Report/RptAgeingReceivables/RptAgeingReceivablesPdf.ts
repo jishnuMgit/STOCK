@@ -14,7 +14,7 @@ import {
 } from "../../../common/reportPdf";
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { amount, branchGroups, trimEmptyColumns, type PrintReport } from "./RptAgeingReceivablesRpt";
+import { amount, branchGroups, isPeriodHead, trimEmptyColumns, type PrintReport } from "./RptAgeingReceivablesRpt";
 
 export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<Blob> => {
   const { report, widths } = trimEmptyColumns(original);
@@ -25,19 +25,25 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
   const pageW = 297;
   const margin = pdfMargin(12);
   const usable = pageW - margin.left - margin.right;
-  const ACCOUNT_LINE = 4.5; // mm: the "GL Account : Y" line under the branch (one account)
-  const tableTop = stockReportTableTop(margin) + (report.account ? ACCOUNT_LINE : 0);
+  const ACCOUNT_LINE = 6.6; // mm (= 25 px, as in the preview): the "GL Account : Y" line under the Branch line (one account)
 
   const right = { halign: "right" as const };
   const tot = { halign: "right" as const, fontStyle: "bold" as const };
 
   const grouped = report.grouped ?? !report.branch; // all-accounts mode: one block per GL account
 
+  // All Accounts (one branch): the first "GL Account" line is the first row of the table, so the table starts higher than for one
+  // account - the line then stands 25 px (6.6 mm) under the Branch line, as in the preview
+  const GROUPED_LIFT = 3.1;
+  const tableTop =
+    stockReportTableTop(margin) + (report.account ? ACCOUNT_LINE : 0) - (grouped && !report.byBranch && report.branch ? GROUPED_LIFT : 0);
+
   const headCells = (): CellDef[] =>
     report.head.map((content, i) => ({
       content,
       styles: {
-        halign: i >= 2 ? ("right" as const) : ("left" as const),
+        // the Months headings (0 - 3 ... 24 +) are centred
+        halign: isPeriodHead(content) ? ("center" as const) : i >= 2 ? ("right" as const) : ("left" as const),
         valign: "bottom" as const,
         // the two-line column headings ("Months / 0 - 3") need room
         cellPadding: {
@@ -65,6 +71,7 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
     ...totals.map((v) => ({ content: amount(v), styles: tot })),
   ];
 
+  // gapAbove / bottom: the space over and under the line, as the preview (12 px = 3 mm under it; the next GL account 14 px over it)
   const titleRow = (content: string, gapAbove = 1.5): CellDef[] => [
     // no box and no left padding: the line starts at the same left edge as the Branch line
     {
@@ -74,7 +81,7 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
         halign: "left" as const,
         fontStyle: "normal" as const,
         lineWidth: 0,
-        cellPadding: { top: gapAbove, right: 0, bottom: 1.5, left: 0 },
+        cellPadding: { top: gapAbove, right: 0, bottom: 3, left: 0 },
       },
     },
   ];
@@ -88,7 +95,7 @@ export const buildAgeingReceivablesPdf = async (original: PrintReport): Promise<
     if (report.byBranch) body.push(titleRow(`Branch : ${g.sections[0].branch ?? ""}`));
     for (const [si, s] of g.sections.entries()) {
       if (grouped) {
-        body.push(titleRow(s.title, si > 0 ? 5 : 1.5)); // the next GL account: a gap after the Total row above
+        body.push(titleRow(s.title, si > 0 ? 4.2 : 1.5)); // the next GL account: a gap after the Total row above
         body.push(headCells());
       }
       s.rows.forEach((r) =>
