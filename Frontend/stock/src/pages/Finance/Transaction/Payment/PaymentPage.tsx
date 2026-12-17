@@ -42,6 +42,7 @@ import PaymentCopyPage, {
 } from "../../../../components/Transaction/Payment/PaymentCopyPage";
 
 import { apiFetch, getSession } from "../../../../utils/session";
+import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 
@@ -1165,6 +1166,7 @@ const PaymentPage: React.FC = () => {
         cbCcId,
 
         txtDocNo,
+        txtDocTypeNo: getDocTypeNo(getPaymentStrDocType(lkpType), txtDocNo),
 
         dtpDate,
         paidTo,
@@ -1369,6 +1371,7 @@ const PaymentPage: React.FC = () => {
 
       /* IMPORTANT: keep the loaded payment number. Do NOT generate a new one. */
       txtDocNo: txtDocNo.trim(),
+      txtDocTypeNo: getDocTypeNo(getPaymentStrDocType(lkpType), txtDocNo.trim()),
 
       dtpDate: dtpDate,
       paidTo,
@@ -1661,6 +1664,10 @@ const PaymentPage: React.FC = () => {
               strSourceBrID: lkpBranch,
               strSourceDocNo: txtDocNo,
               strDocType: getPaymentStrDocType(lkpType),
+              strDocTypeNo: getDocTypeNo(
+                getPaymentStrDocType(lkpType),
+                values.documentNo,
+              ),
               dtpDate: values.date,
             }),
           },

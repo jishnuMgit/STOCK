@@ -25,6 +25,7 @@ export interface ReceiptProcedureParams {
   PstrUserID?: any;
   strUserDate?: DbValue;
   details?: DbValue;
+  txtDocTypeNo?: DbValue;
 }
 
 export interface ReceiptRow {
@@ -49,6 +50,7 @@ export interface ReceiptData {
   txtReference?: DbValue;
   strNote?: DbValue;
   cbCcId?: DbValue;
+  txtDocTypeNo?: DbValue;
   rows?: ReceiptRow[];
 }
 

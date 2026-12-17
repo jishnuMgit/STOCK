@@ -117,6 +117,9 @@ export const cleanReceiptPayload = (body: any): ReceiptData => {
 
     txtDocNo: body?.txtDocNo,
 
+    /* built by the frontend (getDocTypeNo) and passed on unchanged */
+    txtDocTypeNo: body?.txtDocTypeNo,
+
     dtpDate: body?.dtpDate,
 
     txtReceivedFrom: body?.receivedFrom ?? body?.paidTo,

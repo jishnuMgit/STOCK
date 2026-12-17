@@ -39,6 +39,8 @@ export interface InvoiceLineInput {
 
 export interface SaveInput extends DocKeyInput {
   mode: "S" | "M";
+  /** fdoctypeno, built by the frontend (getDocTypeNo) and passed on unchanged */
+  docTypeNo?: string;
   date: string; // yyyy-mm-dd
   customerId: string;
   refNo?: string;
@@ -369,6 +371,13 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
     brId,
   });
 
+  /* the frontend built it from the Invoice No. it sent: it must end with that no. */
+  const requestedDocTypeNo = str(input.docTypeNo).trim();
+  if (!requestedDocTypeNo)
+    throw new ServiceError(400, "Document type number is required");
+  if (!requestedDocTypeNo.endsWith(requestedDocNo))
+    throw new ServiceError(400, "Document type number does not match the Invoice No.");
+
   const customerId = input.customerId.trim();
   const customer = await pool.query(
     `SELECT 1 FROM dbo.tblaccount WHERE fcoid = $1 AND faccountid = $2`,
@@ -497,8 +506,18 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
           });
     }
 
+    /* when the Invoice No. was renumbered above (auto numbering), the same no. goes into fdoctypeno */
+    const docTypeNo = docNoChanged
+      ? requestedDocTypeNo.slice(0, requestedDocTypeNo.length - requestedDocNo.length) + docNo
+      : requestedDocTypeNo;
+
     /* financial posting (customer / VAT / sales) */
-    await callInvoice(client, { strmode: "SF", ...base, ...header });
+    await callInvoice(client, {
+      strmode: "SF",
+      ...base,
+      ...header,
+      strdoctypeno: docTypeNo,
+    });
 
     return { docNo, docNoChanged };
   });

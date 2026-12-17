@@ -43,6 +43,8 @@ export interface DocKeyInput {
 
 export interface SaveInput extends DocKeyInput {
   mode: "S" | "M";
+  /** built by the frontend (getDocTypeNo) and passed on unchanged; stored as fdoctypeno */
+  docTypeNo?: string;
   invoiceType?: string;
   date: string;
   dateH?: string;
@@ -565,8 +567,11 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
     menuName,
     originalSlNos,
     deliveryNotes,
+    docTypeNo,
   } = input;
 
+  if (!String(docTypeNo ?? "").trim())
+    throw new ServiceError(400, "Document type number is required");
   if (!["S", "M"].includes(mode))
     throw new ServiceError(400, "mode must be 'S' or 'M'");
   if (mode === "M" && !Array.isArray(originalSlNos))
@@ -693,6 +698,7 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
 
     const header = {
       intdocno: getIntDocNo(docNo),
+      strdoctypeno: String(docTypeNo).trim(),
       strinvoicetype: invoiceType?.trim() || INVOICE_TYPE,
       dtpdate: invDay, // plain yyyy-mm-dd, as VB @dtpDate VarChar(10)
       strdate_h: dateH ?? "",
