@@ -91,32 +91,18 @@ const splitIntoPages = (
 };
 
 const getFillerHeightMm = (
-  isFirstPage: boolean,
-  isExpanded: boolean,
+  rowsOnPage: number,
   rowsHeight: number
 ) => {
-  const pageHeight = 208;
-  const tableHeaderHeight = 7;
-  const tableFooterHeight = 7;
-  const signoffHeight = 0;
+  const units =
+    rowsOnPage >= 1 && rowsOnPage <= 5
+      ? (5 - rowsOnPage) * 48
+      : -50;
 
-  const firstPageFixedHeight =
-    isExpanded ? 124 : 142.8;
-  const continuationPageFixedHeight =
-    isExpanded ? 54 : 64.8;
+  const baseFiller = units * 0.254;
+  const bodyHeight = rowsHeight + baseFiller;
 
-  const fixedHeight =
-    (isFirstPage
-      ? firstPageFixedHeight
-      : continuationPageFixedHeight) +
-    tableHeaderHeight +
-    tableFooterHeight +
-    signoffHeight;
-
-  return Math.max(
-    0,
-    pageHeight - fixedHeight - rowsHeight
-  );
+  return baseFiller + bodyHeight * 0.25;
 };
 
 const assetUrl = (fileName: string) =>
@@ -651,8 +637,7 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
     className="receipt-filler"
     style={{
       height: `${getFillerHeightMm(
-        isFirstPage,
-        isExpandedLayout,
+        pageRows.length,
         pageRows.reduce(
           (sum, r) =>
             sum + rowHeightMm(r, isExpandedLayout),
