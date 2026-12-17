@@ -230,10 +230,10 @@ const Field: React.FC<{
   labelClassName?: string;
   children: React.ReactNode;
 }> = ({ label, htmlFor, className = "", labelClassName = "", children }) => (
-  <div className={`flex min-w-0 items-center gap-2 ${className}`}>
+  <div className={`flex min-w-0 items-center gap-1 ${className}`}>
     <label
       htmlFor={htmlFor}
-      className={`shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-[#405066] ${labelClassName}`}
+      className={`shrink-0 whitespace-nowrap pr-1 text-right text-[14px] text-[#405066] ${labelClassName}`}
     >
       {label}
     </label>
@@ -391,7 +391,7 @@ const ItemRows: React.FC<{
       firstHeader="Asset ID"
       secondHeader="Asset Name"
       firstWidth={140}
-      secondWidth={570}
+      secondWidth={493}
       gap={5}
       headerFontSize="14px"
       onChange={(option) => onItemChange(option?.value ?? null)}
@@ -451,7 +451,7 @@ const AssetInfoRows: React.FC<{ asset: Asset | null }> = ({ asset }) => (
       </div>
     </Field>
     <Field
-      label="Depr. calc. upto date :"
+      label="Last Depr. date :"
       labelClassName={LR}
       className="lg:col-span-6 lg:justify-self-end"
     >
@@ -732,11 +732,11 @@ const AssetDisposalPage: React.FC<AssetDisposalPageProps> = ({
 
   return (
     <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4">
-      <div className="min-h-fit w-225 max-w-full bg-white p-0">
+      <div className="min-h-fit w-200 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-gray-400 bg-white">
          <Header Name={title}/>
 
-          <section className="flex flex-col gap-4 px-3.5 pb-3 pt-3">
+          <section className="flex flex-col gap-2 px-3 pb-3 pt-3">
             <div className={groupGrid}>
               <ItemRows itemId={form.itemId} onItemChange={handleItemChange} />
               <AssetInfoRows asset={asset} />
