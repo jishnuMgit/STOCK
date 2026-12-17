@@ -18,12 +18,13 @@
 --       PI   dbo.sp_pipost
 --       ADJ  dbo.sp_pagestockadjustmentpost
 --       ST   dbo.sp_pagestocktransferpost
---       PR / SI / SR  the post procedures of these are not built yet: the post stops with a
---                     message and nothing changes. Add the CALL here when they exist.
+--       SI   dbo.sp_sipost
+--       PR / SR  the post procedures of these are not built yet: the post stops with a
+--                message and nothing changes. Add the CALL here when they exist.
 --
 -- ADDED: p_dtpserverdate - the time written on the rows of a post (fcuserdate). The page gets it from the database server's
 --   clock (GET /datetime/server-date), the backend checks it and passes it, so every document posted by one click carries the
---   same time. Mode P hands it on to the post procedures that take it (ST, ADJ and BS; the others still use their own now()).
+--   same time. Mode P hands it on to the post procedures that take it (ST, ADJ, BS and SI; PI still uses its own now()).
 --   NULL = the procedures' own now(). The argument sits before p_intpostedcount, so call it with names (see below).
 --
 -- Called from the backend:  Backend/services/Sales/Transaction/stockDocumentPostService.ts
@@ -130,9 +131,14 @@ BEGIN
 
             CALL dbo.sp_pagestocktransferpost('P', p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, p_pstruserid, p_dtpserverdate);
 
-        ELSIF p_strdoctype IN ('PR', 'SI', 'SR') THEN
+        ELSIF p_strdoctype = 'SI' THEN
 
-            -- SP_PRPost / SP_SIPost / SP_SRPost are not built yet
+            -- the Sales Invoice post (the old SP_SIPost); its last argument is the time of the post (p_dtpuserdate)
+            CALL dbo.sp_sipost('P', p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, p_pstruserid, p_dtpserverdate);
+
+        ELSIF p_strdoctype IN ('PR', 'SR') THEN
+
+            -- SP_PRPost / SP_SRPost are not built yet
             RAISE EXCEPTION 'The post of the document type % is not available yet', p_strdoctype;
 
         ELSE
