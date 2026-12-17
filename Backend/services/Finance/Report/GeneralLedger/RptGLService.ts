@@ -29,8 +29,7 @@ export type GLParams = {
 export type GLLine = {
   date: string; // "DD-Mon-YY" ("" for the opening balance line)
   brId: string;
-  docType: string;
-  docNo: string;
+  txtDocNo: string; // the Document No.: "BR/JD-26000021" (the opening balance has only "OP")
   description: string;
   ref: string;
   ccId: string;
@@ -183,7 +182,7 @@ export const getAccountsByName = async (coId: string): Promise<Account[]> => {
 //   rdgopening: 0 = With OP, 1 = Without OP
 //   cbopoststatus: 0 non posted, 1 posted, 2 all
 //   rdgtranstype: 0 generated, 1 manual, 2 all
-//   columns: fdoctype, fdocno, fedate, faccountid, fccid, fdescription, fref,
+//   columns: fdoctype, fdocno, fdoctypeno, fedate, faccountid, fccid, fdescription, fref,
 //            fbrid, fdebit, fcredit, faccountname ...
 // The rows come already ordered by account, date, doc no, line no. They are
 // grouped by account here, with the running balance (Dr / Cr) like the VB report.
@@ -250,11 +249,17 @@ export const getGL = async (p: GLParams): Promise<GLData> => {
     g.totalDebit = round2(g.totalDebit + debit);
     g.totalCredit = round2(g.totalCredit + credit);
 
+    // the Document No. = fdoctypeno; when it has no type (JV holds only the number) or is empty, "type/number"
+    const docType = text(r.fdoctype);
+    const docTypeNo = text(r.fdoctypeno).trim();
+
     g.rows.push({
       date: text(r.fedate).replace(/-\d\d(\d\d)$/, "-$1"), // "10-Dec-2026" -> "10-Dec-26", so it fits on one line
       brId: text(r.fbrid),
-      docType: text(r.fdoctype),
-      docNo: text(r.fdocno),
+      txtDocNo:
+        docTypeNo && docTypeNo.startsWith(docType)
+          ? docTypeNo
+          : [docType, text(r.fdocno)].filter(Boolean).join("/"),
       description: text(r.fdescription),
       ref: text(r.fref),
       ccId: text(r.fccid),

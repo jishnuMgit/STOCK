@@ -1085,7 +1085,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
                     </label>
 
                     <input
-                        maxLength={20}
+                        maxLength={40}
                         ref={referenceRef}
                         id="txtReference"
                         value={reference}
