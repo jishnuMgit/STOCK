@@ -88,9 +88,13 @@ export const branchGroups = (r: PrintReport): BranchGroup[] => {
   return groups;
 };
 
+// the period headings ("Months / 0 - 3", "Days / 180 +") are centred; the empty period columns are trimmed, so it is the text that
+// tells them, not the position
+export const isPeriodHead = (label: string) => /^(Months|Days)\n/.test(label);
+
 const headHtml = (labels: string[]) =>
   `<tr>${labels
-    .map((label, i) => `<th${i >= 2 ? ' class="r"' : ""}>${esc(label).replace(/\n/g, "<br>")}</th>`)
+    .map((label, i) => `<th${isPeriodHead(label) ? ' class="m"' : i >= 2 ? ' class="r"' : ""}>${esc(label).replace(/\n/g, "<br>")}</th>`)
     .join("")}</tr>`;
 
 const rowHtml = (r: AgeingRow) => `<tr>
@@ -127,6 +131,7 @@ export const buildHtml = (original: PrintReport) => {
   /* the GL Account line, as the Account line of the General Ledger: the same left edge as the Branch line, 11 px, 12 px under it */
   td.group { font-size: 11px; height: auto; vertical-align: top; padding: 0 0 12px 0; white-space: pre-wrap; }
   tr.tot + tr td.group { padding-top: 14px; } /* the next GL account: a gap after the Total row above */
+  th.m { text-align: center; } /* the Months headings (0 - 3 ... 24 +) are centred */
   th { padding-top: 5px; padding-bottom: 5px; line-height: 15px; } /* the two-line column headings ("Months / 0 - 3") need room */` })}
 </style>
 

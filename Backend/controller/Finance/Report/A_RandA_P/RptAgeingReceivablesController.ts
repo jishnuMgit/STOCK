@@ -114,8 +114,8 @@ const buildReport = async (p: service.AgeingParams): Promise<AgeingReport> => {
     head: [
       "Customer ID", "Customer Name", "Balance",
       ...six.map((r) => (r ? two(unit, `${r.from} - ${r.to}`) : "")),
-      // older than the last period: "180+ Days" / "24+ Months"
-      !last ? "Before" : p.ageingMode === "Days" ? `${last.to}+ Days` : `${last.to}+ Months`,
+      // older than the last period, in two lines like the others: "Months / 24 +" ("Days / 180 +")
+      !last ? "Before" : two(unit, `${last.to} +`),
       two("Collection", asOn.format("MMM-YYYY")),
     ],
     byBranch: p.allBranches,

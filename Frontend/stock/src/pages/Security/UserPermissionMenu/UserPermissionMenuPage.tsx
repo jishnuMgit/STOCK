@@ -1012,12 +1012,12 @@ const UserPermission: React.FC = () => {
             }}
             columns={[
               // as wide as the box: User Type and Status start where the box ends
-              { key: "label", label: "User ID", width: "340px" },
-              { key: "txtUserTypeName", label: "User Type", width: "125px" },
+              { key: "label", label: "User ID", width: "275px" },
+              { key: "txtUserTypeName", label: "User Type", width: "118px" },
               { key: "txtUserStatusName", label: "Status" },
             ]}
-            width="340px"
-            menuWidth="540px"
+            width="275px"
+            menuWidth="455px"
             // 14 rows (32 px each) and the heading (36 px) before the scroll bar
             menuMaxHeight="484px"
             // a text typed that matches no user, and the box left: no such user, so the old user and the menus checked
