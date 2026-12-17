@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 // same helper the receipt screen uses: it adds the company / year / user headers
 // TODO: adjust the path if hooks and utils are not siblings under src
 import { apiFetch } from "../utils/session";
+import { getDocTypeNo } from "../utils/docTypeNo";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -332,6 +333,7 @@ export const useJournal = () => {
             const payload = {
                 lkpBranch: header.brId,
                 txtDocNo: header.docNo,
+                txtDocTypeNo: getDocTypeNo(JOURNAL_DOC_TYPE, header.docNo),
                 lkpType: header.type,
                 dtpDate: header.date,
                 strNote: header.note,

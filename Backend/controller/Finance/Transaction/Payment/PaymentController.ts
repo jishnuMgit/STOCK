@@ -550,6 +550,7 @@ export const copyPayment = async (
             strSourceDocNo,
             strDocType,
             dtpDate,
+            strDocTypeNo,
         } = req.body ?? {};
 
         if (
@@ -558,7 +559,8 @@ export const copyPayment = async (
             !strSourceBrID ||
             !strSourceDocNo ||
             !strDocType ||
-            !dtpDate
+            !dtpDate ||
+            !String(strDocTypeNo ?? "").trim()
         ) {
             return res.status(400).json({
                 success: false,
@@ -604,7 +606,7 @@ export const copyPayment = async (
         }
 
         await pool.query(
-            `CALL dbo.sp_pagepvscopy($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+            `CALL dbo.sp_pagepvscopy($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
             [
                 pstrCoID,
                 Number(pstrYear),
@@ -617,6 +619,8 @@ export const copyPayment = async (
                 formattedDate,
                 pstrUserID,
                 "Payment",
+                // fdoctypeno of the copy: built by the frontend (getDocTypeNo), passed unchanged
+                String(strDocTypeNo).trim(),
             ],
         );
 

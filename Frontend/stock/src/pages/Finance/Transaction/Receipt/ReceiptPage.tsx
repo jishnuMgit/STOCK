@@ -44,6 +44,7 @@ import ReceiptCopyPage, {
 
 import { apiFetch, getSession } from "../../../../utils/session";
 import { GetStrDocType } from "../../../../utils/receiptHelpers";
+import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 
@@ -1276,6 +1277,7 @@ const ReceiptPage: React.FC = () => {
         cbCcId,
 
         txtDocNo,
+        txtDocTypeNo: getDocTypeNo(GetStrDocType(lkpType), txtDocNo.trim()),
 
         dtpDate,
         receivedFrom,
@@ -1551,6 +1553,7 @@ const ReceiptPage: React.FC = () => {
              Do NOT generate a new number.
           */
       txtDocNo: txtDocNo.trim(),
+      txtDocTypeNo: getDocTypeNo(GetStrDocType(lkpType), txtDocNo.trim()),
 
       dtpDate: dtpDate,
       receivedFrom,
@@ -1870,6 +1873,7 @@ const ReceiptPage: React.FC = () => {
       strDocNo: values.documentNo,
       strSourceBrID: lkpBranch,
       strDocType: GetStrDocType(lkpType),
+      strDocTypeNo: getDocTypeNo(GetStrDocType(lkpType), values.documentNo),
       strSourceDocNo: txtDocNo,
       dtpDate: values.date,
       PstrUserID: pstrUserID,

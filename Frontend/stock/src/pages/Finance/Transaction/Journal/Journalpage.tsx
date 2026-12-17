@@ -44,6 +44,7 @@ import {
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { apiFetch } from "../../../../utils/session";
+import { getDocTypeNo } from "../../../../utils/docTypeNo";
 
 /* =========================================================
    HELPERS
@@ -755,6 +756,7 @@ const JournalPage: React.FC = () => {
             body: JSON.stringify({
               strBrID: values.branchId,
               strDocNo: values.documentNo,
+              strDocTypeNo: getDocTypeNo(JOURNAL_DOC_TYPE, values.documentNo),
               strSourceBrID: branch,
               strSourceDocNo: journalNo,
               dtpDate: values.date,
