@@ -202,8 +202,8 @@ const PaymentCopyPage: React.FC<PaymentCopyPageProps> = ({
                      <DatePicker
                        value={
                          date
-                           ? dayjs(date, ["DD/MM/YYYY", "DD-MM-YYYY"], true).isValid()
-                             ? dayjs(date, ["DD/MM/YYYY", "DD-MM-YYYY"], true)
+                           ? dayjs(date, ["DD/MM/YYYY", "DD/MM/YYYY"], true).isValid()
+                             ? dayjs(date, ["DD/MM/YYYY", "DD/MM/YYYY"], true)
                              : null
                            : null
                        }
