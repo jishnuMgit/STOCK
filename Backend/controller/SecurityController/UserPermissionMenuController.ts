@@ -686,7 +686,7 @@ export const copyUserPermissions = async (
       res.status(409).json({
         success: false,
         exists: true,
-        message: `User ID : '${lkpCopyToUserID}' already has permissions. Do you want to overwrite?`,
+        message: "Do you want to overwrite?",
       });
       return;
     }

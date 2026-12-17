@@ -40,6 +40,7 @@ import BeginningBalanceRouter from "./Finance/Transaction/BeginningBalanceRouter
 import StockTransferRouter from "./Sales/Transaction/StockTransferRouter.js";
 import StockAdjustmentRouter from "./Sales/Transaction/StockAdjustmentRouter.js";
 import StockDocumentPostRouter from "./Sales/Transaction/StockDocumentPostRouter.js";
+import StockDocumentUnPostRouter from "./Sales/Transaction/StockDocumentUnPostRouter.js";
 import DocumentPostRouter from "./Finance/Transaction/DocumentPostRouter.js";
 import DocumentUnPostRouter from "./Finance/Transaction/DocumentUnPostRouter.js";
 import StockDocumentRePostRouter from "./Sales/Transaction/StockDocumentRePostRouter.js";
@@ -132,6 +133,7 @@ router.use("/BeginningBalance", BeginningBalanceRouter);
 router.use("/StockTransfer", StockTransferRouter);
 router.use("/StockAdjustment", StockAdjustmentRouter);
 router.use("/StockDocumentPost", StockDocumentPostRouter);
+router.use("/StockDocumentUnPost", StockDocumentUnPostRouter);
 router.use("/DocumentPost", DocumentPostRouter);
 router.use("/UnPostDocuments", DocumentUnPostRouter);
 router.use("/StockDocumentRePost", StockDocumentRePostRouter);
