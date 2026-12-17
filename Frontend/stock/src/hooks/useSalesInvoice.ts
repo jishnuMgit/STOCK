@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, getSession } from "../utils/session";
+import { getDocTypeNo } from "../utils/docTypeNo";
+
+/* document type of the Sales Invoice (same as the backend DOC_TYPE) */
+const SALES_INVOICE_DOC_TYPE = "SI";
 
 // ============================================================
 // TYPES
@@ -879,6 +883,7 @@ const useSalesInvoice = () => {
         year,
         brId: header.brId,
         docNo: header.docNo,
+        docTypeNo: getDocTypeNo(SALES_INVOICE_DOC_TYPE, header.docNo),
         invoiceType: header.invoiceType,
         date: header.date,
         dateH: header.dateH,

@@ -243,10 +243,17 @@ export const getJournalPrint = async (
 export async function copyJournal(req: Request, res: Response) {
     try {
         const { pstrCoID, pstrYear, pstrUserID } = getCtx(res);
-        const { strBrID, strDocNo, strSourceBrID, strSourceDocNo, dtpDate } =
+        const { strBrID, strDocNo, strSourceBrID, strSourceDocNo, dtpDate, strDocTypeNo } =
             req.body ?? {};
 
-        if (!strBrID || !strDocNo || !strSourceBrID || !strSourceDocNo || !dtpDate) {
+        if (
+            !strBrID ||
+            !strDocNo ||
+            !strSourceBrID ||
+            !strSourceDocNo ||
+            !dtpDate ||
+            !String(strDocTypeNo ?? "").trim()
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Missing required journal copy fields",
@@ -290,7 +297,7 @@ export async function copyJournal(req: Request, res: Response) {
         }
 
         await pool.query(
-            `CALL dbo.sp_pagejvcopy($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+            `CALL dbo.sp_pagejvcopy($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
             [
                 pstrCoID,
                 Number(pstrYear),
@@ -302,6 +309,8 @@ export async function copyJournal(req: Request, res: Response) {
                 formattedDate,
                 pstrUserID,
                 "Journal",
+                // fdoctypeno of the copy: built by the frontend (getDocTypeNo), passed unchanged
+                String(strDocTypeNo).trim(),
             ],
         );
 

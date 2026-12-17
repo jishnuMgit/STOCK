@@ -214,6 +214,8 @@ async function callReceiptProcedure(
     strUserDate = null,
 
     details = null,
+
+    txtDocTypeNo = null,
   }: ReceiptProcedureParams,
 ): Promise<any[]> {
   if (!pstrCoID || !pstrYear) {
@@ -280,6 +282,8 @@ async function callReceiptProcedure(
     jsonDetails, // $24
 
     cursorName, // $25
+
+    txtDocTypeNo, // $26  (NEW: stored as fdoctypeno, built by the frontend)
   ];
 
   const sql = `
@@ -308,7 +312,8 @@ async function callReceiptProcedure(
       $22::varchar,
       $23::varchar,
       $24::jsonb,
-      $25::refcursor
+      $25::refcursor,
+      $26::varchar
     )
   `;
 
@@ -537,6 +542,7 @@ export async function saveReceiptService(
       txtReceivedFrom,
       txtReference,
       strNote,
+      txtDocTypeNo,
       rows = [],
     } = receipt;
 
@@ -554,6 +560,10 @@ export async function saveReceiptService(
 
     if (isEmpty(txtDocNo)) {
       throw new Error("Receipt number is required");
+    }
+
+    if (isEmpty(txtDocTypeNo)) {
+      throw new Error("Document type number is required");
     }
 
     if (isEmpty(dtpDate)) {
@@ -608,6 +618,8 @@ export async function saveReceiptService(
 
         txtDocNo,
 
+        txtDocTypeNo: clean(txtDocTypeNo),
+
         dtpDate,
 
         txtReceivedFrom,
@@ -661,6 +673,8 @@ export async function saveReceiptService(
       strDocType,
 
       txtDocNo,
+
+      txtDocTypeNo: clean(txtDocTypeNo),
 
       dtpDate,
 
@@ -818,6 +832,7 @@ export async function updateReceiptService(
     lkpCBAccountName,
     strNote,
     cbCcId,
+    txtDocTypeNo,
     rows = [],
   } = receipt;
 
@@ -834,6 +849,10 @@ export async function updateReceiptService(
 
     if (isEmpty(txtDocNo)) {
       throw new Error("Document number is required");
+    }
+
+    if (isEmpty(txtDocTypeNo)) {
+      throw new Error("Document type number is required");
     }
 
     if (isEmpty(dtpDate)) {
@@ -889,6 +908,8 @@ export async function updateReceiptService(
       strDocType,
 
       txtDocNo: clean(txtDocNo),
+
+      txtDocTypeNo: clean(txtDocTypeNo),
 
       txtSlNo: 0,
 
@@ -989,6 +1010,8 @@ export async function updateReceiptService(
       strDocType,
 
       txtDocNo: clean(txtDocNo),
+
+      txtDocTypeNo: clean(txtDocTypeNo),
 
       txtSlNo: 1,
 
