@@ -785,7 +785,7 @@ const JournalPage: React.FC = () => {
       setShowJournalCopy(false);
 
       // the copied journal stays on screen: load it once the user clicks OK
-      notify.success("Copied successfully", async () => {
+      notify.success(`Journal copied to ${values.documentNo}`, async () => {
         if (values.branchId !== branch) {
           skipDocNoFetchRef.current = true;
           setBranch(values.branchId);

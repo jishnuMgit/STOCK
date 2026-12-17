@@ -1908,7 +1908,7 @@ const ReceiptPage: React.FC = () => {
     setShowReceiptCopy(false);
 
     notify.success(
-      copyResult.message || "Receipt copied successfully.",
+      `Receipt copied to ${values.documentNo}`,
       async () => {
         lastLookupKeyRef.current = "";
         setLkpBranch(values.branchId);
