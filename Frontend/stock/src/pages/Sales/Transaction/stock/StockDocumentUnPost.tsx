@@ -1,35 +1,26 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
-import { FilterRow,  PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";//PeriodFilter
+import { dayFirstProps, FilterRow, PeriodFilterDateOnly, ReportForm } from "../../../../components/common/ReportFilters";//PeriodFilter
 import CommonTableSelect, { type TableSelectOption } from "../../../../components/common/CommonTableSelect";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import { useConfirmModal } from "../../../../hooks/useConfirmModal";
+import { tryGetServerDate } from "../../../../utils/serverDate";
 import { useAltShortcuts } from "../../../../hooks/useAltShortcuts";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
 
 type Option = TableSelectOption;
-type UnPostMode = "By Document No." | "By Document Date" | "Beginning Balance";
+// rdgPost: how the documents are picked (the same values as Document Un-Post of Finance)
+type PostMode = "ID" | "Date";
 
 dayjs.extend(customParseFormat);
 
 const DATE_FORMAT = "DD-MM-YYYY";
 const TODAY = dayjs().format(DATE_FORMAT);
 
-// ---- dummy data (replace with the API later) ----
-const BRANCH_OPTIONS: Option[] = [
-  { value: "RH", label: "Riyadh" },
-  { value: "JD", label: "Jeddah" },
-  { value: "DM", label: "Dammam" },
-];
-
-const DOCUMENT_OPTIONS: Option[] = [
-  
-
-  { value: "SI", label: "Sales Invoice" },
-  { value: "PI", label: "Purchase Invoice" },
-];
+const api = import.meta.env.VITE_API_URL;
 
 // same look as the other form boxes of the app
 const LABEL_CLS =
@@ -39,58 +30,152 @@ const INPUT_CLS =
 
 const StockDocumentUnPost: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const { notify, dialog: messageDialog } = useMessageModal("Document Un-Post");
+  // the common Yes / No question window
+  const { confirm, dialog: confirmDialog } = useConfirmModal();
 
-  const [branch, setBranch] = useState<Option | null>(null);
-  const [document, setDocument] = useState<Option | null>(null);
-  const [mode, setMode] = useState<UnPostMode>("By Document No.");
+  // the two lists come from the server (GET /StockDocumentUnPost/lookups)
+  const [branchOptions, setBranchOptions] = useState<Option[]>([]);
+  const [documentOptions, setDocumentOptions] = useState<Option[]>([]);
+  const [lkpBranch, setLkpBranch] = useState<Option | null>(null);
+  const [lkpDocument, setLkpDocument] = useState<Option | null>(null);
+  const [rdgPost, setRdgPost] = useState<PostMode>("ID");
 
-  const [fromNo, setFromNo] = useState("");
-  const [toNo, setToNo] = useState("");
-  const [fromDate, setFromDate] = useState(TODAY);
-  const [toDate, setToDate] = useState(TODAY);
+  const [txtFromDocNo, setTxtFromDocNo] = useState("");
+  const [txtToDocNo, setTxtToDocNo] = useState("");
+  // the prefix of the Document Nos. of the chosen document in the chosen branch (e.g. "JD-26"): the boxes start with it
+  const [txtPrefix, setTxtPrefix] = useState("");
+  const [dtpFromDate, setDtpFromDate] = useState(TODAY);
+  const [dtpToDate, setDtpToDate] = useState(TODAY);
 
   const [busy, setBusy] = useState(false);
 
   const handleEnterAsTab = useEnterAsTab();
 
-  // the cursor starts on the Branch box
-  useInitialFocus(true, "cboBranch");
+  // the cursor starts on the Branch box (once the lists are loaded)
+  const [lookupsLoaded, setLookupsLoaded] = useState(false);
+  useInitialFocus(lookupsLoaded, "lkpBranch");
+
+  // the Branch list (the branches the user has a right to) and the Document list (the stock documents of Stock Document Post)
+  useEffect(() => {
+    const loadLookups = async () => {
+      try {
+        const response = await fetch(`${api}/StockDocumentUnPost/lookups`, { credentials: "include" });
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          notify.error(result.message || "Failed to load the lookups");
+          return;
+        }
+
+        const branches: Option[] = result.branches.map(
+          (b: { lkpBranch: string; txtBranchName: string }) => ({ value: b.lkpBranch, label: b.txtBranchName }),
+        );
+        const documents: Option[] = result.documents.map(
+          (d: { lkpDocument: string; txtDocumentName: string }) => ({ value: d.lkpDocument, label: d.txtDocumentName }),
+        );
+
+        setBranchOptions(branches);
+        setDocumentOptions(documents);
+        // the user's default branch (when one is set)
+        setLkpBranch(branches.find((b) => b.value === result.lkpDefaultBranch) ?? null);
+      } catch {
+        notify.error("Cannot connect to Stock Document Un-Post API.");
+      } finally {
+        setLookupsLoaded(true);
+      }
+    };
+
+    void loadLookups();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // the old SetPrefix: once the Branch and the Document are chosen, the From / To Document No. start with the prefix
+  useEffect(() => {
+    if (!lkpBranch || !lkpDocument) {
+      setTxtPrefix("");
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadPrefix = async () => {
+      try {
+        const query = new URLSearchParams({
+          PstrYear: localStorage.getItem("PstrYear") ?? "",
+          lkpBranch: lkpBranch.value,
+          lkpDocument: lkpDocument.value,
+        });
+        const response = await fetch(`${api}/StockDocumentUnPost/prefix?${query.toString()}`, { credentials: "include" });
+        const result = await response.json();
+
+        if (cancelled) return;
+
+        const prefix: string = response.ok && result.success ? String(result.txtPrefix ?? "") : "";
+
+        setTxtPrefix(prefix);
+        setTxtFromDocNo(prefix);
+        setTxtToDocNo(prefix);
+      } catch {
+        if (!cancelled) setTxtPrefix("");
+      }
+    };
+
+    void loadPrefix();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lkpBranch, lkpDocument]);
+
+  // the old rdgByIDOrDate change: the boxes are cleared (By Document No. starts again with the prefix)
+  const changeMode = (next: PostMode) => {
+    setRdgPost(next);
+    setTxtFromDocNo(next === "ID" ? txtPrefix : "");
+    setTxtToDocNo(next === "ID" ? txtPrefix : "");
+    setDtpFromDate(TODAY);
+    setDtpToDate(TODAY);
+
+    if (next === "ID") setTimeout(() => document.getElementById("txtFromDocNo")?.focus(), 0);
+
+    // By Document Date: the cursor goes to the From date (its day part), as it goes to the From Doc. No. above
+    if (next === "Date") {
+      setTimeout(() => {
+        document.getElementById("dtpFromDate")?.parentElement?.querySelector<HTMLElement>('[role="spinbutton"]')?.focus();
+      }, 0);
+    }
+  };
 
   const handleClose = () => onClose?.();
 
   const validate = (): boolean => {
-    if (!branch) {
+    if (!lkpBranch) {
       notify.error("Please select 'Branch'");
       return false;
     }
-    if (!document) {
+    if (!lkpDocument) {
       notify.error("Please select 'Document'");
       return false;
     }
-    if (mode === "By Document No.") {
-      if (!fromNo.trim()) {
+    if (rdgPost === "ID") {
+      // what is typed after the prefix
+      const from = txtFromDocNo.trim();
+      const typed = txtPrefix && from.startsWith(txtPrefix) ? from.slice(txtPrefix.length) : from;
+
+      if (!typed) {
         notify.error("Please enter 'From Document No.'");
         return false;
       }
-      if (!toNo.trim()) {
-        notify.error("Please enter 'To Document No.'");
-        return false;
-      }
-      if (Number(fromNo) > Number(toNo)) {
-        notify.error("'To Document No.' should be greater than or equal to 'From Document No.'");
-        return false;
-      }
     }
-    if (mode === "By Document Date") {
-      if (!fromDate) {
+    if (rdgPost === "Date") {
+      if (!dtpFromDate) {
         notify.error("Please select 'From Date'");
         return false;
       }
-      if (!toDate) {
+      if (!dtpToDate) {
         notify.error("Please select 'To Date'");
         return false;
       }
-      if (dayjs(fromDate, DATE_FORMAT).isAfter(dayjs(toDate, DATE_FORMAT))) {
+      if (dayjs(dtpFromDate, DATE_FORMAT).isAfter(dayjs(dtpToDate, DATE_FORMAT))) {
         notify.error("'To Date' should be greater than or equal to 'From Date'");
         return false;
       }
@@ -98,23 +183,61 @@ const StockDocumentUnPost: React.FC<{ onClose?: () => void }> = ({ onClose }) =>
     return true;
   };
 
-  // UI only: validates, confirms, then pretends to work for a moment
-  const handleUnPost = () => {
+  // the Un-Post button: validates, confirms, then un-posts on the server (POST /StockDocumentUnPost/unpost)
+  const handleUnPost = async () => {
     if (busy || !validate()) return;
-    if (!window.confirm("Do you want to Un-Post the selected documents?")) return;
+
+    const shouldUnPost = await confirm({
+      title: "Document Un-Post",
+      message: "Do you want to unpost the document?",
+      confirmLabel: "Yes",
+      cancelLabel: "No",
+    });
+    if (!shouldUnPost) return;
 
     setBusy(true);
-    setTimeout(() => {
+    try {
+      // the time of the un-post: the database server's clock (the common /datetime/server-date)
+      const dtpServerDate = await tryGetServerDate();
+
+      const response = await fetch(`${api}/StockDocumentUnPost/unpost`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          PstrYear: localStorage.getItem("PstrYear") ?? "",
+          dtpServerDate,
+          lkpBranch: lkpBranch?.value ?? "",
+          lkpDocument: lkpDocument?.value ?? "",
+          rdgPost,
+          txtFromDocNo: txtFromDocNo.trim(),
+          txtToDocNo: txtToDocNo.trim(),
+          dtpFromDate: dayjs(dtpFromDate, DATE_FORMAT).format("YYYY-MM-DD"),
+          dtpToDate: dayjs(dtpToDate, DATE_FORMAT).format("YYYY-MM-DD"),
+        }),
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        notify.error(result.message || "The documents could not be un-posted");
+        if (result.field) setTimeout(() => document.getElementById(result.field)?.focus(), 0);
+        return;
+      }
+
+      // the server's own words ("<n> Document(s) Un-Posted" is shown as it is)
+      notify.success(result.message);
+    } catch {
+      notify.error("Cannot connect to Stock Document Un-Post API.");
+    } finally {
       setBusy(false);
-      notify.error("Documents Un-Posted successfully");
-    }, 600);
+    }
   };
 
   // Alt+U -> Un-Post, Alt+C -> Close (the underlined letters on the buttons)
   useAltShortcuts({ u: handleUnPost, c: handleClose });
 
-  const byNo = mode === "By Document No.";
-  const byDate = mode === "By Document Date";
+  const byNo = rdgPost === "ID";
+  const byDate = rdgPost === "Date";
 
   return (
     <div className="w-full h-full flex justify-center items-start bg-white">
@@ -123,30 +246,31 @@ const StockDocumentUnPost: React.FC<{ onClose?: () => void }> = ({ onClose }) =>
           title="Stock Document Un-Post"
           labelWidth={165}
           onKeyDown={handleEnterAsTab}
-          overlay={<>{messageDialog}</>}
+          overlay={<>{messageDialog}{confirmDialog}</>}
         >
           {/* Branch */}
           <div className="flex items-center gap-2">
             <div className={LABEL_CLS}>Branch :</div>
             <div className="w-[250px] shrink-0">
               <CommonTableSelect
-                inputId="cboBranch"
-                options={BRANCH_OPTIONS}
-                value={branch}
-                onChange={setBranch}
+                inputId="lkpBranch"
+                options={branchOptions}
+                value={lkpBranch}
+                onChange={setLkpBranch}
                 columns={[
                   { key: "label", label: "Branch" },
-                  { key: "value", label: "ID", width: "50px" },
+                  { key: "value", label: "ID", width: "50px", align: "center" },
                 ]}
                 placeholder="Select Branch"
                 width="250px"
                 menuWidth="300px"
-                isClearable
+                isClearable={false}
                 headerFontSize="12px"
                 borderColor="#d7dee7"
                 hoverBorderColor="#9fdfbc"
                 noOptionsMessage={() => "No Branch Found"}
                 menuZIndex={99999}
+                menuPortalTarget={document.body}
               />
             </div>
           </div>
@@ -156,23 +280,25 @@ const StockDocumentUnPost: React.FC<{ onClose?: () => void }> = ({ onClose }) =>
             <div className={LABEL_CLS}>Document :</div>
             <div className="w-[250px] shrink-0 ">
               <CommonTableSelect
-                inputId="cboDocument"
-                options={DOCUMENT_OPTIONS}
-                value={document}
-                onChange={setDocument}
+                inputId="lkpDocument"
+                options={documentOptions}
+                value={lkpDocument}
+                onChange={setLkpDocument}
                 columns={[
                   { key: "label", label: "Document" },
-                  { key: "value", label: "ID", width: "50px" },
+                  { key: "value", label: "ID", width: "50px", align: "center" },
                 ]}
                 placeholder="Select Document"
+                menuMaxHeight="340px"
                 width="250px"
                 menuWidth="300px"
-                isClearable
+                isClearable={false}
                 headerFontSize="12px"
                 borderColor="#d7dee7"
                 hoverBorderColor="#9fdfbc"
                 noOptionsMessage={() => "No Document Found"}
                 menuZIndex={99999}
+                menuPortalTarget={document.body}
               />
             </div>
           </div>
@@ -181,28 +307,21 @@ const StockDocumentUnPost: React.FC<{ onClose?: () => void }> = ({ onClose }) =>
           <FilterRow
             className="w-full -mt-1"
             panel={
-              <RadioPanel id="rdgUnPost" className="h-15.5 w-[var(--filter-panel,9.5rem)]">
+              <RadioPanel id="rdgPost" className="h-15.5 w-[var(--filter-panel,9.5rem)]">
                 <CustomRadio
-                  name="rdgUnPost"
-                  value="By Document No."
+                  name="rdgPost"
+                  value="ID"
                   label="By Document No."
                   checked={byNo}
-                  onChange={() => setMode("By Document No.")}
+                  onChange={() => changeMode("ID")}
                 />
                 <CustomRadio
-                  name="rdgUnPost"
-                  value="By Document Date"
+                  name="rdgPost"
+                  value="Date"
                   label="By Document Date"
                   checked={byDate}
-                  onChange={() => setMode("By Document Date")}
+                  onChange={() => changeMode("Date")}
                 />
-                {/* <CustomRadio
-                  name="rdgUnPost"
-                  value="Beginning Balance"
-                  label="Beginning Balance"
-                  checked={mode === "Beginning Balance"}
-                  onChange={() => setMode("Beginning Balance")}
-                /> */}
               </RadioPanel>
             }
           >
@@ -210,33 +329,34 @@ const StockDocumentUnPost: React.FC<{ onClose?: () => void }> = ({ onClose }) =>
               {byNo && (
                 <div className="flex gap-1.5 -ml-2">
                   <input
-                    id="txtFromNo"
+                    id="txtFromDocNo"
                     type="text"
-                    inputMode="numeric"
-                    placeholder="From No."
+                    maxLength={15}
+                    placeholder="From Doc. No."
                     className={INPUT_CLS}
-                    value={fromNo}
-                    onChange={(e) => setFromNo(e.target.value.replace(/\D/g, ""))}
+                    value={txtFromDocNo}
+                    onChange={(e) => setTxtFromDocNo(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""))}
+                    onBlur={() => setTxtToDocNo(txtFromDocNo)}
                   />
                   <input
-                    id="txtToNo"
+                    id="txtToDocNo"
                     type="text"
-                    inputMode="numeric"
-                    placeholder="To No."
+                    maxLength={15}
+                    placeholder="To Doc. No."
                     className={INPUT_CLS}
-                    value={toNo}
-                    onChange={(e) => setToNo(e.target.value.replace(/\D/g, ""))}
+                    value={txtToDocNo}
+                    onChange={(e) => setTxtToDocNo(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""))}
                   />
                 </div>
               )}
 
               {/* From / To date */}
-              <div className={byDate ? " mt-8 -ml-2" : "pointer-events-none opacity-50 hidden"}>
+              <div className={byDate ? " mt-8 -ml-2" : "pointer-events-none opacity-50 hidden"} {...dayFirstProps}>
                 <PeriodFilterDateOnly
-                  from={fromDate}
-                  to={toDate}
-                  onFromChange={setFromDate}
-                  onToChange={setToDate}
+                  from={dtpFromDate}
+                  to={dtpToDate}
+                  onFromChange={setDtpFromDate}
+                  onToChange={setDtpToDate}
                 />
               </div>
             </div>

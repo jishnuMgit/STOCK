@@ -6,6 +6,9 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import selectComponents from "../../../components/common/selectComponents";
+import CustomLinkedPairSelect, {
+  type PairSelectOption,
+} from "../../../components/common/CustomLinkedPairSelect";
 import Header from "../../../components/sharecomponents/Header";
 
 dayjs.extend(customParseFormat);
@@ -118,13 +121,10 @@ const sampleAssets: Asset[] = [
   },
 ];
 
-const itemIdOptions: Option[] = sampleAssets.map((a) => ({
-  value: a.id,
-  label: a.id,
-}));
-const itemNameOptions: Option[] = sampleAssets.map((a) => ({
-  value: a.id,
-  label: a.name,
+const assetPairOptions: PairSelectOption[] = sampleAssets.map((asset) => ({
+  value: asset.id,
+  firstLabel: asset.id,
+  secondLabel: asset.name,
 }));
 
 type FormState = {
@@ -382,19 +382,19 @@ const ItemRows: React.FC<{
     labelClassName={LL}
     className="sm:col-span-2 lg:col-span-12"
   >
-    <Combo
-      id="lkpItemID"
-      options={itemIdOptions}
-      value={itemId}
-      onChange={onItemChange}
-      className="w-27.5 shrink-0 "
-    />
-    <Combo
-      id="lkpItemName"
-      options={itemNameOptions}
-      value={itemId}
-      onChange={onItemChange}
-      className="flex-1 ml-[5px]"
+    <CustomLinkedPairSelect
+      firstInputId="lkpItemID"
+      secondInputId="lkpItemName"
+      options={assetPairOptions}
+      firstValue={itemId}
+      secondValue={itemId}
+      firstHeader="Asset ID"
+      secondHeader="Asset Name"
+      firstWidth={140}
+      secondWidth={570}
+      gap={5}
+      headerFontSize="14px"
+      onChange={(option) => onItemChange(option?.value ?? null)}
     />
   </Field>
 );
@@ -435,7 +435,7 @@ const AssetInfoRows: React.FC<{ asset: Asset | null }> = ({ asset }) => (
       labelClassName={LL}
       className="sm:col-span-2 lg:col-span-12"
     >
-      <div className="w-27.5 shrink-0">
+      <div className="w-35 shrink-0">
         <ReadOnlyBox id="txtAssetAccountID" value={asset?.accountId ?? ""} />
       </div>
       <ReadOnlyBox id="txtAssetAccountName" value={asset?.accountName ?? ""} />

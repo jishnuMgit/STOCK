@@ -19,7 +19,7 @@ import Header from "../../components/common/Header";
 
 dayjs.extend(customParseFormat);
 
-const PAGE_TITLE = "CS Beginning Balance";
+const PAGE_TITLE = "Customer/Supplier Beginning Balance";
 const DATE_FORMAT = "DD-MM-YYYY";
 const ROW_COUNT = 16;
 
@@ -314,7 +314,7 @@ const CSBeginningBalancePage: React.FC = () => {
               options={idOptions}
               columns={ID_COLUMNS}
               onChange={handlePartyChange}
-              menuWidth="575px"
+              menuWidth="715px"
             />
           </div>
           <div className="w-145">
@@ -324,7 +324,7 @@ const CSBeginningBalancePage: React.FC = () => {
               options={nameOptions}
               columns={NAME_COLUMNS}
               onChange={handlePartyChange}
-              menuWidth="575px"
+              menuWidth="700px"
             />
           </div>
         </section>
@@ -372,8 +372,8 @@ const CSBeginningBalancePage: React.FC = () => {
         {/* totals sit under Debit Amt. and Credit Amt. */}
         <div className={`mx-3 grid ${COLS} items-center py-2`}>
           <div className="col-span-4 pr-2 text-right text-[14px]">Total :</div>
-          <div className={totalCls}>{money(totals.debit)}</div>
-          <div className={totalCls}>{money(totals.credit)}</div>
+          <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.debit)}</div>
+          <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.credit)}</div>
         </div>
 
         <footer className="flex flex-wrap justify-center gap-2 pb-3">

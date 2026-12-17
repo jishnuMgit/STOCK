@@ -1,7 +1,7 @@
 // RptSOARpt.ts
 // The printed Statement Of Account (port of rptSOARpt / rptSOAAgeRpt): A4 PORTRAIT, one
 // section per account: company, heading, period, customer block, then
-// Date / Br. ID / Doc. No. / Description / Debit / Credit / Balance,
+// Date / Br. ID / Document No. / Description / Debit / Credit / Balance,
 // Total, the ageing line (when asked), the statement note, bank details and
 // "Prepared By". "Page x / y" top right, "Printed By : user  date" bottom right.
 // Opens the browser print dialog from a hidden iframe (no pop-up to block).
@@ -71,8 +71,6 @@ export const money = (v: number | null) =>
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       });
-// debit / credit stay empty when 0
-export const blankZero = (v: number) => (v ? money(v) : "");
 export const balanceWithDrCr = (v: number) =>
   `${money(Math.abs(v))}${v < 0 ? " Cr" : v > 0 ? " Dr" : ""}`;
 
@@ -116,13 +114,13 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
 
   <table class="grid">
     <colgroup>
-      <col style="width:9%" /><col style="width:9%" />
-      <col style="width:15%" /><col style="width:24%" />
+      <col style="width:9%" /><col style="width:7%" />
+      <col style="width:14.3%" /><col style="width:26.7%" />
       <col style="width:14%" /><col style="width:14.5%" /><col style="width:14.5%" />
     </colgroup>
     <thead>
       <tr>
-        <th>Date</th><th>Br. ID</th><th>Doc. No.</th><th>Description</th>
+        <th>Date</th><th>Br. ID</th><th>Document No.</th><th>Description</th>
         <th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th>
       </tr>
     </thead>
@@ -132,8 +130,8 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
           (row) => `<tr>
         <td>${esc(row.date)}</td><td>${esc(row.brId)}</td>
         <td>${esc(row.docNo)}</td><td>${esc(row.description)}</td>
-        <td class="r">${esc(blankZero(row.debit))}</td>
-        <td class="r">${esc(blankZero(row.credit))}</td>
+        <td class="r">${esc(money(row.debit))}</td>
+        <td class="r">${esc(money(row.credit))}</td>
         <td class="r">${esc(balanceWithDrCr(row.balance))}</td>
       </tr>`,
         )
@@ -212,14 +210,14 @@ export const buildHtml = (r: PrintReport) => {
   tr { page-break-inside: avoid; }
   /* the columns of the block follow the grid below: the right-hand pair starts at 62% of the width (room for a long customer name) and its value ends at the right edge of the Balance column */
   .info { margin-bottom: 8px; }
-  .info td { padding: 1.2px 4px; vertical-align: top; overflow-wrap: anywhere; }
-  .info .k { font-weight: bold; padding-right: 0; }          /* fixed label width: the colon sits right after the label */
+  .info td { padding: 3px 4px; vertical-align: top; overflow-wrap: anywhere; }
+  .info .k { padding-right: 0; }                                       /* fixed label width: the colon sits right after the label */
   .info tr td:first-child { padding-left: 0; }               /* lines up with the Branch line above */
-  .info .c { text-align: left; padding: 1.2px 0; }
+  .info .c { text-align: left; padding: 3px 0; }
   .info .v { text-align: left; padding-left: 8px; }          /* the right-hand block sits at the right edge; its values start right after the colon (112 px fits the biggest Credit Limit: an integer column, 2,147,483,647.00) */
   th { border: 1px solid ${lineColor}; height: ${REPORT_STYLE.html.rowHeight}px; font-size: 11px;
        padding: 0 ${REPORT_STYLE.html.cellPaddingX}px; font-weight: normal; text-align: left; }
-  .grid td { border: 1px solid ${lineColor}; border-top: 0; padding: 2px ${REPORT_STYLE.html.cellPaddingX}px; font-size: 11px;
+  .grid td { border: 1px solid ${lineColor}; border-top: 0; height: ${REPORT_STYLE.html.rowHeight}px; padding: 2px ${REPORT_STYLE.html.cellPaddingX}px; font-size: 11px;
              vertical-align: middle; overflow-wrap: anywhere; }
   .r { text-align: right; }
   .tot td { font-weight: bold; border-top: 1px solid ${lineColor}; }

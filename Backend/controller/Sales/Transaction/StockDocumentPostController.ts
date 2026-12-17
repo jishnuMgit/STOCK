@@ -36,8 +36,8 @@ const MENU_ID = "020105";
 
 const SCREEN_NAME = "Stock Document Post";
 
-// the documents whose post procedure (the old SP_PRPost / SP_SIPost / SP_SRPost) is not built yet
-const POST_NOT_BUILT = ["PR", "SI", "SR"];
+// the documents whose post procedure (the old SP_PRPost / SP_SRPost) is not built yet
+const POST_NOT_BUILT = ["PR", "SR"];
 
 // the documents that bring stock IN: no stock check (the old strArrDocType: PI, SRC, SRR)
 const NO_STOCK_CHECK = ["PI", "SR"];
@@ -55,7 +55,7 @@ const DOCUMENT_TITLE: Record<string, string> = {
 };
 
 // the title of a document type (a type that has none above keeps its name from tbldocument)
-const documentTitle = (docType: string, docName: string): string =>
+export const documentTitle = (docType: string, docName: string): string =>
   DOCUMENT_TITLE[docType] ?? docName;
 
 const text = (value: unknown): string => String(value ?? "").trim();

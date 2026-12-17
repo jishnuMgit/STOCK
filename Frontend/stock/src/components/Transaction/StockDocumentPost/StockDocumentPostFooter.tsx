@@ -30,7 +30,7 @@ const StockDocumentPostFooter: React.FC<StockDocumentPostFooterProps> = ({
     </div>
 
     {/* Actions */}
-    <div className="-mb-3 flex justify-center gap-3">
+    <div className="flex justify-center gap-3">
       <ActionButton
         id="btnPost"
         label="Post"
