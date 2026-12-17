@@ -143,9 +143,9 @@ BEGIN
     /* ---------------------------------------------------------
        the documents of the range: one row each (the Stock Transfer is its ST lines; its STI lines go with it)
     --------------------------------------------------------- */
-    DROP TABLE IF EXISTS _stunpost_range;
+    DROP TABLE IF EXISTS tmp_tblstockunpost;
 
-    CREATE TEMP TABLE _stunpost_range ON COMMIT DROP AS
+    CREATE TEMP TABLE tmp_tblstockunpost ON COMMIT DROP AS
     SELECT t.fdoctype,
            t.fdocno,
            t.fbrid,
@@ -170,19 +170,19 @@ BEGIN
      GROUP BY t.fdoctype, t.fdocno, t.fbrid;
 
     -- the ones of the range that are not posted: nothing is done to them
-    SELECT COUNT(*) INTO p_intskippedcount FROM _stunpost_range WHERE NOT posted;
+    SELECT COUNT(*) INTO p_intskippedcount FROM tmp_tblstockunpost WHERE NOT posted;
 
-    DELETE FROM _stunpost_range WHERE NOT posted;
+    DELETE FROM tmp_tblstockunpost WHERE NOT posted;
 
-    IF NOT EXISTS (SELECT 1 FROM _stunpost_range) THEN
+    IF NOT EXISTS (SELECT 1 FROM tmp_tblstockunpost) THEN
         RETURN;
     END IF;
 
     /* ---------------------------------------------------------
        the checks (nothing has been changed yet)
     --------------------------------------------------------- */
-    IF EXISTS (SELECT 1 FROM _stunpost_range WHERE zatca) THEN
-        SELECT r.fdocno INTO v_blk FROM _stunpost_range r WHERE r.zatca ORDER BY r.fdocno LIMIT 1;
+    IF EXISTS (SELECT 1 FROM tmp_tblstockunpost WHERE zatca) THEN
+        SELECT r.fdocno INTO v_blk FROM tmp_tblstockunpost r WHERE r.zatca ORDER BY r.fdocno LIMIT 1;
         RAISE EXCEPTION 'Sales Invoice % is already cleared by ZATCA and cannot be un-posted', v_blk.fdocno;
     END IF;
 
@@ -194,7 +194,7 @@ BEGIN
                x.fdocno   AS xdocno,
                l.fbrid    AS brid,
                l.fitemid  AS itemid
-          FROM _stunpost_range r
+          FROM tmp_tblstockunpost r
           JOIN dbo.tblstocktrans l
             ON l.fcoid = p_pstrcoid AND l.fyear = p_pstryear AND l.fdocno = r.fdocno
            AND ((l.fdoctype = r.fdoctype AND l.fbrid = r.fbrid)
@@ -206,7 +206,7 @@ BEGIN
            AND COALESCE(x.fpostingno, '') > COALESCE(r.fpostingno, '')
          WHERE NOT EXISTS (
                    SELECT 1
-                     FROM _stunpost_range r2
+                     FROM tmp_tblstockunpost r2
                     WHERE r2.fdocno   = x.fdocno
                       AND r2.fdoctype = CASE WHEN x.fdoctype = 'STI' THEN 'ST' ELSE x.fdoctype END
                       AND r2.fbrid    = CASE WHEN x.fdoctype = 'STI' THEN x.fstbrid ELSE x.fbrid END
@@ -222,7 +222,7 @@ BEGIN
        un-post, the newest posting first
     --------------------------------------------------------- */
     FOR v_doc IN
-        SELECT * FROM _stunpost_range ORDER BY fpostingno DESC NULLS LAST, fdocno DESC
+        SELECT * FROM tmp_tblstockunpost ORDER BY fpostingno DESC NULLS LAST, fdocno DESC
     LOOP
 
         FOR v_line IN
