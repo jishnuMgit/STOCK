@@ -51,6 +51,10 @@
 --   line that has none yet (COALESCE).
 --   * Needs:  tblstocktrans.fsn.
 --
+-- ADDED: fdoctypeno ("BS/BS" = doc type / doc no), as on Receipt: built on the screen (utils/docTypeNo.ts getDocTypeNo),
+--   passed unchanged by the backend as p_strdoctypeno. Mode S writes it on the new line; modes M1 and M put it on the
+--   existing lines. S, M and M1 refuse a call without it.
+--
 -- As in the original, the year is used ONLY by mode S (it writes fyear); every
 -- other mode finds its rows by company + branch + doc type (+ Sl.# for M1 / D1).
 --
@@ -85,6 +89,9 @@ DROP PROCEDURE IF EXISTS dbo.sp_pagebeginningstock(character varying, character 
 -- ... and the version before p_dtpserverdate was added
 DROP PROCEDURE IF EXISTS dbo.sp_pagebeginningstock(character varying, character varying, character varying, character varying, character varying, character varying, timestamp without time zone, boolean, character varying, smallint, character varying, character varying, numeric, numeric, numeric, smallint, character varying, character varying, character varying, character varying, refcursor);
 
+-- ... and the version before p_strdoctypeno was added
+DROP PROCEDURE IF EXISTS dbo.sp_pagebeginningstock(character varying, character varying, character varying, character varying, character varying, character varying, timestamp without time zone, boolean, character varying, smallint, character varying, character varying, numeric, numeric, numeric, smallint, character varying, character varying, character varying, character varying, timestamp without time zone, refcursor);
+
 CREATE OR REPLACE PROCEDURE dbo.sp_pagebeginningstock(
     IN    p_strmode          character varying,
     IN    p_pstrcoid         character varying,
@@ -107,7 +114,8 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pagebeginningstock(
     IN    p_strnote          character varying DEFAULT NULL::character varying,
     IN    p_strsavingno character varying DEFAULT NULL::character varying,
     IN    p_dtpserverdate    timestamp without time zone DEFAULT NULL::timestamp without time zone,
-    INOUT p_result_cursor    refcursor         DEFAULT 'cur_beginningstock'::refcursor)
+    INOUT p_result_cursor    refcursor         DEFAULT 'cur_beginningstock'::refcursor,
+    IN    p_strdoctypeno     character varying DEFAULT NULL::character varying)
  LANGUAGE plpgsql
 AS $procedure$
 DECLARE
@@ -115,7 +123,12 @@ DECLARE
     v_suserdate  timestamp without time zone;
     v_muserid    character varying;
     v_muserdate  timestamp without time zone;
+    v_doctypeno  character varying := NULLIF(TRIM(p_strdoctypeno), '');
 BEGIN
+
+    IF p_strmode IN ('S', 'M', 'M1') AND v_doctypeno IS NULL THEN
+        RAISE EXCEPTION 'p_strdoctypeno is required for mode %. Document: %', p_strmode, p_strdocno;
+    END IF;
 
     IF p_strmode = 'GHD' THEN
 
@@ -151,13 +164,13 @@ BEGIN
     ELSIF p_strmode = 'S' THEN
 
         INSERT INTO dbo.tblstocktrans (
-            fcoid, fyear, fbrid, fdoctype, fdocno, fdate, fslno,
+            fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, fdate, fslno,
             fitemid, funit, fqtyin, funitcost, ftotalcost,
             forigin, fpost, ftransno,
             fcuserid, fcuserdate, fnote, fsavingno, fitemgroupid, fsn
         )
         VALUES (
-            p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, p_dtpdate, p_intslno,
+            p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, v_doctypeno, p_dtpdate, p_intslno,
             p_stritemid, p_strunit,
             COALESCE(p_numqtyin, 0), COALESCE(p_numunitcost, 0), COALESCE(p_numtotalcost, 0),
             'UI', p_blnpost, p_strtransno,
@@ -181,6 +194,7 @@ BEGIN
          LIMIT 1;
 
         UPDATE dbo.tblstocktrans SET
+            fdoctypeno = v_doctypeno,
             fdate      = p_dtpdate,
             fcuserid   = v_suserid,
             fcuserdate = v_suserdate,
@@ -197,6 +211,7 @@ BEGIN
     ELSIF p_strmode = 'M1' THEN
 
         UPDATE dbo.tblstocktrans SET
+            fdoctypeno = v_doctypeno,
             fslno      = p_intslno,
             fitemid    = p_stritemid,
             fitemgroupid = dbo.getitemgroupid(p_pstrcoid, p_stritemid),

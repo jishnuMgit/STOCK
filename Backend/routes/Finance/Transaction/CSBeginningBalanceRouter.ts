@@ -10,6 +10,7 @@ import {
   postBeginningBalance,
   printBeginningBalance,
   downloadBeginningBalanceExcel,
+  deleteBeginningBalanceLine,
 } from "../../../controller/Finance/Transaction/CSBeginningBalanceController.js";
 
 const router = express.Router();
@@ -21,6 +22,7 @@ router.get("/getBeginningBalance", authenticate, getBeginningBalance);
 // POSTs: the lines travel in the body
 router.post("/saveBeginningBalance", authenticate, saveBeginningBalance);
 router.post("/deleteBeginningBalance", authenticate, deleteBeginningBalance);
+router.post("/deleteBeginningBalanceLine", authenticate, deleteBeginningBalanceLine);
 router.post("/postBeginningBalance", authenticate, postBeginningBalance);
 router.post("/printBeginningBalance", authenticate, printBeginningBalance);
 router.post("/downloadBeginningBalanceExcel", authenticate, downloadBeginningBalanceExcel);

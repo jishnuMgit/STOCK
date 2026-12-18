@@ -23,6 +23,8 @@
 --   fccid   the From branch when the account is an income / expense account
 --           (dbo.isincomeorexpense), otherwise blank - as in the original
 --   Both rows are inserted unposted and then marked posted, as the original does.
+--   fdoctypeno ('ST/<Entry No.>') is copied from the transfer's rows in tblstocktrans (saved by
+--           sp_pagestocktransferpage); it is not built here.
 --
 -- Last, both sets of rows (ST and STI) are marked posted and get the POSTING transaction
 -- number (fpostingno): one number for the whole document, from
@@ -98,6 +100,7 @@ DECLARE
     v_strdescription    varchar(100);
     v_strccid           varchar(50);
     v_strpostingno varchar(9);      -- the posting transaction number
+    v_doctypeno         varchar(20); -- the transfer's fdoctypeno, for the finance rows
     v_intlines          integer := 0;
     v_row               record;
 BEGIN
@@ -265,6 +268,15 @@ BEGIN
 
         v_strdescription := v_strfrombrname || ' To ' || v_strtobrname;
 
+        SELECT MAX(st.fdoctypeno)
+          INTO v_doctypeno
+          FROM dbo.tblstocktrans st
+         WHERE st.fcoid    = p_pstrcoid
+           AND st.fyear    = p_pstryear
+           AND st.fbrid    = p_strbrid
+           AND st.fdoctype = p_strdoctype
+           AND st.fdocno   = p_strdocno;
+
         DELETE FROM dbo.tblfintrans
          WHERE fcoid    = p_pstrcoid
            AND fyear    = p_pstryear
@@ -280,12 +292,12 @@ BEGIN
 
         -- Credit Stock From Branch Account
         INSERT INTO dbo.tblfintrans (
-            fcoid, fyear, fbrid, fdoctype, fdocno, fdate, fdescription, fslno,
+            fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, fdate, fdescription, fslno,
             faccountid, fccid, fdebit, fcredit, fpost, fyearclose, forigin,
             fcuserid, fcuserdate
         )
         VALUES (
-            p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, v_dtpdate, v_strdescription, 1,
+            p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, v_doctypeno, v_dtpdate, v_strdescription, 1,
             v_strstockfrombraccountid, v_strccid, 0, COALESCE(v_numcostofstock, 0), false, false, 'GP',
             p_pstruserid, COALESCE(p_dtpserverdate, now())
         );
@@ -298,12 +310,12 @@ BEGIN
 
         -- Debit Stock To Branch Account
         INSERT INTO dbo.tblfintrans (
-            fcoid, fyear, fbrid, fdoctype, fdocno, fdate, fdescription, fslno,
+            fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, fdate, fdescription, fslno,
             faccountid, fccid, fdebit, fcredit, fpost, fyearclose, forigin,
             fcuserid, fcuserdate
         )
         VALUES (
-            p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, v_dtpdate, v_strdescription, 2,
+            p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, v_doctypeno, v_dtpdate, v_strdescription, 2,
             v_strstocktobraccountid, v_strccid, COALESCE(v_numcostofstock, 0), 0, false, false, 'GP',
             p_pstruserid, COALESCE(p_dtpserverdate, now())
         );

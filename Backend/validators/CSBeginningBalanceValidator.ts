@@ -30,7 +30,12 @@ const isRealDate = (value: string): boolean => {
 
   const date = new Date(`${value}T00:00:00Z`);
 
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  // the calendar's years: a half typed year (0026) is not a date
+  const year = Number(value.slice(0, 4));
+
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value && year >= 1900 && year <= 2099
+  );
 };
 
 // the user is not idle, and the customer/supplier exists
@@ -152,6 +157,7 @@ export async function validateCSRows(data: {
 
     if (txtDocNo === "") return fail("Please enter 'Document No.'", "txtDocNo");
     if (txtDocNo.length > MAX_DOCNO) return fail(`'Document No.' cannot be longer than ${MAX_DOCNO} characters`, "txtDocNo");
+    if (text(row?.txtDocTypeNo) === "") return fail("'Doc. Type No.' is missing. Refresh the page and try again", "txtDocNo");
     if (!isRealDate(text(row?.dtpDate))) return fail("Please enter a valid 'Date'", "dtpDate");
 
     const fits = (value: unknown) => AMOUNT.test(text(value).replace(/,/g, ""));

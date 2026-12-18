@@ -288,6 +288,8 @@ export async function saveBeginningStockService(p: {
   PstrYear: number;
   lkpBranch: string;
   dtpDate: string;
+  // fdoctypeno, built by the frontend (getDocTypeNo) and passed on unchanged
+  txtDocTypeNo: string;
   txtNote: string;
   rows: BeginningStockRowPayload[];
   PstrUserID: string;
@@ -394,6 +396,7 @@ export async function saveBeginningStockService(p: {
       PstrYear: p.PstrYear,
       lkpBranch: p.lkpBranch,
       dtpDate: p.dtpDate,
+      txtDocTypeNo: p.txtDocTypeNo,
       txtNote: p.txtNote,
       PstrUserID: p.PstrUserID,
       savingTransNo,
@@ -975,6 +978,7 @@ async function callSpBeginningStock(
     PstrYear: number;
     lkpBranch: string;
     dtpDate?: string;
+    txtDocTypeNo?: string;
     txtNote?: string;
     intSlNo?: number;
     itemId?: string;
@@ -1013,7 +1017,8 @@ async function callSpBeginningStock(
       p_strnote        => $16::varchar,
       p_strsavingno => $17::varchar,
       p_dtpserverdate  => $18::timestamp,
-      p_result_cursor  => $19::refcursor
+      p_result_cursor  => $19::refcursor,
+      p_strdoctypeno   => $20::varchar
     )
     `,
     [
@@ -1037,6 +1042,7 @@ async function callSpBeginningStock(
       p.dtpServerDate ?? null,
       p.cursorName ??
         `cur_beginningstock_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
+      p.txtDocTypeNo ?? null,
     ]
   );
 }

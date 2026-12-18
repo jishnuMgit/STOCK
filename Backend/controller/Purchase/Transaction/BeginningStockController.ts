@@ -241,6 +241,7 @@ export const saveBeginningStock = async (
       lkpBranch,
       dtpDate,
       dtpServerDate,
+      txtDocTypeNo,
       txtNote = "",
       rows = [],
     }: {
@@ -250,6 +251,8 @@ export const saveBeginningStock = async (
       dtpDate: string;
       // the time the page got from /datetime/server-date (the service checks it)
       dtpServerDate?: string;
+      // fdoctypeno, built by the frontend (getDocTypeNo)
+      txtDocTypeNo?: string;
       txtNote?: string;
       rows: (BeginningStockRowPayload & { txtGridRow?: number })[];
     } = req.body;
@@ -272,6 +275,14 @@ export const saveBeginningStock = async (
       return res.status(401).json({
         success: false,
         message: "Authentication required",
+      });
+    }
+
+    if (!String(txtDocTypeNo ?? "").trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "'Doc. Type No.' is missing. Refresh the page and try again",
+        field: "lkpBranch",
       });
     }
 
@@ -330,6 +341,7 @@ export const saveBeginningStock = async (
       PstrYear: Number(PstrYear),
       lkpBranch,
       dtpDate,
+      txtDocTypeNo: String(txtDocTypeNo).trim(),
       txtNote: String(txtNote ?? "").trim(),
       rows,
       PstrUserID,

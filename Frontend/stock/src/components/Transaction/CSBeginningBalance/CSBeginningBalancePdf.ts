@@ -53,7 +53,7 @@ export const buildCSBeginningBalancePdf = async (report: PrintReport): Promise<B
   const right = { halign: "right" as const };
   const body: CellDef[][] = report.rows.map((r) => [
     { content: r.txtBranchName },
-    { content: r.txtDocNo },
+    { content: r.txtDocTypeNo },
     { content: formatDate(r.dtpDate) },
     { content: formatAmount(Number(r.txtDebit)), styles: right },
     { content: formatAmount(Number(r.txtCredit)), styles: right },
@@ -102,7 +102,7 @@ export const buildCSBeginningBalancePdf = async (report: PrintReport): Promise<B
     head: [
       [
         { content: "Branch", styles: { halign: "left" as const } },
-        { content: "Doc. No.", styles: { halign: "left" as const } },
+        { content: "Document No.", styles: { halign: "left" as const } },
         { content: "Date", styles: { halign: "left" as const } },
         { content: "Debit", styles: { halign: "right" as const } },
         { content: "Credit", styles: { halign: "right" as const } },

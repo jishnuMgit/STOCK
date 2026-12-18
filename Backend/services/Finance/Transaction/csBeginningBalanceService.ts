@@ -21,8 +21,12 @@ export type CSBeginningBalanceHeader = {
 };
 
 export type CSBeginningBalanceLine = {
+  // the line number in the table (a loaded line has it)
+  fslno?: number;
   fbrid: string;
   fdocno: string;
+  // a loaded line has it ("BG/<Document No.>"); empty on a row saved before it was stored
+  fdoctypeno?: string | null;
   fdate: string | null;
   fdebit: string;
   fcredit: string;
@@ -32,6 +36,8 @@ export type CSBeginningBalanceLine = {
 export interface CSBeginningBalanceRowPayload {
   lkpBranch: string;
   txtDocNo: string;
+  // fdoctypeno, built by the frontend (getDocTypeNo) and passed on unchanged
+  txtDocTypeNo: string;
   // yyyy-mm-dd
   dtpDate: string;
   txtDebit?: string | number | null;
@@ -66,11 +72,12 @@ export async function getCSBeginningBalanceAccountListService(
 --------------------------------------------------------- */
 
 type SpParams = {
-  strmode: "GHD" | "GTL" | "S" | "D" | "T";
+  strmode: "GHD" | "GTL" | "S" | "D1" | "D" | "T";
   PstrCoID: string;
   lkpCSAccountID: string;
   lkpBranch?: string | null;
   txtDocNo?: string | null;
+  txtDocTypeNo?: string | null;
   slNo?: number;
   dtpDate?: string | null;
   debit?: number;
@@ -101,7 +108,8 @@ const callSp = async (client: PoolClient, a: SpParams): Promise<void> => {
       p_strcuserid     => $12::varchar,
       p_dtpcuserdate   => $13::timestamp,
       p_dtpserverdate  => $14::timestamp,
-      p_result_cursor  => $15::refcursor
+      p_result_cursor  => $15::refcursor,
+      p_strdoctypeno   => $16::varchar
     )
     `,
     [
@@ -120,6 +128,7 @@ const callSp = async (client: PoolClient, a: SpParams): Promise<void> => {
       a.savedOn ?? null,
       a.serverDate ?? null,
       a.cursor ?? "cur_csbeginningbalance",
+      a.txtDocTypeNo ?? null,
     ]
   );
 };
@@ -213,6 +222,7 @@ export async function saveCSBeginningBalanceService(p: {
         slNo,
         lkpBranch: String(row.lkpBranch).trim(),
         txtDocNo: String(row.txtDocNo).trim(),
+        txtDocTypeNo: String(row.txtDocTypeNo).trim(),
         dtpDate: row.dtpDate,
         debit,
         credit,
@@ -249,6 +259,18 @@ const changeAll = (strmode: "D" | "T", PstrCoID: string, lkpCSAccountID: string)
     await callSp(client, { strmode, PstrCoID, lkpCSAccountID });
 
     return lines;
+  });
+
+// one line (D1) -> the lines before and after
+export const deleteCSBeginningBalanceLineService = (PstrCoID: string, lkpCSAccountID: string, slNo: number) =>
+  inTransaction(async (client) => {
+    const before = await fetchCursor<CSBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
+
+    await callSp(client, { strmode: "D1", PstrCoID, lkpCSAccountID, slNo });
+
+    const after = await fetchCursor<CSBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
+
+    return { before, after };
   });
 
 export const deleteCSBeginningBalanceService = (PstrCoID: string, lkpCSAccountID: string) =>
@@ -336,7 +358,7 @@ export function buildCSBeginningBalanceAuditNote(
 
 /* ---------------------------------------------------------
    PRINT (the old rptCustBeginningBalancePrint): the company, the customer/supplier and
-   the saved lines - Branch (its name), Document No., Date, Debit, Credit, Description.
+   the saved lines - Branch (its name), Document No. (fdoctypeno), Date, Debit, Credit, Description.
 --------------------------------------------------------- */
 
 export type CSBeginningBalancePrintLine = Omit<CSBeginningBalanceLine, "fbrid"> & { fbrname: string };
@@ -382,6 +404,8 @@ export async function getCSBeginningBalancePrintService(
     },
     lines: saved.lines.map(({ fbrid, ...line }) => ({
       ...line,
+      // the print's Document No.; a row without it gets "BG/<Document No.>", as the General Ledger does
+      fdoctypeno: String(line.fdoctypeno ?? "").trim() || `BG/${line.fdocno}`,
       fbrname: branchName.get(String(fbrid).trim()) || String(fbrid).trim(),
     })),
   };
