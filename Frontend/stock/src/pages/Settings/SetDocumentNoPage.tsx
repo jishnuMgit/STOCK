@@ -773,7 +773,7 @@ const SetDocumentNo: React.FC = () => {
           MAIN CONTAINER
       ====================================================== */}
 
-        <div className="mx-auto w-full border border-slate-400 bg-white shadow-sm sm:w-[75%] lg:w-[75%]
+        <div className="mx-auto w-full border border-slate-400 bg-white shadow-sm sm:w-[75%] lg:w-[55%]
         "
         >
           <Header Name="Set Document No." />
