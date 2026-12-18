@@ -534,7 +534,7 @@ const makeItemListStyles = (firstWidth: number, secondWidth: number, idFirst: bo
 // ============================================================
 
 const createInitialRows = (): StockRow[] =>
-  Array.from({ length: 11 }, (_, index) => ({
+  Array.from({ length: 13 }, (_, index) => ({
     id: index + 1,
     txtSlNo: index + 1,
     lkpItemID: null,
@@ -761,7 +761,7 @@ const BeginningStockPage: React.FC = () => {
           }),
         );
 
-        // the saved lines, then blank rows up to the usual 15
+        // the saved lines, then blank rows up to the usual 13
         const savedRows: StockRow[] = (documentResult.data || []).map(
           (
             line: {
@@ -1682,8 +1682,8 @@ const BeginningStockPage: React.FC = () => {
           <main className="customer-table-scroll flex min-h-0 flex-1 flex-col bg-white">
             <div
               ref={gridScroll.ref}
-              // Seven rows show before the list scrolls.
-              className="customer-table-scroll h-[339px] shrink-0 overflow-auto border border-[#bfe8d0]"
+              // Thirteen rows (28 px each, under the 28 px heading) show before the list scrolls.
+              className="customer-table-scroll h-[395px] shrink-0 overflow-auto border border-[#bfe8d0]"
             >
               <table className="customer-table-scroll w-full min-w-[900px] table-fixed border-collapse border border-[#bfe8d0]">
                 <colgroup>
