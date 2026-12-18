@@ -1926,6 +1926,7 @@ const ReceiptPage: React.FC = () => {
           documentNo: values.documentNo,
         });
       },
+      "Receipt Copy",
     );
   }, [lkpBranch, lkpType, txtDocNo, notify, getReceipt]);
 
