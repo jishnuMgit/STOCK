@@ -518,6 +518,7 @@ export const csBeginningBalanceAccountKeys: KeyMap = {
 };
 
 export const csBeginningBalanceLineKeys: KeyMap = {
+  fslno: "txtSlNo",
   fbrid: "lkpBranch",
   fdocno: "txtDocNo",
   fdate: "dtpDate",

@@ -41,7 +41,7 @@ create table if not exists dbo.tblcsbg
     constraint pk_tblcsbg primary key (fcoid, fyear, fbrid, fdoctype, fdocno, fslno, fslno_sub)
 );
 
--- modes: GHD header (lines, creator, posted)   GTL lines   S add one line   D delete all   T post
+-- modes: GHD header (lines, creator, posted)   GTL lines   S add one line   D1 delete one line   D delete all   T post
 create or replace procedure dbo.sp_pagecsbeginningbalance(
     in p_strmode varchar(5),
     in p_pstrcoid varchar(3),
@@ -97,6 +97,7 @@ begin
 
         open p_result_cursor for
             select
+                c.fslno,
                 c.fbrid,
                 c.fdocno,
                 to_char(c.fdate, 'YYYY-MM-DD') as fdate,
@@ -158,6 +159,21 @@ begin
              case when v_modify then p_dtpcuserdate else coalesce(p_dtpserverdate, now()) end,
              left(case when v_modify then p_pstruserid else null end, 20),
              case when v_modify then coalesce(p_dtpserverdate, now()) else null end);
+
+    elsif p_strmode = 'D1' then
+
+        -- one line, by its line number; the other lines are not touched
+        delete from dbo.tblarap
+         where fcoid = p_pstrcoid
+           and fdoctype = p_strdoctype
+           and fcsaccountid = p_strcsaccountid
+           and fslno = p_intslno;
+
+        delete from dbo.tblcsbg
+         where fcoid = p_pstrcoid
+           and fdoctype = p_strdoctype
+           and fcsaccountid = p_strcsaccountid
+           and fslno = p_intslno;
 
     elsif p_strmode = 'D' then
 

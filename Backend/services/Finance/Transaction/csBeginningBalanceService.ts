@@ -21,6 +21,8 @@ export type CSBeginningBalanceHeader = {
 };
 
 export type CSBeginningBalanceLine = {
+  // the line number in the table (a loaded line has it)
+  fslno?: number;
   fbrid: string;
   fdocno: string;
   fdate: string | null;
@@ -66,7 +68,7 @@ export async function getCSBeginningBalanceAccountListService(
 --------------------------------------------------------- */
 
 type SpParams = {
-  strmode: "GHD" | "GTL" | "S" | "D" | "T";
+  strmode: "GHD" | "GTL" | "S" | "D1" | "D" | "T";
   PstrCoID: string;
   lkpCSAccountID: string;
   lkpBranch?: string | null;
@@ -249,6 +251,18 @@ const changeAll = (strmode: "D" | "T", PstrCoID: string, lkpCSAccountID: string)
     await callSp(client, { strmode, PstrCoID, lkpCSAccountID });
 
     return lines;
+  });
+
+// one line (D1) -> the lines before and after
+export const deleteCSBeginningBalanceLineService = (PstrCoID: string, lkpCSAccountID: string, slNo: number) =>
+  inTransaction(async (client) => {
+    const before = await fetchCursor<CSBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
+
+    await callSp(client, { strmode: "D1", PstrCoID, lkpCSAccountID, slNo });
+
+    const after = await fetchCursor<CSBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
+
+    return { before, after };
   });
 
 export const deleteCSBeginningBalanceService = (PstrCoID: string, lkpCSAccountID: string) =>

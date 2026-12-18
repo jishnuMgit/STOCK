@@ -10,6 +10,7 @@ import {
   saveCSBeginningBalanceService,
   deleteCSBeginningBalanceService,
   postCSBeginningBalanceService,
+  deleteCSBeginningBalanceLineService,
   buildCSBeginningBalanceAuditNote,
   getCSBeginningBalancePrintService,
   type CSBeginningBalanceLine,
@@ -319,5 +320,64 @@ export const downloadBeginningBalanceExcel = async (req: AuthenticatedRequest, r
     return res.status(200).send(buffer);
   } catch (error: unknown) {
     return serverError(res, "downloadBeginningBalanceExcel", "Failed to create the Beginning Balance Excel file", error);
+  }
+};
+
+/* =========================================================
+   DELETE ONE SAVED LINE (the x of a line, procedure mode D1): it leaves the database at once,
+   as on Stock Transfer; the other lines are not touched. txtSlNo is the line number (fslno).
+========================================================= */
+
+export const deleteBeginningBalanceLine = async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
+  try {
+    const { PstrCoID, PstrYear, lkpCSAccountID, txtSlNo, lkpBranch, txtDocNo } = req.body;
+
+    if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
+    if (!req.user) return res.status(401).json({ success: false, message: "Authentication required" });
+
+    const data = { PstrCoID, PstrUserID: req.user.userId, lkpCSAccountID };
+
+    for (const validate of [validateCSAccount, validateCSChange]) {
+      const check = await validate(data);
+
+      if (!check.valid) {
+        return res.status(check.status).json({ success: false, message: check.message, field: check.field });
+      }
+    }
+
+    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+    const slNo = Number(txtSlNo);
+    const line = current.lines.find((saved) => Number(saved.fslno) === slNo);
+
+    // the line the page means must still be there
+    if (!line || line.fbrid !== lkpBranch || line.fdocno !== txtDocNo) {
+      return res.status(404).json({
+        success: false,
+        message: "This line has changed. Press Clear and try again.",
+        field: "lkpCSAccountID",
+      });
+    }
+
+    const wholeBalance = current.lines.length === 1;
+
+    if (!(await hasButtonRight(req.user, MENU_ID, wholeBalance ? "D" : "M"))) {
+      return noRight(res, wholeBalance ? "Delete" : "Modify");
+    }
+
+    const result = await deleteCSBeginningBalanceLineService(PstrCoID, lkpCSAccountID, slNo);
+
+    await audit(
+      req,
+      PstrCoID,
+      String(PstrYear ?? ""),
+      lkpCSAccountID,
+      wholeBalance ? "D" : "M",
+      result.before,
+      result.after
+    );
+
+    return res.status(200).json({ success: true, message: "Deleted", chkBalanceDeleted: wholeBalance });
+  } catch (error: unknown) {
+    return serverError(res, "deleteBeginningBalanceLine", "The line could not be deleted", error);
   }
 };
