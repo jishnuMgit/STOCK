@@ -1,16 +1,13 @@
-/*
-  useSupplierInvoice  (UI-ONLY STUB)
+import { useCallback, useMemo, useState } from "react";
+import dayjs from "dayjs";
+import { apiFetch } from "../utils/session";
+import { getDocTypeNo } from "../utils/docTypeNo";
 
-  Put this file at:  src/hooks/useSupplierInvoice.ts
-  (the page imports "../../hooks/useSupplierInvoice")
+/* document type of the Supplier Invoice (same as the backend DOC_TYPE) */
+const SUPPLIER_INVOICE_DOC_TYPE = "SINV";
 
-  It returns sample data and does not call any API.
-  Later, replace the bodies of the functions below with real API calls;
-  the types and function names can stay the same.
-
-  The functions are defined outside the hook, so their identity is stable
-  (the page uses them in useEffect dependency lists).
-*/
+const API_URL = import.meta.env.VITE_API_URL;
+const BASE = "/supplier-invoice";
 
 /* ---------- types ---------- */
 
@@ -65,17 +62,13 @@ export type SaveInvoiceResult = { docNo: string; docNoChanged: boolean };
 
 /* ---------- empty values ---------- */
 
-const today = (): string => {
-  const d = new Date();
-  const dd = String(d.getDate()).padStart(2, "0");
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  return `${dd}-${mm}-${d.getFullYear()}`;
-};
+const UI_DATE_FORMAT = "DD-MM-YYYY";
+const API_DATE_FORMAT = "YYYY-MM-DD";
 
 export const emptyHeader = (): SupplierInvoiceHeader => ({
   brId: "",
   docNo: "",
-  date: today(),
+  date: dayjs().format(UI_DATE_FORMAT),
   supplierId: "",
   miscSupplierId: "",
   supInvNo: "",
@@ -95,99 +88,251 @@ export const emptyRow = (): SupplierInvoiceRow => ({
   amountInclVat: "",
 });
 
-/* ---------- sample data (remove when the API is ready) ---------- */
+/* ---------- API shapes ---------- */
 
-const BRANCHES: BranchLookup[] = [
-  { id: "JD", name: "JEDDAH" },
-  { id: "RY", name: "RIYADH" },
-  { id: "DM", name: "DAMMAM" },
-];
+type BranchApi = { fbrid: string; fbrname: string | null };
 
-const SUPPLIERS: PartyLookup[] = [
-  { id: "S0001", name: "Al Noor Trading Co." },
-  { id: "S0002", name: "Gulf Stationery Supplies" },
-  { id: "S0003", name: "Red Sea Logistics" },
-];
+type InvoiceApi = {
+  header: {
+    brId: string;
+    docNo: string;
+    date: string; // yyyy-mm-dd
+    supplierId: string;
+    miscSupplierId: string;
+    supInvNo: string;
+    supInvDate: string; // yyyy-mm-dd or ""
+    glDescription: string;
+    note: string;
+  };
+  rows: {
+    accountId: string;
+    accountName: string;
+    ccId: string;
+    vatSlab: string;
+    vatPercent: string;
+    amountExclVat: string;
+    vatAmt: string;
+    amountInclVat: string;
+  }[];
+  savedBy: string;
+  modifiedBy: string;
+};
 
-const MISC_SUPPLIERS: PartyLookup[] = [
-  { id: "M0001", name: "Cash Supplier - Fuel" },
-  { id: "M0002", name: "Cash Supplier - Maintenance" },
-];
+const s = (v: unknown): string => (v == null ? "" : String(v));
 
-const ACCOUNTS: AccountLookup[] = [
-  { id: "5001", name: "Purchases" },
-  { id: "5101", name: "Freight Charges" },
-  { id: "6001", name: "Office Expenses" },
-  { id: "6101", name: "Repairs & Maintenance" },
-];
+const toUiDate = (v: string): string =>
+  v ? dayjs(v, API_DATE_FORMAT).format(UI_DATE_FORMAT) : "";
 
-const COST_CENTERS: CostCenterLookup[] = [
-  { id: "CC1", name: "Head Office" },
-  { id: "CC2", name: "Warehouse" },
-];
+const toApiDate = (v: string): string => {
+  const d = dayjs(v, UI_DATE_FORMAT, true);
+  return d.isValid() ? d.format(API_DATE_FORMAT) : "";
+};
 
-const VAT_SLABS: VatSlabLookup[] = [
-  { id: "S", description: "Standard Rate", vatPer: "15" },
-  { id: "Z", description: "Zero Rated", vatPer: "0" },
-  { id: "E", description: "Exempt", vatPer: "0" },
-];
+/* ---------- shared request helper ---------- */
 
-const wait = <T,>(value: T): Promise<T> => Promise.resolve(value);
+const apiRequest = async <T>(
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  body?: unknown,
+): Promise<T> => {
+  const response = await apiFetch(`${API_URL}${path}`, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 
-/* ---------- stub API ---------- */
+  const result = await response.json().catch(() => ({}));
 
-const fetchBranches = (): Promise<BranchLookup[]> => wait(BRANCHES);
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Request failed");
+  }
 
-const fetchDefaultBranch = (): Promise<string> => wait("JD");
+  return result as T;
+};
 
-const fetchNextDocNo = (year: string, brId: string): Promise<string> =>
-  wait(`${brId}${year.slice(-2)}00001`);
+const getList = async <T>(path: string): Promise<T[]> => {
+  const result = await apiRequest<{ data: T[] }>("GET", path);
+  return result.data ?? [];
+};
 
-const fetchSuppliers = (_coId: string): Promise<PartyLookup[]> =>
-  wait(SUPPLIERS);
+/* ---------- API (defined outside the hook: stable identity, the page
+   uses these in useEffect dependency lists) ---------- */
 
-const fetchMiscSuppliers = (_coId: string): Promise<PartyLookup[]> =>
-  wait(MISC_SUPPLIERS);
+const fetchBranches = async (): Promise<BranchLookup[]> => {
+  const list = await getList<BranchApi>("/branch");
+  return list.map((b) => ({ id: s(b.fbrid), name: s(b.fbrname) }));
+};
 
-const fetchAccounts = (_coId: string): Promise<AccountLookup[]> =>
-  wait(ACCOUNTS);
+const fetchDefaultBranch = async (): Promise<string> => {
+  const result = await apiRequest<{ data: string }>("GET", "/branch/default");
+  return s(result.data);
+};
 
-const fetchCostCenters = (_coId: string): Promise<CostCenterLookup[]> =>
-  wait(COST_CENTERS);
+/* "" when the branch has no entry-number setup (type it by hand) */
+const fetchNextDocNo = async (year: string, brId: string): Promise<string> => {
+  const params = new URLSearchParams({ year, brId });
+  const result = await apiRequest<{ data: { docNo: string } }>(
+    "GET",
+    `${BASE}/next-doc-no?${params}`,
+  );
+  return s(result.data?.docNo);
+};
 
-const fetchVatSlabs = (): Promise<VatSlabLookup[]> => wait(VAT_SLABS);
+const toParty = (x: PartyLookup): PartyLookup => ({
+  id: s(x.id),
+  name: s(x.name),
+});
 
-/* no saved invoices in UI-only mode: every Entry No. is a new entry */
-const fetchInvoice = (
-  _year: string,
-  _brId: string,
-  _docNo: string,
-): Promise<LoadedInvoice | null> => wait(null);
+/* the company comes from the login session, so _coId is not sent */
+const fetchSuppliers = async (_coId?: string): Promise<PartyLookup[]> =>
+  (await getList<PartyLookup>(`${BASE}/suppliers`)).map(toParty);
 
-const saveInvoice = (args: SaveInvoiceArgs): Promise<SaveInvoiceResult> =>
-  wait({ docNo: args.header.docNo, docNoChanged: false });
+const fetchMiscSuppliers = async (_coId?: string): Promise<PartyLookup[]> =>
+  (await getList<PartyLookup>(`${BASE}/misc-suppliers`)).map(toParty);
 
-const deleteInvoice = (
-  _year: string,
-  _brId: string,
-  _docNo: string,
-): Promise<void> => wait(undefined);
+const fetchAccounts = async (_coId?: string): Promise<AccountLookup[]> =>
+  (await getList<AccountLookup>(`${BASE}/accounts`)).map(toParty);
+
+const fetchCostCenters = async (_coId?: string): Promise<CostCenterLookup[]> =>
+  (await getList<CostCenterLookup>(`${BASE}/cost-centers`)).map(toParty);
+
+const fetchVatSlabs = async (): Promise<VatSlabLookup[]> =>
+  (await getList<VatSlabLookup>(`${BASE}/vat-slabs`)).map((v) => ({
+    id: s(v.id),
+    vatPer: s(v.vatPer),
+    description: s(v.description),
+  }));
+
+/* null when the invoice does not exist (new entry) */
+const fetchInvoice = async (
+  year: string,
+  brId: string,
+  docNo: string,
+): Promise<LoadedInvoice | null> => {
+  const params = new URLSearchParams({ year, brId, docNo });
+  const result = await apiRequest<{ data: InvoiceApi | null }>(
+    "GET",
+    `${BASE}?${params}`,
+  );
+  const d = result.data;
+  if (!d) return null;
+
+  return {
+    header: {
+      brId: s(d.header.brId),
+      docNo: s(d.header.docNo),
+      date: toUiDate(d.header.date),
+      supplierId: s(d.header.supplierId),
+      miscSupplierId: s(d.header.miscSupplierId),
+      supInvNo: s(d.header.supInvNo),
+      supInvDate: toUiDate(d.header.supInvDate),
+      glDescription: s(d.header.glDescription),
+      note: s(d.header.note),
+    },
+    rows: d.rows.map((r) => ({
+      accountId: s(r.accountId),
+      accountName: s(r.accountName),
+      ccId: s(r.ccId),
+      vatSlab: s(r.vatSlab),
+      vatPercent: s(r.vatPercent),
+      amountExclVat: s(r.amountExclVat),
+      vatAmt: s(r.vatAmt),
+      amountInclVat: s(r.amountInclVat),
+    })),
+    savedBy: s(d.savedBy),
+    modifiedBy: s(d.modifiedBy),
+  };
+};
+
+const saveInvoice = async (
+  args: SaveInvoiceArgs,
+): Promise<SaveInvoiceResult> => {
+  const { header, rows } = args;
+
+  const result = await apiRequest<{ data: SaveInvoiceResult }>("POST", BASE, {
+    mode: args.mode,
+    year: args.year,
+    brId: header.brId,
+    docNo: header.docNo,
+    docTypeNo: getDocTypeNo(SUPPLIER_INVOICE_DOC_TYPE, header.docNo),
+    date: toApiDate(header.date),
+    supplierId: header.supplierId,
+    miscSupplierId: header.miscSupplierId,
+    supInvNo: header.supInvNo,
+    supInvDate: toApiDate(header.supInvDate),
+    glDescription: header.glDescription,
+    note: header.note,
+    rows: rows.map((r) => ({
+      accountId: r.accountId,
+      ccId: r.ccId,
+      vatSlab: r.vatSlab,
+      vatPercent: r.vatPercent,
+      amountExclVat: r.amountExclVat,
+    })),
+  });
+
+  return {
+    docNo: s(result.data?.docNo),
+    docNoChanged: result.data?.docNoChanged === true,
+  };
+};
+
+const deleteInvoice = async (
+  year: string,
+  brId: string,
+  docNo: string,
+): Promise<void> => {
+  const params = new URLSearchParams({ year, brId, docNo });
+  await apiRequest("DELETE", `${BASE}?${params}`);
+};
 
 /* ---------- hook ---------- */
 
-const api = {
-  fetchBranches,
-  fetchDefaultBranch,
-  fetchNextDocNo,
-  fetchSuppliers,
-  fetchMiscSuppliers,
-  fetchAccounts,
-  fetchCostCenters,
-  fetchVatSlabs,
-  fetchInvoice,
-  saveInvoice,
-  deleteInvoice,
-  loading: false,
-};
+export const useSupplierInvoice = () => {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-export const useSupplierInvoice = () => api;
+  /* loading + error for the actions that change data */
+  const wrap = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
+    setLoading(true);
+    setError("");
+    try {
+      return await fn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Request failed");
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const save = useCallback(
+    (args: SaveInvoiceArgs) => wrap(() => saveInvoice(args)),
+    [wrap],
+  );
+
+  const remove = useCallback(
+    (year: string, brId: string, docNo: string) =>
+      wrap(() => deleteInvoice(year, brId, docNo)),
+    [wrap],
+  );
+
+  return useMemo(
+    () => ({
+      fetchBranches,
+      fetchDefaultBranch,
+      fetchNextDocNo,
+      fetchSuppliers,
+      fetchMiscSuppliers,
+      fetchAccounts,
+      fetchCostCenters,
+      fetchVatSlabs,
+      fetchInvoice,
+      saveInvoice: save,
+      deleteInvoice: remove,
+      loading,
+      error,
+    }),
+    [save, remove, loading, error],
+  );
+};
