@@ -361,11 +361,9 @@ const validateHeaderAndRows = (input: SaveInput) => {
   if (input.date.slice(0, 4) !== str(input.year))
     throw new ServiceError(400, "'Login Year' should be same as 'Transaction Year'");
 
-  /* the UI treats Supplier / Misc. Supplier as either-or */
+  /* at least one of Supplier / Misc. Supplier; both may be given */
   if (!supplierId && !miscId)
     throw new ServiceError(400, "Please select a 'Supplier' or 'Misc. Supplier'");
-  if (supplierId && miscId)
-    throw new ServiceError(400, "Select either 'Supplier' or 'Misc. Supplier', not both");
 
   const supInvNo = str(input.supInvNo).trim();
   if (!supInvNo) throw new ServiceError(400, "Please input 'Sup. Invoice No.'");
@@ -475,7 +473,8 @@ export const saveSupplierInvoice = async (ctx: Ctx, input: SaveInput) => {
       [coId, v.supplierId],
     );
     if (s.rows.length === 0) throw new ServiceError(400, "Supplier not found");
-  } else {
+  }
+  if (v.miscId) {
     const s = await pool.query(
       `SELECT 1 FROM dbo.tblaccountmisccs WHERE fcoid = $1 AND fmisccsaccountid = $2`,
       [coId, v.miscId],
