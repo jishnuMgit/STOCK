@@ -22,13 +22,13 @@ const API = `${import.meta.env.VITE_API_URL}/SetReceivableAgeingPeriod`;
 // dbo.tblmenu fmenuid of this screen
 const MENU_ID = "9104";
 
-const GRID_ROWS = 12;
+const GRID_ROWS = 6;
 const MIN_ROWS = 5;
 const MAX_VALUE = 32767; // the columns are smallint
 
 // the two modes are fixed, as on the old form; the values are the ones saved in tblageingperiod.fageingmode
 const AGEING_MODE_OPTIONS: TableSelectOption[] = [
-  { value: "Month", label: "Month" },
+  { value: "Month", label: "Months" },
   { value: "Days", label: "Days" },
 ];
 const DEFAULT_MODE = "Month";
@@ -477,13 +477,13 @@ const SetReceivableAgeingPeriod: React.FC = () => {
                 noOptionsMessage={() => "No Module Found"}
               />
 
-              <FieldLabel htmlFor="lkpAgeingMode">Ageing Mode :</FieldLabel>
+              <FieldLabel htmlFor="lkpAgeingMode">Ageing By :</FieldLabel>
               <CommonTableSelect
                 inputId="lkpAgeingMode"
                 options={AGEING_MODE_OPTIONS}
                 value={optionOf(AGEING_MODE_OPTIONS, lkpAgeingMode)}
                 onChange={(option) => setLkpAgeingMode(option?.value ?? DEFAULT_MODE)}
-                columns={[{ key: "label", label: "Ageing Mode", width: "1fr" }]}
+                columns={[{ key: "label", label: "Ageing By", width: "1fr" }]}
                 width="140px"
                 menuWidth="140px"
                 isSearchable={false}
