@@ -98,7 +98,10 @@ export async function getJournalDocNo(req: Request, res: Response) {
                 .json({ success: false, message: "Failed to generate Journal No." });
         }
 
-        return res.status(200).json({ success: true, data: { docNo } });
+        return res.status(200).json({
+            success: true,
+            data: { docNo, docNoLen: Number(result.rows[0]?.fdocnolen) || 0 },
+        });
     } catch (error: unknown) {
         return handleError(res, error, "Failed to generate Journal No.");
     }

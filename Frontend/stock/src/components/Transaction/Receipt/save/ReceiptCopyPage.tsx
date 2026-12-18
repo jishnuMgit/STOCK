@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import { useCopyFlow, type CopyOutcome } from "../../../../hooks/useCopyFlow";
-import { isNumericNo, validateCopyDocNo } from "../../../../utils/copyDocNo";
+import { validateCopyDocNo } from "../../../../utils/copyDocNo";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -51,7 +51,7 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
   const [date, setDate] = useState(defaultDate);
   const [copying, setCopying] = useState(false);
   const [loadingDocumentNo, setLoadingDocumentNo] = useState(false);
-  const [docNoNumeric, setDocNoNumeric] = useState(false);
+  const [docNoLen, setDocNoLen] = useState(0);
   const [docNoDirty, setDocNoDirty] = useState(false);
   const { run, dialog, confirmingRef } = useCopyFlow<CopyReceiptValues>(
     onCopy,
@@ -59,7 +59,7 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
   );
   const docNoError = loadingDocumentNo
     ? ""
-    : validateCopyDocNo(documentNo, docNoNumeric, "Receipt No.");
+    : validateCopyDocNo(documentNo, docNoLen, "Receipt No.");
   const documentNoRef = useRef<HTMLInputElement>(null);
   const documentNoRequestRef = useRef(0);
 
@@ -95,7 +95,7 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
       if (result.success && Array.isArray(result.data) && result.data.length > 0) {
         const next = String(result.data[0]?.fdocno || "");
         setDocumentNo(next);
-        setDocNoNumeric(isNumericNo(next));
+        setDocNoLen(Number(result.data[0]?.fdocnolen) || 0);
         setDocNoDirty(false);
       } else {
         setDocumentNo("");
@@ -221,6 +221,7 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
               id="txtCopyToDocNo"
               ref={documentNoRef}
               value={documentNo}
+              maxLength={docNoLen > 0 ? docNoLen : undefined}
               onChange={(event) => {
                 setDocNoDirty(true);
                 setDocumentNo(event.target.value);

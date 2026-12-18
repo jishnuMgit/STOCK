@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import { useCopyFlow, type CopyOutcome } from "../../../hooks/useCopyFlow";
-import { isNumericNo, validateCopyDocNo } from "../../../utils/copyDocNo";
+import { validateCopyDocNo, type NextDocNo } from "../../../utils/copyDocNo";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -29,7 +29,7 @@ interface JournalCopyPageProps {
   defaultDocumentNo: string;
   defaultDate: string;
   /* next number of the selected (target) branch */
-  fetchDocumentNo: (branchId: string) => Promise<string>;
+  fetchDocumentNo: (branchId: string) => Promise<NextDocNo>;
   onClose: () => void;
   onCopy: (
     values: CopyReceiptValues,
@@ -50,7 +50,7 @@ const JournalCopyPage: React.FC<JournalCopyPageProps> = ({
   const [date, setDate] = useState(defaultDate);
   const [copying, setCopying] = useState(false);
   const [loadingDocumentNo, setLoadingDocumentNo] = useState(false);
-  const [docNoNumeric, setDocNoNumeric] = useState(false);
+  const [docNoLen, setDocNoLen] = useState(0);
   const [docNoDirty, setDocNoDirty] = useState(false);
   const { run, dialog, confirmingRef } = useCopyFlow<CopyReceiptValues>(
     onCopy,
@@ -58,7 +58,7 @@ const JournalCopyPage: React.FC<JournalCopyPageProps> = ({
   );
   const docNoError = loadingDocumentNo
     ? ""
-    : validateCopyDocNo(documentNo, docNoNumeric, "Journal No.");
+    : validateCopyDocNo(documentNo, docNoLen, "Journal No.");
   const documentNoRequestRef = useRef(0);
   const documentNoRef = useRef<HTMLInputElement>(null);
 
@@ -74,10 +74,10 @@ const JournalCopyPage: React.FC<JournalCopyPageProps> = ({
       setLoadingDocumentNo(true);
 
       try {
-        const next = await fetchDocumentNo(selectedBranchId);
+        const { docNo: next, docNoLen: nextLen } = await fetchDocumentNo(selectedBranchId);
         if (requestId === documentNoRequestRef.current) {
           setDocumentNo(next);
-          setDocNoNumeric(isNumericNo(next));
+          setDocNoLen(nextLen);
           setDocNoDirty(false);
         }
       } catch (error) {
@@ -203,6 +203,7 @@ const JournalCopyPage: React.FC<JournalCopyPageProps> = ({
               id="txtCopyToDocNo"
               ref={documentNoRef}
               value={documentNo}
+              maxLength={docNoLen > 0 ? docNoLen : undefined}
               onChange={(event) => {
                 setDocNoDirty(true);
                 setDocumentNo(event.target.value);

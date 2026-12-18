@@ -1270,7 +1270,7 @@ export const AccountDropdownSingleValue = ({
   );
 };
 
-const accountFilterOption = (
+export const accountFilterOption = (
   option: {
     label: string;
     value: string;
