@@ -105,7 +105,7 @@ const RptAgeingReceivablesPage: React.FC<RptAgeingReceivablesPageProps> = ({ onC
   const [focusRequest, setFocusRequest] = useState(0);
 
   const [asOnDate, setAsOnDate] = useState(TODAY); // dtpAsOnDate
-  const [ageingMode, setAgeingMode] = useState<Option | null>(ageingModeOptions[0]); // lkpAgeingMode
+  const [ageingMode, setAgeingMode] = useState<Option | null>(ageingModeOptions[0]); // lkpAgeingBy
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
   const [printZeroBalance, setPrintZeroBalance] = useState<Option | null>(yesNoOptions[1]); // lkpPrint0Balance
   const [balanceType, setBalanceType] = useState("All"); // rdgBalanceType
@@ -357,8 +357,8 @@ const RptAgeingReceivablesPage: React.FC<RptAgeingReceivablesPageProps> = ({ onC
       <DateFilter label="As On Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />
 
       <LabelSelectFilter
-        label="Ageing Mode"
-        id="lkpAgeingMode"
+        label="Ageing By"
+        id="lkpAgeingBy"
         options={ageingModeOptions}
         value={ageingMode}
         onChange={setAgeingMode}

@@ -190,7 +190,7 @@ const getAgeingHeadings = async (coId: string, mode: string): Promise<string[]> 
   const { rows } = await pool.query(
     `SELECT frptcolumnid, ffrom, fto
        FROM dbo.tblageingperiod
-      WHERE fcoid = $1 AND fmoduleid = 'FIN' AND fageingmode = $2
+      WHERE fcoid = $1 AND fmoduleid = 'FIN' AND fageingtype = $2
       ORDER BY frptcolumnid`,
     [coId, dbAgeingMode(mode)],
   );
