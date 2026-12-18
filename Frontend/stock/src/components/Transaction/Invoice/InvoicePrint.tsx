@@ -197,6 +197,7 @@ const InvoiceTop: React.FC<{
   page: number;
   totalPages: number;
 }> = ({ data, qr, page, totalPages }) => {
+  console.log(qr)
   const co = data.company ?? {
     nameEn: data.seller.name,
     nameAr: data.seller.nameAr,
