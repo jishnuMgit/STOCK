@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
+import { X } from "lucide-react";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -189,6 +190,7 @@ const CSBeginningBalancePage: React.FC = () => {
     fetchExcelFile,
     saveBalances,
     deleteBalances,
+    deleteLine,
     postBalances,
     loading,
   } = useCSBeginningBalance();
@@ -295,6 +297,46 @@ const CSBeginningBalancePage: React.FC = () => {
     [notify],
   );
 
+  // the x of a line, as on Stock Transfer: a saved line leaves the database at once, a new one only the grid
+  const handleRemoveRow = async (index: number) => {
+    if (chkPosted || loading) return;
+    const row = rows[index];
+    const shouldRemove = await confirm({
+      title: PAGE_TITLE,
+      message: `Do you want to Delete Line ${index + 1}?`,
+      confirmLabel: "Delete",
+      cancelLabel: "Cancel",
+    });
+    if (!shouldRemove) return;
+
+    const saved = row.txtOriginalDocNo !== undefined;
+    const toBranch = () => focusLater(`lkpBranch-${index}`);
+
+    if (saved) {
+      try {
+        const result = await deleteLine(lkpCSAccountID, row);
+        // the last line took the whole balance with it: the page starts again (after OK)
+        if (result.chkBalanceDeleted) {
+          notify.success(result.message, () => handlePartyChange(""));
+          return;
+        }
+        notify.success(result.message, toBranch);
+      } catch (err) {
+        fail(err, "The line could not be deleted");
+        return;
+      }
+    }
+
+    setRows((prev) => {
+      const next = prev.filter((_, i) => i !== index);
+      while (next.length && !isEntered(next[next.length - 1])) next.pop();
+      return padRows(next);
+    });
+
+    // after the message window has given the focus back
+    if (!saved) toBranch();
+  };
+
   const handleSave = useCallback(async () => {
     if (chkPosted || loading) return;
     if (!lkpCSAccountID) {
@@ -322,7 +364,9 @@ const CSBeginningBalancePage: React.FC = () => {
       };
       if (!r.lkpBranch) return warn("Please select 'Branch'", "lkpBranch");
       if (!r.txtDocNo.trim()) return warn("Please enter 'Document No.'", "txtDocNo");
-      if (!dayjs(r.dtpDate, DATE_FORMAT, true).isValid())
+      const date = dayjs(r.dtpDate, DATE_FORMAT, true);
+      // the calendar's own years: a half typed year (0026) is not a date
+      if (!date.isValid() || date.year() < 1900 || date.year() > 2099)
         return warn("Please enter a valid 'Date'", "dtpDate");
       if (!num(r.txtDebit) && !num(r.txtCredit))
         return warn("Please enter 'Debit Amt.' or 'Credit Amt.'", "txtDebit");
@@ -418,9 +462,10 @@ const CSBeginningBalancePage: React.FC = () => {
   const textCell = (
     i: number,
     id: string,
-    field: keyof BalanceRow,
+    field: "txtDocNo" | "txtDebit" | "txtCredit" | "txtDescription",
     format: (v: string, previous: string) => string = (v) => v,
     extraCls = "",
+    end: React.ReactNode = null,
   ) => (
     <div className={cellCls}>
       <input
@@ -441,6 +486,7 @@ const CSBeginningBalancePage: React.FC = () => {
           if (shown !== value) handleRowChange(i, { [field]: shown });
         }}
       />
+      {end}
     </div>
   );
 
@@ -515,7 +561,7 @@ const CSBeginningBalancePage: React.FC = () => {
 
               <LocalizationProvider dateAdapter={AdapterDayjs}>
               {rows.map((row, i) => (
-                <div key={i} className={`grid ${COLS} h-8 focus-within:bg-[#f1fbf6]`}>
+                <div key={i} className={`group grid ${COLS} h-8 focus-within:bg-[#f1fbf6]`}>
                   <div className={`${cellCls} justify-center text-slate-500`}>{i + 1}</div>
                   <div className={`${cellCls} [&>div]:w-full ${chkPosted ? "pointer-events-none" : ""}`}>
                     <Dropdown
@@ -536,7 +582,20 @@ const CSBeginningBalancePage: React.FC = () => {
                   {dateCell(i)}
                   {textCell(i, "txtDebit", "txtDebit", cleanNumber, "text-right")}
                   {textCell(i, "txtCredit", "txtCredit", cleanNumber, "text-right")}
-                  {textCell(i, "txtDescription", "txtDescription")}
+                  {/* the x of the line, at the end of the Description; none once posted */}
+                  {textCell(i, "txtDescription", "txtDescription", undefined, "", !chkPosted && isEntered(row) && (
+                    <button
+                      id={`btnRemoveRow-${i}`}
+                      type="button"
+                      tabIndex={-1}
+                      title="Remove row"
+                      aria-label={`Remove row ${i + 1}`}
+                      onClick={() => handleRemoveRow(i)}
+                      className="invisible mr-1 inline-flex h-[23px] w-[20px] shrink-0 items-center justify-center rounded text-slate-400 group-focus-within:visible group-hover:visible hover:text-red-500"
+                    >
+                      <X size={12} />
+                    </button>
+                  ))}
                 </div>
               ))}
               </LocalizationProvider>

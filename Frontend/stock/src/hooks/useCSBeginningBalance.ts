@@ -14,6 +14,10 @@ export type BalanceRow = {
   txtDebit: string;
   txtCredit: string;
   txtDescription: string;
+  // a line that is saved: its line number, branch and Document No. as loaded (a new line has none)
+  txtOriginalSlNo?: number;
+  lkpOriginalBranch?: string;
+  txtOriginalDocNo?: string;
 };
 
 export type Balance = { chkSaved: boolean; chkPosted: boolean; rows: BalanceRow[] };
@@ -109,7 +113,10 @@ export function useCSBeginningBalance() {
     return {
       chkSaved: result.chkSaved,
       chkPosted: result.chkPosted,
-      rows: result.data.map((row: BalanceRow) => ({
+      rows: result.data.map((row: BalanceRow & { txtSlNo?: number }) => ({
+        txtOriginalSlNo: row.txtSlNo,
+        lkpOriginalBranch: row.lkpBranch,
+        txtOriginalDocNo: row.txtDocNo,
         lkpBranch: row.lkpBranch,
         txtDocNo: row.txtDocNo,
         dtpDate: row.dtpDate ? flipDate(row.dtpDate) : "",
@@ -140,6 +147,21 @@ export function useCSBeginningBalance() {
   const deleteBalances = useCallback(
     (lkpCSAccountID: string): Promise<string> =>
       busy(async () => (await post("deleteBeginningBalance", { ...keys(), lkpCSAccountID })).message),
+    [busy],
+  );
+
+  // one saved line leaves the database at once
+  const deleteLine = useCallback(
+    (lkpCSAccountID: string, row: BalanceRow): Promise<{ message: string; chkBalanceDeleted: boolean }> =>
+      busy(() =>
+        post("deleteBeginningBalanceLine", {
+          ...keys(),
+          lkpCSAccountID,
+          txtSlNo: row.txtOriginalSlNo,
+          lkpBranch: row.lkpOriginalBranch,
+          txtDocNo: row.txtOriginalDocNo,
+        }),
+      ),
     [busy],
   );
 
@@ -185,6 +207,7 @@ export function useCSBeginningBalance() {
     fetchBalances,
     saveBalances,
     deleteBalances,
+    deleteLine,
     postBalances,
     loading,
   };
