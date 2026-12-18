@@ -180,6 +180,7 @@ Sales-REPORT
   mnuRptFinDocList: "/Finance/Reports/RptFinDocList",
   mnuRptIncomeSum: "/Finance/Reports/RptIncomeSum",
   mnuRptDocumentExport: "/Finance/Reports/RptDocumentExport",
+  mnuCustSuppBeginningBalance:"/Finance/CustSuppBeginningBalance",
   // FINANCE - REPORTS - A/R & A/P
 
   mnuRptSOA: "/Finance/Reports/rptSOA",
