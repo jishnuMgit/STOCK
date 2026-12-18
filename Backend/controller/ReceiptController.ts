@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 
 import pool from "../DB/db.js";
+import { copyWithOverwrite, targetDocumentExists } from "../utils/copyOverwrite.js";
 
 import {
   deleteReceiptService,
@@ -214,6 +215,7 @@ export const copyReceipt = async (
       dtpDate,
       PstrUserID,
       strDocTypeNo,
+      overwrite,
     } = payload;
 
     // Validate required fields
@@ -267,8 +269,25 @@ export const copyReceipt = async (
 
     const formattedDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")} 00:00:00`;
 
-    // Execute PostgreSQL procedure
-    await pool.query(
+    const target = {
+      coId: String(gstrCoID),
+      year: PstrYear,
+      brId: String(strBrID),
+      docType: String(strDocType),
+      docNo: String(strDocNo).trim(),
+    };
+
+    if (!overwrite && (await targetDocumentExists(target))) {
+      return res.status(409).json({
+        success: false,
+        exists: true,
+        message: "Receipt No. already exists",
+      });
+    }
+
+    // Execute PostgreSQL procedure (overwrite removes the existing target first, same transaction)
+    const outcome = await copyWithOverwrite(target, Boolean(overwrite), false, async (client) => {
+    await client.query(
       `CALL dbo.sp_pagervscopy(
         $1, $2, $3, $4, $5,
         $6, $7, $8, $9, $10, $11
@@ -288,6 +307,14 @@ export const copyReceipt = async (
         String(strDocTypeNo).trim(),
       ],
     );
+    });
+
+    if (outcome.posted) {
+      return res.status(409).json({
+        success: false,
+        message: "Receipt No. is posted and cannot be overwritten",
+      });
+    }
 
     return res.status(200).json({
       success: true,

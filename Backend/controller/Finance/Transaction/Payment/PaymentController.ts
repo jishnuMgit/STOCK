@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 
 import pool from "../../../../DB/db.js";
+import { copyWithOverwrite, targetDocumentExists } from "../../../../utils/copyOverwrite.js";
 
 import {
     deletePaymentService,
@@ -551,6 +552,7 @@ export const copyPayment = async (
             strDocType,
             dtpDate,
             strDocTypeNo,
+            overwrite,
         } = req.body ?? {};
 
         if (
@@ -590,22 +592,24 @@ export const copyPayment = async (
         const targetNo = String(strDocNo).trim();
         const digits = targetNo.match(/(\d{1,9})$/);
 
-        const exists = await pool.query(
-            `SELECT 1 FROM dbo.tblfintrans
-              WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3
-                AND fdoctype = $4 AND fdocno = $5
-              LIMIT 1`,
-            [pstrCoID, String(pstrYear), strBrID, docType, targetNo],
-        );
+        const target = {
+            coId: String(pstrCoID),
+            year: pstrYear,
+            brId: String(strBrID),
+            docType,
+            docNo: targetNo,
+        };
 
-        if (exists.rows.length > 0) {
+        if (!overwrite && (await targetDocumentExists(target))) {
             return res.status(409).json({
                 success: false,
+                exists: true,
                 message: "Payment No. already exists",
             });
         }
 
-        await pool.query(
+        const outcome = await copyWithOverwrite(target, Boolean(overwrite), true, async (client) => {
+        await client.query(
             `CALL dbo.sp_pagepvscopy($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
             [
                 pstrCoID,
@@ -623,6 +627,14 @@ export const copyPayment = async (
                 String(strDocTypeNo).trim(),
             ],
         );
+        });
+
+        if (outcome.posted) {
+            return res.status(409).json({
+                success: false,
+                message: "Payment No. is posted and cannot be overwritten",
+            });
+        }
 
         return res.status(200).json({
             success: true,

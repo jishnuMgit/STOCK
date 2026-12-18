@@ -47,6 +47,7 @@ import { GetStrDocType } from "../../../../utils/receiptHelpers";
 import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import type { CopyOutcome } from "../../../../hooks/useCopyFlow";
 
 /* =========================================================
    CREATE INITIAL ROWS
@@ -1862,7 +1863,7 @@ const ReceiptPage: React.FC = () => {
     setFocusReceiptNoAfterClear((current) => current + 1);
   }, [resetTableAndLoadNextReceiptNumber]);
 
-  const handleCopyReceipt = useCallback(async (values: CopyReceiptValues) => {
+  const handleCopyReceipt = useCallback(async (values: CopyReceiptValues): Promise<CopyOutcome> => {
     const { pstrCoID, pstrYear, pstrUserID } = getSession();
     const copiedType = lkpType;
 
@@ -1877,6 +1878,7 @@ const ReceiptPage: React.FC = () => {
       strSourceDocNo: txtDocNo,
       dtpDate: values.date,
       PstrUserID: pstrUserID,
+      overwrite: values.overwrite === true,
     };
 
     let copyResult: { success: boolean; message?: string };
@@ -1891,6 +1893,16 @@ const ReceiptPage: React.FC = () => {
         },
       );
 
+      if (response.status === 409) {
+        const conflict = (await response.json().catch(() => ({}))) as {
+          exists?: boolean;
+          message?: string;
+        };
+        if (conflict.exists) return "exists";
+        notify.error(conflict.message || "Receipt copy failed.");
+        return "failed";
+      }
+
       if (!response.ok) {
         throw new Error(`Receipt copy API failed with status ${response.status}`);
       }
@@ -1901,12 +1913,12 @@ const ReceiptPage: React.FC = () => {
 
       if (!copyResult.success) {
         notify.error(copyResult.message || "Receipt copy failed.");
-        return;
+        return "failed";
       }
     } catch (error) {
       console.error("Receipt copy API error:", error);
       notify.error("Cannot connect to the Receipt Copy API.");
-      return;
+      return "failed";
     }
 
     setShowReceiptCopy(false);
@@ -1928,6 +1940,7 @@ const ReceiptPage: React.FC = () => {
       },
       "Receipt Copy",
     );
+    return "copied";
   }, [lkpBranch, lkpType, txtDocNo, notify, getReceipt]);
 
   /* =======================================================

@@ -5,6 +5,8 @@ export interface ConfirmOptions {
   message: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
+  /* raise above another modal (default z-50) */
+  zIndex?: number;
 }
 
 interface ConfirmModalProps extends ConfirmOptions {
@@ -32,6 +34,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
   message,
   confirmLabel = "Yes",
   cancelLabel = "No",
+  zIndex,
   busy = false,
   onConfirm,
   onCancel,
@@ -88,6 +91,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3"
+      style={zIndex ? { zIndex } : undefined}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
