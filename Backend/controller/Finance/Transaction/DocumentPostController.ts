@@ -22,7 +22,7 @@ import { getDocumentPrefix, getDocuments, postDocuments as postDocumentsService 
 //   PstrYear         the login year (the documents of this year are posted)
 
 // dbo.tblmenu fmenuid of the Document Post page (mnuFinDocPost)
-const MENU_ID = "110109";
+const MENU_ID = "110110";
 
 const SCREEN_NAME = "Document Post";
 
