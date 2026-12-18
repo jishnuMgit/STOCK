@@ -113,6 +113,7 @@ const JournalPage: React.FC = () => {
     fetchDefaultBranch,
     fetchJournalTypes,
     fetchNextDocNo,
+    fetchNextDocNoInfo,
     fetchLookups,
     fetchDivisions: fetchDivisionsApi,
     fetchJournal,
@@ -1163,7 +1164,7 @@ const JournalPage: React.FC = () => {
           defaultBranchId={branch}
           defaultDocumentNo={journalNo}
           defaultDate={journalDate}
-          fetchDocumentNo={fetchNextDocNo}
+          fetchDocumentNo={fetchNextDocNoInfo}
           onClose={() => setShowJournalCopy(false)}
           onCopy={handleCopyJournal}
         />

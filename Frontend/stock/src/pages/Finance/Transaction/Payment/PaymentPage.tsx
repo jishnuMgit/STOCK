@@ -45,6 +45,7 @@ import { apiFetch, getSession } from "../../../../utils/session";
 import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import type { NextDocNo } from "../../../../utils/copyDocNo";
 import type { CopyOutcome } from "../../../../hooks/useCopyFlow";
 
 /* =========================================================
@@ -1626,7 +1627,7 @@ const PaymentPage: React.FC = () => {
 
   /* next Payment No. of the branch picked in the Copy dialog */
   const fetchCopyDocumentNo = useCallback(
-    async (branchId: string): Promise<string> => {
+    async (branchId: string): Promise<NextDocNo> => {
       const response = await apiFetch(
         `${import.meta.env.VITE_API_URL}/payment/getDocNo`,
         {
@@ -1642,9 +1643,11 @@ const PaymentPage: React.FC = () => {
       if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
 
       const result = await response.json();
-      return result.success && Array.isArray(result.data)
-        ? String(result.data[0]?.fdocno ?? "")
-        : "";
+      const row = result.success && Array.isArray(result.data) ? result.data[0] : null;
+      return {
+        docNo: String(row?.fdocno ?? ""),
+        docNoLen: Number(row?.fdocnolen) || 0,
+      };
     },
     [lkpType],
   );
