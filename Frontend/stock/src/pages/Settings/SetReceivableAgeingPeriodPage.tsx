@@ -74,7 +74,7 @@ const getSession = () => ({
 const cellInputClass =
   "h-[28px] w-full min-w-0 bg-transparent pr-[2px] pl-2 text-right text-[14px] text-[#24364d] outline-none";
 
-const headerCellClass = "h-7 border border-[#B7ECD0] font-semibold";
+const headerCellClass = "h-7 border border-[#B7ECD0] font-normal";
 
 const FieldLabel: React.FC<{ htmlFor: string; children: React.ReactNode }> = ({
   htmlFor,
@@ -497,13 +497,13 @@ const SetReceivableAgeingPeriod: React.FC = () => {
             <div className="mt-3 border border-[#B7ECD0] bg-white">
               <table className="w-full table-fixed border-collapse text-[14px] text-[#24364d]">
                 <colgroup>
-                  <col style={{ width: "22px" }} />
+                  <col style={{ width: "44px" }} />
                   <col />
                   <col />
                 </colgroup>
                 <thead>
                   <tr className="bg-[#EEFBF4] text-[#405066]">
-                    <th className={headerCellClass} />
+                    <th className={`${headerCellClass} pr-[2px] pl-2 text-left`}>Line</th>
                     <th className={`${headerCellClass} pr-[2px] pl-2 text-right`}>From {lkpAgeingMode}</th>
                     <th className={`${headerCellClass} pr-[2px] pl-2 text-right`}>To {lkpAgeingMode}</th>
                   </tr>
@@ -518,8 +518,11 @@ const SetReceivableAgeingPeriod: React.FC = () => {
                         onClick={() => setActiveRow(index)}
                         className={active ? "bg-[#f2faf5]" : "bg-white"}
                       >
-                        <td className="h-[28px] border border-[#B7ECD0] bg-[#fafbfc] text-center text-[8px] text-[#405066]">
-                          {active ? "▶" : ""}
+                        <td className="h-[28px]  border border-[#B7ECD0] bg-[#fafbfc] text-center text-[8px] text-[#405066]" >
+                          {active ? <span className="text-[8px]"></span> : null}
+                          {row.txtFrom !== "" || row.txtTo !== "" ? (
+                            <span className="text-[12px]">{index + 1}</span>
+                          ) : null}
                         </td>
 
                         {/* From is never typed */}
