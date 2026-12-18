@@ -1,6 +1,10 @@
 import { useCallback, useState } from "react";
 import { tryGetServerDate } from "../utils/serverDate";
+import { getDocTypeNo } from "../utils/docTypeNo";
 import type { PrintReport } from "../components/Transaction/CSBeginningBalance/RptCSBeginningBalance";
+
+// the doc type of this screen's rows in tblarap / tblcsbg
+const DOC_TYPE = "BG";
 
 export type Lookup = { id: string; name: string };
 
@@ -137,7 +141,12 @@ export function useCSBeginningBalance() {
           ...keys(),
           lkpCSAccountID,
           dtpServerDate,
-          rows: rows.map((row) => ({ ...row, dtpDate: flipDate(row.dtpDate) })),
+          rows: rows.map((row) => ({
+            ...row,
+            // stored as fdoctypeno, as on Receipt
+            txtDocTypeNo: getDocTypeNo(DOC_TYPE, row.txtDocNo),
+            dtpDate: flipDate(row.dtpDate),
+          })),
         });
         return result.message;
       }),

@@ -64,7 +64,7 @@ export const buildCSBeginningBalanceWorkbook = async (
   // ---- the customer/supplier (row 3) ----
   ws.mergeCells("A3:F3");
   ws.getCell("A3").value = {
-    richText: [{ text: `Customer/Supplier : ${header.fcsaccountid}  ${header.fcsaccountname}`, font: levelFont("body", false) }],
+    richText: [{ text: `Customer/Supplier  :  ${header.fcsaccountid}        ${header.fcsaccountname}`, font: levelFont("body", false) }],
   };
   ws.getCell("A3").alignment = { horizontal: "left" };
 
@@ -74,7 +74,7 @@ export const buildCSBeginningBalanceWorkbook = async (
 
   // ---- column labels (row 4) ----
   const head = ws.getRow(4);
-  head.values = ["Branch", "Doc. No.", "Date", "Debit", "Credit", "Description"];
+  head.values = ["Branch", "Document No.", "Date", "Debit", "Credit", "Description"];
   head.eachCell((cell, col) => {
     cell.font = { bold: true };
     cell.fill = HEAD_FILL;
@@ -92,7 +92,7 @@ export const buildCSBeginningBalanceWorkbook = async (
     totalDebit += debit;
     totalCredit += credit;
 
-    const row = ws.addRow([line.fbrname, line.fdocno, showDate(line.fdate), debit, credit, line.fdescription ?? ""]);
+    const row = ws.addRow([line.fbrname, line.fdoctypeno ?? "", showDate(line.fdate), debit, credit, line.fdescription ?? ""]);
 
     row.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.border = thin;

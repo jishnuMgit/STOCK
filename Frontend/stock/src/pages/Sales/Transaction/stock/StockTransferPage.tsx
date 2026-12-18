@@ -33,6 +33,7 @@ import { filterLabelOrValue } from "../../../../components/BranchSelect/branchSe
 import { SELECT_FONT_FAMILY } from "../../../../components/sharecomponents/selectComponents";
 import Header from "../../../../components/common/Header";
 import { tryGetServerDate } from "../../../../utils/serverDate";
+import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import CommonTableSelect from "../../../../components/common/CommonTableSelect";
 
 // ============================================================
@@ -85,6 +86,8 @@ const MENU_ID = "020103";
 
 // the title of the question windows
 const SCREEN_TITLE = "Stock Transfer";
+// the doc type of the OUT rows, for fdoctypeno
+const DOC_TYPE = "ST";
 
 // today as yyyy-mm-dd, in the user's own time
 const todayLocal = () => new Date().toLocaleDateString("en-CA");
@@ -1416,6 +1419,8 @@ const StockTransferPage: React.FC = () => {
           lkpToBranch: lkpToBranch.value,
           dtpDate,
           dtpServerDate,
+          // stored as fdoctypeno, as on Receipt
+          txtDocTypeNo: getDocTypeNo(DOC_TYPE, txtDocNo),
           txtNote,
           chkSaved,
           rows: filledRows.map(({ row, index }) => ({
