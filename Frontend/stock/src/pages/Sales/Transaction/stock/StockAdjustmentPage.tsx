@@ -33,6 +33,7 @@ import { filterLabelOrValue } from "../../../../components/BranchSelect/branchSe
 import { SELECT_FONT_FAMILY } from "../../../../components/sharecomponents/selectComponents";
 import Header from "../../../../components/common/Header";
 import { tryGetServerDate } from "../../../../utils/serverDate";
+import { getDocTypeNo } from "../../../../utils/docTypeNo";
 
 // ============================================================
 // STOCK ADJUSTMENT (the old frmADJ)
@@ -93,6 +94,8 @@ const MENU_ID = "020104";
 
 // the title of the question windows
 const SCREEN_TITLE = "Stock Adjustment";
+// the doc type of this screen's rows, for fdoctypeno
+const DOC_TYPE = "ADJ";
 
 // today as yyyy-mm-dd, in the user's own time
 const todayLocal = () => new Date().toLocaleDateString("en-CA");
@@ -1221,6 +1224,8 @@ const StockAdjustmentPage: React.FC = () => {
           txtDocNo: txtDocNo.trim(),
           dtpDate,
           dtpServerDate,
+          // stored as fdoctypeno, as on Receipt
+          txtDocTypeNo: getDocTypeNo(DOC_TYPE, txtDocNo),
           txtNote,
           chkSaved,
           rows: filledRows.map(({ row, index }) => ({

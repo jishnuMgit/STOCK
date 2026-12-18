@@ -373,6 +373,7 @@ export const saveStockAdjustment = async (
       txtDocNo,
       dtpDate,
       dtpServerDate,
+      txtDocTypeNo,
       txtNote = "",
       chkSaved = false,
       rows = [],
@@ -384,6 +385,8 @@ export const saveStockAdjustment = async (
       dtpDate: string;
       // the time the page got from /datetime/server-date (the service checks it)
       dtpServerDate?: string;
+      // fdoctypeno, built by the frontend (getDocTypeNo)
+      txtDocTypeNo?: string;
       txtNote?: string;
       chkSaved?: boolean;
       rows: (StockAdjustmentRowPayload & { txtGridRow?: number })[];
@@ -399,6 +402,13 @@ export const saveStockAdjustment = async (
 
     if (!req.user) {
       return reject(res, 401, "Authentication required");
+    }
+
+    // "ADJ/<Entry No.>": it must be there and belong to this Entry No.
+    const docTypeNo = String(txtDocTypeNo ?? "").trim();
+
+    if (!docTypeNo.endsWith(`/${String(txtDocNo ?? "").trim()}`)) {
+      return reject(res, 400, "'Doc. Type No.' is missing. Refresh the page and try again", "txtDocNo");
     }
 
     const PstrUserID = req.user.userId;
@@ -456,6 +466,7 @@ export const saveStockAdjustment = async (
       PstrYear: Number(PstrYear),
       lkpBranch,
       txtDocNo: String(txtDocNo).trim(),
+      txtDocTypeNo: docTypeNo,
       dtpDate,
       txtNote: String(txtNote ?? "").trim(),
       chkSaved: Boolean(chkSaved),

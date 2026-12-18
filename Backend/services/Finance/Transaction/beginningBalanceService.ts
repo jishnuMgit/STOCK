@@ -214,6 +214,7 @@ async function callSp(
     PstrYear: string;
     lkpBranch: string;
     PstrUserID: string;
+    txtDocTypeNo?: string;
     slNo?: number;
     dtpDate?: string | null;
     lkpAccountID?: string | null;
@@ -244,7 +245,8 @@ async function callSp(
       p_pstruserid    => $13::varchar,
       p_strcuserid    => $14::varchar,
       p_dtpcuserdate  => $15::timestamp,
-      p_dtpserverdate => $16::timestamp
+      p_dtpserverdate => $16::timestamp,
+      p_strdoctypeno  => $17::varchar
     )
     `,
     [
@@ -264,6 +266,7 @@ async function callSp(
       a.savedBy ?? null,
       a.savedOn ?? null,
       a.serverDate ?? null,
+      a.txtDocTypeNo ?? null,
     ]
   );
 }
@@ -321,6 +324,8 @@ export async function saveBeginningBalanceService(p: {
   lkpBranch: string;
   // yyyy-mm-dd
   dtpDate: string;
+  // fdoctypeno, built by the frontend (getDocTypeNo) and passed on unchanged
+  txtDocTypeNo: string;
   rows: BeginningBalanceRowPayload[];
   PstrUserID: string;
   // the time the page got from /datetime/server-date (checked here; the server's own time when it is missing or wrong)
@@ -391,6 +396,7 @@ export async function saveBeginningBalanceService(p: {
         lkpBranch: p.lkpBranch,
         PstrUserID: p.PstrUserID,
         slNo,
+        txtDocTypeNo: p.txtDocTypeNo,
         dtpDate: p.dtpDate,
         lkpAccountID: account,
         lkpCCID: costCenter,
