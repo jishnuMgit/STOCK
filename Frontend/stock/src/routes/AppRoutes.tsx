@@ -599,7 +599,7 @@ const AppRoutes = () => {
             element={<Invoice1Page />}
           />
           <Route 
-          path="/dev/SupplierInvoicePage"
+          path="/Finance/Transaction/SupplierInvoice"
           element={<SupplierInvoicePage/>}
           />
 
