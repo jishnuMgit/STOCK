@@ -7,6 +7,7 @@ import {
   getInvoiceCustomers,
   getInvoiceNextDocNo,
   getInvoiceVatSlabs,
+  getRptTaxInvPrint,
   saveInvoice,
 } from "../../../../controller/Finance/Transaction/Invoice/InvoiceController.js";
 
@@ -22,5 +23,6 @@ router.get("/next-doc-no", getInvoiceNextDocNo);
 router.get("/", getInvoice);
 router.post("/", saveInvoice);
 router.delete("/", deleteInvoice);
+router.get('/print',getRptTaxInvPrint)
 
 export default router;

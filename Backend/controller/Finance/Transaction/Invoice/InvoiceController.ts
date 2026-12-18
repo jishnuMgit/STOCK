@@ -1,6 +1,9 @@
-import { Response } from "express";
+import { Response,Request } from "express";
 import { AuthenticatedRequest } from "../../../../middleware/authMiddleware.js";
 import * as svc from "../../../../services/Finance/Transaction/Invoice/InvoiceService.js";
+import { RptTaxInvPrint, ValidationError } from "../../../../services/Finance/Transaction/Invoice/Rpttaxinvprint.service.js";
+import { mapInvoiceRows } from "../../../../utils/invoiceMapper.js";
+import pool from "../../../../DB/db.js";
 
 const ctxOf = (req: AuthenticatedRequest): svc.Ctx => ({
   coId: req.user?.CoID,
@@ -92,5 +95,42 @@ export const deleteInvoice = async (
     return res.status(200).json({ success: true, message });
   } catch (e) {
     return fail(res, e, "deleteInvoice", "Not deleted, try again");
+  }
+};
+
+
+
+export const getRptTaxInvPrint = async (req: Request, res: Response) => {
+  try {
+    const sessionCoId = (res.locals?.user as { coId?: string } | undefined)?.coId;
+
+    const rows = await RptTaxInvPrint(pool, {
+      fCoID: sessionCoId ?? String(req.query.coId ?? "01"),
+      fBrID: String(req.query.brId ?? ""),
+      fDocType: String(req.query.docType ?? ""),
+      fDocNo: String(req.query.docNo ?? ""),
+    });
+
+    if (rows.length === 0) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Invoice not found." });
+    }
+
+    const printUser = res.locals?.user as { userId?: string } | undefined;
+    const data = mapInvoiceRows(rows as unknown as Record<string, unknown>[], {
+      preparedBy: printUser?.userId,
+    });
+
+    return res.json({ success: true, data });
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+
+    console.error("sp_rpttaxinvprint error:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Could not load the tax invoice." });
   }
 };
