@@ -6,6 +6,9 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import selectComponents from "../../../components/common/selectComponents";
+import CustomLinkedPairSelect, {
+  type PairSelectOption,
+} from "../../../components/common/CustomLinkedPairSelect";
 import Header from "../../../components/sharecomponents/Header";
 
 dayjs.extend(customParseFormat);
@@ -118,13 +121,10 @@ const sampleAssets: Asset[] = [
   },
 ];
 
-const itemIdOptions: Option[] = sampleAssets.map((a) => ({
-  value: a.id,
-  label: a.id,
-}));
-const itemNameOptions: Option[] = sampleAssets.map((a) => ({
-  value: a.id,
-  label: a.name,
+const assetPairOptions: PairSelectOption[] = sampleAssets.map((asset) => ({
+  value: asset.id,
+  firstLabel: asset.id,
+  secondLabel: asset.name,
 }));
 
 type FormState = {
@@ -230,10 +230,10 @@ const Field: React.FC<{
   labelClassName?: string;
   children: React.ReactNode;
 }> = ({ label, htmlFor, className = "", labelClassName = "", children }) => (
-  <div className={`flex min-w-0 items-center gap-2 ${className}`}>
+  <div className={`flex min-w-0 items-center gap-1 ${className}`}>
     <label
       htmlFor={htmlFor}
-      className={`shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-[#405066] ${labelClassName}`}
+      className={`shrink-0 whitespace-nowrap pr-1 text-right text-[14px] text-[#405066] ${labelClassName}`}
     >
       {label}
     </label>
@@ -382,19 +382,19 @@ const ItemRows: React.FC<{
     labelClassName={LL}
     className="sm:col-span-2 lg:col-span-12"
   >
-    <Combo
-      id="lkpItemID"
-      options={itemIdOptions}
-      value={itemId}
-      onChange={onItemChange}
-      className="w-27.5 shrink-0 "
-    />
-    <Combo
-      id="lkpItemName"
-      options={itemNameOptions}
-      value={itemId}
-      onChange={onItemChange}
-      className="flex-1 ml-[5px]"
+    <CustomLinkedPairSelect
+      firstInputId="lkpItemID"
+      secondInputId="lkpItemName"
+      options={assetPairOptions}
+      firstValue={itemId}
+      secondValue={itemId}
+      firstHeader="Asset ID"
+      secondHeader="Asset Name"
+      firstWidth={140}
+      secondWidth={493}
+      gap={5}
+      headerFontSize="14px"
+      onChange={(option) => onItemChange(option?.value ?? null)}
     />
   </Field>
 );
@@ -435,7 +435,7 @@ const AssetInfoRows: React.FC<{ asset: Asset | null }> = ({ asset }) => (
       labelClassName={LL}
       className="sm:col-span-2 lg:col-span-12"
     >
-      <div className="w-27.5 shrink-0">
+      <div className="w-35 shrink-0">
         <ReadOnlyBox id="txtAssetAccountID" value={asset?.accountId ?? ""} />
       </div>
       <ReadOnlyBox id="txtAssetAccountName" value={asset?.accountName ?? ""} />
@@ -451,7 +451,7 @@ const AssetInfoRows: React.FC<{ asset: Asset | null }> = ({ asset }) => (
       </div>
     </Field>
     <Field
-      label="Depr. calc. upto date :"
+      label="Last Depr. date :"
       labelClassName={LR}
       className="lg:col-span-6 lg:justify-self-end"
     >
@@ -732,11 +732,11 @@ const AssetDisposalPage: React.FC<AssetDisposalPageProps> = ({
 
   return (
     <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4">
-      <div className="min-h-fit w-225 max-w-full bg-white p-0">
+      <div className="min-h-fit w-200 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-gray-400 bg-white">
          <Header Name={title}/>
 
-          <section className="flex flex-col gap-4 px-3.5 pb-3 pt-3">
+          <section className="flex flex-col gap-2 px-3 pb-3 pt-3">
             <div className={groupGrid}>
               <ItemRows itemId={form.itemId} onItemChange={handleItemChange} />
               <AssetInfoRows asset={asset} />

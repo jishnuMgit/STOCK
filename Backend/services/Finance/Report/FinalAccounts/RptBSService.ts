@@ -6,31 +6,43 @@ import pool from "../../../../DB/db.js";
 
 export type Branch = { brId: string; brName: string };
 
-// one account line of the report (at the requested account level), with its group and sub-group
 export type BSAccountRow = {
-  groupId: string; // level 1: ASSETS / LIABILITIES
-  groupName: string;
-  subGroupId: string; // level 2: CURRENT ASSETS ...
-  subGroupName: string;
   accountId: string;
   accountName: string;
+  accountLevel: number;
   current: number; // As On Date
   previous: number; // one year back
-  yearBefore: number; // two years back
 };
 
 // what the printed report draws, row by row
 //   group      - "ASSETS" (heading)
 //   sub        - "CURRENT ASSETS" (heading)
-//   line       - an account, with its three amounts
+//   accountGroup - a level-3 account total (shown above its level-4 accounts)
+//   line       - an account, with its two amounts
 //   subTotal   - "CURRENT ASSETS TOTAL :"
 //   groupTotal - "ASSETS TOTAL :"
 export type BSLine = {
-  kind: "group" | "sub" | "line" | "subTotal" | "groupTotal";
+  kind: "group" | "sub" | "accountGroup" | "line" | "subTotal" | "groupTotal";
+  accountId: string;
+  accountLevel: number;
   text: string;
+  indent: number;
   current: number | null;
   previous: number | null;
-  yearBefore: number | null;
+};
+
+type BSBalanceRow = {
+  accountId: string;
+  accountName: string;
+  accountLevel: number;
+  balance: number;
+};
+
+type BSAccountMeta = {
+  accountId: string;
+  parentId: string;
+  accountName: string;
+  accountLevel: number;
 };
 
 export type BSParams = {
@@ -41,6 +53,7 @@ export type BSParams = {
   accountLevel: number; // 2, 3 or 4
   postStatus: 0 | 1 | 2; // 0 unposted, 1 posted, 2 all
   print0Bal: boolean;
+  printAcGroup: boolean;
 };
 
 type Db = Pick<PoolClient, "query">;
@@ -121,7 +134,7 @@ export const getUserBranches = async (
 // THE REPORT - dbo.sp_rptbs (PROCEDURE with an INOUT refcursor)
 //   rdgbranch: 0 one branch, 1 all branches
 // ------------------------------------------------------------
-export const getBalanceSheet = async (p: BSParams): Promise<BSAccountRow[]> => {
+export const getBalanceSheet = async (p: BSParams): Promise<BSBalanceRow[]> => {
   const rows = await callCursor(
     "sp_rptbs",
     [
@@ -132,21 +145,64 @@ export const getBalanceSheet = async (p: BSParams): Promise<BSAccountRow[]> => {
       p.accountLevel,
       p.print0Bal,
       p.postStatus,
+      p.printAcGroup,
     ],
-    ["varchar", "smallint", "varchar", "varchar", "smallint", "boolean", "smallint"],
+    ["varchar", "smallint", "varchar", "varchar", "smallint", "boolean", "smallint", "boolean"],
   );
 
-  return rows.map((r) => ({
-    groupId: text(r.fgroupid).trim(),
-    groupName: text(r.fgroupname).trim(),
-    subGroupId: text(r.fsubgroupid).trim(),
-    subGroupName: text(r.fsubgroupname).trim(),
-    accountId: text(r.faccountid).trim(),
-    accountName: text(r.faccountname).trim(),
-    current: money(r.fdrcr),
-    previous: money(r.fprevdrcr),
-    yearBefore: money(r.fyearbefprevdrcr),
+  return rows
+    .map((r) => ({
+      accountId: text(r.faccountid).trim(),
+      accountName: text(r.faccountname).trim(),
+      accountLevel: money(r.faccountlevel),
+      balance: money(r.fdrcr),
+    }))
+    .filter((row) => row.accountId !== "" && row.accountLevel === p.accountLevel);
+};
+
+export const getAccountHierarchy = async (coId: string): Promise<BSAccountMeta[]> => {
+  const { rows } = await pool.query(
+    `SELECT faccountid      AS "accountId",
+            faccountgroupid AS "parentId",
+            faccountname    AS "accountName",
+            faccountlevel   AS "accountLevel"
+       FROM dbo.tblaccount
+      WHERE fcoid = $1`,
+    [coId],
+  );
+  return rows.map((row) => ({
+    accountId: text(row.accountId).trim(),
+    parentId: text(row.parentId).trim(),
+    accountName: text(row.accountName).trim(),
+    accountLevel: money(row.accountLevel),
   }));
+};
+
+export const mergeBalanceSheetRows = (
+  currentRows: BSBalanceRow[],
+  previousRows: BSBalanceRow[],
+): BSAccountRow[] => {
+  const merged = new Map<string, BSAccountRow>();
+  const addPeriod = (periodRows: BSBalanceRow[], period: "current" | "previous") => {
+    for (const row of periodRows) {
+      let existing = merged.get(row.accountId);
+      if (!existing) {
+        existing = {
+          accountId: row.accountId,
+          accountName: row.accountName,
+          accountLevel: row.accountLevel,
+          current: 0,
+          previous: 0,
+        };
+        merged.set(row.accountId, existing);
+      }
+      existing[period] = row.balance;
+    }
+  };
+
+  addPeriod(currentRows, "current");
+  addPeriod(previousRows, "previous");
+  return [...merged.values()].sort((a, b) => a.accountId.localeCompare(b.accountId));
 };
 
 // ------------------------------------------------------------
@@ -156,31 +212,57 @@ export const getBalanceSheet = async (p: BSParams): Promise<BSAccountRow[]> => {
 //       CASH        1,234.50
 //     CURRENT ASSETS TOTAL :
 //   ASSETS TOTAL :
-// The three amounts of a total are the sums of the lines under it.
+// The two amounts of a total are the sums of the lines under it.
 // ------------------------------------------------------------
 export const buildLines = (
   rows: BSAccountRow[],
+  hierarchy: BSAccountMeta[],
   accountLevel: number,
   printAcGroup: boolean,
 ): BSLine[] => {
   const lines: BSLine[] = [];
   const showSub = printAcGroup && accountLevel >= 3;
 
-  type Sum = { current: number; previous: number; yearBefore: number };
-  const zero = (): Sum => ({ current: 0, previous: 0, yearBefore: 0 });
+  const accounts = new Map(hierarchy.map((account) => [account.accountId, account]));
+  const ancestorAtLevel = (accountId: string, level: number) => {
+    let account = accounts.get(accountId);
+    const seen = new Set<string>();
+    while (account && account.accountLevel !== level && !seen.has(account.accountId)) {
+      seen.add(account.accountId);
+      if (account.accountLevel < level || !account.parentId || account.parentId === account.accountId) {
+        return undefined;
+      }
+      account = accounts.get(account.parentId);
+    }
+    return account?.accountLevel === level ? account : undefined;
+  };
+
+  type Sum = { current: number; previous: number };
+  const zero = (): Sum => ({ current: 0, previous: 0 });
   const add = (s: Sum, r: BSAccountRow) => {
     s.current += r.current;
     s.previous += r.previous;
-    s.yearBefore += r.yearBefore;
   };
   const amounts = (s: Sum) => ({
     current: round2(s.current),
     previous: round2(s.previous),
-    yearBefore: round2(s.yearBefore),
   });
+
+  const detailRows = rows.filter((row) => row.accountLevel === accountLevel);
+  const level3Totals = new Map<string, Sum>();
+  if (accountLevel === 4) {
+    for (const row of detailRows) {
+      const parent = ancestorAtLevel(row.accountId, 3);
+      if (!parent) throw new Error(`Account level 3 parent not found for ${row.accountId}`);
+      const total = level3Totals.get(parent.accountId) ?? zero();
+      add(total, row);
+      level3Totals.set(parent.accountId, total);
+    }
+  }
 
   let group = "";
   let sub = "";
+  let accountGroup = "";
   let groupSum = zero();
   let subSum = zero();
   let groupName = "";
@@ -188,42 +270,99 @@ export const buildLines = (
 
   const closeSub = () => {
     if (showSub && sub !== "") {
-      lines.push({ kind: "subTotal", text: `${subName} TOTAL :`, ...amounts(subSum) });
+      lines.push({
+        kind: "subTotal",
+        accountId: "",
+        accountLevel: 2,
+        text: `${subName} TOTAL :`,
+        indent: 0,
+        ...amounts(subSum),
+      });
     }
     sub = "";
   };
   const closeGroup = () => {
     closeSub();
     if (group !== "") {
-      lines.push({ kind: "groupTotal", text: `${groupName} TOTAL :`, ...amounts(groupSum) });
+      lines.push({
+        kind: "groupTotal",
+        accountId: "",
+        accountLevel: 1,
+        text: `${groupName} TOTAL :`,
+        indent: 0,
+        ...amounts(groupSum),
+      });
     }
     group = "";
   };
 
-  for (const r of rows) {
-    if (r.groupId !== group) {
+  for (const r of detailRows) {
+    const groupAccount = ancestorAtLevel(r.accountId, 1);
+    if (!groupAccount) throw new Error(`Account group not found for ${r.accountId}`);
+
+    if (groupAccount.accountId !== group) {
       closeGroup();
-      group = r.groupId;
-      groupName = r.groupName;
+      group = groupAccount.accountId;
+      groupName = groupAccount.accountName;
       groupSum = zero();
-      lines.push({ kind: "group", text: r.groupName, current: null, previous: null, yearBefore: null });
+      accountGroup = "";
+      lines.push({
+        kind: "group",
+        accountId: groupAccount.accountId,
+        accountLevel: 1,
+        text: groupName,
+        indent: 0,
+        current: null,
+        previous: null,
+      });
     }
-    if (r.subGroupId !== sub) {
+
+    const subAccount = showSub ? ancestorAtLevel(r.accountId, 2) : undefined;
+    if (showSub && !subAccount) throw new Error(`Account subgroup not found for ${r.accountId}`);
+    if (showSub && subAccount!.accountId !== sub) {
       closeSub();
-      sub = r.subGroupId;
-      subName = r.subGroupName;
+      sub = subAccount!.accountId;
+      subName = subAccount!.accountName;
       subSum = zero();
+      accountGroup = "";
       if (showSub) {
-        lines.push({ kind: "sub", text: r.subGroupName, current: null, previous: null, yearBefore: null });
+        lines.push({
+          kind: "sub",
+          accountId: subAccount!.accountId,
+          accountLevel: 2,
+          text: subName,
+          indent: 1,
+          current: null,
+          previous: null,
+        });
+      }
+    }
+
+    if (accountLevel === 4) {
+      const parent = ancestorAtLevel(r.accountId, 3);
+      if (!parent) throw new Error(`Account level 3 parent not found for ${r.accountId}`);
+      if (parent.accountId !== accountGroup) {
+        accountGroup = parent.accountId;
+        const total = level3Totals.get(parent.accountId) ?? zero();
+        lines.push({
+          kind: "accountGroup",
+          accountId: parent.accountId,
+          accountLevel: 3,
+          text: parent.accountName,
+          indent: showSub ? 2 : 1,
+          ...amounts(total),
+        });
       }
     }
 
     lines.push({
       kind: "line",
-      text: r.accountName,
+      accountId: r.accountId,
+      accountLevel: r.accountLevel,
+      text: accounts.get(r.accountId)?.accountName ?? r.accountName,
+      indent: accountLevel === 4 ? (showSub ? 3 : 2) : showSub ? 2 : 1,
       current: r.current,
       previous: r.previous,
-      yearBefore: r.yearBefore,
     });
     add(subSum, r);
     add(groupSum, r);

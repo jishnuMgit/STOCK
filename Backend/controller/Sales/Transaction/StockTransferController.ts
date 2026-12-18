@@ -398,6 +398,7 @@ export const saveStockTransfer = async (
       lkpToBranch,
       dtpDate,
       dtpServerDate,
+      txtDocTypeNo,
       txtNote = "",
       chkSaved = false,
       rows = [],
@@ -410,6 +411,8 @@ export const saveStockTransfer = async (
       dtpDate: string;
       // the time the page got from /datetime/server-date (the service checks it)
       dtpServerDate?: string;
+      // fdoctypeno, built by the frontend (getDocTypeNo)
+      txtDocTypeNo?: string;
       txtNote?: string;
       chkSaved?: boolean;
       rows: (StockTransferRowPayload & { txtGridRow?: number })[];
@@ -433,6 +436,17 @@ export const saveStockTransfer = async (
       return res.status(401).json({
         success: false,
         message: "Authentication required",
+      });
+    }
+
+    // "ST/<Entry No.>": it must be there and belong to this Entry No.
+    const docTypeNo = String(txtDocTypeNo ?? "").trim();
+
+    if (!docTypeNo.endsWith(`/${String(txtDocNo ?? "").trim()}`)) {
+      return res.status(400).json({
+        success: false,
+        message: "'Doc. Type No.' is missing. Refresh the page and try again",
+        field: "txtDocNo",
       });
     }
 
@@ -503,6 +517,7 @@ export const saveStockTransfer = async (
       PstrYear: Number(PstrYear),
       lkpBranch,
       txtDocNo: String(txtDocNo).trim(),
+      txtDocTypeNo: docTypeNo,
       lkpToBranch,
       dtpDate,
       txtNote: String(txtNote ?? "").trim(),

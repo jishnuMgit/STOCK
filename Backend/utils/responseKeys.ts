@@ -511,6 +511,22 @@ export const beginningBalanceAccountKeys: KeyMap = {
   fhavecc: "chkHaveCC",
 };
 
+// Customer/Supplier Beginning Balance
+export const csBeginningBalanceAccountKeys: KeyMap = {
+  fcsaccountid: "lkpCSAccountID",
+  fcsaccountname: "lkpCSAccountName",
+};
+
+export const csBeginningBalanceLineKeys: KeyMap = {
+  fslno: "txtSlNo",
+  fbrid: "lkpBranch",
+  fdocno: "txtDocNo",
+  fdate: "dtpDate",
+  fdebit: "txtDebit",
+  fcredit: "txtCredit",
+  fdescription: "txtDescription",
+};
+
 export const beginningBalanceCostCenterKeys: KeyMap = {
   fccid: "lkpCCID",
   fccname: "txtCCName",
@@ -619,4 +635,22 @@ export const matchEnquiryLineKeys: KeyMap = {
   fdebit: "txtDebit",
   fcredit: "txtCredit",
   fmatchapplydate: "txtMatchApplyDate",
+};
+
+// Customer/Supplier Beginning Balance print: the header ...
+export const csBeginningBalancePrintHeaderKeys: KeyMap = {
+  fconame: "txtCoName",
+  fcsaccountid: "lkpCSAccountID",
+  fcsaccountname: "lkpCSAccountName",
+  fsavedby: "txtSavedBy",
+};
+
+// ... and a line of it
+export const csBeginningBalancePrintLineKeys: KeyMap = {
+  fbrname: "txtBranchName",
+  fdoctypeno: "txtDocTypeNo",
+  fdate: "dtpDate",
+  fdebit: "txtDebit",
+  fcredit: "txtCredit",
+  fdescription: "txtDescription",
 };

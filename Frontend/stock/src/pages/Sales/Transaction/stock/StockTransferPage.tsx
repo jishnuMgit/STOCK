@@ -33,6 +33,7 @@ import { filterLabelOrValue } from "../../../../components/BranchSelect/branchSe
 import { SELECT_FONT_FAMILY } from "../../../../components/sharecomponents/selectComponents";
 import Header from "../../../../components/common/Header";
 import { tryGetServerDate } from "../../../../utils/serverDate";
+import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import CommonTableSelect from "../../../../components/common/CommonTableSelect";
 
 // ============================================================
@@ -85,6 +86,8 @@ const MENU_ID = "020103";
 
 // the title of the question windows
 const SCREEN_TITLE = "Stock Transfer";
+// the doc type of the OUT rows, for fdoctypeno
+const DOC_TYPE = "ST";
 
 // today as yyyy-mm-dd, in the user's own time
 const todayLocal = () => new Date().toLocaleDateString("en-CA");
@@ -1416,6 +1419,8 @@ const StockTransferPage: React.FC = () => {
           lkpToBranch: lkpToBranch.value,
           dtpDate,
           dtpServerDate,
+          // stored as fdoctypeno, as on Receipt
+          txtDocTypeNo: getDocTypeNo(DOC_TYPE, txtDocNo),
           txtNote,
           chkSaved,
           rows: filledRows.map(({ row, index }) => ({
@@ -2078,10 +2083,9 @@ const StockTransferPage: React.FC = () => {
                   <col style={{ width: "170px" }} />
                   <col style={{ width: "auto" }} />
                   <col style={{ width: "45px" }} />
-                  <col style={{ width: "54px" }} />
                   <col style={{ width: "90px" }} />
                   <col style={{ width: "95px" }} />
-                  <col style={{ width: "90px" }} />
+                  <col style={{ width: "109px" }} />
                   <col style={{ width: "22px" }} />
                 </colgroup>
 
@@ -2092,7 +2096,6 @@ const StockTransferPage: React.FC = () => {
                     <th className="border border-[#bfe8d0] px-2 font-medium">Item ID</th>
                     <th className="border border-[#bfe8d0] px-2 font-medium">Item Name</th>
                     <th className="border border-[#bfe8d0] px-2 font-medium">Unit</th>
-                    <th className="border border-[#bfe8d0] pr-[2px] pl-2 text-right font-medium">Packing</th>
                     <th className="border border-[#bfe8d0] pr-[2px] pl-2 text-right font-medium">Qty.</th>
                     <th className="border border-[#bfe8d0] pr-[2px] pl-2 text-right font-medium">Unit Cost</th>
                     <th className="border border-[#bfe8d0] pr-[2px] pl-2 text-right font-medium">Total Cost</th>
@@ -2209,17 +2212,6 @@ const StockTransferPage: React.FC = () => {
                         />
                       </td>
 
-                      {/* PACKING */}
-                      <td className="border border-[#bfe8d0] p-0">
-                        <input
-                          id={`txtPacking-${index}`}
-                          name="txtPacking"
-                          value={row.txtPacking}
-                          readOnly
-                          className="h-[26px] w-full bg-transparent pr-[2px] pl-2 text-right outline-none"
-                        />
-                      </td>
-
                       {/* QUANTITY */}
                       <td className={`border border-[#bfe8d0] p-0 ${cellFocusClass}`}>
                         <input
@@ -2307,10 +2299,9 @@ const StockTransferPage: React.FC = () => {
                   <col style={{ width: "170px" }} />
                   <col style={{ width: "auto" }} />
                   <col style={{ width: "45px" }} />
-                  <col style={{ width: "54px" }} />
                   <col style={{ width: "90px" }} />
                   <col style={{ width: "95px" }} />
-                  <col style={{ width: "90px" }} />
+                  <col style={{ width: "109px" }} />
                   <col style={{ width: "22px" }} />
                 </colgroup>
 
@@ -2318,7 +2309,8 @@ const StockTransferPage: React.FC = () => {
                   <tr className="h-[42px]">
                     {/* NOTE (under the first four columns: up to the end of Item Name) */}
                     <td colSpan={4} className="p-0">
-                      <div className="flex items-center gap-3">
+                      {/* the Note box ends where it did, leaving the same space before "Total" */}
+                      <div className="flex items-center gap-3 pr-[54px]">
                         <label
                           htmlFor="txtNote"
                           className="w-[32px] shrink-0 text-[14px] text-gray-600"
@@ -2338,12 +2330,9 @@ const StockTransferPage: React.FC = () => {
                       </div>
                     </td>
 
-                    {/* nothing under Unit */}
-                    <td className="p-0" />
-
-                    {/* TOTAL LABEL (under the Packing column) */}
-                    <td className="p-0 px-[4px]">
-                      <div className="flex h-7.5 w-full items-center justify-center rounded border border-gray-300 bg-white text-[14px] text-[#344054]">
+                    {/* TOTAL LABEL: the same size and place beside the Qty. total as before (46px, 4px before it) */}
+                    <td className="p-0 pr-[4px]">
+                      <div className="-ml-[5px] flex h-7.5 w-[46px] items-center justify-center rounded border border-gray-300 bg-white text-[14px] text-[#344054]">
                         Total
                       </div>
                     </td>

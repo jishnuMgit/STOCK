@@ -165,6 +165,7 @@ async function callPaymentProcedure(
         PstrUserID,
         strUserDate = null,
         details = null,
+        txtDocTypeNo = null,
     }: ReceiptProcedureParams,
 ): Promise<any[]> {
     if (!pstrCoID || !pstrYear) {
@@ -204,6 +205,7 @@ async function callPaymentProcedure(
         strUserDate, // $23
         jsonDetails, // $24
         cursorName, // $25
+        txtDocTypeNo, // $26  (NEW: stored as fdoctypeno, built by the frontend)
     ];
 
     const sql = `
@@ -214,7 +216,8 @@ async function callPaymentProcedure(
       $13::varchar, $14::varchar, $15::varchar, $16::numeric,
       $17::numeric, $18::numeric, $19::varchar, $20::varchar,
       $21::boolean, $22::varchar, $23::varchar, $24::jsonb,
-      $25::refcursor
+      $25::refcursor,
+      $26::varchar
     )
   `;
 
@@ -319,6 +322,7 @@ export async function savePaymentService(
             txtReceivedFrom,
             txtReference,
             strNote,
+            txtDocTypeNo,
             rows = [],
         } = payment;
 
@@ -328,6 +332,9 @@ export async function savePaymentService(
         const strDocType = GetPaymentDocType(lkpType);
 
         if (isEmpty(txtDocNo)) throw new Error("Payment number is required");
+        if (isEmpty(txtDocTypeNo)) {
+            throw new Error("Document type number is required");
+        }
         if (isEmpty(dtpDate)) throw new Error("Payment date is required");
         if (isEmpty(lkpCBAccountName)) {
             throw new Error("Cash/Bank account is required");
@@ -369,6 +376,7 @@ export async function savePaymentService(
                 lkpBranch,
                 strDocType,
                 txtDocNo,
+                txtDocTypeNo: clean(txtDocTypeNo),
                 dtpDate,
                 txtReceivedFrom,
                 txtReference,
@@ -399,6 +407,7 @@ export async function savePaymentService(
             lkpBranch,
             strDocType,
             txtDocNo,
+            txtDocTypeNo: clean(txtDocTypeNo),
             dtpDate,
             txtReceivedFrom,
             txtReference,
@@ -525,6 +534,7 @@ export async function updatePaymentService(
         lkpCBAccountName,
         strNote,
         cbCcId,
+        txtDocTypeNo,
         rows = [],
     } = payment;
 
@@ -534,6 +544,9 @@ export async function updatePaymentService(
         if (isEmpty(lkpBranch)) throw new Error("Branch is required");
         if (isEmpty(lkpType)) throw new Error("Payment type is required");
         if (isEmpty(txtDocNo)) throw new Error("Document number is required");
+        if (isEmpty(txtDocTypeNo)) {
+            throw new Error("Document type number is required");
+        }
         if (isEmpty(dtpDate)) throw new Error("Payment date is required");
         if (isEmpty(lkpCBAccountName)) {
             throw new Error("Cash/Bank account is required");
@@ -569,6 +582,7 @@ export async function updatePaymentService(
             lkpBranch,
             strDocType,
             txtDocNo: clean(txtDocNo),
+            txtDocTypeNo: clean(txtDocTypeNo),
             txtSlNo: 0,
             dtpDate,
             lkpCBAccountName,
@@ -626,6 +640,7 @@ export async function updatePaymentService(
             lkpBranch,
             strDocType,
             txtDocNo: clean(txtDocNo),
+            txtDocTypeNo: clean(txtDocTypeNo),
             txtSlNo: 1,
             dtpDate,
             lkpCBAccountName,

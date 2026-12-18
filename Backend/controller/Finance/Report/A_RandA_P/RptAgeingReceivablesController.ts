@@ -54,7 +54,7 @@ const buildReport = async (p: service.AgeingParams): Promise<AgeingReport> => {
     service.getCompanyName(p.coId),
     service.getAgeingPeriods(p.coId, p.ageingMode),
     service.getUserBranches(p.coId, p.userId),
-    p.allAccounts ? service.getGAccountsById(p.coId) : Promise.resolve([] as service.Account[]),
+    service.getGAccountsById(p.coId), // the GL accounts, for their names (and, for All accounts, the sections)
   ]);
 
   const unit = p.ageingMode === "Days" ? "Days" : "Months";
@@ -75,6 +75,10 @@ const buildReport = async (p: service.AgeingParams): Promise<AgeingReport> => {
   // All Branches: the report is run for one branch at a time (each branch starts on a new page), the GL account sections inside it
   const branchList = p.allBranches ? branches : [{ brId: p.branchId, brName: branchName }];
 
+  // "GL Account  :  <id>         <name>", spaced as the Account line of the General Ledger
+  const accountNames = new Map(glAccounts.map((a) => [a.accountId, a.accountName]));
+  const accountLine = (id: string) => `GL Account  :  ${id}         ${accountNames.get(id) ?? ""}`.trimEnd();
+
   const sections: AgeingSection[] = [];
   for (const b of branchList) {
     for (const id of glIds) {
@@ -82,7 +86,7 @@ const buildReport = async (p: service.AgeingParams): Promise<AgeingReport> => {
       const totals = data.totals.length ? data.totals : Array(9).fill(0);
       sections.push({
         // a block for each GL account: the branch is a line of its own (the heading, or the top of the branch's page)
-        title: `GL Account : ${id}`,
+        title: accountLine(id),
         branch: p.allBranches ? b.brName : undefined,
         rows: data.rows,
         totals,
@@ -104,13 +108,14 @@ const buildReport = async (p: service.AgeingParams): Promise<AgeingReport> => {
     // first line of each block; all branches: the branch is the first line of each branch's page
     branch: p.allBranches ? "" : `Branch : ${branchName}`,
     // one account: "GL Account : Y" on the line under the branch
-    account: p.allBranches || p.allAccounts ? undefined : `GL Account : ${p.gAccountId}`,
+    account: p.allBranches || p.allAccounts ? undefined : accountLine(p.gAccountId),
     grouped: p.allAccounts || p.allBranches,
     reportInfo: `${p.userId}  ${dayjs().format("DD/MM/YYYY HH:mm")}`,
     head: [
       "Customer ID", "Customer Name", "Balance",
       ...six.map((r) => (r ? two(unit, `${r.from} - ${r.to}`) : "")),
-      two(last ? `${last.to} ${unit}` : "", "Before"),
+      // older than the last period, in two lines like the others: "Months / 24 +" ("Days / 180 +")
+      !last ? "Before" : two(unit, `${last.to} +`),
       two("Collection", asOn.format("MMM-YYYY")),
     ],
     byBranch: p.allBranches,

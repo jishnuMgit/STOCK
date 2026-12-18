@@ -18,8 +18,7 @@ import { reportPrintCss } from "../../../common/reportStyle";
 export type GLLine = {
   date: string;
   brId: string;
-  docType: string;
-  docNo: string;
+  txtDocNo: string; // the Document No.: "BR/JD-26000021" (the opening balance has only "OP")
   description: string;
   ref: string;
   ccId: string;
@@ -66,13 +65,10 @@ export const COL_LABELS = [
 // the first number column (Debit)
 export const FIRST_AMOUNT_COL = 5;
 
-// the Document No.: the document type and number ("BR JD-26000003"; the opening balance has only "OP")
-export const documentNo = (r: GLLine) => [r.docType, r.docNo].filter((t) => t && t.trim() !== "").join(" ");
-
 const rowHtml = (r: GLLine) => `<tr>
   <td>${esc(r.date)}</td>
   <td>${esc(r.brId)}</td>
-  <td>${esc(documentNo(r))}</td>
+  <td>${esc(r.txtDocNo)}</td>
   <td>${esc(r.description)}</td>
   <td>${esc(r.ccId)}</td>
   <td class="r">${amount(r.debit)}</td>

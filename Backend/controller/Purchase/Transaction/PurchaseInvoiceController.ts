@@ -68,6 +68,7 @@ const applyPIExp = async (
     year: string;
     brId: string;
     docNo: string;
+    docTypeNo: string; // built by the frontend (getDocTypeNo), passed on unchanged
     date: string;
     currency: string;
     currencyRate: number;
@@ -90,6 +91,7 @@ const applyPIExp = async (
       strmode: "S",
       ...common,
       intdocno: getIntDocNo(a.docNo),
+      strdoctypeno: a.docTypeNo,
       dtpdate: a.date,
       intslno: r.slNo,
       straccountid: r.accountId,
@@ -307,6 +309,7 @@ export const savePurchaseInvoice = async (
       lines,
       originalSlNos,
       expenses,
+      docTypeNo,
     } = req.body as {
       mode: "S" | "M";
       year: string;
@@ -332,6 +335,7 @@ export const savePurchaseInvoice = async (
       lines: PILine[];
       originalSlNos?: number[]; // sl.# of lines loaded from DB (modify only)
       expenses?: PIExpLine[]; // purchase expense rows (frmPIExp)
+      docTypeNo?: string; // fdoctypeno, built by the frontend (getDocTypeNo)
     };
 
     /* ---------- validation ---------- */
@@ -355,6 +359,10 @@ export const savePurchaseInvoice = async (
       return res
         .status(400)
         .json({ success: false, message: "Please enter 'Entry No.'" });
+    if (!String(docTypeNo ?? "").trim())
+      return res
+        .status(400)
+        .json({ success: false, message: "Document type number is required" });
     if (!date)
       return res
         .status(400)
@@ -449,6 +457,7 @@ export const savePurchaseInvoice = async (
     };
 
     const header = {
+      strdoctypeno: String(docTypeNo).trim(),
       strinvoicetype: invoiceType,
       dtpdate: date,
       strpino: piNo,
@@ -580,6 +589,7 @@ export const savePurchaseInvoice = async (
         year: String(year),
         brId,
         docNo,
+        docTypeNo: String(docTypeNo).trim(),
         date,
         currency,
         currencyRate: num(currencyRate) || 1,

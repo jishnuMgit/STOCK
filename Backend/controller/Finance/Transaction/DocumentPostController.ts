@@ -22,7 +22,7 @@ import { getDocumentPrefix, getDocuments, postDocuments as postDocumentsService 
 //   PstrYear         the login year (the documents of this year are posted)
 
 // dbo.tblmenu fmenuid of the Document Post page (mnuFinDocPost)
-const MENU_ID = "110109";
+const MENU_ID = "110110";
 
 const SCREEN_NAME = "Document Post";
 
@@ -186,9 +186,10 @@ export const postDocuments = async (
     const dtpToDate = rdgPost === "Date" ? text(body.dtpToDate) : null;
 
     let txtPostedCount: number;
+    let txtSkippedCount = 0;
 
     try {
-      txtPostedCount = await postDocumentsService({
+      const done = await postDocumentsService({
         PstrCoID,
         PstrYear,
         lkpBranch,
@@ -199,6 +200,8 @@ export const postDocuments = async (
         dtpFromDate,
         dtpToDate,
       });
+      txtPostedCount = done.posted;
+      txtSkippedCount = done.skipped;
     } catch (error: unknown) {
       // the database's own message (e.g. "Invalid Document No.") is shown as it is
       console.error("documentPost post error:", error);
@@ -241,9 +244,11 @@ export const postDocuments = async (
     const message =
       rdgPost === "BG"
         ? txtPostedCount > 0
-          ? "Beginning Balance Posted"
+          ? "Beginning Balance Posted Successfully"
           : "Beginning Balance already Posted"
-        : `${txtPostedCount} Document(s) Posted`;
+        : txtPostedCount === 0 && txtSkippedCount > 0
+          ? "All Document(s) already Posted" // every document of the range was done before
+          : `${txtPostedCount} Document(s) Posted`;
 
     return res.status(200).json({
       success: true,

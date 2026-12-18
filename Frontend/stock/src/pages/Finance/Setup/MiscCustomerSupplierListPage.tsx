@@ -87,13 +87,14 @@ const TD =
 
 // widths are in px; the table and the container size themselves from the sum
 const COLUMNS = [
-  { label: "Customer/Supplier ID", width: 160, align: "text-left" },
-  { label: "Customer/Supplier Name", width: 550, align: "text-left" },
+  { label: "Cust./Sup. ID", width: 130, align: "text-left" },
+  { label: "Cust./Sup. Name", width: 450, align: "text-left" },
+  { label: "VAT Number", width: 130, align: "text-left" },
   { label: "Modify", width: 70, align: "text-center" },
   { label: "Delete", width: 70, align: "text-center" },
 ];
 const TABLE_WIDTH = COLUMNS.reduce((sum, c) => sum + c.width, 0);
-const SEARCH_WIDTH = COLUMNS[0].width + COLUMNS[1].width;
+const SEARCH_WIDTH = COLUMNS[0].width + COLUMNS[1].width + COLUMNS[2].width;
 const MESSAGE_ROW = "h-17.5 text-center text-[12px]";
 
 const MiscCustomerSupplierList: React.FC = () => {
@@ -108,8 +109,7 @@ const MiscCustomerSupplierList: React.FC = () => {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
 
-  // the Add chooser (customer or supplier?), and the popup that is open
-  const [chooseOpen, setChooseOpen] = useState(false);
+  // the popup that is open
   const [popup, setPopup] = useState<{
     type: MiscType;
     record: MiscRow | null; // null = Add
@@ -156,17 +156,6 @@ const MiscCustomerSupplierList: React.FC = () => {
   useEffect(() => {
     void fetchRows();
   }, [fetchRows]);
-
-  const windowActive = useWindowActiveRef();
-  useEffect(() => {
-    if (!chooseOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (!windowActive.current) return; // only the front MDI window reacts
-      if (e.key === "Escape") setChooseOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [chooseOpen]);
 
   // ---------------- SEARCH ----------------
 
@@ -223,7 +212,7 @@ const MiscCustomerSupplierList: React.FC = () => {
           <button
             id="btnAdd"
             type="button"
-            onClick={() => setChooseOpen(true)}
+            onClick={() => setPopup({ type: "C", record: null })}
             className="flex h-8.5 w-25 cursor-pointer shrink-0 items-center justify-center gap-1 rounded-sm border border-[#b7c8db] bg-[#e6f0fa] text-[12px] text-green-600 shadow-sm hover:bg-[#dceafa] focus:outline-none"
           >
             <span className="flex h-3.75 w-3.75 items-center justify-center rounded-full bg-green-600 text-[13px] font-bold leading-none text-white">
@@ -291,6 +280,9 @@ const MiscCustomerSupplierList: React.FC = () => {
                       <td title={r.name} className={`${TD} border-r`}>
                         {r.name}
                       </td>
+                      <td title={r.vatNo} className={`${TD} border-r`}>
+                        {r.vatNo}
+                      </td>
 
                       {/* MODIFY */}
                       <td className={`${TD} border-r p-0 text-center`}>
@@ -326,41 +318,6 @@ const MiscCustomerSupplierList: React.FC = () => {
 
         <div className="h-2.5" />
       </div>
-
-      {/* ADD: customer or supplier? (the popups themselves are the invoices' ones) */}
-      {chooseOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setChooseOpen(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="w-85 border border-slate-400 bg-white text-[12px] shadow-2xl"
-          >
-            <div className="flex h-7.5 items-center border-b border-slate-300 bg-[#78d4a4] px-2.5 text-[15px] font-semibold text-slate-700">
-              Add
-            </div>
-            <div className="flex justify-center gap-3 px-4 py-5">
-              {(["C", "S"] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => {
-                    setChooseOpen(false);
-                    setPopup({ type: t, record: null });
-                  }}
-                  className="btn-style"
-                >
-                  {TYPE_LABEL[t]}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
 
       <SalesInvoiceMiscCust
         open={popup?.type === "C"}

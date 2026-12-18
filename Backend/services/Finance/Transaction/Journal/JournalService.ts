@@ -27,6 +27,8 @@ export interface JournalData {
     lkpType?: string | null;
     dtpDate: string;
     strNote?: string | null;
+    /* built by the frontend (getDocTypeNo) and passed on unchanged */
+    txtDocTypeNo?: string | null;
     rows?: JournalRow[];
 }
 
@@ -61,6 +63,7 @@ interface JournalProcedureParams {
     pstrUserID: string;
     strCreatedUserID?: string | null;
     strCreatedUserDate?: string | null;
+    txtDocTypeNo?: string | null;
 }
 
 /* Business errors -> HTTP 400 in the controller */
@@ -162,6 +165,7 @@ async function callJournalProcedure(
         pstrUserID,
         strCreatedUserID = null,
         strCreatedUserDate = null,
+        txtDocTypeNo = null,
     }: JournalProcedureParams,
 ): Promise<void> {
     if (!pstrCoID || !pstrYear) {
@@ -189,7 +193,8 @@ async function callJournalProcedure(
       $17::varchar,
       $18::varchar,
       $19::varchar,
-      $20::varchar
+      $20::varchar,
+      $21::varchar
     )
   `;
 
@@ -214,6 +219,7 @@ async function callJournalProcedure(
         strCreatedUserDate, // $18
         strDivID, // $19
         strJvType, // $20
+        txtDocTypeNo, // $21  (NEW: stored as fdoctypeno, built by the frontend)
     ]);
 }
 
@@ -280,6 +286,10 @@ function validateJournal(data: JournalData): {
 
     if (isEmpty(txtDocNo)) {
         throw new JournalError("Journal number is required");
+    }
+
+    if (isEmpty(data.txtDocTypeNo)) {
+        throw new JournalError("Document type number is required");
     }
 
     if (isEmpty(dtpDate)) {
@@ -382,6 +392,8 @@ async function insertLines(
             strDivID: row.txtDivID || null,
 
             strJvType: data.lkpType || null,
+
+            txtDocTypeNo: data.txtDocTypeNo?.trim() || null,
 
             numDebit: toNumber(row.txtDebit),
 

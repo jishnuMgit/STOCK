@@ -531,3 +531,110 @@ export const getPaymentPrint = async (
     });
   }
 };
+/* =========================================================
+   COPY PAYMENT  (dbo.sp_pagepvscopy, same flow as Receipt copy)
+   body: { strBrID, strDocNo, strSourceBrID, strSourceDocNo,
+           strDocType (B / C), dtpDate (DD/MM/YYYY or DD-MM-YYYY) }
+========================================================= */
+
+export const copyPayment = async (
+    req: Request,
+    res: Response,
+): Promise<Response> => {
+    try {
+        const { pstrCoID, pstrYear, pstrUserID } = getCtx(res);
+        const {
+            strBrID,
+            strDocNo,
+            strSourceBrID,
+            strSourceDocNo,
+            strDocType,
+            dtpDate,
+            strDocTypeNo,
+        } = req.body ?? {};
+
+        if (
+            !strBrID ||
+            !strDocNo ||
+            !strSourceBrID ||
+            !strSourceDocNo ||
+            !strDocType ||
+            !dtpDate ||
+            !String(strDocTypeNo ?? "").trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Missing required payment copy fields",
+            });
+        }
+
+        const parts = String(dtpDate).split(/[/-]/);
+        const [day, month, year] = parts.map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day));
+
+        if (
+            parts.length !== 3 ||
+            !/^\d{4}$/.test(parts[2]) ||
+            date.getUTCFullYear() !== year ||
+            date.getUTCMonth() !== month - 1 ||
+            date.getUTCDate() !== day
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid payment date. Expected DD/MM/YYYY",
+            });
+        }
+
+        const formattedDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")} 00:00:00`;
+        const docType = GetPaymentDocType(strDocType);
+        const targetNo = String(strDocNo).trim();
+        const digits = targetNo.match(/(\d{1,9})$/);
+
+        const exists = await pool.query(
+            `SELECT 1 FROM dbo.tblfintrans
+              WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3
+                AND fdoctype = $4 AND fdocno = $5
+              LIMIT 1`,
+            [pstrCoID, String(pstrYear), strBrID, docType, targetNo],
+        );
+
+        if (exists.rows.length > 0) {
+            return res.status(409).json({
+                success: false,
+                message: "Payment No. already exists",
+            });
+        }
+
+        await pool.query(
+            `CALL dbo.sp_pagepvscopy($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+            [
+                pstrCoID,
+                Number(pstrYear),
+                strBrID,
+                targetNo,
+                digits ? parseInt(digits[1], 10) : 0,
+                strSourceBrID,
+                docType,
+                String(strSourceDocNo).trim(),
+                formattedDate,
+                pstrUserID,
+                "Payment",
+                // fdoctypeno of the copy: built by the frontend (getDocTypeNo), passed unchanged
+                String(strDocTypeNo).trim(),
+            ],
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Payment copied successfully",
+        });
+    } catch (error: unknown) {
+        console.error("Payment copy error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message:
+                error instanceof Error ? error.message : "Failed to copy payment",
+        });
+    }
+};

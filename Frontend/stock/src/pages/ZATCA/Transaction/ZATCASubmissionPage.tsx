@@ -482,7 +482,7 @@ const ZATCASubmission: React.FC = () => {
         );
       })
       .catch((e: Error) => notify.error(e.message));
-  }, []);
+  }, [notify]);
 
   // ==================================================
   // SEARCH
@@ -1034,9 +1034,9 @@ const ZATCASubmission: React.FC = () => {
                     <th>Document Date</th>
                     <th>Document Issue Time</th>
                     <th>Customer Name</th>
-                    <th className="text-right">Inv. Amt. Excl. VAT</th>
+                    <th className="text-right">Amt. Ex. VAT</th>
                     <th className="text-right">VAT Amt.</th>
-                    <th className="text-right">Inv. Amt. Incl. VAT</th>
+                    <th className="text-right">Amt. In. VAT</th>
                   </tr>
 
                 </thead>
@@ -1114,10 +1114,9 @@ const ZATCASubmission: React.FC = () => {
 
             <div
               id="divShowCountofRecords"
-              className="flex h-7.25 items-center justify-between border-t border-[#B7ECD0] bg-[#eeeeF2] px-3 text-[12px] text-[#172b43]"
+              className="flex h-7.25 items-center justify-start border-t border-[#B7ECD0] bg-[#eeeeF2] px-3 text-[12px] text-[#172b43]"
             >
-              <span>Total Records: {totalRecords}</span>
-              <span>Ticked Records: {tickedRecords}</span>
+              <span>Total Documents: {totalRecords}, Selected Documents: {tickedRecords}</span>
             </div>
 
             </div>

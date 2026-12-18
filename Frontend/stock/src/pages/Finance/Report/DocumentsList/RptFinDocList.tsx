@@ -24,9 +24,7 @@ const branchOptions: Option[] = [
   { value: "BRANCH 1", label: "BRANCH 1" },
   { value: "BRANCH 2", label: "BRANCH 2" },
 ];
-const documentOptions: Option[] = [
-  { value: "SALES INVOICE", label: "Sales Invoice" },
-  { value: "PURCHASE INVOICE", label: "Purchase Invoice" },
+const documentOptions: Option[] = [ 
   { value: "RECEIPT VOUCHER", label: "Receipt Voucher" },
   { value: "PAYMENT VOUCHER", label: "Payment Voucher" },
   { value: "JOURNAL VOUCHER", label: "Journal Voucher" },
@@ -54,7 +52,7 @@ const RptFinDocList: React.FC = () => {
   const [fromDate, setFromDate] = useState(""); // dtpFromDate
   const [toDate, setToDate] = useState(""); // dtpToDate
 
-  const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[1]); // lkpPostStatus
+  const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
 
   const byDocNo = filterMode === "By Document No.";
 

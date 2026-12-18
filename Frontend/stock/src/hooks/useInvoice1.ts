@@ -1,6 +1,10 @@
 import { useCallback, useState } from "react";
 import dayjs from "dayjs";
 import { apiFetch } from "../utils/session";
+import { getDocTypeNo } from "../utils/docTypeNo";
+
+/* document type of the Finance Invoice (same as the backend DOC_TYPE) */
+const INVOICE_DOC_TYPE = "INV";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const BASE = "/invoice";
@@ -267,6 +271,7 @@ export const useInvoice1 = () => {
             year: payload.year,
             brId: header.brId,
             docNo: header.docNo,
+            docTypeNo: getDocTypeNo(INVOICE_DOC_TYPE, header.docNo),
             date: date.isValid() ? date.format(API_DATE_FORMAT) : "",
             customerId: header.customerId,
             refNo: header.refNo,

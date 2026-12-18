@@ -71,7 +71,7 @@ type AgeingRequest = {
 };
 
 const ageingModeOptions: Option[] = [
-  { value: "MONTH", label: "Month" },
+  { value: "MONTH", label: "Months" },
   { value: "DAYS", label: "Days" },
 ];
 const postStatusOptions: Option[] = [

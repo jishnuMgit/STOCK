@@ -115,6 +115,8 @@ import SupplierPage from "../pages/Finance/Setup/Supplier/SupplierPage";
 import Invoice1Page from "../pages/Finance/Transaction/Invoice/Invoice1Page";
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPostDocuments";
 import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
+import SupplierInvoicePage from "../pages/Finance/SupplierInvoicePage";
+import CSBeginningBalancePage from "../pages/Finance/CSBeginningBalancePage";
 
 const Login = lazy(() => import("../pages/Auth/LoginPage"));
 const ReceiptPage = lazy(
@@ -237,6 +239,9 @@ const AppRoutes = ({ location, embedded = false }: AppRoutesProps) => {
             path="/Finance/Transaction/UnPostDocuments"
             element={<UnPostDocuments />}
           />
+            <Route
+          path="/Finance/CustSuppBeginningBalance"
+          element={<CSBeginningBalancePage/>}/>
 
           {/* ================= FINANCE - SETUP ================= */}
 
@@ -614,6 +619,12 @@ const AppRoutes = ({ location, embedded = false }: AppRoutesProps) => {
             path="/Finance/Transaction/Invoice"
             element={<Invoice1Page />}
           />
+          <Route 
+          path="/Finance/Transaction/SupplierInvoice"
+          element={<SupplierInvoicePage/>}
+          />
+
+        
           
 
           {/* <Route path="/dev/MatchEnquiryPage" element={<MatchEnquiryPage />} /> */}

@@ -6,10 +6,14 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import selectComponents from "../../../components/common/selectComponents";
+import CommonTableSelect, {
+  type TableSelectOption,
+} from "../../../components/common/CommonTableSelect";
 import CustomLinkedPairSelect, {
   type PairSelectOption,
 } from "../../../components/common/CustomLinkedPairSelect";
 import Header from "../../../components/sharecomponents/Header";
+import ActionButton from "../../../components/common/ActionButton";
 
 dayjs.extend(customParseFormat);
 
@@ -34,8 +38,19 @@ const toOptions = (values: string[]): Option[] =>
   values.map((v) => ({ value: v, label: v }));
 
 /* Replace these with data from your API */
-const branchOptions = toOptions(["JEDDAH", "RIYADH"]);
-const costCenterOptions = toOptions(["CC1", "CC2", "CC3"]);
+const branchOptions: TableSelectOption[] = toOptions([
+  "JEDDAH",
+  "RIYADH",
+]).map((option) => ({ ...option, id: option.value.slice(0,3) }));
+const costCenterOptions: TableSelectOption[] = toOptions([
+  "CC1",
+  "CC2",
+  "CC3",
+]).map((option) => ({
+  ...option,
+  id: option.value,
+  name: option.label,
+}));
 const accountIdOptions: Option[] = [
   { value: "1201001", label: "1201001" },
   { value: "1201002", label: "1201002" },
@@ -192,7 +207,7 @@ const inputClass =
   "h-[30px] w-full min-w-0 input-style";
 
 const readOnlyClass =
-  "h-[30px] w-full min-w-0 rounded-[4px] border border-[#cfd7df] bg-[#eef1f4] px-2 text-[14px] text-[#24364d] outline-none";
+  "h-[30px] w-full min-w-0 rounded-[4px] border border-[#cfd7df] bg-[#eef1f4] px-[2px] text-[14px] text-[#24364d] outline-none";
 
 /** bordered group box */
 const GroupBox: React.FC<{ children: React.ReactNode; className?: string }> = ({
@@ -215,10 +230,10 @@ const Field: React.FC<{
   labelClassName?: string;
   children: React.ReactNode;
 }> = ({ label, htmlFor, className = "", labelClassName = "", children }) => (
-  <div className={`flex min-w-0 items-center gap-2 ${className}`}>
+  <div className={`flex min-w-0 items-center gap-1 ${className}`}>
     <label
       htmlFor={htmlFor}
-      className={`shrink-0 whitespace-nowrap pr-3 text-right text-[14px] text-[#405066] ${labelClassName}`}
+      className={`shrink-0 whitespace-nowrap pr-1 text-right text-[14px] text-[#405066] ${labelClassName}`}
     >
       {label}
     </label>
@@ -373,7 +388,7 @@ const AppDatePicker: React.FC<{
    row start at the same place. Each label has the 12 px of space on its right (pr-3) plus the 8 px gap, so a label and its box are
    20 px apart and the rows are 8 px apart, as on the Item page. */
 const LL = "w-[132px]"; // Item ID, Qty, Purchase Date, Asset Supplier, Purchase JV No., Asset Account
-const LR = "w-[206px]"; // Item Name, Branch, Purchase Price, Supplier Ref., JV Date, ...
+const LR = "w-[120px]"; // Item Name, Branch, Purchase Price, Supplier Ref., JV Date, ...
 
 /* ---------------------------------------------------------------------
    3. PARTS
@@ -434,20 +449,54 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
       </div>
     </Field>
     <Field label="Branch :" labelClassName={LR} className="lg:col-span-4">
-      <Combo
-        id="lkpBranch"
-        options={branchOptions}
-        value={form.branch}
-        onChange={(v) => set("branch", v)}
-      />
+      <div className="w-[250px]">
+        <CommonTableSelect
+          inputId="lkpBranch"
+          options={branchOptions}
+          value={
+            branchOptions.find((option) => option.value === form.branch) ?? null
+          }
+          onChange={(option) => set("branch", option?.value ?? null)}
+          columns={[
+            { key: "label", label: "Branch" },
+            { key: "id", label: "ID", width: "67px" },
+          ]}
+          placeholder=""
+          width="100%"
+          menuWidth="280px"
+          isSearchable={false}
+          noOptionsMessage={() => "No Branch Found"}
+        />
+      </div>
     </Field>
-    <Field label="C.C ID :" labelClassName="w-[68px]" className="lg:col-span-2">
-      <Combo
-        id="lkpCostCenter"
-        options={costCenterOptions}
-        value={form.costCenter}
-        onChange={(v) => set("costCenter", v)}
-      />
+    <Field label="C.C ID :" labelClassName="w-[48px]" className="lg:col-span-2 ">
+      <div className="w-[100px] ml-1">
+        <CommonTableSelect
+  inputId="lkpCostCenter"
+  options={costCenterOptions}
+  value={
+    costCenterOptions.find(
+      (option) => option.value === form.costCenter,
+    ) ?? null
+  }
+  onChange={(option) => set("costCenter", option?.value ?? null)}
+  columns={[
+    { key: "id", label: "ID", width: "85px" },
+    { key: "name", label: "Cost Center" },
+  ]}
+  placeholder=""
+  width="100%"
+  menuWidth="200px"
+   menuZIndex={99999}
+                    
+                    menuPortalTarget={
+                      typeof document !== "undefined" ? document.body : undefined
+                    }
+  // menuPosition="fixed"
+  isSearchable={false}
+  noOptionsMessage={() => "No CC ID Found"}
+/>
+      </div>
     </Field>
 
     {/* row 3 : Purchase Date | Purchase Price */}
@@ -469,7 +518,7 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
       label="Purchase Price :"
       htmlFor="txtPurchasePrice"
       labelClassName={LR}
-      className="lg:col-span-6"
+      className="lg:col-span-6 "
     >
       <div className="w-35">
         <AmountInput
@@ -550,7 +599,7 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
         secondHeader="Asset Account Name"
         firstWidth={140}
         secondWidth={570}
-        gap={10}
+        gap={5}
         headerFontSize="14px"
         onChange={(option) => set("assetAccount", option?.value ?? null)}
       />
@@ -586,9 +635,9 @@ const DepreciationGroup: React.FC<
       <Field
         label="Monthly Depreciation :"
         labelClassName={LR}
-        className="lg:col-span-6"
+        className="lg:col-span-6 -ml-10"
       >
-        <div className="w-35">
+        <div className="w-35 ml-8.5">
           <ReadOnlyBox
             id="txtMonthlyDepreciation"
             value={formatAmount(monthly)}
@@ -601,9 +650,9 @@ const DepreciationGroup: React.FC<
       <Field
         label="Depr. Beg. Balance :"
         labelClassName={LL}
-        className="lg:col-span-6"
+        className="lg:col-span-6 -ml-1.5"
       >
-        <div className="w-35">
+        <div className="w-35 ml-1.5">
           <ReadOnlyBox
             id="txtDeprBegBalance"
             value={formatAmount(toNumber(form.deprBegBalance))}
@@ -615,9 +664,9 @@ const DepreciationGroup: React.FC<
         label="Accumulated Depreciation :"
         htmlFor="txtAccumulatedDepreciation"
         labelClassName={LR}
-        className="lg:col-span-6"
+        className="lg:col-span-6 -ml-18"
       >
-        <div className="w-35">
+        <div className="w-35 ml-16.5">
           <AmountInput
             id="txtAccumulatedDepreciation"
             value={form.accumulatedDepreciation}
@@ -644,9 +693,9 @@ const DepreciationGroup: React.FC<
       <Field
         label="Last Depreciation Date :"
         labelClassName={LR}
-        className="lg:col-span-6"
+        className="lg:col-span-6 -ml-12"
       >
-        <div className="w-35">
+        <div className="w-35 ml-10.5">
           <ReadOnlyBox id="txtDeprCalcUptoDate" value={form.deprCalcUptoDate} />
         </div>
       </Field>
@@ -666,7 +715,7 @@ const DepreciationGroup: React.FC<
           />
         </div>
       </Field>
-      <Field label="Book Value :" labelClassName={LR} className="lg:col-span-6">
+      <Field label="Book Value :" labelClassName={LR} className="lg:col-span-6 -ml-1.5">
         <div className="w-35">
           <ReadOnlyBox
             id="txtBookValue"
@@ -728,31 +777,37 @@ const AssetActions: React.FC<{
   onSearch: () => void;
   onDelete: () => void;
   onCancel: () => void;
-}> = ({ canDelete, onSave, onSearch, onDelete, onCancel }) => (
-  <div className="flex justify-center gap-3">
-    <button id="btnSave" type="button" onClick={onSave} className="btn-style">
-      <u>S</u>ave
-    </button>
-    <button id="btnSearch" type="button" onClick={onSearch} className="btn-style">
-      <u>S</u>earch
-    </button>
-    <button
-      id="btnDelete"
-      type="button"
-      onClick={onDelete}
-      disabled={!canDelete}
-      className="btn-style disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      <u>D</u>elete
-    </button>
-    <button
-      id="btnClear"
-      type="button"
-      onClick={onCancel}
-      className="btn-style"
-    >
-      <u>C</u>lear
-    </button>
+}> = ({  onSave, onSearch, onDelete, onCancel }) => (
+  <div className="flex justify-center gap-2">
+    
+    <ActionButton
+                      id="btnSave"
+                      label="Save"
+                      underlineIndex={0}
+                      onClick={onSave}
+                    />
+   
+
+    <ActionButton
+                      id="btnSearch"
+                      label="Search"
+                      underlineIndex={0}
+                      onClick={onSearch}
+                    />
+   <ActionButton
+                      id="btnDelete"
+                      label="Delete"
+                      underlineIndex={0}
+                      onClick={onDelete}
+                    />
+
+                     <ActionButton
+                      id="btnClear"
+                      label="Clear"
+                      underlineIndex={0}
+                      onClick={onCancel}
+                    />
+   
   </div>
 );
 

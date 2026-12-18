@@ -213,6 +213,7 @@ export const copyReceipt = async (
       strSourceDocNo,
       dtpDate,
       PstrUserID,
+      strDocTypeNo,
     } = payload;
 
     // Validate required fields
@@ -225,7 +226,8 @@ export const copyReceipt = async (
       !strDocType ||
       !strSourceDocNo ||
       !dtpDate ||
-      !PstrUserID
+      !PstrUserID ||
+      !String(strDocTypeNo ?? "").trim()
     ) {
       return res.status(400).json({
         success: false,
@@ -267,9 +269,9 @@ export const copyReceipt = async (
 
     // Execute PostgreSQL procedure
     await pool.query(
-      `CALL dbo.sp_frmrvscopy(
+      `CALL dbo.sp_pagervscopy(
         $1, $2, $3, $4, $5,
-        $6, $7, $8, $9, $10
+        $6, $7, $8, $9, $10, $11
       )`,
       [
         gstrCoID,
@@ -282,6 +284,8 @@ export const copyReceipt = async (
         formattedDate,
         PstrUserID,
         null,
+        // fdoctypeno of the copy: built by the frontend (getDocTypeNo), passed unchanged
+        String(strDocTypeNo).trim(),
       ],
     );
 

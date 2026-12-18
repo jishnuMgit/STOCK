@@ -371,13 +371,16 @@ const COAListPage: React.FC = () => {
             {/* SEARCH */}
             <div className="px-3.5 pb-2 pt-3">
               <div className="relative w-[74.5%]">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[21px] text-slate-600">
+                  ⌕
+                </span>
                 <input
                   id="txtSearch"
                   type="text"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search..."
-                  className="input-style w-full"
+                  className="h-8.5 w-full rounded-[5px] border border-slate-400 bg-white pl-10 pr-4 text-[12px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#8daac5] focus:ring-0"
                 />
               </div>
             </div>

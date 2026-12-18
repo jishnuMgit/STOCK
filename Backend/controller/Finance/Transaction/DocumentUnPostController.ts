@@ -15,7 +15,7 @@ import { unPostDocuments as unPostDocumentsService } from "../../../services/Fin
 // chkAllDocuments ticked = all the documents (By Document Date only), as on Document Post.
 
 // dbo.tblmenu fmenuid of the Document Un-Post page (mnuFinDocUnPost)
-const MENU_ID = "110110";
+const MENU_ID = "110111";
 
 const SCREEN_NAME = "Document Un-Post";
 
@@ -116,9 +116,10 @@ export const unPostDocuments = async (
     const dtpToDate = rdgPost === "Date" ? text(body.dtpToDate) : null;
 
     let txtUnPostedCount: number;
+    let txtSkippedCount = 0;
 
     try {
-      txtUnPostedCount = await unPostDocumentsService({
+      const done = await unPostDocumentsService({
         PstrCoID,
         PstrYear,
         lkpBranch,
@@ -129,6 +130,8 @@ export const unPostDocuments = async (
         dtpFromDate,
         dtpToDate,
       });
+      txtUnPostedCount = done.unPosted;
+      txtSkippedCount = done.skipped;
     } catch (error: unknown) {
       // the database's own message (e.g. "Invalid Document No.") is shown as it is
       console.error("documentUnPost unpost error:", error);
@@ -171,9 +174,11 @@ export const unPostDocuments = async (
     const message =
       rdgPost === "BG"
         ? txtUnPostedCount > 0
-          ? "'Beginning Balance' Un-Posted"
-          : "'Beginning Balance' already Un-Posted"
-        : `${txtUnPostedCount} Document(s) Un-Posted`;
+          ? "Beginning Balance Un-Posted Successfully"
+          : "Beginning Balance already Un-Posted"
+        : txtUnPostedCount === 0 && txtSkippedCount > 0
+          ? "All Document(s) already Un-Posted" // every document of the range was done before
+          : `${txtUnPostedCount} Document(s) Un-Posted`;
 
     return res.status(200).json({
       success: true,

@@ -8,6 +8,8 @@ import {
   getUserLoginList,
   saveUserLoginList,
   deleteUserLoginRow,
+  printUserLogin,
+  downloadUserLoginExcel,
 } from "../../controller/SecurityController/UserLoginController.js";
 
 const router = express.Router();
@@ -18,5 +20,7 @@ router.get("/getUserLoginList", getUserLoginList);
 // behind the session check: save / delete need to know WHO is acting (idle, rights)
 router.post("/saveUserLoginList", authenticate, saveUserLoginList);
 router.delete("/deleteUserLoginRow", authenticate, deleteUserLoginRow);
+router.post("/printUserLogin", authenticate, printUserLogin);
+router.post("/downloadUserLoginExcel", authenticate, downloadUserLoginExcel);
 
 export default router;

@@ -34,7 +34,7 @@ export const REPORT_STYLE = {
 
   // print / Print Preview, in pixels
   html: {
-    rowHeight: 25,
+    rowHeight: 27,
     companyHeight: 36, // the company row: its text is at the top, the rest is the gap before the heading
     headingHeight: 26,
     subHeight: 24,

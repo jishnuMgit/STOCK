@@ -394,6 +394,8 @@ export async function saveStockTransferService(p: {
   PstrYear: number;
   lkpBranch: string;
   txtDocNo: string;
+  // fdoctypeno, built by the frontend (getDocTypeNo) and passed on unchanged
+  txtDocTypeNo: string;
   lkpToBranch: string;
   dtpDate: string;
   txtNote: string;
@@ -515,11 +517,17 @@ export async function saveStockTransferService(p: {
     const keptOriginals = new Set(kept.map((line) => line.originalSlNo));
     const removed = saved.filter((line) => !keptOriginals.has(Number(line.fslno)));
 
+    // when the Entry No. was renumbered above, the same no. goes into fdoctypeno (as the Invoice does)
+    const txtDocTypeNo = docNoChanged
+      ? p.txtDocTypeNo.slice(0, p.txtDocTypeNo.length - p.txtDocNo.length) + txtDocNo
+      : p.txtDocTypeNo;
+
     const common = {
       PstrCoID: p.PstrCoID,
       PstrYear: p.PstrYear,
       lkpBranch: p.lkpBranch,
       txtDocNo,
+      txtDocTypeNo,
       lkpToBranch: p.lkpToBranch,
       dtpDate: p.dtpDate,
       txtNote: p.txtNote,
@@ -1071,6 +1079,7 @@ async function callSpStockTransfer(
     PstrYear: number;
     lkpBranch: string;
     txtDocNo: string;
+    txtDocTypeNo?: string;
     lkpToBranch?: string;
     dtpDate?: string;
     txtNote?: string;
@@ -1111,7 +1120,8 @@ async function callSpStockTransfer(
       p_strnote        => $18::varchar,
       p_pstruserid     => $19::varchar,
       p_dtpserverdate  => $20::timestamp,
-      p_result_cursor  => $21::refcursor
+      p_result_cursor  => $21::refcursor,
+      p_strdoctypeno   => $22::varchar
     )
     `,
     [
@@ -1137,6 +1147,7 @@ async function callSpStockTransfer(
       p.dtpServerDate ?? null,
       p.cursorName ??
         `cur_stocktransfer_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
+      p.txtDocTypeNo ?? null,
     ]
   );
 }

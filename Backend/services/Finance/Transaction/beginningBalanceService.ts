@@ -71,8 +71,8 @@ export async function getBeginningBalanceDefaultBranchService(
 }
 
 /* =========================================================
-   ACCOUNTS: the head accounts of the company - one list ordered by Account ID
-   (dbo.filllookupaccountid) and one by Account Name (dbo.filllookupaccountname),
+   ACCOUNTS: the general (fgcs = 'G') head accounts of the company - one list ordered by Account ID
+   (dbo.filllookupbegbalaccountid) and one by Account Name (dbo.filllookupbegbalaccountname),
    the same rows. fhavecc says the account needs a cost center.
 ========================================================= */
 
@@ -83,12 +83,12 @@ export async function getBeginningBalanceAccountListService(
   byName: BeginningBalanceAccount[];
 }> {
   const byId = await pool.query(
-    `SELECT faccountid, faccountname, fhavecc FROM dbo.filllookupaccountid($1::varchar)`,
+    `SELECT faccountid, faccountname, fhavecc FROM dbo.filllookupbegbalaccountid($1::varchar)`,
     [PstrCoID]
   );
 
   const byName = await pool.query(
-    `SELECT faccountid, faccountname, fhavecc FROM dbo.filllookupaccountname($1::varchar)`,
+    `SELECT faccountid, faccountname, fhavecc FROM dbo.filllookupbegbalaccountname($1::varchar)`,
     [PstrCoID]
   );
 

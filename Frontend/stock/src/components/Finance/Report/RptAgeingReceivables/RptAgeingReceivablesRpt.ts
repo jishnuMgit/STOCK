@@ -88,9 +88,13 @@ export const branchGroups = (r: PrintReport): BranchGroup[] => {
   return groups;
 };
 
+// the period headings ("Months / 0 - 3", "Days / 180 +") are centred; the empty period columns are trimmed, so it is the text that
+// tells them, not the position
+export const isPeriodHead = (label: string) => /^(Months|Days)\n/.test(label);
+
 const headHtml = (labels: string[]) =>
   `<tr>${labels
-    .map((label, i) => `<th${i >= 2 ? ' class="r"' : ""}>${esc(label).replace(/\n/g, "<br>")}</th>`)
+    .map((label, i) => `<th${isPeriodHead(label) ? ' class="m"' : i >= 2 ? ' class="r"' : ""}>${esc(label).replace(/\n/g, "<br>")}</th>`)
     .join("")}</tr>`;
 
 const rowHtml = (r: AgeingRow) => `<tr>
@@ -121,7 +125,14 @@ export const buildHtml = (original: PrintReport) => {
 <head>
 <meta charset="utf-8" />
 <title>${esc(r.heading)}</title>
-<style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "landscape", marginLeft: "12mm", groupSelector: "td.group" })}
+<style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "landscape", marginLeft: "12mm", groupSelector: "td.group",
+  extra: `
+  td.co { height: 28px; } /* as the General Ledger: a smaller gap between the company name and the heading */
+  /* the GL Account line, as the Account line of the General Ledger: the same left edge as the Branch line, 11 px, 12 px under it */
+  td.group { font-size: 11px; height: auto; vertical-align: top; padding: 0 0 12px 0; white-space: pre-wrap; }
+  tr.tot + tr td.group { padding-top: 14px; } /* the next GL account: a gap after the Total row above */
+  th.m { text-align: center; } /* the Months headings (0 - 3 ... 24 +) are centred */
+  th { padding-top: 5px; padding-bottom: 5px; line-height: 15px; } /* the two-line column headings ("Months / 0 - 3") need room */` })}
 </style>
 
 </head>
@@ -135,7 +146,7 @@ export const buildHtml = (original: PrintReport) => {
     <tr><td colspan="${cols}" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="${cols}" class="pagerow" style="border:0"></td></tr>
     ${r.branch ? `<tr><td colspan="${cols}" class="sub" style="border:0">${esc(r.branch)}</td></tr>` : ""}
-    ${r.account ? `<tr><td colspan="${cols}" class="sub" style="border:0">${esc(r.account)}</td></tr>` : ""}
+    ${r.account ? `<tr><td colspan="${cols}" class="group" style="text-align:left;font-weight:normal;border:0">${esc(r.account)}</td></tr>` : ""}
     ${!grouped ? headHtml(r.head) : ""}
   </thead>
   <tbody>

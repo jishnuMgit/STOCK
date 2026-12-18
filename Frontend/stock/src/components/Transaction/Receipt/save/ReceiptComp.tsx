@@ -748,10 +748,12 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
             onMenuClose={() => setOpenSelect(null)}
             onChange={(option) => {
               const selectedBranch = option?.value || "";
+              if (selectedBranch === lkpBranch) return;
               setLkpBranch(selectedBranch);
-              if (!isModifyMode) {
-                getReceiptDocNumber(selectedBranch, lkpType || "B");
-              }
+              // loaded / entered data belongs to the old branch: clear it
+              onClearForTypeChange?.();
+              // always the newly selected branch (not the stale state value)
+              getReceiptDocNumber(selectedBranch, lkpType || "B");
             }}
           />
         </div>
@@ -1090,7 +1092,7 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
           </label>
 
           <input
-            maxLength={20}
+            maxLength={40}
             ref={referenceRef}
             id="txtReference"
             value={reference}

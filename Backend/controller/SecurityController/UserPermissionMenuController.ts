@@ -3,6 +3,7 @@ import pool from "../../DB/db.js";
 import { UserAudit } from "../../utils/UserAudit.js";
 import type { AuthenticatedRequest } from "../../middleware/authMiddleware.js";
 import { validateSecurityWrite } from "../../validators/SecurityPageValidator.js";
+import { resolveServerDate } from "../../services/common/DateTimeService.js";
 
 /* ---------------------------------------------------------
    TYPES
@@ -41,6 +42,18 @@ interface SaveBody {
   PstrYear?: string;
   PstrUserID?: string;
   permissions?: PermissionInput[];
+  // the time the page got from /datetime/server-date
+  dtpServerDate?: string;
+}
+
+interface CopyBody {
+  PstrCoID?: string;
+  PstrYear?: string;
+  PstrUserID?: string;
+  lkpCopyToUserID?: string;
+  // true: the user picked in the popup already has rights and they are to be replaced
+  chkReplace?: boolean;
+  dtpServerDate?: string;
 }
 
 interface DeleteBody {
@@ -170,12 +183,14 @@ export const getUserPermissions = async (
     // Call the stored procedure in GET mode.
     await client.query(
       `CALL dbo.sp_pageuserpermissionmenu(
-        $1, $2, $3, $4, $5, $6
+        $1, $2, $3, $4, $5, $6, $7::timestamp, $8
       )`,
       [
         "G",
         PstrCoID,
         req.params.lkpUserID,
+        null,
+        null,
         null,
         null,
         "permission_cursor",
@@ -239,9 +254,9 @@ export const getMenuStructure = async (
 
     await client.query(
       `CALL dbo.sp_pageuserpermissionmenu(
-        $1, $2, $3, $4, $5, $6
+        $1, $2, $3, $4, $5, $6, $7::timestamp, $8
       )`,
-      ["G", PstrCoID, "", null, null, "permission_cursor"]
+      ["G", PstrCoID, "", null, null, null, null, "permission_cursor"]
     );
 
     const { rows } = await client.query<PermissionRow>(
@@ -362,13 +377,23 @@ export const saveUserPermissions = async (
         .map((r) => r.fmenuid)
     );
 
-    // Delete existing permissions (for this company).
-    await client.query(
-      `CALL dbo.sp_pageuserpermissionmenu(
-        $1, $2, $3, $4, $5, $6
-      )`,
-      ["D", PstrCoID, lkpUserID, null, null, "unused_cursor"]
-    );
+    // Remove only the menus the user no longer has (for this company). The others stay, so that they keep who
+    // created them (fcuserid) - the procedure updates them below.
+    const keptMenuIds = new Set<string>(permissions.map((p) => p.lkpMenuID ?? ""));
+
+    for (const row of before.rows) {
+      if (keptMenuIds.has(row.fmenuid)) continue;
+
+      await client.query(
+        `CALL dbo.sp_pageuserpermissionmenu(
+          $1, $2, $3, $4, $5, $6, $7::timestamp, $8
+        )`,
+        ["R", PstrCoID, lkpUserID, row.fmenuid, null, null, null, "unused_cursor"]
+      );
+    }
+
+    // the time written on the rows: the database server's, as the page got it (checked here)
+    const serverDate = await resolveServerDate(client, req.body.dtpServerDate);
 
     // Insert each permission.
     // Same "meaningful grant" rule as oldMenuIds above - only
@@ -386,7 +411,7 @@ export const saveUserPermissions = async (
 
       await client.query(
         `CALL dbo.sp_pageuserpermissionmenu(
-          $1, $2, $3, $4, $5, $6
+          $1, $2, $3, $4, $5, $6, $7::timestamp, $8
         )`,
         [
           "S",
@@ -394,6 +419,8 @@ export const saveUserPermissions = async (
           lkpUserID,
           permission.lkpMenuID,
           permission.txtUserButtons ?? "0",
+          (req as unknown as AuthenticatedRequest).user!.userId,
+          serverDate,
           "unused_cursor",
         ]
       );
@@ -536,12 +563,14 @@ export const deleteUserPermissions = async (
   try {
     await pool.query(
       `CALL dbo.sp_pageuserpermissionmenu(
-        $1, $2, $3, $4, $5, $6
+        $1, $2, $3, $4, $5, $6, $7::timestamp, $8
       )`,
       [
         "D",
         PstrCoID,
         lkpUserID,
+        null,
+        null,
         null,
         null,
         "unused_cursor",
@@ -582,4 +611,126 @@ export const deleteUserPermissions = async (
       message: "Failed to delete permissions",
     });
   }
+};
+
+/* ---------------------------------------------------------
+   COPY USER PERMISSIONS (the Copy button, the old frmUserRightCopy)
+   POST /api/user-permission/:lkpUserID/copy
+   lkpUserID = the user copied FROM; lkpCopyToUserID = the user copied TO.
+   What the target user already has is replaced only when chkReplace is sent.
+--------------------------------------------------------- */
+
+export const copyUserPermissions = async (
+  req: Request<UserParams, unknown, CopyBody>,
+  res: Response
+): Promise<void> => {
+  const { lkpUserID } = req.params;
+  const { PstrCoID, PstrYear, PstrUserID, lkpCopyToUserID, chkReplace, dtpServerDate } = req.body;
+
+  if (!PstrCoID || !PstrYear || !PstrUserID) {
+    res.status(400).json({ success: false, message: "Company ID / Year / User ID is required" });
+    return;
+  }
+
+  if (!lkpCopyToUserID) {
+    res.status(400).json({ success: false, message: "Please Select 'User ID'" });
+    return;
+  }
+
+  // idle user, then logged in with the Save right
+  const check = await validateSecurityWrite({
+    PstrUserID,
+    user: (req as unknown as AuthenticatedRequest).user,
+    menuId: MENU_ID,
+    code: "S",
+    field: "lkpUserID",
+  });
+
+  if (!check.valid) {
+    res.status(check.status).json({ success: false, message: check.message, field: check.field });
+    return;
+  }
+
+  const sessionUserID = (req as unknown as AuthenticatedRequest).user!.userId;
+
+  const client = await pool.connect();
+  let replaced = false;
+
+  try {
+    // ADMIN has every right already (it is not in the lists of the page either)
+    if (lkpCopyToUserID.toUpperCase() === "ADMIN" || lkpCopyToUserID === lkpUserID) {
+      res.status(400).json({ success: false, message: "Please Select another 'User ID'" });
+      return;
+    }
+
+    const target = await client.query(`SELECT 1 FROM dbo.tbluserlogin WHERE fcoid = $1 AND fuserid = $2`, [
+      PstrCoID,
+      lkpCopyToUserID,
+    ]);
+
+    if (target.rows.length === 0) {
+      res.status(400).json({ success: false, message: `User ID : '${lkpCopyToUserID}' does not exist` });
+      return;
+    }
+
+    const rightsOf = `SELECT 1 FROM dbo.tbluserpermission WHERE fcoid = $1 AND fuserid = $2 LIMIT 1`;
+
+    if ((await client.query(rightsOf, [PstrCoID, lkpUserID])).rows.length === 0) {
+      res.status(400).json({ success: false, message: "No records for copying" });
+      return;
+    }
+
+    replaced = (await client.query(rightsOf, [PstrCoID, lkpCopyToUserID])).rows.length > 0;
+
+    if (replaced && !chkReplace) {
+      res.status(409).json({
+        success: false,
+        exists: true,
+        message: "Do you want to overwrite?",
+      });
+      return;
+    }
+
+    await client.query("BEGIN");
+
+    const serverDate = await resolveServerDate(client, dtpServerDate);
+
+    await client.query(`CALL dbo.sp_userrightcopy($1, $2, $3, $4, $5::timestamp)`, [
+      PstrCoID,
+      lkpCopyToUserID,
+      lkpUserID,
+      sessionUserID,
+      serverDate,
+    ]);
+
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => undefined);
+
+    console.error("POST user-permission copy failed:", err);
+    res.status(500).json({ success: false, message: "Not Copied, try again" });
+    return;
+  } finally {
+    client.release();
+  }
+
+  // USER AUDIT (only after the copy has actually succeeded)
+  try {
+    await UserAudit(
+      PstrCoID,
+      PstrYear,
+      null,
+      null,
+      lkpCopyToUserID,
+      "User Permission - Menu",
+      "S",
+      sessionUserID,
+      `Copied menu permissions from '${lkpUserID}' to '${lkpCopyToUserID}'` + (replaced ? " (replaced existing)" : "")
+    );
+  } catch (auditError: unknown) {
+    // the permissions are already copied - don't fail the request over an audit-logging problem, just log it
+    console.error("UserAudit error (copyUserPermissions):", auditError);
+  }
+
+  res.json({ success: true, message: "Copied Successfully" });
 };

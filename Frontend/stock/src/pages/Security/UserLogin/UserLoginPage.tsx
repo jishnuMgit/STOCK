@@ -10,6 +10,10 @@ import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import selectComponents from "../../../components/sharecomponents/selectComponents";
+import ReportPreview from "../../../components/common/ReportPreview";
+import { tryGetServerDate } from "../../../utils/serverDate";
+import { buildHtml, printUserLoginReport, type PrintReport } from "../../../components/Security/UserLogin/RptUserLoginRpt";
+import { buildUserLoginPdf } from "../../../components/Security/UserLogin/RptUserLoginPdf";
 
 // ============================================================
 // TYPES
@@ -206,6 +210,9 @@ const UserLogin: React.FC = () => {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [userTypeOptions, setUserTypeOptions] = useState<SelectOption[]>([]);
   const [userStatusOptions, setUserStatusOptions] = useState<SelectOption[]>([]);
+
+  // the Print Preview (after Print): the report, or null
+  const [preview, setPreview] = useState<PrintReport | null>(null);
 
   const handleEnterAsTab = useEnterAsTab();
   // the common themed question window and the standard delete messages
@@ -485,13 +492,22 @@ const UserLogin: React.FC = () => {
     }
 
     try {
+      // the time of the save: the database server's clock (the common /datetime/server-date), written on every row
+      const dtpServerDate = await tryGetServerDate();
+
       const response = await fetch(
         `${import.meta.env.VITE_API_URL}/UserLogin/saveUserLoginList`,
         {
           method: "POST",
           credentials: "include", // the server checks the session, idle and rights
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ PstrCoID, PstrUserID, rows }),
+          body: JSON.stringify({
+            PstrCoID,
+            PstrYear: localStorage.getItem("PstrYear"), // written on the User Audit row
+            PstrUserID,
+            dtpServerDate,
+            rows,
+          }),
         }
       );
 
@@ -607,13 +623,67 @@ const UserLogin: React.FC = () => {
   };
 
   // ============================================================
-  // KEYBOARD SHORTCUTS
-  // The key of the Payment screen: Ctrl+S Save.
+  // PRINT: the saved users, in the Print Preview of the reports
   // ============================================================
 
-  useCtrlShortcuts({
-    s: handleSave,
-  });
+  const printingRef = useRef(false);
+
+  const postPrint = (path: string) =>
+    fetch(`${import.meta.env.VITE_API_URL}/UserLogin/${path}`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ PstrCoID: localStorage.getItem("PstrCoID") }),
+    });
+
+  const handlePrint = async () => {
+    if (preview || printingRef.current) return;
+
+    if (!perms.print) {
+      notify.error("You do not have permission to Print.");
+      return;
+    }
+
+    printingRef.current = true;
+
+    try {
+      const response = await postPrint("printUserLogin");
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        notify.error(result.message || "The user list could not be printed.");
+        return;
+      }
+
+      setPreview(result.data);
+    } catch (error) {
+      console.error("printUserLogin error:", error);
+      notify.error("Cannot connect to User Login API.");
+    } finally {
+      printingRef.current = false;
+    }
+  };
+
+  // the Excel file of the Print Preview, made by the server (null after an error)
+  const fetchExcel = async (): Promise<Blob | null> => {
+    const response = await postPrint("downloadUserLoginExcel");
+
+    if (!response.ok) {
+      notify.error("Could not create the Excel file");
+      return null;
+    }
+
+    return response.blob();
+  };
+
+  // ============================================================
+  // KEYBOARD SHORTCUTS
+  // The keys of the Payment screen: Ctrl+S Save, Ctrl+P Print.
+  // ============================================================
+
+  useCtrlShortcuts(
+    preview ? { p: () => printUserLoginReport(preview) } : { s: handleSave, p: handlePrint }
+  );
 
   // ============================================================
   // INPUT CLASS
@@ -1036,6 +1106,13 @@ const UserLogin: React.FC = () => {
               onClick: handleSave,
               disabled: !perms.save,
             },
+            {
+              id: "btnPrint",
+              label: "Print",
+              underlineIndex: 0,
+              onClick: handlePrint,
+              disabled: !perms.print,
+            },
             { id: "btnClear", label: "Clear", onClick: handleClear },
           ]}
         />
@@ -1049,6 +1126,19 @@ const UserLogin: React.FC = () => {
         Enter handling does not take the Enter of the Yes / No buttons */}
     {dialog}
     {messageDialog}
+
+    {/* the Print Preview (after Print) */}
+    {preview && (
+      <ReportPreview
+        showClose={false}
+        html={buildHtml(preview)}
+        fileBase="UserLogin"
+        onPrint={() => printUserLoginReport(preview)}
+        buildPdf={() => buildUserLoginPdf(preview)}
+        fetchExcel={fetchExcel}
+        onClose={() => setPreview(null)}
+      />
+    )}
     </>
   );
 };

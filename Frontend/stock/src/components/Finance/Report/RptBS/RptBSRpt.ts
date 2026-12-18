@@ -1,21 +1,21 @@
 // RptBSRpt.ts
-// The printed Balance Sheet (port of rptBSRpt): A4 portrait, company name, heading, branch, then the column labels - Account Name and
-// three dates (the As On Date, one year back, two years back). The ASSETS / LIABILITIES group is green, its sub-groups (CURRENT ASSETS ...)
-// blue, the accounts dark slate; each sub-group and group ends with a "... TOTAL :" row.
+// The printed Balance Sheet: Account ID, Account Name, This Year and Previous Year.
 // Opens the browser print dialog from a hidden iframe (no pop-up to block).
 // The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the Trial Balance and the stock documents - "Page x of y"
 // on a line of its own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The
 // company, the heading and the branch repeat at the top of every page.
 import { esc, printHtmlDocument } from "../../../common/printHtml";
 import { reportPrintCss } from "../../../common/reportStyle";
-import { nameScreenPx as plNameScreenPx } from "../RptPL/RptPLRpt";
+import { colWidths as plColWidths, nameScreenPx as plNameScreenPx } from "../RptPL/RptPLRpt";
 
 export type BSLine = {
-  kind: "group" | "sub" | "line" | "subTotal" | "groupTotal";
+  kind: "group" | "sub" | "accountGroup" | "line" | "subTotal" | "groupTotal";
+  accountId: string;
+  accountLevel: number;
   text: string;
+  indent: number;
   current: number | null; // null on a heading row
   previous: number | null;
-  yearBefore: number | null;
 };
 
 export type PrintReport = {
@@ -23,7 +23,7 @@ export type PrintReport = {
   heading: string;
   branch: string;
   reportInfo: string; // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page
-  dates: [string, string, string]; // the three column labels
+  dates: [string, string]; // This Year and Previous Year labels
   lines: BSLine[];
 };
 
@@ -38,31 +38,22 @@ export const amount = (v: number | null) => {
   return v < 0 ? `(${s})` : s;
 };
 
-// the group is green, the sub-group blue, the accounts dark slate (as the Trial Balance)
-export const KIND_COLOR: Record<BSLine["kind"], string> = {
-  group: "#00a63e",
-  groupTotal: "#00a63e",
-  sub: "#155dfc",
-  subTotal: "#155dfc",
-  line: "#314158",
-};
+// colors match Chart of Accounts levels 1-3; level 4 uses dark slate
+export const colorOf = (level: number) =>
+  level === 1 ? "#00a63e" : level === 2 ? "#155dfc" : level === 3 ? "#c800de" : "#314158";
 
 // headings and totals are bold
 export const isBold = (kind: BSLine["kind"]) => kind !== "line";
 export const isTotal = (kind: BSLine["kind"]) => kind === "subTotal" || kind === "groupTotal";
 
-// the column weights (used by the PDF and the printed HTML): the As On Date and the year before (the year before that is not shown).
-// The same proportions as the Print Preview on the screen: Account Name is as wide as on the Profit & Loss preview (about 48 % of the
-// 998 px preview), the two amounts share the rest - so the print matches what the preview shows
-const PREVIEW_WIDTH = 998;
-const NAME_WEIGHT = plNameScreenPx(3) / PREVIEW_WIDTH;
-export const COL_WIDTHS = [NAME_WEIGHT, (1 - NAME_WEIGHT) / 2, (1 - NAME_WEIGHT) / 2];
+export const COL_WIDTHS = plColWidths(2);
 
 // on the screen (the print preview) the same: Account Name as many px as on the Profit & Loss, the amounts share the rest
 const SCREEN_CSS = `
   @media screen {
-    col:nth-child(1) { width: ${plNameScreenPx(3)}px !important; }
-    col:nth-child(n+2) { width: auto !important; }
+    col:nth-child(1) { width: 11% !important; }
+    col:nth-child(2) { width: ${plNameScreenPx(2)}px !important; }
+    col:nth-child(n+3) { width: auto !important; }
   }`;
 
 // CURRENT ASSETS and the accounts are moved 2 px more to the right
@@ -73,13 +64,19 @@ const SHIFT_PX = 2;
 export const hasSubGroups = (lines: BSLine[]) => lines.some((l) => l.kind === "sub");
 export const indentOf = (l: BSLine, subGroups: boolean) => {
   if (l.kind === "sub") return 1;
-  if (l.kind === "line") return subGroups ? 2 : 1;
+  if (l.kind === "accountGroup") return subGroups ? 2 : 1;
+  if (l.kind === "line") {
+    if (l.accountLevel === 4) return subGroups ? 3 : 2;
+    return subGroups ? 2 : 1;
+  }
   return 0;
 };
 
 const rowHtml = (subGroups: boolean) => (l: BSLine) => {
   const indent = indentOf(l, subGroups);
-  return `<tr style="color:${KIND_COLOR[l.kind]};${isBold(l.kind) ? "font-weight:bold" : ""}">
+  const totalClass = isTotal(l.kind) ? ` class="${l.kind}"` : "";
+  return `<tr${totalClass} style="color:${colorOf(l.accountLevel)};${isBold(l.kind) ? "font-weight:bold" : ""}">
+  <td>${esc(l.accountId)}</td>
   <td class="name${isTotal(l.kind) ? " r" : ""}"${indent ? ` style="padding-left:${4 + SHIFT_PX + indent * 12}px"` : ""}>${esc(l.text)}</td>
   <td class="r">${amount(l.current)}</td>
   <td class="r">${amount(l.previous)}</td>
@@ -101,7 +98,8 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
   th.yr hr { border: 0; border-top: 1px solid #e2e8f2; margin: 4px 0; }
   /* the date stays where it was: at the right of the column */
   th.yr .d { text-align: right; padding-right: 4px; }
-  td.name { white-space: pre-wrap; }${SCREEN_CSS}` })}
+  td.name { white-space: pre-wrap; }
+  tr.subTotal td, tr.groupTotal td { background: #eaf1fa; }${SCREEN_CSS}` })}
 </style>
 </head>
 <body>
@@ -110,13 +108,14 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     ${COL_WIDTHS.map((w) => `<col style="width:${(w * 100).toFixed(2)}%" />`).join("\n    ")}
   </colgroup>
   <thead>
-    <tr><td colspan="3" class="co"   style="border:0">${esc(r.coName)}</td></tr>
-    <tr><td colspan="3" class="head" style="border:0">${esc(r.heading)}</td></tr>
-    <tr><td colspan="3" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="3" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
+    <tr><td colspan="4" class="co"   style="border:0">${esc(r.coName)}</td></tr>
+    <tr><td colspan="4" class="head" style="border:0">${esc(r.heading)}</td></tr>
+    <tr><td colspan="4" class="pagerow" style="border:0"></td></tr>
+    <tr><td colspan="4" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
     <tr class="colhead">
-      <th>Account Name</th>
-      <th class="yr"><div class="d">This Year</div><hr /><div class="d">${esc(r.dates[0])}</div></th><th class="yr"><div class="d">Previous Year</div><hr /><div class="d">${esc(r.dates[1])}</div></th>
+      <th>Account ID</th><th>Account Name</th>
+      <th class="yr"><div class="d">This Year</div><hr /><div class="d">${esc(r.dates[0])}</div></th>
+      <th class="yr"><div class="d">Previous Year</div><hr /><div class="d">${esc(r.dates[1])}</div></th>
     </tr>
   </thead>
   <tbody>

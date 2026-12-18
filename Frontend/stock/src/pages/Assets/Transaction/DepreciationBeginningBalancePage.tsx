@@ -1,6 +1,5 @@
 
 import React, { useState } from "react";
-import Select from "react-select";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 
@@ -21,8 +20,6 @@ import CustomLinkedPairSelect, {
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import selectComponents from "../../../components/sharecomponents/selectComponents";
-
 dayjs.extend(customParseFormat);
 
 // ==================================================
@@ -36,8 +33,8 @@ type Option = {
 
 type BeginningBalanceRow = {
   id: number;
-  itemId: Option | null;
-  itemName: Option | null;
+  lkpAssetID: Option | null;
+  lkpAssetName: Option | null;
   ccId: string;
   purchasePrice: string;
   accumulatedDepreciation: string;
@@ -103,120 +100,39 @@ const itemOptions: Option[] = [
   { value: "IT004", label: "IT004" },
 ];
 
-const itemNameLabels: Record<string, string> = {
+const lkpAssetNameLabels: Record<string, string> = {
   IT001: "Computer",
   IT002: "Printer",
   IT003: "Office Furniture",
   IT004: "Air Conditioner",
 };
 
-const itemNameOptions: Option[] = itemOptions.map((item) => ({
+const itemTableOptions: TableSelectOption[] = itemOptions.map((item) => ({
   value: item.value,
-  label: itemNameLabels[item.value] ?? "",
+  label: lkpAssetNameLabels[item.value] ?? "",
+  id: item.value,
+  name: lkpAssetNameLabels[item.value] ?? "",
 }));
 
 // ==================================================
-// REACT SELECT STYLES
+// COST CENTER OPTIONS
 // ==================================================
 
-const tableSelectStyles = {
-    //@ts-ignore
-  control: (base: any, state: any) => ({
-    ...base,
-    minHeight: "30px",
-    height: "30px",
-    width: "100%",
-    border: "none",
-    borderRadius: "0px",
-    boxShadow: "none",
-    backgroundColor: "transparent",
-    fontSize: "14px",
-    cursor: "pointer",
-    // "&:hover": {
-    //   borderColor: "#6b8fcf",
-    // },
-  }),
-
-  valueContainer: (base: any) => ({
-    ...base,
-    height: "24px",
-    padding: "0 5px",
-    overflow: "hidden",
-  }),
-
-  input: (base: any) => ({
-    ...base,
-    margin: 0,
-    padding: 0,
-    fontSize: "14px",
-  }),
-
-  singleValue: (base: any) => ({
-    ...base,
-    fontSize: "14px",
-    color: "#172b43",
-    margin: 0,
-  }),
-
-  placeholder: (base: any) => ({
-    ...base,
-    fontSize: "14px",
-    margin: 0,
-  }),
-
-  indicatorsContainer: (base: any) => ({
-    ...base,
-    height: "24px",
-  }),
-
-  dropdownIndicator: (base: any) => ({
-    ...base,
-    padding: "3px",
-    color: "#75869a",
-  }),
-
-  clearIndicator: (base: any) => ({
-    ...base,
-    padding: "2px",
-  }),
-
-  indicatorSeparator: () => ({
-    display: "none",
-  }),
-
-  menu: (base: any) => ({
-    ...base,
-    zIndex: 100,
-    fontSize: "14px",
-  }),
-
-  menuPortal: (base: any) => ({
-    ...base,
-    zIndex: 9999,
-  }),
-
-  option: (base: any, state: any) => ({
-    ...base,
-    fontSize: "14px",
-    padding: "6px 8px",
-    backgroundColor: state.isSelected
-      ? "#dbeafe"
-      : state.isFocused
-        ? "#eff6ff"
-        : "#ffffff",
-    color: "#172b43",
-  }),
-};
+const costCenterOptions: TableSelectOption[] = [
+  { value: "CC1", label: "CC1", id: "CC1", name: "MAIN COST CENTER" },
+  { value: "CC2", label: "CC2", id: "CC2", name: "SALES COST CENTER" },
+  { value: "CC3", label: "CC3", id: "CC3", name: "ADMIN COST CENTER" },
+];
 
 // ==================================================
 // INITIAL ROWS
 // ==================================================
 
 const createRows = (): BeginningBalanceRow[] =>
-  Array.from({ length: 15 }, (_, index) => ({
+  Array.from({ length: 12 }, (_, index) => ({
     id: index + 1,
-    itemId: null,
-    itemName: null,
+    lkpAssetID: null,
+    lkpAssetName: null,
     ccId: "",
     purchasePrice: "",
     accumulatedDepreciation: "",
@@ -339,20 +255,24 @@ const DepreciationBeginningBalancePage: React.FC = () => {
 
   const handleItemChange = (
     rowId: number,
-    option: Option | null,
+    option: TableSelectOption | null,
   ) => {
-    const itemId =
-      itemOptions.find((item) => item.value === option?.value) ?? null;
-    const itemName =
-      itemNameOptions.find((item) => item.value === option?.value) ?? null;
+    const lkpAssetID =
+      option
+        ? { value: option.value, label: option.value }
+        : null;
+    const lkpAssetName =
+      option
+        ? { value: option.value, label: option.label }
+        : null;
 
     setRows((prev) =>
       prev.map((row) =>
         row.id === rowId
           ? {
               ...row,
-              itemId,
-              itemName,
+              lkpAssetID,
+              lkpAssetName,
             }
           : row,
       ),
@@ -395,8 +315,8 @@ const DepreciationBeginningBalancePage: React.FC = () => {
         ...prev,
         {
           id: nextId,
-          itemId: null,
-          itemName: null,
+          lkpAssetID: null,
+          lkpAssetName: null,
           ccId: "",
           purchasePrice: "",
           accumulatedDepreciation: "",
@@ -418,7 +338,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
       expenseAccount,
       rows: rows.filter(
         (row) =>
-          row.itemId ||
+          row.lkpAssetID ||
           row.ccId ||
           row.purchasePrice ||
           row.accumulatedDepreciation,
@@ -561,12 +481,13 @@ const DepreciationBeginningBalancePage: React.FC = () => {
 
           {/* ACCUMULATED DEPRECIATION ACCOUNT */}
 
-          <div className="mb-2 flex items-center gap-2 ml-4">
+          <div className="mb-2 flex items-center gap-2 ml-3.5">
             <label className="w-48 text-right text-[14px] whitespace-nowrap">
               Accumulated Depr. Account :
             </label>
 
-            <CustomLinkedPairSelect
+           <div className="ml-0.5">
+             <CustomLinkedPairSelect
               firstInputId="lkpAccumulatedAccountId"
               secondInputId="lkpAccumulatedAccountName"
               options={accountPairOptions}
@@ -588,6 +509,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                 );
               }}
             />
+           </div>
           </div>
 
           {/* DEPRECIATION EXPENSE ACCOUNT */}
@@ -627,26 +549,27 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             TABLE - the grid of the Receipt screen (the shared .receipt-table classes, commanReceipt.css)
         ===================================================== */}
 
-        <div className=" px-3">
+        <div className="depr-beginning-table px-3">
 
+          <div className="receipt-table-wrapper">
           <table className="receipt-table">
 
             <colgroup>
-              <col style={{ width: "38px" }} />
-              <col style={{ width: "150px" }} />
-              <col style={{ width: "auto" }} />
-              <col style={{ width: "75px" }} />
+              <col style={{ width: "44px" }} />
               <col style={{ width: "120px" }} />
-              <col style={{ width: "140px" }} />
+              <col style={{ width: "auto" }} />
+              <col style={{ width: "80px" }} />
+              <col style={{ width: "120px" }} />
+              <col style={{ width: "120px" }} />
             </colgroup>
 
             <thead>
               <tr>
                 <th>Line</th>
-                <th>Item ID</th>
-                <th>Item Name</th>
-                <th className="text-center">CC. ID</th>
-                <th className="text-right">Pur. Price</th>
+                <th>Asset ID</th>
+                <th>Asset Name</th>
+                <th className="text-left ">CC. ID</th>
+                <th className="text-right">Purchase Price</th>
                 <th className="text-right">Accu. Depr. Amt.</th>
               </tr>
             </thead>
@@ -668,55 +591,103 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                   {/* ITEM ID - REACT SELECT */}
 
                   <td>
-                    <Select<Option, false>
-                      inputId={`itemId-${row.id}`}
-                      options={itemOptions}
-                      components={selectComponents}
-                      value={row.itemId}
-                      onChange={(option) => handleItemChange(row.id, option)}
-                      onFocus={() => setActiveRow(row.id)}
-                      styles={tableSelectStyles}
-                      menuPortalTarget={
-                        typeof document !== "undefined" ? document.body : undefined
+                    <CommonTableSelect
+                      inputId={`lkpAssetID-${row.id}`}
+                      options={itemTableOptions}
+                      value={
+                        itemTableOptions.find(
+                          (option) => option.value === row.lkpAssetID?.value,
+                        ) ?? null
                       }
-                      menuPosition="fixed"
-                      isClearable
-                      
-                      isSearchable
+                      onChange={(option) => handleItemChange(row.id, option)}
+                      onMenuOpen={() => setActiveRow(row.id)}
+                      columns={[
+                        { key: "value", label: "Asset ID", width: "119px" },
+                        { key: "label", label: "Asset Name" },
+                      ]}
                       placeholder=""
+                      width="100%"
+                      menuWidth="725px"
+                      menuMaxHeight="260px"
+                      controlHeight={27}
+                      controlFontSize="12px"
+                      borderColor="transparent"
+                      hoverBorderColor="transparent"
+                      menuPlacement="bottom"
+                      menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
+                      listLook="receipt"
+                      valueKey="value"
+                      isSearchable
+                      isClearable={false}
                     />
                   </td>
 
                   {/* ITEM NAME - LINKED REACT SELECT */}
 
                   <td>
-                    <Select<Option, false>
-                      inputId={`itemName-${row.id}`}
-                      options={itemNameOptions}
-                      components={selectComponents}
-                      value={row.itemName}
-                      onChange={(option) => handleItemChange(row.id, option)}
-                      onFocus={() => setActiveRow(row.id)}
-                      styles={tableSelectStyles}
-                      menuPortalTarget={
-                        typeof document !== "undefined" ? document.body : undefined
+                    <CommonTableSelect
+                      inputId={`lkpAssetName-${row.id}`}
+                      options={itemTableOptions}
+                      value={
+                        itemTableOptions.find(
+                          (option) => option.value === row.lkpAssetName?.value,
+                        ) ?? null
                       }
-                      menuPosition="fixed"
-                      isClearable
-                      isSearchable
+                      onChange={(option) => handleItemChange(row.id, option)}
+                      onMenuOpen={() => setActiveRow(row.id)}
+                      columns={[
+                        { key: "label", label: "Asset Name" },
+                        { key: "value", label: "Asset ID", width: "120px" },
+                      ]}
                       placeholder=""
+                      width="100%"
+                      menuWidth="725px"
+                      menuMaxHeight="260px"
+                      controlHeight={27}
+                      controlFontSize="12px"
+                      borderColor="transparent"
+                      hoverBorderColor="transparent"
+                      menuPlacement="bottom"
+                      menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
+                      listLook="receipt"
+                      isSearchable
+                      isClearable={false}
                     />
                   </td>
 
                   {/* COST CENTER ID */}
 
                   <td>
-                    <input
-                      type="text"
-                      value={row.ccId}
-                      onFocus={() => setActiveRow(row.id)}
-                      onChange={(e) => handleRowChange(row.id, "ccId", e.target.value)}
-                      className="receipt-grid-input text-center"
+                    <CommonTableSelect
+                      inputId={`ccId-${row.id}`}
+                      options={costCenterOptions}
+                      value={
+                        costCenterOptions.find(
+                          (option) => option.value === row.ccId,
+                        ) ?? null
+                      }
+                      onChange={(option) =>
+                        handleRowChange(row.id, "ccId", option?.value ?? "")
+                      }
+                      onMenuOpen={() => setActiveRow(row.id)}
+                      columns={[
+                        { key: "value", label: "ID", width: "78px" },
+                        { key: "name", label: "Cost Center" },
+                      ]}
+                      placeholder=""
+                      width="100%"
+                      menuWidth="240px"
+                      menuMaxHeight="260px"
+                      controlHeight={27}
+                      controlFontSize="12px"
+                      borderColor="transparent"
+                      hoverBorderColor="transparent"
+                      menuPlacement="auto"
+                      menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
+                      listLook="receipt"
+                      valueKey="value"
+                      isSearchable
+                      isClearable={false}
                     />
                   </td>
 
@@ -753,6 +724,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             </tbody>
 
           </table>
+          </div>
 
         </div>
 
@@ -760,14 +732,20 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             TOTAL - below the grid, at the right end, as on Receipt
         ===================================================== */}
 
-        <div className="mt-2.5 mr-22 ml-auto flex w-55 items-center gap-2 text-[13px]">
+        <div className="mt-2 mr-20 ml-auto flex w-55 items-center  text-[13px]">
           <label className="whitespace-nowrap text-[14px]">Total :</label>
 
           <input
             id="txtTotAccumulatedDepreciation"
+            // value={totalAccumulatedDepreciation.toFixed(2)}
+            readOnly
+            className="ml-1 h-7.5 w-29 rounded border border-gray-300 px-2 text-right outline-none text-[#344054] ml-3 "
+          />
+           <input
+            id="txtTotAccumulatedDepreciation"
             value={totalAccumulatedDepreciation.toFixed(2)}
             readOnly
-            className="ml-1 h-7.5 w-25 rounded border border-gray-300 px-2 text-right outline-none text-[#344054]"
+            className="ml-1 h-7.5 w-29 rounded border border-gray-300 px-2 text-right outline-none text-[#344054]"
           />
         </div>
 
@@ -776,7 +754,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
         ===================================================== */}
 
         <TransactionActions
-          className="mt-4 mb-4 flex flex-wrap items-center justify-center gap-3"
+          className="-mt-4 mb-3 flex flex-wrap items-center justify-center gap-3"
           actions={[
             { id: "btnSave", label: "Save", underlineIndex: 0, onClick: handleSave },
             { id: "btnPrint", label: "Print", underlineIndex: 0, onClick: handlePrint },

@@ -4,6 +4,8 @@ import { AuthenticatedRequest } from "../../../../middleware/authMiddleware.js";
 import {
   getUserBranches,
   getBalanceSheet,
+  getAccountHierarchy,
+  mergeBalanceSheetRows,
   buildLines,
 } from "../../../../services/Finance/Report/FinalAccounts/RptBSService.js";
 import {
@@ -147,15 +149,24 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
     branchName = branch.brName;
   }
 
-  const rows = await getBalanceSheet({
+  const params = {
     coId,
     allBranches,
     branchId,
-    asOnDate: asOnText,
     accountLevel,
     postStatus: postStatus as 0 | 1 | 2,
     print0Bal,
-  });
+    printAcGroup,
+  };
+  const previousDate = yearsBack(asOn, 1);
+  const formatDate = (date: { d: number; mo: number; y: number }) =>
+    `${pad(date.d)}/${pad(date.mo)}/${date.y}`;
+  const [currentRows, previousRows, hierarchy] = await Promise.all([
+    getBalanceSheet({ ...params, asOnDate: asOnText }),
+    getBalanceSheet({ ...params, asOnDate: formatDate(previousDate) }),
+    getAccountHierarchy(coId),
+  ]);
+  const rows = mergeBalanceSheetRows(currentRows, previousRows);
 
   if (rows.length === 0) throw new ApiError(404, "No records found");
 
@@ -167,8 +178,8 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
       heading: `Balance Sheet As on Date ${dmmy(asOn)}`,
       branch: allBranches ? "" : `Branch : ${branchName}`,
       reportInfo: reportInfo(userId),
-      dates: [dmmy(asOn), dmmy(yearsBack(asOn, 1)), dmmy(yearsBack(asOn, 2))],
-      lines: buildLines(rows, accountLevel, printAcGroup),
+      dates: [dmmy(asOn), dmmy(previousDate)],
+      lines: buildLines(rows, hierarchy, accountLevel, printAcGroup),
     },
     fileName: `BalanceSheet_${asOn.y}${pad(asOn.mo)}${pad(asOn.d)}_${timeStamp()}.xlsx`,
   };

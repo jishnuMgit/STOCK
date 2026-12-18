@@ -1,0 +1,383 @@
+import { Response } from "express";
+
+import type { AuthenticatedRequest } from "../../../middleware/authMiddleware.js";
+import { hasButtonRight } from "../../../utils/buttonRights.js";
+import { UserAudit } from "../../../utils/UserAudit.js";
+import { getBeginningBalanceBranchListService } from "../../../services/Finance/Transaction/beginningBalanceService.js";
+import {
+  getCSBeginningBalanceAccountListService,
+  getCSBeginningBalanceService,
+  saveCSBeginningBalanceService,
+  deleteCSBeginningBalanceService,
+  postCSBeginningBalanceService,
+  deleteCSBeginningBalanceLineService,
+  buildCSBeginningBalanceAuditNote,
+  getCSBeginningBalancePrintService,
+  type CSBeginningBalanceLine,
+  type CSBeginningBalancePrint,
+} from "../../../services/Finance/Transaction/csBeginningBalanceService.js";
+import { buildCSBeginningBalanceWorkbook } from "../../../services/Finance/Transaction/csBeginningBalanceExcel.js";
+import {
+  validateCSAccount,
+  validateCSChange,
+  validateCSRows,
+} from "../../../validators/CSBeginningBalanceValidator.js";
+import {
+  mapRows,
+  branchListKeys,
+  csBeginningBalanceAccountKeys,
+  csBeginningBalanceLineKeys,
+  csBeginningBalancePrintHeaderKeys,
+  csBeginningBalancePrintLineKeys,
+  mapKeys,
+} from "../../../utils/responseKeys.js";
+
+// dbo.tblmenu fmenuid of the Customer/Supplier Beginning Balance page
+const MENU_ID = "110113";
+
+const SCREEN_NAME = "Customer/Supplier Beginning Balance";
+
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+const serverError = (res: Response, name: string, message: string, error: unknown): Response => {
+  console.error(`${name} (C/S beginning balance) error:`, error);
+
+  return res.status(500).json({ success: false, message, error: messageOf(error) });
+};
+
+const noRight = (res: Response, action: string): Response =>
+  res.status(403).json({ success: false, message: `You do not have permission to ${action}.`, field: "lkpCSAccountID" });
+
+// User Audit: the Document No. is the customer/supplier; the branch only when every line is of one branch
+const audit = (
+  req: AuthenticatedRequest,
+  PstrCoID: string,
+  PstrYear: string,
+  account: string,
+  action: "S" | "M" | "D" | "T",
+  before: CSBeginningBalanceLine[],
+  after: CSBeginningBalanceLine[]
+) => {
+  const branches = new Set((action === "D" ? before : after).map((line) => line.fbrid));
+
+  return UserAudit(
+    PstrCoID,
+    PstrYear || null,
+    branches.size === 1 ? [...branches][0] : null,
+    "BG",
+    account,
+    SCREEN_NAME,
+    action,
+    req.user!.userId,
+    buildCSBeginningBalanceAuditNote(account, action, before, after)
+  );
+};
+
+/* =========================================================
+   GET BRANCH LIST (the Branch column): the branches the logged-in user has a
+   right to, ordered by position no.
+========================================================= */
+
+export const getBranchList = async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
+  try {
+    const { PstrCoID } = req.query;
+
+    if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
+    if (!req.user) return res.status(401).json({ success: false, message: "Authentication required" });
+
+    const branches = await getBeginningBalanceBranchListService(String(PstrCoID), req.user.userId);
+
+    return res.status(200).json({ success: true, data: mapRows(branches, branchListKeys) });
+  } catch (error: unknown) {
+    return serverError(res, "getBranchList", "Failed to load branch list", error);
+  }
+};
+
+/* =========================================================
+   GET ACCOUNT LIST (the Customer/Supplier ID and name boxes)
+========================================================= */
+
+export const getAccountList = async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
+  try {
+    const { PstrCoID } = req.query;
+
+    if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
+
+    const accounts = await getCSBeginningBalanceAccountListService(String(PstrCoID));
+
+    return res.status(200).json({
+      success: true,
+      accountsByID: mapRows(accounts.byId, csBeginningBalanceAccountKeys),
+      accountsByName: mapRows(accounts.byName, csBeginningBalanceAccountKeys),
+    });
+  } catch (error: unknown) {
+    return serverError(res, "getAccountList", "Failed to load customer/supplier list", error);
+  }
+};
+
+/* =========================================================
+   GET the lines of a customer/supplier; chkPosted locks the page
+========================================================= */
+
+export const getBeginningBalance = async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
+  try {
+    const PstrCoID = String(req.query.PstrCoID ?? "");
+    const lkpCSAccountID = String(req.query.lkpCSAccountID ?? "");
+
+    if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
+    if (!req.user) return res.status(401).json({ success: false, message: "Authentication required" });
+
+    const check = await validateCSAccount({ PstrCoID, PstrUserID: req.user.userId, lkpCSAccountID });
+
+    if (!check.valid) {
+      return res.status(check.status).json({ success: false, message: check.message, field: check.field });
+    }
+
+    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+
+    return res.status(200).json({
+      success: true,
+      chkSaved: current.lines.length > 0,
+      chkPosted: current.posted,
+      data: mapRows(current.lines, csBeginningBalanceLineKeys),
+    });
+  } catch (error: unknown) {
+    return serverError(res, "getBeginningBalance", "Failed to load the Beginning Balance", error);
+  }
+};
+
+/* =========================================================
+   SAVE / MODIFY. The logged-in user comes from the SESSION.
+========================================================= */
+
+export const saveBeginningBalance = async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
+  try {
+    const { PstrCoID, PstrYear, lkpCSAccountID, dtpServerDate, rows } = req.body;
+
+    if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
+    if (!/^\d{4}$/.test(String(PstrYear))) return res.status(400).json({ success: false, message: "Year is required" });
+    if (!req.user) return res.status(401).json({ success: false, message: "Authentication required" });
+
+    const data = { PstrCoID, PstrYear: String(PstrYear), PstrUserID: req.user.userId, lkpCSAccountID, rows };
+
+    // the first rule that fails stops the save
+    for (const validate of [validateCSAccount, validateCSChange, validateCSRows]) {
+      const check = await validate(data);
+
+      if (!check.valid) {
+        return res.status(check.status).json({ success: false, message: check.message, field: check.field });
+      }
+    }
+
+    // Save (S) when the customer has no lines yet, Modify (M) when it has - each needs its own button right
+    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+    const mode = current.lines.length > 0 ? "M" : "S";
+
+    if (!(await hasButtonRight(req.user, MENU_ID, mode))) return noRight(res, mode === "M" ? "Modify" : "Save");
+
+    const result = await saveCSBeginningBalanceService({
+      PstrCoID,
+      lkpCSAccountID,
+      rows,
+      PstrUserID: req.user.userId,
+      dtpServerDate,
+    });
+
+    await audit(req, PstrCoID, String(PstrYear), lkpCSAccountID, result.mode, result.before, result.after);
+
+    return res.status(200).json({ success: true, message: result.mode === "M" ? "Modified" : "Saved" });
+  } catch (error: unknown) {
+    return serverError(res, "saveBeginningBalance", "Not saved, try again", error);
+  }
+};
+
+/* =========================================================
+   DELETE and POST: all the lines of the customer/supplier
+========================================================= */
+
+const changeBalance =
+  (
+    action: "D" | "T",
+    name: string,
+    work: (PstrCoID: string, lkpCSAccountID: string) => Promise<CSBeginningBalanceLine[]>
+  ) =>
+  async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
+    try {
+      const { PstrCoID, PstrYear, lkpCSAccountID } = req.body;
+
+      if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
+      if (!req.user) return res.status(401).json({ success: false, message: "Authentication required" });
+
+      const data = { PstrCoID, PstrUserID: req.user.userId, lkpCSAccountID };
+
+      for (const validate of [validateCSAccount, validateCSChange]) {
+        const check = await validate(data);
+
+        if (!check.valid) {
+          return res.status(check.status).json({ success: false, message: check.message, field: check.field });
+        }
+      }
+
+      if (!(await hasButtonRight(req.user, MENU_ID, action))) return noRight(res, name);
+
+      const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+
+      if (current.lines.length === 0) {
+        return res.status(400).json({ success: false, message: `There is nothing to ${name}`, field: "lkpCSAccountID" });
+      }
+
+      const lines = await work(PstrCoID, lkpCSAccountID);
+
+      await audit(req, PstrCoID, String(PstrYear ?? ""), lkpCSAccountID, action, lines, action === "D" ? [] : lines);
+
+      return res.status(200).json({ success: true, message: action === "D" ? "Deleted" : "Posted" });
+    } catch (error: unknown) {
+      return serverError(res, `${name} balance`, action === "D" ? "Not deleted, try again" : "Not posted, try again", error);
+    }
+  };
+
+export const deleteBeginningBalance = changeBalance("D", "Delete", deleteCSBeginningBalanceService);
+export const postBeginningBalance = changeBalance("T", "Post", postCSBeginningBalanceService);
+
+/* =========================================================
+   PRINT and EXCEL (the Print Preview): the SAVED lines of the customer/supplier.
+========================================================= */
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+// "<user>  dd/mm/yyyy hh:mm" of the print: used when the saved lines have no creator
+const reportInfoOf = (userId: string): string => {
+  const d = new Date();
+
+  return `${userId}  ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+type PreparedPrint =
+  | { ok: true; report: CSBeginningBalancePrint; reportInfo: string }
+  | { ok: false; status: number; body: Record<string, unknown> };
+
+// the checks and the data of Print and Excel
+const preparePrint = async (req: AuthenticatedRequest): Promise<PreparedPrint> => {
+  const PstrCoID = String(req.body.PstrCoID ?? "");
+  const lkpCSAccountID = String(req.body.lkpCSAccountID ?? "");
+
+  const stop = (status: number, message: string, field?: string): PreparedPrint => ({
+    ok: false,
+    status,
+    body: { success: false, message, ...(field ? { field } : {}) },
+  });
+
+  if (!PstrCoID) return stop(400, "Company ID is required");
+  if (!req.user) return stop(401, "Authentication required");
+
+  const check = await validateCSAccount({ PstrCoID, PstrUserID: req.user.userId, lkpCSAccountID });
+
+  if (!check.valid) return stop(check.status, check.message, check.field);
+
+  if (!(await hasButtonRight(req.user, MENU_ID, "P"))) {
+    return stop(403, "You do not have permission to Print.", "lkpCSAccountID");
+  }
+
+  const report = await getCSBeginningBalancePrintService(PstrCoID, lkpCSAccountID);
+
+  if (report.lines.length === 0) return stop(404, "Beginning Balance not found", "lkpCSAccountID");
+
+  return { ok: true, report, reportInfo: reportInfoOf(req.user.userId) };
+};
+
+export const printBeginningBalance = async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
+  try {
+    const prepared = await preparePrint(req);
+
+    if (!prepared.ok) return res.status(prepared.status).json(prepared.body);
+
+    return res.status(200).json({
+      success: true,
+      header: {
+        ...mapKeys(prepared.report.header, csBeginningBalancePrintHeaderKeys),
+        txtReportInfo: prepared.reportInfo,
+      },
+      data: mapRows(prepared.report.lines, csBeginningBalancePrintLineKeys),
+    });
+  } catch (error: unknown) {
+    return serverError(res, "printBeginningBalance", "Failed to load the Beginning Balance print", error);
+  }
+};
+
+export const downloadBeginningBalanceExcel = async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
+  try {
+    const prepared = await preparePrint(req);
+
+    if (!prepared.ok) return res.status(prepared.status).json(prepared.body);
+
+    const buffer = await buildCSBeginningBalanceWorkbook(prepared.report, prepared.reportInfo);
+
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", 'attachment; filename="CSBeginningBalance.xlsx"');
+    res.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
+
+    return res.status(200).send(buffer);
+  } catch (error: unknown) {
+    return serverError(res, "downloadBeginningBalanceExcel", "Failed to create the Beginning Balance Excel file", error);
+  }
+};
+
+/* =========================================================
+   DELETE ONE SAVED LINE (the x of a line, procedure mode D1): it leaves the database at once,
+   as on Stock Transfer; the other lines are not touched. txtSlNo is the line number (fslno).
+========================================================= */
+
+export const deleteBeginningBalanceLine = async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
+  try {
+    const { PstrCoID, PstrYear, lkpCSAccountID, txtSlNo, lkpBranch, txtDocNo } = req.body;
+
+    if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
+    if (!req.user) return res.status(401).json({ success: false, message: "Authentication required" });
+
+    const data = { PstrCoID, PstrUserID: req.user.userId, lkpCSAccountID };
+
+    for (const validate of [validateCSAccount, validateCSChange]) {
+      const check = await validate(data);
+
+      if (!check.valid) {
+        return res.status(check.status).json({ success: false, message: check.message, field: check.field });
+      }
+    }
+
+    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+    const slNo = Number(txtSlNo);
+    const line = current.lines.find((saved) => Number(saved.fslno) === slNo);
+
+    // the line the page means must still be there
+    if (!line || line.fbrid !== lkpBranch || line.fdocno !== txtDocNo) {
+      return res.status(404).json({
+        success: false,
+        message: "This line has changed. Press Clear and try again.",
+        field: "lkpCSAccountID",
+      });
+    }
+
+    const wholeBalance = current.lines.length === 1;
+
+    if (!(await hasButtonRight(req.user, MENU_ID, wholeBalance ? "D" : "M"))) {
+      return noRight(res, wholeBalance ? "Delete" : "Modify");
+    }
+
+    const result = await deleteCSBeginningBalanceLineService(PstrCoID, lkpCSAccountID, slNo);
+
+    await audit(
+      req,
+      PstrCoID,
+      String(PstrYear ?? ""),
+      lkpCSAccountID,
+      wholeBalance ? "D" : "M",
+      result.before,
+      result.after
+    );
+
+    return res.status(200).json({ success: true, message: "Deleted", chkBalanceDeleted: wholeBalance });
+  } catch (error: unknown) {
+    return serverError(res, "deleteBeginningBalanceLine", "The line could not be deleted", error);
+  }
+};

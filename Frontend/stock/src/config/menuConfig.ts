@@ -148,6 +148,7 @@ Sales-REPORT
   mnuBeginningBalance: "/Finance/Transaction/BeginningBalance",
   mnuJournal: "/Finance/Transaction/journal",
   mnuInvoice: "/Finance/Transaction/Invoice",
+  mnuSupplierInvoice: "/Finance/Transaction/SupplierInvoice",
   mnuFinDocPost: "/Finance/Transaction/FinDocPost",
   mnuFinDocPrint: "/Finance/Transaction/FinDocPrint",
   mnuMatching: "/Finance/Transaction/Transaction-matching",
@@ -180,6 +181,7 @@ Sales-REPORT
   mnuRptFinDocList: "/Finance/Reports/RptFinDocList",
   mnuRptIncomeSum: "/Finance/Reports/RptIncomeSum",
   mnuRptDocumentExport: "/Finance/Reports/RptDocumentExport",
+  mnuCustSuppBeginningBalance:"/Finance/CustSuppBeginningBalance",
   // FINANCE - REPORTS - A/R & A/P
 
   mnuRptSOA: "/Finance/Reports/rptSOA",

@@ -1,4 +1,8 @@
 import { useCallback, useState } from "react";
+import { getDocTypeNo } from "../../../utils/docTypeNo";
+
+/* document type of the Purchase Invoice (same as the backend DOC_TYPE) */
+const PURCHASE_INVOICE_DOC_TYPE = "PI";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -581,6 +585,7 @@ export const usePurchaseInvoice = () => {
         year,
         brId: header.brId,
         docNo: header.docNo,
+        docTypeNo: getDocTypeNo(PURCHASE_INVOICE_DOC_TYPE, header.docNo),
         invoiceType: header.invoiceType,
         piNo: header.piNo,
         piDate: header.piDate,

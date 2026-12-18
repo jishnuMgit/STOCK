@@ -73,11 +73,13 @@ const addSheet = (
   // ---- column labels (row 4, two lines in one cell) ----
   const headRow = ws.getRow(4);
   headRow.values = report.head;
-  headRow.height = 32;
+  headRow.height = 36;
   headRow.eachCell({ includeEmpty: true }, (c, col) => {
     c.font = levelFont("columnHead", true);
     c.border = thin;
-    c.alignment = { horizontal: col >= 3 ? "right" : "left", vertical: "bottom", wrapText: true };
+    // the Months headings ("Months / 0 - 3" ... "Months / 24 +") are centred
+    const period = /^(Months|Days)\n/.test(String(c.value ?? ""));
+    c.alignment = { horizontal: period ? "center" : col >= 3 ? "right" : "left", vertical: "bottom", wrapText: true };
   });
 
   const addTotal = (label: string, totals: number[]) => {
