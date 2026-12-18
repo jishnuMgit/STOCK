@@ -215,16 +215,23 @@ export const useJournal = () => {
     }, []);
 
     /* next journal number for a branch (doc type JV is fixed on the server) */
-    const fetchNextDocNo = useCallback(
-        async (brId: string): Promise<string> => {
+    const fetchNextDocNoInfo = useCallback(
+        async (brId: string): Promise<{ docNo: string; docNoLen: number }> => {
             const params = new URLSearchParams({ brId });
-            const result = await apiRequest<{ data: { docNo: string } }>(
-                "GET",
-                `${NEXT_DOC_NO_PATH}?${params}`,
-            );
-            return s(result.data.docNo);
+            const result = await apiRequest<{
+                data: { docNo: string; docNoLen?: number };
+            }>("GET", `${NEXT_DOC_NO_PATH}?${params}`);
+            return {
+                docNo: s(result.data.docNo),
+                docNoLen: Number(result.data.docNoLen) || 0,
+            };
         },
         [],
+    );
+
+    const fetchNextDocNo = useCallback(
+        async (brId: string): Promise<string> => (await fetchNextDocNoInfo(brId)).docNo,
+        [fetchNextDocNoInfo],
     );
 
     /* customer / supplier divisions of an account (same endpoint as the receipt screen) */
@@ -379,6 +386,7 @@ export const useJournal = () => {
         fetchBranches,
         fetchJournalTypes,
         fetchNextDocNo,
+        fetchNextDocNoInfo,
         fetchLookups,
         fetchJournal,
         fetchDivisions,
