@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import logo from "../../../assets/Finance/Transaction/inovice.png";
+import logo from "../../../assets/Header_01.jpg";
 import { saveFile } from "../../../pages/Finance/Report/ChartOfAccount/saveFile";
 import type {
   InvoicePrintData,
@@ -119,7 +119,7 @@ const OptionalImage: React.FC<{ sources: string[]; className: string }> = ({
 
   if (resolved === undefined) return <span data-image-pending="true" />;
   if (resolved === null) return null;
-  return <img src={resolved} alt=""  className={className}  style={{marginTop:"130px"}}/>;
+  return <img src={resolved} alt=""  className={className}  style={{marginTop:"80px"}}/>;
 };
 
 /* ---------- party block (Buyer) ---------- */
@@ -533,18 +533,18 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                 </th>
                               </tr>
                             </thead>
-                            <tbody>
+                            <tbody style={{border: "0.25mm solid #DEDEDE"}}  >
                               {pageRows.map((row, i) => (
                                 <tr
                                   key={`${row.lineNo}-${i}`}
                                   style={{ height: `${rowLines(row) * LINE_MM}mm` }}
                                 >
-                                  <td>{row.lineNo}</td>
-                                  <td className="inv-pre">{row.description}</td>
-                                  <td className="inv-right">{formatAmount(row.totalExclVat)}</td>
-                                  <td className="inv-right">{formatAmount(row.vatPercent)}</td>
-                                  <td className="inv-right">{formatAmount(row.vatAmount)}</td>
-                                  <td className="inv-right">{formatAmount(row.totalInclVat)}</td>
+                                  <td style={{border: "0.25mm solid #DEDEDE"}} >{row.lineNo}</td>
+                                  <td style={{border: "0.25mm solid #DEDEDE"}} className="inv-pre">{row.description}</td>
+                                  <td style={{border: "0.25mm solid #DEDEDE"}} className="inv-right">{formatAmount(row.totalExclVat)}</td>
+                                  <td style={{border: "0.25mm solid #DEDEDE"}} className="inv-right">{formatAmount(row.vatPercent)}</td>
+                                  <td style={{border: "0.25mm solid #DEDEDE"}} className="inv-right">{formatAmount(row.vatAmount)}</td>
+                                  <td style={{border: "0.25mm solid #DEDEDE"}} className="inv-right">{formatAmount(row.totalInclVat)}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -683,7 +683,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   .inv-head-ar { text-align: right; }
                   .inv-head-name { font-size: 13pt; line-height: 1.25; margin-bottom: 0.5mm; }
 
-                  .inv-logo-box { display: flex; align-items: center; justify-content: center; height: 28mm; }
+                  .inv-logo-box { display: flex; align-items: center; justify-content: center; height: 30mm; }
                   .inv-logo { width: auto; height: 120%; max-width: 100%; max-height: none; object-fit: contain; }
 
                   /* title bar */
@@ -703,7 +703,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                     position: relative; padding: 0 2mm; border: 0.25pt solid #cfcfcf;
                     vertical-align: middle; font-size: 9pt;
                   }
-                  .inv-docno { font-size: 13pt; }
+                  .inv-docno { font-size: 14pt; font-weight: bold; }
                   .inv-qr-box { display: flex; align-items: center; justify-content: center; padding: 1mm; }
                   .inv-qr { width: 26mm; height: 26mm; }
 
