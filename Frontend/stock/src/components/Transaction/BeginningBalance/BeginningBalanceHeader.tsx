@@ -189,7 +189,7 @@ const BeginningBalanceHeader: React.FC<Props> = ({
           TITLE
       ====================================================== */}
 
-      <Header Name="Beginning Balance" />
+      <Header Name="GL. Beginning Balance" />
 
       {/* ======================================================
           HEADER FORM
