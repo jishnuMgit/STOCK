@@ -30,6 +30,7 @@ import userpermissionBranch from "./SecurityRoutes/UserPermissionBranchRouter.js
 import purchaseInvoiceRouter from "./Purchase/Transaction/PurchaseInvoiceRouter.js";
 import salesInvoiceRouter from "./Sales/Transaction/SalesInvoice/SalesInvoiceRouter.js";
 import invoiceRouter from "./Finance/Transaction/Invoice/InvoiceRouter.js";
+import supplierInvoiceRouter from "./Finance/Transaction/SupplierInvoice/SupplierInvoiceRouter.js";
 import BeginningStockRouter from "./Purchase/Transaction/BeginningStockRouter.js";
 import ItemEnquiryRouter from "./Sales/Setup/ItemEnquiryRouter.js";
 import SalesPriceListRouter from "./Sales/Setup/SalesPriceListRouter.js";
@@ -123,6 +124,7 @@ router.use("/user-permission-branch", userpermissionBranch);
 router.use("/purchase-invoice", purchaseInvoiceRouter);
 router.use("/sales-invoice", salesInvoiceRouter);
 router.use("/invoice", invoiceRouter);
+router.use("/supplier-invoice", supplierInvoiceRouter);
 router.use("/BeginningStock", BeginningStockRouter);
 router.use("/ItemEnquiry", ItemEnquiryRouter);
 router.use("/SalesPriceList", SalesPriceListRouter);
