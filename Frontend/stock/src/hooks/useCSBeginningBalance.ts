@@ -1,64 +1,186 @@
 import { useCallback, useState } from "react";
+import { tryGetServerDate } from "../utils/serverDate";
+import type { PrintReport } from "../components/Transaction/CSBeginningBalance/RptCSBeginningBalance";
 
 export type Lookup = { id: string; name: string };
 
+// the same customers/suppliers twice: by ID (the ID box) and by name (the name box)
+export type PartyLists = { byId: Lookup[]; byName: Lookup[] };
+
 export type BalanceRow = {
-  brId: string;
-  docNo: string;
-  date: string; // "DD-MM-YYYY"
-  debit: string;
-  credit: string;
-  description: string;
+  lkpBranch: string;
+  txtDocNo: string;
+  dtpDate: string; // "DD-MM-YYYY" on the page, "YYYY-MM-DD" to and from the server
+  txtDebit: string;
+  txtCredit: string;
+  txtDescription: string;
 };
 
+export type Balance = { chkSaved: boolean; chkPosted: boolean; rows: BalanceRow[] };
+
 export const emptyRow = (): BalanceRow => ({
-  brId: "",
-  docNo: "",
-  date: "",
-  debit: "",
-  credit: "",
-  description: "",
+  lkpBranch: "",
+  txtDocNo: "",
+  dtpDate: "",
+  txtDebit: "",
+  txtCredit: "",
+  txtDescription: "",
 });
 
-/* TODO: replace each body below with your API call */
+// a refused request, with the element id to put the cursor on
+export class ApiError extends Error {
+  field?: string;
+
+  constructor(message: string, field?: string) {
+    super(message);
+    this.field = field;
+  }
+}
+
+const api = import.meta.env.VITE_API_URL;
+
+// needs the login: the branches and the rights depend on WHO is logged in
+const request = async (path: string, init?: RequestInit) => {
+  const response = await fetch(`${api}/CustSuppBeginningBalance/${path}`, {
+    credentials: "include",
+    ...init,
+  });
+  const result = await response.json();
+  if (!response.ok || !result.success) throw new ApiError(result.message, result.field);
+  return result;
+};
+
+const post = (path: string, body: object) =>
+  request(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+const toParty = (row: { lkpCSAccountID: string; lkpCSAccountName: string | null }): Lookup => ({
+  id: row.lkpCSAccountID,
+  name: row.lkpCSAccountName ?? "",
+});
+
+// DD-MM-YYYY <-> YYYY-MM-DD
+const flipDate = (value: string) => value.split("-").reverse().join("-");
+
+const amount = (value: string) => (Number(value) ? String(value) : "");
+
+const keys = () => ({
+  PstrCoID: localStorage.getItem("PstrCoID") ?? "",
+  PstrYear: localStorage.getItem("PstrYear") ?? "",
+});
+
 export function useCSBeginningBalance() {
-  const [loading] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const fetchBranches = useCallback(async (): Promise<Lookup[]> => [], []);
+  // the buttons wait while a save, delete or post is running
+  const busy = useCallback(async <T>(work: () => Promise<T>): Promise<T> => {
+    setLoading(true);
+    try {
+      return await work();
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const fetchParties = useCallback(
-    async (_coId: string): Promise<Lookup[]> => [],
-    [],
-  );
+  // the user's branches, ordered by position no
+  const fetchBranches = useCallback(async (coId: string): Promise<Lookup[]> => {
+    const result = await request(`getBranchList?PstrCoID=${encodeURIComponent(coId)}`);
+    return result.data.map((row: { lkpBranch: string; txtBranchName: string }) => ({
+      id: row.lkpBranch,
+      name: row.txtBranchName,
+    }));
+  }, []);
 
-  const fetchBalances = useCallback(
-    async (_coId: string, _partyId: string): Promise<BalanceRow[]> => [],
-    [],
-  );
+  const fetchParties = useCallback(async (coId: string): Promise<PartyLists> => {
+    const result = await request(`getAccountList?PstrCoID=${encodeURIComponent(coId)}`);
+    return {
+      byId: result.accountsByID.map(toParty),
+      byName: result.accountsByName.map(toParty),
+    };
+  }, []);
 
+  const fetchBalances = useCallback(async (coId: string, lkpCSAccountID: string): Promise<Balance> => {
+    const result = await request(
+      `getBeginningBalance?PstrCoID=${encodeURIComponent(coId)}&lkpCSAccountID=${encodeURIComponent(lkpCSAccountID)}`,
+    );
+    return {
+      chkSaved: result.chkSaved,
+      chkPosted: result.chkPosted,
+      rows: result.data.map((row: BalanceRow) => ({
+        lkpBranch: row.lkpBranch,
+        txtDocNo: row.txtDocNo,
+        dtpDate: row.dtpDate ? flipDate(row.dtpDate) : "",
+        txtDebit: amount(row.txtDebit),
+        txtCredit: amount(row.txtCredit),
+        txtDescription: row.txtDescription ?? "",
+      })),
+    };
+  }, []);
+
+  // rows: the entered lines, each with its position in the grid
   const saveBalances = useCallback(
-    async (_coId: string, _partyId: string, _rows: BalanceRow[]) => {
-      throw new Error("Save is not connected yet");
-    },
-    [],
+    (lkpCSAccountID: string, rows: (BalanceRow & { txtGridRow: number })[]): Promise<string> =>
+      busy(async () => {
+        // the time of the save: the database server's clock, written on every line
+        const dtpServerDate = await tryGetServerDate();
+        const result = await post("saveBeginningBalance", {
+          ...keys(),
+          lkpCSAccountID,
+          dtpServerDate,
+          rows: rows.map((row) => ({ ...row, dtpDate: flipDate(row.dtpDate) })),
+        });
+        return result.message;
+      }),
+    [busy],
   );
 
   const deleteBalances = useCallback(
-    async (_coId: string, _partyId: string) => {
-      throw new Error("Delete is not connected yet");
-    },
-    [],
+    (lkpCSAccountID: string): Promise<string> =>
+      busy(async () => (await post("deleteBeginningBalance", { ...keys(), lkpCSAccountID })).message),
+    [busy],
   );
 
   const postBalances = useCallback(
-    async (_coId: string, _partyId: string) => {
-      throw new Error("Post is not connected yet");
-    },
-    [],
+    (lkpCSAccountID: string): Promise<string> =>
+      busy(async () => (await post("postBeginningBalance", { ...keys(), lkpCSAccountID })).message),
+    [busy],
   );
+
+  // the saved lines as the printed report
+  const fetchPrint = useCallback(
+    (lkpCSAccountID: string): Promise<PrintReport> =>
+      busy(async () => {
+        const result = await post("printBeginningBalance", { ...keys(), lkpCSAccountID });
+        return { ...result.header, rows: result.data } as PrintReport;
+      }),
+    [busy],
+  );
+
+  // the Excel file of the Print Preview, made by the server
+  const fetchExcelFile = useCallback(async (lkpCSAccountID: string): Promise<Blob> => {
+    const response = await fetch(`${api}/CustSuppBeginningBalance/downloadBeginningBalanceExcel`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...keys(), lkpCSAccountID }),
+    });
+
+    // an error comes back as JSON, the file as a blob
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new ApiError(result?.message || "Could not create the Excel file");
+    }
+
+    return response.blob();
+  }, []);
 
   return {
     fetchBranches,
+    fetchPrint,
+    fetchExcelFile,
     fetchParties,
     fetchBalances,
     saveBalances,

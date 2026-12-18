@@ -1,26 +1,46 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import {
   useCSBeginningBalance,
   emptyRow,
+  ApiError,
   type BalanceRow,
   type Lookup,
+  type PartyLists,
 } from "../../hooks/useCSBeginningBalance";
 import { useConfirmModal } from "../../hooks/useConfirmModal";
 import { useMessageModal } from "../../hooks/useMessageModal";
 import { useEnterAsTab } from "../../hooks/useEnterAsTab";
-import { sortCustomersByName } from "../../utils/customerSort";
+import { useAdvanceAfterSelect } from "../../hooks/useAdvanceAfterSelect";
+import { useCtrlShortcuts } from "../../hooks/useCtrlShortcuts";
+import { GRID_CELL_FOCUS_CLASS, selectOnFocus } from "../../hooks/useGridCellFocus";
+import { useInitialFocus } from "../../hooks/useInitialFocus";
+import { usePageKeyScroll } from "../../hooks/usePageKeyScroll";
+import { useButtonPermissions } from "../../hooks/useButtonPermissions";
 import CommonTableSelect, {
   type TableSelectOption,
 } from "../../components/common/CommonTableSelect";
 import ActionButton from "../../components/common/ActionButton";
 import Header from "../../components/common/Header";
+import ReportPreview from "../../components/common/ReportPreview";
+import {
+  buildHtml,
+  printCSBeginningBalanceReport,
+  type PrintReport,
+} from "../../components/Transaction/CSBeginningBalance/RptCSBeginningBalance";
+import { buildCSBeginningBalancePdf } from "../../components/Transaction/CSBeginningBalance/CSBeginningBalancePdf";
+import { buildFileName } from "../../utils/fileName";
 
 dayjs.extend(customParseFormat);
 
 const PAGE_TITLE = "Customer/Supplier Beginning Balance";
 const DATE_FORMAT = "DD-MM-YYYY";
+// dbo.tblmenu fmenuid of this page
+const MENU_ID = "110113";
 const ROW_COUNT = 16;
 
 const createRows = () => Array.from({ length: ROW_COUNT }, emptyRow);
@@ -29,20 +49,21 @@ const num = (v: string) => Number(v) || 0;
 const money = (n: number) =>
   n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/* digits and one dot only */
-const cleanNumber = (v: string) => {
-  const [whole, ...rest] = v.replace(/[^\d.]/g, "").split(".");
-  return rest.length ? `${whole}.${rest.join("")}` : whole;
-};
+// the table's sizes: fdocno varchar(14), fdescription varchar(250), fdebit / fcredit numeric(18,2)
+const MAX_LENGTH: Partial<Record<keyof BalanceRow, number>> = { txtDocNo: 14, txtDescription: 250 };
+// numeric(18,2) holds 16 digits before the dot; a screen number is exact only up to 13
+const AMOUNT_DIGITS = 13;
 
-/* typing 16122026 gives 16-12-2026 */
-const maskDate = (v: string) => {
-  const d = v.replace(/\D/g, "").slice(0, 8);
-  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join("-");
+/* digits and one dot only, 2 decimals; typing or pasting more than fits changes nothing */
+const cleanNumber = (v: string, previous: string) => {
+  const [whole, ...rest] = v.replace(/[^\d.]/g, "").split(".");
+  const decimals = rest.join("");
+  if (whole.length > AMOUNT_DIGITS || decimals.length > 2) return previous;
+  return rest.length ? `${whole}.${decimals}` : whole;
 };
 
 const isEntered = (r: BalanceRow) =>
-  [r.brId, r.docNo, r.date, r.debit, r.credit, r.description].some(
+  [r.lkpBranch, r.txtDocNo, r.dtpDate, r.txtDebit, r.txtCredit, r.txtDescription].some(
     (v) => v.trim() !== "",
   );
 
@@ -53,28 +74,61 @@ const padRows = (list: BalanceRow[]) => [
 
 /* # | Branch | Document No. | Date | Debit Amt. | Credit Amt. | Description */
 const COLS = "grid-cols-[40px_200px_130px_120px_130px_130px_minmax(300px,1fr)]";
-const cellCls = "flex min-w-0 items-center border-r border-b border-[#B7ECD0]";
+// the cell the cursor is in is outlined, as in the other grids
+const cellCls = `flex min-w-0 items-center border-r border-b border-[#B7ECD0] ${GRID_CELL_FOCUS_CLASS}`;
 const headCls = "border-r border-[#B7ECD0] px-1 py-2";
 const gridInputCls =
-  "h-full w-full bg-transparent px-1 text-[14px] outline-none focus:bg-[#d9f3e6]";
+  "h-full w-full bg-transparent px-1 text-[14px] outline-none";
+// the Receipt screen's date picker, without its box so that it sits in a grid cell
+const DATE_CELL_SX = {
+  width: "100%",
+  "& .MuiPickersInputBase-root": {
+    height: "30px",
+    minHeight: "30px",
+    padding: "0 2px 0 4px",
+    fontSize: "14px",
+    borderRadius: 0,
+  },
+  "& .MuiPickersInputBase-sectionsContainer": { padding: "0 !important" },
+  "& .MuiPickersInputBase-sectionContent": { fontSize: "14px", color: "#344054" },
+  "& .MuiInputAdornment-root": { margin: 0 },
+  "& .MuiIconButton-root": { width: "24px", height: "24px", padding: "2px", margin: 0 },
+  "& .MuiSvgIcon-root": { fontSize: "16px" },
+  "& .MuiPickersOutlinedInput-notchedOutline": { border: "none" },
+};
+
+// an empty line stays blank (no DD-MM-YYYY) until the box is entered
+const EMPTY_DATE_CELL_SX = {
+  ...DATE_CELL_SX,
+  "& .MuiPickersInputBase-root:not(.Mui-focused) .MuiPickersInputBase-sectionsContainer": { opacity: 0 },
+};
+
+const focusLater = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 50);
+
 const totalCls =
   "flex h-7.5 items-center justify-end rounded border border-gray-300 bg-white px-1 text-[14px]";
 
 type Option = { value: string; label: string; name: string };
 type Column = { key: string; label: string; width?: string };
 
+// The second column of each list starts on a line of the page (1px of it is the list's own border):
+// Branch list - ID starts where the Branch cell (200px) ends
 const BRANCH_COLUMNS: Column[] = [
-  { key: "label", label: "Branch", width: "250px" },
+  { key: "label", label: "Branch", width: "198px" },
   { key: "value", label: "ID", width: "50px" },
 ];
+// ID list - Name starts where the name box starts (ID box 120px + 4px gap)
 const ID_COLUMNS: Column[] = [
-  { key: "value", label: "ID", width: "120px" },
-  { key: "name", label: "Name" },
+  { key: "value", label: "Account ID", width: "123px" },
+  { key: "name", label: "Account Name" },
 ];
+// name list - ID starts where the name box (450px) ends
 const NAME_COLUMNS: Column[] = [
-  { key: "name", label: "Name" },
-  { key: "value", label: "ID", width: "120px" },
+  { key: "name", label: "Account Name", width: "448px" },
+  { key: "value", label: "Account ID", width: "120px" },
 ];
+// header 35px + 14 rows of 32px: no scrollbar until there are more than 14
+const LIST_MAX_HEIGHT = "483px";
 
 const lookupFilter = (option: { data: TableSelectOption }, input: string) => {
   const search = input.toLowerCase().trim();
@@ -115,6 +169,7 @@ const Dropdown: React.FC<DropdownProps> = ({
         }
       : {})}
     controlHeight={30}
+    menuMaxHeight={LIST_MAX_HEIGHT}
     controlFontSize="14px"
     headerFontSize="12px"
     filterOption={lookupFilter}
@@ -130,24 +185,39 @@ const CSBeginningBalancePage: React.FC = () => {
     fetchBranches,
     fetchParties,
     fetchBalances,
+    fetchPrint,
+    fetchExcelFile,
     saveBalances,
     deleteBalances,
     postBalances,
     loading,
   } = useCSBeginningBalance();
+  // the report shown in the Print Preview (null: no preview)
+  const [preview, setPreview] = useState<{ report: PrintReport; account: string; fileBase: string } | null>(null);
   const handleEnterAsTab = useEnterAsTab();
 
-  const [partyId, setPartyId] = useState("");
+  const perms = useButtonPermissions(MENU_ID);
+  const [lkpCSAccountID, setLkpCSAccountID] = useState("");
   const [rows, setRows] = useState<BalanceRow[]>(createRows);
-  const [mode, setMode] = useState<"S" | "M">("S");
+  const [chkSaved, setChkSaved] = useState(false); // has lines: the button is Modify
+  const [chkPosted, setChkPosted] = useState(false); // posted: only Print and Clear
   const [ready, setReady] = useState(false); // balances loaded for this party
   const [branches, setBranches] = useState<Lookup[]>([]);
-  const [parties, setParties] = useState<Lookup[]>([]);
+  const [parties, setParties] = useState<PartyLists>({ byId: [], byName: [] });
   const latestParty = useRef("");
+  const [partiesLoaded, setPartiesLoaded] = useState(false);
+  const { advanceAfterPick } = useAdvanceAfterSelect();
+
+  // the cursor starts on the Customer/Supplier ID box; Page Up / Down scroll from a grid cell too
+  useInitialFocus(partiesLoaded, "lkpCSAccountID");
+  usePageKeyScroll();
 
   useEffect(() => {
-    fetchBranches().then(setBranches).catch(() => setBranches([]));
-    fetchParties(getCoId()).then(setParties).catch(() => setParties([]));
+    fetchBranches(getCoId()).then(setBranches).catch(() => setBranches([]));
+    fetchParties(getCoId())
+      .then(setParties)
+      .catch(() => setParties({ byId: [], byName: [] }))
+      .finally(() => setPartiesLoaded(true));
   }, [fetchBranches, fetchParties]);
 
   const branchOptions = useMemo(
@@ -155,23 +225,18 @@ const CSBeginningBalancePage: React.FC = () => {
     [branches],
   );
   const idOptions = useMemo(
-    () => parties.map((p) => ({ value: p.id, label: p.id, name: p.name })),
+    () => parties.byId.map((p) => ({ value: p.id, label: p.id, name: p.name })),
     [parties],
   );
   const nameOptions = useMemo(
-    () =>
-      sortCustomersByName(parties, (p) => p.name).map((p) => ({
-        value: p.id,
-        label: p.name,
-        name: p.name,
-      })),
+    () => parties.byName.map((p) => ({ value: p.id, label: p.name, name: p.name })),
     [parties],
   );
 
   const totals = useMemo(
     () => ({
-      debit: rows.reduce((t, r) => t + num(r.debit), 0),
-      credit: rows.reduce((t, r) => t + num(r.credit), 0),
+      debit: rows.reduce((t, r) => t + num(r.txtDebit), 0),
+      credit: rows.reduce((t, r) => t + num(r.txtCredit), 0),
     }),
     [rows],
   );
@@ -179,43 +244,70 @@ const CSBeginningBalancePage: React.FC = () => {
   const handlePartyChange = useCallback(
     async (id: string) => {
       latestParty.current = id;
-      setPartyId(id);
+      setLkpCSAccountID(id);
       setRows(createRows());
-      setMode("S");
+      setChkSaved(false);
+      setChkPosted(false);
       setReady(false);
-      if (!id) return;
+      if (!id) {
+        focusLater("lkpCSAccountID");
+        return;
+      }
       try {
-        const list = await fetchBalances(getCoId(), id);
+        const balance = await fetchBalances(getCoId(), id);
         if (latestParty.current !== id) return;
-        setRows(padRows(list));
-        setMode(list.length ? "M" : "S");
+        setRows(padRows(balance.rows));
+        setChkSaved(balance.chkSaved);
+        setChkPosted(balance.chkPosted);
         setReady(true);
-      } catch {
-        if (latestParty.current === id) notify.error("Balances not loaded, select again");
+        if (!balance.chkPosted) focusLater("lkpBranch-0");
+      } catch (err) {
+        if (latestParty.current === id)
+          notify.error(err instanceof ApiError ? err.message : "Balances not loaded, select again");
       }
     },
     [fetchBalances, notify],
   );
 
   /* a line holds either a debit or a credit; a blank row stays at the bottom */
-  const handleRowChange = useCallback((index: number, patch: Partial<BalanceRow>) => {
-    setRows((prev) => {
-      const next = prev.map((r, i) => (i === index ? { ...r, ...patch } : r));
-      if (patch.debit) next[index].credit = "";
-      if (patch.credit) next[index].debit = "";
-      if (index === next.length - 1 && isEntered(next[index])) next.push(emptyRow());
-      return next;
-    });
-  }, []);
+  const handleRowChange = useCallback(
+    (index: number, patch: Partial<BalanceRow>) => {
+      if (chkPosted) return;
+      setRows((prev) => {
+        const next = prev.map((r, i) => (i === index ? { ...r, ...patch } : r));
+        if (patch.txtDebit) next[index].txtCredit = "";
+        if (patch.txtCredit) next[index].txtDebit = "";
+        if (index === next.length - 1 && isEntered(next[index])) next.push(emptyRow());
+        return next;
+      });
+    },
+    [chkPosted],
+  );
+
+  const canSave = chkSaved ? perms.modify : perms.save;
+
+  // shows the server's message and puts the cursor on the field it names
+  const fail = useCallback(
+    (err: unknown, fallback: string) => {
+      notify.error(err instanceof ApiError && err.message ? err.message : fallback);
+      if (err instanceof ApiError && err.field) document.getElementById(err.field)?.focus();
+    },
+    [notify],
+  );
 
   const handleSave = useCallback(async () => {
-    if (!partyId) {
+    if (chkPosted || loading) return;
+    if (!lkpCSAccountID) {
       notify.warning("Please select 'Customer/Supplier'");
-      document.getElementById("lkpPartyID")?.focus();
+      document.getElementById("lkpCSAccountID")?.focus();
       return;
     }
     if (!ready) {
       notify.warning("Balances are not loaded yet");
+      return;
+    }
+    if (!canSave) {
+      notify.error(`You do not have permission to ${chkSaved ? "Modify" : "Save"}.`);
       return;
     }
     if (!rows.some(isEntered)) {
@@ -224,78 +316,154 @@ const CSBeginningBalancePage: React.FC = () => {
     }
     for (const [i, r] of rows.entries()) {
       if (!isEntered(r)) continue;
-      const fail = (message: string, id: string) => {
+      const warn = (message: string, id: string) => {
         notify.warning(`Line : ${i + 1} - ${message}`);
         document.getElementById(`${id}-${i}`)?.focus();
       };
-      if (!r.brId) return fail("Please select 'Branch'", "lkpBranch");
-      if (!r.docNo.trim()) return fail("Please enter 'Document No.'", "txtDocNo");
-      if (!dayjs(r.date, DATE_FORMAT, true).isValid())
-        return fail("Please enter a valid 'Date'", "txtDate");
-      if (!num(r.debit) && !num(r.credit))
-        return fail("Please enter 'Debit Amt.' or 'Credit Amt.'", "txtDebit");
+      if (!r.lkpBranch) return warn("Please select 'Branch'", "lkpBranch");
+      if (!r.txtDocNo.trim()) return warn("Please enter 'Document No.'", "txtDocNo");
+      if (!dayjs(r.dtpDate, DATE_FORMAT, true).isValid())
+        return warn("Please enter a valid 'Date'", "dtpDate");
+      if (!num(r.txtDebit) && !num(r.txtCredit))
+        return warn("Please enter 'Debit Amt.' or 'Credit Amt.'", "txtDebit");
     }
     try {
-      await saveBalances(getCoId(), partyId, rows.filter(isEntered));
-      notify.success(mode === "S" ? "Saved" : "Modified");
-      handlePartyChange("");
+      const entered = rows
+        .map((row, txtGridRow) => ({ ...row, txtGridRow }))
+        .filter(isEntered);
+      // cleared after OK, the cursor back on the ID box
+      notify.success(await saveBalances(lkpCSAccountID, entered), () => handlePartyChange(""));
     } catch (err) {
-      notify.error(err instanceof Error ? err.message : "Not saved, try again");
+      fail(err, chkSaved ? "Not modified, try again" : "Not saved, try again");
     }
-  }, [partyId, ready, rows, mode, saveBalances, handlePartyChange, notify]);
+  }, [chkPosted, loading, lkpCSAccountID, ready, canSave, chkSaved, rows, saveBalances, handlePartyChange, notify, fail]);
 
   const handleDelete = async () => {
+    if (chkPosted || !chkSaved || loading) return;
+    if (!perms.delete) {
+      notify.error("You do not have permission to Delete.");
+      return;
+    }
     if (!(await confirm({ title: PAGE_TITLE, message: "Do you want to delete ?" })))
       return;
     try {
-      await deleteBalances(getCoId(), partyId);
-      notify.success("Deleted");
-      handlePartyChange("");
+      notify.success(await deleteBalances(lkpCSAccountID), () => handlePartyChange(""));
     } catch (err) {
-      notify.error(err instanceof Error ? err.message : "Not deleted, try again");
+      fail(err, "Not deleted, try again");
     }
   };
 
+  // posts the saved lines, then loads the customer again: it is locked now
   const handlePost = async () => {
+    if (chkPosted || !chkSaved || loading) return;
+    if (!perms.post) {
+      notify.error("You do not have permission to Post.");
+      return;
+    }
+    if (!(await confirm({ title: PAGE_TITLE, message: "Do you want to post ?" })))
+      return;
     try {
-      await postBalances(getCoId(), partyId);
-      notify.success("Posted");
+      notify.success(await postBalances(lkpCSAccountID), () => {
+        handlePartyChange(lkpCSAccountID);
+        focusLater("lkpCSAccountID");
+      });
     } catch (err) {
-      notify.error(err instanceof Error ? err.message : "Not posted, try again");
+      fail(err, "Not posted, try again");
     }
   };
 
-  /* Ctrl+S saves */
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "s") return;
-      e.preventDefault();
-      if (!e.repeat && !loading) handleSave();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleSave, loading]);
+  // the Print Preview of the saved lines
+  const handlePrint = async () => {
+    if (!chkSaved || loading || preview) return;
+    if (!perms.print) {
+      notify.error("You do not have permission to Print.");
+      return;
+    }
+    try {
+      const report = await fetchPrint(lkpCSAccountID);
+      // the document type and the customer/supplier: "BG 60002"
+      setPreview({ report, account: lkpCSAccountID, fileBase: buildFileName("BG", lkpCSAccountID) });
+    } catch (err) {
+      fail(err, "The Beginning Balance could not be printed.");
+    }
+  };
+
+  const fetchExcel = async (): Promise<Blob | null> => {
+    if (!preview) return null;
+    try {
+      return await fetchExcelFile(preview.account);
+    } catch (err) {
+      fail(err, "Could not create the Excel file");
+      return null;
+    }
+  };
+
+  // Ctrl+S Save / Modify, Ctrl+D Delete, Ctrl+P Print, Ctrl+O Post (the underlined letters)
+  // not while a question or message window is open: a posted balance cannot be un-posted
+  const unlessAsked = (run: () => void) => () => {
+    if (!document.querySelector('[aria-modal="true"]')) run();
+  };
+  // with the Print Preview open only Ctrl+P works: it prints the report that is shown
+  useCtrlShortcuts(
+    preview
+      ? { p: () => printCSBeginningBalanceReport(preview.report) }
+      : {
+          s: unlessAsked(handleSave),
+          d: unlessAsked(handleDelete),
+          p: unlessAsked(handlePrint),
+          o: unlessAsked(handlePost),
+        },
+  );
 
   const textCell = (
     i: number,
     id: string,
     field: keyof BalanceRow,
-    format: (v: string) => string = (v) => v,
+    format: (v: string, previous: string) => string = (v) => v,
     extraCls = "",
   ) => (
     <div className={cellCls}>
       <input
         id={`${id}-${i}`}
+        readOnly={chkPosted}
+        maxLength={MAX_LENGTH[field]}
+        onFocus={selectOnFocus}
+        autoComplete="off"
         aria-label={`${field}, line ${i + 1}`}
         className={`${gridInputCls} ${extraCls}`}
         value={rows[i][field]}
-        onChange={(e) => handleRowChange(i, { [field]: format(e.target.value) })}
+        onChange={(e) => handleRowChange(i, { [field]: format(e.target.value, rows[i][field]) })}
+        // an amount is shown with two decimals once you leave the box (11 -> 11.00)
+        onBlur={(e) => {
+          if (field !== "txtDebit" && field !== "txtCredit") return;
+          const value = e.target.value;
+          const shown = value === "" || value === "." ? "" : Number(value).toFixed(2);
+          if (shown !== value) handleRowChange(i, { [field]: shown });
+        }}
+      />
+    </div>
+  );
+
+  const dateCell = (i: number) => (
+    <div className={cellCls}>
+      <DatePicker
+        value={rows[i].dtpDate ? dayjs(rows[i].dtpDate, DATE_FORMAT) : null}
+        onChange={(value) =>
+          handleRowChange(i, { dtpDate: value?.isValid() ? value.format(DATE_FORMAT) : "" })
+        }
+        format={DATE_FORMAT}
+        readOnly={chkPosted}
+        slotProps={{
+          textField: { id: `dtpDate-${i}` },
+          field: { openPickerButtonPosition: "end" },
+        }}
+        sx={rows[i].dtpDate ? DATE_CELL_SX : EMPTY_DATE_CELL_SX}
       />
     </div>
   );
 
   return (
-    <div className="h-full w-full bg-white pt-5">
+    <div className="min-h-full w-full min-w-fit bg-white pt-5 pb-2">
       <main
         onKeyDown={handleEnterAsTab}
         className="mx-auto w-full max-w-322 min-w-289 border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
@@ -304,34 +472,35 @@ const CSBeginningBalancePage: React.FC = () => {
         <Header Name={PAGE_TITLE} />
 
         <section className="flex items-center gap-1 px-3 py-3">
-          <label htmlFor="lkpPartyID" className="pr-1 text-[14px] text-black">
+          <label htmlFor="lkpCSAccountID" className="pr-1 text-[14px] text-black">
             Customer/Supplier :
           </label>
           <div className="w-30">
             <Dropdown
-              inputId="lkpPartyID"
-              value={partyId}
+              inputId="lkpCSAccountID"
+              value={lkpCSAccountID}
               options={idOptions}
               columns={ID_COLUMNS}
               onChange={handlePartyChange}
-              menuWidth="715px"
+              menuWidth="574px"
             />
           </div>
           <div className="w-112.5">
             <Dropdown
-              inputId="lkpPartyName"
-              value={partyId}
+              inputId="lkpCSAccountName"
+              value={lkpCSAccountID}
               options={nameOptions}
               columns={NAME_COLUMNS}
               onChange={handlePartyChange}
-              menuWidth="700px"
+              menuWidth="570px"
             />
           </div>
         </section>
 
         <div className="mx-3 border border-[#B7ECD0]">
-          <div className="max-h-105 overflow-auto">
-            <div className="min-w-270">
+          {/* grows with the screen (300px = the rest of the page), never below 420px: a big screen shows all the lines */}
+          <div className="max-h-[max(420px,calc(100vh-300px))] overflow-auto">
+            <div className="min-w-270 pb-px">
               <div
                 className={`sticky top-0 z-10 grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-semibold text-slate-700`}
               >
@@ -344,27 +513,33 @@ const CSBeginningBalancePage: React.FC = () => {
                 <div className={headCls}>Description</div>
               </div>
 
+              <LocalizationProvider dateAdapter={AdapterDayjs}>
               {rows.map((row, i) => (
                 <div key={i} className={`grid ${COLS} h-8 focus-within:bg-[#f1fbf6]`}>
                   <div className={`${cellCls} justify-center text-slate-500`}>{i + 1}</div>
-                  <div className={`${cellCls} [&>div]:w-full`}>
+                  <div className={`${cellCls} [&>div]:w-full ${chkPosted ? "pointer-events-none" : ""}`}>
                     <Dropdown
                       inputId={`lkpBranch-${i}`}
-                      value={row.brId}
+                      value={row.lkpBranch}
                       options={branchOptions}
                       columns={BRANCH_COLUMNS}
-                      onChange={(v) => handleRowChange(i, { brId: v })}
-                      menuWidth="310px"
+                      onChange={(v) => {
+                        handleRowChange(i, { lkpBranch: v });
+                        // a picked branch goes on to the Document No.
+                        if (v) advanceAfterPick(`lkpBranch-${i}`);
+                      }}
+                      menuWidth="250px"
                       cellLook
                     />
                   </div>
-                  {textCell(i, "txtDocNo", "docNo")}
-                  {textCell(i, "txtDate", "date", maskDate)}
-                  {textCell(i, "txtDebit", "debit", cleanNumber, "text-right")}
-                  {textCell(i, "txtCredit", "credit", cleanNumber, "text-right")}
-                  {textCell(i, "txtDescription", "description")}
+                  {textCell(i, "txtDocNo", "txtDocNo")}
+                  {dateCell(i)}
+                  {textCell(i, "txtDebit", "txtDebit", cleanNumber, "text-right")}
+                  {textCell(i, "txtCredit", "txtCredit", cleanNumber, "text-right")}
+                  {textCell(i, "txtDescription", "txtDescription")}
                 </div>
               ))}
+              </LocalizationProvider>
             </div>
           </div>
         </div>
@@ -378,31 +553,31 @@ const CSBeginningBalancePage: React.FC = () => {
 
         <footer className="flex flex-wrap justify-center gap-2 pb-3 mt-1">
           <ActionButton
-            id={mode === "M" ? "btnModify" : "btnSave"}
-            label={mode === "M" ? "Modify" : "Save"}
+            id={chkSaved ? "btnModify" : "btnSave"}
+            label={chkSaved ? "Modify" : "Save"}
             underlineIndex={0}
-            disabled={loading}
+            disabled={loading || chkPosted || !canSave}
             onClick={handleSave}
           />
           <ActionButton
             id="btnDelete"
             label="Delete"
             underlineIndex={0}
-            disabled={loading || mode !== "M"}
+            disabled={loading || chkPosted || !chkSaved || !perms.delete}
             onClick={handleDelete}
           />
           <ActionButton
             id="btnPrint"
             label="Print"
             underlineIndex={0}
-            disabled={mode !== "M"}
-            onClick={() => window.print()}
+            disabled={loading || !chkSaved || !perms.print}
+            onClick={handlePrint}
           />
           <ActionButton
             id="btnPost"
             label="Post"
             underlineIndex={1}
-            disabled={loading || mode !== "M"}
+            disabled={loading || chkPosted || !chkSaved || !perms.post}
             onClick={handlePost}
           />
           <ActionButton
@@ -416,6 +591,19 @@ const CSBeginningBalancePage: React.FC = () => {
 
         {dialog}
       </main>
+
+      {/* the Print Preview (after Print) */}
+      {preview && (
+        <ReportPreview
+          showClose={false}
+          html={buildHtml(preview.report)}
+          fileBase={preview.fileBase}
+          onPrint={() => printCSBeginningBalanceReport(preview.report)}
+          buildPdf={() => buildCSBeginningBalancePdf(preview.report)}
+          fetchExcel={fetchExcel}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </div>
   );
 };
