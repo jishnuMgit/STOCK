@@ -111,6 +111,22 @@ export const mapInvoiceRows = (
     vatNumber: str(h.fvatno),
     otherId: str(h.fcustcrno),
   };
+    const company = {
+    nameEn: str(h.fconame),
+    nameAr: str(h.fconame_a),
+    addressEn: [
+      str(h.fcombinedaddress1),
+      str(h.fcombinedaddress2),
+      str(h.fcombinedaddress3),
+      str(h.fcombinedaddress4),
+    ],
+    addressAr: [
+      str(h.fcombinedaddress1_a),
+      str(h.fcombinedaddress2_a),
+      str(h.fcombinedaddress3_a),
+      str(h.fcombinedaddress4_a),
+    ],
+  };
 
   const lines = rows.map((r) => ({
     lineNo: num(r.fslno),
@@ -134,6 +150,7 @@ export const mapInvoiceRows = (
     issueDate: str(h.fdate),
     seller,
     buyer,
+    company,
     rows: lines,
     totalExclVat,
     totalVat,
@@ -145,7 +162,7 @@ export const mapInvoiceRows = (
       iban: str(h.fibanno),
       accountNumber: str(h.fbankaccountno),
       branch: str(h.fbankbranch),
-      beneficiary: str(h.fbeneficiayname),
+      beneficiary: str(h.fbeneficiaryname),
     },
     preparedBy: opts.preparedBy,
     // QR text already produced by dbo.getqrdetails in the SP

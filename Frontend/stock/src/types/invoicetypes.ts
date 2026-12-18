@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export interface InvoiceParty {
   name: string;
   nameAr: string;
@@ -32,13 +34,22 @@ export interface InvoiceBank {
   branch: string;
   beneficiary: string;
 }
+export interface InvoiceCompany {
+  nameEn: string;
+  nameAr: string;
+  addressEn: string[];
+  addressAr: string[];
+}
+
 
 export interface InvoicePrintData {
+  note: ReactNode;
   heading?: string;            // default "TAX INVOICE - فاتورة ضريبية"
   invoiceNo: string;
   issueTime: string;           // 2026-02-01 14:27:54
   issueDate: string;           // 2026-01-31
   seller: InvoiceParty;
+  company?: InvoiceCompany; 
   buyer: InvoiceParty;
   rows: InvoicePrintRow[];
   totalExclVat: number;

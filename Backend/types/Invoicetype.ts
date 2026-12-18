@@ -32,12 +32,20 @@ export interface InvoiceBank {
   branch: string;
   beneficiary: string;
 }
+export interface InvoiceCompany {
+  nameEn: string;
+  nameAr: string;
+  addressEn: string[];
+  addressAr: string[];
+}
+
 
 export interface InvoicePrintData {
   heading?: string;            // default "TAX INVOICE - فاتورة ضريبية"
   invoiceNo: string;
   issueTime: string;           // 2026-02-01 14:27:54
-  issueDate: string;           // 2026-01-31
+  issueDate: string;   
+  company?: InvoiceCompany;         // 2026-01-31
   seller: InvoiceParty;
   buyer: InvoiceParty;
   rows: InvoicePrintRow[];

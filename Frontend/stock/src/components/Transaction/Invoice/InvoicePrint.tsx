@@ -15,11 +15,12 @@ import {
 } from "../../../utils/qrGenerator";
 
 /* ---------- pagination (counted in text lines) ---------- */
+/* Estimates for the new header layout. Tune these if rows overflow a page. */
 const CHARS_PER_LINE = 85;
-const FIRST_PAGE_LINES = 12; // first page when more pages follow
-const NEXT_PAGE_LINES = 38;
-const FIRST_LAST_LINES = 6; // first page that also holds totals/bank/sign
-const NEXT_LAST_LINES = 26; // later page that holds totals/bank/sign
+const FIRST_PAGE_LINES = 18; // first page when more pages follow
+const NEXT_PAGE_LINES = 28;
+const FIRST_LAST_LINES = 8; // first page that also holds totals/note/bank/sign
+const NEXT_LAST_LINES = 17; // later page that holds totals/note/bank/sign
 const LINE_MM = 6.4;
 
 const formatAmount = (n: number) =>
@@ -27,6 +28,29 @@ const formatAmount = (n: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+
+/* ---------- Hijri date (calculated in the browser) ---------- */
+const hijriDate = (iso: string): string => {
+  const d = new Date(`${String(iso || "").slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "";
+  try {
+    const parts = new Intl.DateTimeFormat(
+      "en-u-ca-islamic-umalqura-nu-latn",
+      { year: "numeric", month: "2-digit", day: "2-digit" }
+    ).formatToParts(d);
+    const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+    return `${g("year")}-${g("month")}-${g("day")}`;
+  } catch {
+    return "";
+  }
+};
+
+const hijriDateTime = (iso: string): string => {
+  const date = hijriDate(iso);
+  if (!date) return "";
+  const time = String(iso || "").slice(11, 19);
+  return time ? `${date} ${time}` : date;
+};
 
 const rowLines = (row: InvoicePrintRow) =>
   String(row.description || "")
@@ -52,7 +76,7 @@ const splitIntoPages = (rows: InvoicePrintRow[]): InvoicePrintRow[][] => {
     used += cost;
   }
 
-  // the last page must also fit totals + bank + sign-off
+  // the last page must also fit totals + note + bank + sign-off
   const lastCap = pages.length === 1 ? FIRST_LAST_LINES : NEXT_LAST_LINES;
   if (used > lastCap) pages.push([]);
 
@@ -95,10 +119,10 @@ const OptionalImage: React.FC<{ sources: string[]; className: string }> = ({
 
   if (resolved === undefined) return <span data-image-pending="true" />;
   if (resolved === null) return null;
-  return <img src={resolved} alt="" className={className} />;
+  return <img src={resolved} alt=""  className={className}  style={{marginTop:"130px"}}/>;
 };
 
-/* ---------- party block (Seller / Buyer) ---------- */
+/* ---------- party block (Buyer) ---------- */
 const PARTY_FIELDS: {
   en: string;
   ar: string;
@@ -139,10 +163,10 @@ const PartyTable: React.FC<{
   return (
     <table className="inv-party">
       <colgroup>
-        <col style={{ width: "21%" }} />
+        <col style={{ width: "17%" }} />
         <col style={{ width: "33%" }} />
         <col style={{ width: "33%" }} />
-        <col style={{ width: "13%" }} />
+        <col style={{ width: "17%" }} />
       </colgroup>
       <thead>
         <tr>
@@ -166,55 +190,99 @@ const PartyTable: React.FC<{
   );
 };
 
-/* ---------- page top: info table + logo + QR ---------- */
-const InvoiceTop: React.FC<{ data: InvoicePrintData; qr: string }> = ({
-  data,
-  qr,
-}) => {
+/* ---------- page top: company header + title + info + QR ---------- */
+const InvoiceTop: React.FC<{
+  data: InvoicePrintData;
+  qr: string;
+  page: number;
+  totalPages: number;
+}> = ({ data, qr, page, totalPages }) => {
+  const co = data.company ?? {
+    nameEn: data.seller.name,
+    nameAr: data.seller.nameAr,
+    addressEn: [] as string[],
+    addressAr: [] as string[],
+  };
+
   const info = [
-    { en: "Invoice Number", ar: "رقم الفاتورة", v: data.invoiceNo, big: true },
-    { en: "Invoice Issue Time", ar: "وقت إصدار الفاتورة", v: data.issueTime },
-    { en: "Invoice Issue Date", ar: "تاريخ إصدار الفاتورة", v: data.issueDate },
+    {
+      en: "Invoice Number",
+      ar: "رقم الفاتورة",
+      v: data.invoiceNo,
+      h: data.invoiceNo,
+      big: true,
+    },
+    {
+      en: "Invoice Issue Time",
+      ar: "وقت إصدار الفاتورة",
+      v: data.issueTime,
+      h: hijriDateTime(data.issueTime),
+    },
+    {
+      en: "Invoice Issue Date",
+      ar: "تاريخ إصدار الفاتورة",
+      v: data.issueDate,
+      h: hijriDate(data.issueDate),
+    },
   ];
 
   return (
     <>
-      <div className="inv-title">
-        {data.heading || "TAX INVOICE - فاتورة ضريبية"}
+      {/* company header */}
+      <div className="inv-head">
+        <div className="inv-head-col">
+          <div className="inv-head-name">{co.nameEn}</div>
+          {co.addressEn.filter(Boolean).map((l, i) => (
+            <div style={{marginTop:'5px'}} key={i}>{l}</div>
+          ))}
+        </div>
+
+        <div className="inv-logo-box">
+          <OptionalImage sources={[logo]} className="inv-logo" />
+        </div>
+
+        <div className="inv-head-col inv-head-ar" dir="rtl">
+          <div className="inv-head-name">{co.nameAr}</div>
+          {co.addressAr.filter(Boolean).map((l, i) => (
+            <div style={{marginTop:'5px'}}  key={i}>{l}</div>
+          ))}
+        </div>
       </div>
 
+      {/* title bar */}
+      <div className="inv-title" style={{marginTop:"60px"}}>
+        {data.heading || "TAX INVOICE - فاتورة ضريبية"}
+        <span className="inv-pageno">
+          Page {page} of {totalPages}
+        </span>
+      </div>
+
+      {/* info + QR */}
       <div className="inv-top">
         <table className="inv-info">
           <colgroup>
+            <col style={{ width: "27%" }} />
+            <col style={{ width: "27%" }} />
             <col style={{ width: "28%" }} />
-            <col style={{ width: "37%" }} />
-            <col style={{ width: "35%" }} />
+            <col style={{ width: "18%" }} />
           </colgroup>
           <tbody>
             {info.map((r) => (
               <tr key={r.en}>
                 <td>{r.en}<span className="inv-colon">:</span></td>
                 <td className={r.big ? "inv-docno" : ""}>{r.v}</td>
+                <td dir="rtl" className={`inv-right ${r.big ? "inv-docno" : ""}`}>
+                  {r.h}
+                </td>
                 <td dir="rtl" className="inv-right">
                   <span className="inv-colon-ar">:</span>{r.ar}
                 </td>
               </tr>
             ))}
-            <tr><td /><td /><td /></tr>
           </tbody>
         </table>
 
-        <div className="inv-logo-box">
-          <OptionalImage sources={[logo]} className="inv-logo" />
-        </div>
-
-        <div className="inv-qr-box">
-          {qr ? (
-            <img src={qr} alt="" className="inv-qr" />
-          ) : (
-            <span data-image-pending="true" />
-          )}
-        </div>
+        
       </div>
     </>
   );
@@ -408,17 +476,15 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                     return (
                       <div className="inv-sheet" key={pageIndex}>
                         <section className="inv-page">
-                          <InvoiceTop data={data} qr={qr} />
+                          <InvoiceTop
+                            data={data}
+                            qr={qr}
+                            page={pageIndex + 1}
+                            totalPages={pages.length}
+                          />
 
                           {pageIndex === 0 && (
                             <div className="inv-parties">
-                              <PartyTable
-                                party={data.seller}
-                                enTitle="Seller"
-                                arTitle="البائع"
-                                otherEn="Other Seller ID"
-                                otherAr="رقم البائع"
-                              />
                               <PartyTable
                                 party={data.buyer}
                                 enTitle="Buyer"
@@ -442,7 +508,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                               <tr>
                                 <th className="inv-left">
                                   <div dir="rtl" className="inv-left">الرقم</div>
-                                  <div>Line #</div>
+                                  <div>Line </div>
                                 </th>
                                 <th className="inv-left">
                                   <div dir="rtl" className="inv-left">وصف المادة</div>
@@ -485,20 +551,28 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
 
                           {isLast && (
                             <>
+                              <div className="inv-totals-head-row">
+                                <span>Total Amounts</span>
+                                <span dir="rtl">إجمالي المبالغ</span>
+                              </div>
+
                               <div className="inv-totals-wrap">
+                                <div className="inv-qr-box">
+                                  {qr ? (
+                                    <img src={qr} alt="" className="inv-qr" />
+                                  ) : (
+                                    <span data-image-pending="true" />
+                                  )}
+                                </div>
                                 <table className="inv-totals">
+                                    
                                   <colgroup>
-                                    <col style={{ width: "22%" }} />
-                                    <col style={{ width: "50%" }} />
-                                    <col style={{ width: "28%" }} />
+                                    <col style={{ width: "34%" }} />
+                                    <col style={{ width: "42%" }} />
+                                    <col style={{ width: "24%" }} />
                                   </colgroup>
                                   <tbody>
-                                    <tr className="inv-totals-head">
-                                      <td>Total Amounts</td>
-                                      <td colSpan={2} dir="rtl" className="inv-right">
-                                        إجمالي المبالغ
-                                      </td>
-                                    </tr>
+                                    
                                     <tr>
                                       <td>Total (Excluding VAT)</td>
                                       <td dir="rtl" className="inv-right">إجمالي باستثناء ضريبة القيمة</td>
@@ -517,9 +591,15 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                   </tbody>
                                 </table>
                               </div>
+                              
 
                               <div className="inv-words">
                                 ({data.currency} : {data.amountInWords})
+                              </div>
+
+                              <div className="inv-note">
+                                <span className="inv-note-label">Note :</span>
+                                <span className="inv-pre">{data.note}</span>
                               </div>
 
                               {data.bank && (
@@ -549,11 +629,9 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                 <div>
                                   Prepared By : <span>{data.preparedBy}</span>
                                 </div>
-                                <div className="inv-sign-mid" dir="rtl">
-                                  تم الاعداد من قبل :
+                                <div dir="rtl">
+                                  تم الاعداد من قبل : <span>{data.preparedBy}</span>
                                 </div>
-                                <div>Received By :</div>
-                                <div dir="rtl">المستلم :</div>
                               </div>
                             </>
                           )}
@@ -595,33 +673,44 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   .inv-colon { position: absolute; right: 1mm; }
                   .inv-colon-ar { position: absolute; left: 1mm; }
 
+                  /* company header */
+                  .inv-head {
+                    display: grid; grid-template-columns: 1fr 34mm 1fr;
+                    min-height: 28mm; color: #1a4fa0;
+                  }
+                  .inv-head-col { font-size: 8.5pt; line-height: 1.55; }
+                  .inv-head-ar { text-align: right; }
+                  .inv-head-name { font-size: 13pt; line-height: 1.25; margin-bottom: 0.5mm; }
+
+                  .inv-logo-box { display: flex; align-items: center; justify-content: center; height: 28mm; }
+                  .inv-logo { width: auto; height: 120%; max-width: 100%; max-height: none; object-fit: contain; }
+
                   /* title bar */
                   .inv-title {
-                    height: 9mm; display: flex; align-items: center; justify-content: center;
-                    background: #dedede; font-size: 15pt;
+                    position: relative; height: 9mm; display: flex; align-items: center; justify-content: center;
+                    background: #dedede; font-size: 15pt; margin-top: 1mm;
                   }
+                  .inv-pageno { position: absolute; right: 3mm; top: 50%; transform: translateY(-50%); font-size: 8pt; }
 
-                  /* top: info + logo + qr */
+                  /* info + qr */
                   .inv-top {
-                    display: grid; grid-template-columns: 48% 33% 19%;
-                    height: 36mm; margin-top: 1.5mm; border: 0.25pt solid #cfcfcf;
+                    display: grid; grid-template-columns: 76% 24%;
+                    height: 28mm; margin-top: 1.5mm; border: 0.25pt solid #cfcfcf;
                   }
-                  .inv-info { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+                  .inv-info { width: 132%; height: 100%; border-collapse: collapse; table-layout: fixed; }
                   .inv-info td {
                     position: relative; padding: 0 2mm; border: 0.25pt solid #cfcfcf;
                     vertical-align: middle; font-size: 9pt;
                   }
-                  .inv-docno { font-size: 14pt; }
-                  .inv-logo-box { display: flex; align-items: center; justify-content: center; padding: 1mm; }
-                  .inv-logo { max-width: 100%; max-height: 100%; object-fit: contain; }
-                  .inv-qr-box { display: flex; align-items: flex-start; justify-content: center; padding: 1mm; }
-                  .inv-qr { width: 30mm; height: 30mm; }
+                  .inv-docno { font-size: 13pt; }
+                  .inv-qr-box { display: flex; align-items: center; justify-content: center; padding: 1mm; }
+                  .inv-qr { width: 26mm; height: 26mm; }
 
-                  /* parties */
-                  .inv-parties { display: grid; grid-template-columns: 1fr 1fr; margin-top: 1.5mm; }
+                  /* buyer */
+                  .inv-parties { margin-top: 1.5mm; }
                   .inv-party { width: 100%; border-collapse: collapse; table-layout: fixed; }
                   .inv-party th {
-                    background: #dedede; padding: 1mm 2mm; font-size: 10pt; font-weight: bold;
+                    background: #dedede; padding: 1mm 2mm; font-size: 10pt; font-weight: normal;
                   }
                   .inv-party td {
                     position: relative; padding: 0.7mm 4mm 0.7mm 1.5mm; vertical-align: top;
@@ -636,17 +725,28 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   .inv-lines td { padding: 1.2mm 2mm 0; vertical-align: top; }
 
                   /* totals */
-                  .inv-totals-wrap { display: flex; justify-content: flex-end; margin-top: 0.5mm; border: 0.25pt solid #cfcfcf; min-height: 36mm; }
+                  .inv-totals-head-row {
+                    display: flex; justify-content: space-between; margin-top: 2mm;
+                    padding: 1mm 2mm; font-size: 11pt; border: 0.25pt solid #cfcfcf; border-bottom: 0;
+                  }
+                  .inv-totals-wrap { display: flex; align-items: stretch; border: 0.25pt solid #cfcfcf; min-height: 22mm; }
+                  .inv-totals-wrap .inv-qr-box { width: 34%; border-right: 0.25pt solid #cfcfcf; }
                   .inv-totals { width: 66%; border-collapse: collapse; table-layout: fixed; margin-left: auto; }
                   .inv-totals td { position: relative; padding: 1.2mm 2mm; border: 0.25pt solid #cfcfcf; }
-                  .inv-totals-head td { font-weight: bold; font-size: 11pt; }
                   .inv-due td:last-child { font-size: 11pt; }
 
-                  .inv-words { margin: 5mm 0 0 1mm; font-size: 10pt; }
+                  .inv-words { margin: 3mm 0 0 1mm; font-size: 10pt; }
+
+                  /* note */
+                  .inv-note {
+                    display: flex; gap: 2mm; margin-top: 4mm; min-height: 9mm;
+                    padding: 1.5mm 2mm; border: 0.25pt solid #cfcfcf;
+                  }
+                  .inv-note-label { white-space: nowrap; }
 
                   /* bank */
                   .inv-bank {
-                    width: 100%; margin-top: 12mm; border-collapse: collapse;
+                    width: 100%; margin-top: 6mm; border-collapse: collapse;
                     border: 0.25pt solid #f0a050; text-align: center;
                   }
                   .inv-bank th { background: #dedede; font-weight: normal; padding: 1.5mm; border: 0.25pt solid #f0a050; }
@@ -654,10 +754,9 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
 
                   /* sign-off */
                   .inv-signoff {
-                    display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
-                    margin-top: 14mm; font-size: 9pt;
+                    display: flex; justify-content: space-between;
+                    margin-top: 8mm; font-size: 9pt;
                   }
-                  .inv-sign-mid { text-align: right; padding-right: 2mm; }
 
                   @media print {
                     html, body { width: auto; height: auto; min-height: 0; overflow: visible; display: block; }
@@ -669,7 +768,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                     }
                     .inv-sheet:last-child { break-after: auto; page-break-after: auto; }
                     .inv-page { width: 190.5mm; margin: 0; }
-                    .inv-top, .inv-parties, .inv-totals-wrap, .inv-bank, .inv-signoff { break-inside: avoid; }
+                    .inv-head, .inv-top, .inv-parties, .inv-totals-wrap, .inv-note, .inv-bank, .inv-signoff { break-inside: avoid; }
                   }
                 `}</style>
               </div>,
