@@ -221,6 +221,9 @@ const AppRoutes = () => {
             path="/Finance/Transaction/UnPostDocuments"
             element={<UnPostDocuments />}
           />
+            <Route
+          path="/Finance/CustSuppBeginningBalance"
+          element={<CSBeginningBalancePage/>}/>
 
           {/* ================= FINANCE - SETUP ================= */}
 
@@ -603,9 +606,7 @@ const AppRoutes = () => {
           element={<SupplierInvoicePage/>}
           />
 
-          <Route
-          path="/dev/CSBeginningBalancePage"
-          element={<CSBeginningBalancePage/>}/>
+        
           
 
           {/* <Route path="/dev/MatchEnquiryPage" element={<MatchEnquiryPage />} /> */}
