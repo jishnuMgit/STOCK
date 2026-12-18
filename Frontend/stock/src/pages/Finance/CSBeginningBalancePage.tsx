@@ -642,7 +642,6 @@ const CSBeginningBalancePage: React.FC = () => {
           <ActionButton
             id="btnClear"
             label="Clear"
-            underlineIndex={0}
             onClick={() => handlePartyChange("")}
           />
 

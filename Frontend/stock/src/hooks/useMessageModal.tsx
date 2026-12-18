@@ -70,11 +70,11 @@ const resolvePageTitle = (fallback?: string) =>
 export const useMessageModal = (title?: string) => {
   const notify = useMemo(
     () => ({
-      success: (message: ReactNode, onClose?: () => void) =>
+      success: (message: ReactNode, onClose?: () => void, modalTitle?: string) =>
         enqueueMessage(
           "success",
           normalizeActionMessage("success", message),
-          resolvePageTitle(title),
+          modalTitle || resolvePageTitle(title),
           onClose,
         ),
       error: (message: ReactNode, onClose?: () => void) =>

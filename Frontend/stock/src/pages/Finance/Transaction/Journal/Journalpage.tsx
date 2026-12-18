@@ -796,7 +796,7 @@ const JournalPage: React.FC = () => {
         setJournalDate(values.date);
         setIsPosted(false);
         await loadJournalDocument(values.branchId, values.documentNo);
-      });
+      }, "Journal Copy");
     },
     [branch, journalNo, notify, loadJournalDocument],
   );

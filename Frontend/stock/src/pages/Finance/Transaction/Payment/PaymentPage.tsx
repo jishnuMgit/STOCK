@@ -1708,7 +1708,7 @@ const PaymentPage: React.FC = () => {
           paymentType: copiedType,
           documentNo: values.documentNo,
         });
-      });
+      }, "Payment Copy");
     },
     [lkpBranch, lkpType, txtDocNo, notify, getPayment],
   );
