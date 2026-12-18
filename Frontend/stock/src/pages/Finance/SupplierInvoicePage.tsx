@@ -33,6 +33,20 @@ import Header from "../../components/common/Header";
 import { useEnterAsTab } from "../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../hooks/useInitialFocus";
 import { Plus } from "lucide-react";
+import Select from "react-select";
+import selectComponents from "../../components/common/selectComponents";
+import { accountDropdownStyles } from "../../components/Transaction/Receipt/save/ReactSelectStyles";
+import "../../components/Transaction/Receipt/save/commanReceipt.css";
+import {
+  AccountDropdownOption,
+  AccountDropdownMenuList,
+  AccountDropdownSingleValue,
+  accountFilterOption,
+} from "../../components/Transaction/Receipt/save/ReceiptComp";
+import type { AccountOption } from "../../types/receiptypes";
+import { usePurchaseInvoice } from "../../hooks/Purchase/Transaction/usePurchaseInvoice";
+import MiscListModal from "../../components/common/MiscListModal";
+import PurchaseInoviceMiscsup from "../../components/Transaction/PurchaseInvoice/PurchaseInoviceMiscsup";
 
 dayjs.extend(customParseFormat);
 
@@ -109,7 +123,7 @@ const labelCls =
 
 /* line grid: Sl | Account ID | Account Name | C.C. ID | VAT Slab | Amt. Ex. VAT | VAT Amt. | Amt. In. VAT */
 const COLS =
-  "grid-cols-[44px_130px_540px_90px_90px_130px_105px_130px]";
+  "grid-cols-[44px_105px_minmax(300px,1fr)_90px_90px_130px_105px_130px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const numInputCls =
   "h-full w-full bg-transparent px-[2px] text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
@@ -232,7 +246,7 @@ const BRANCH_COLUMNS = [
 ];
 
 const VAT_SLAB_COLUMNS = [
-  { key: "value", label: "ID", width: "70px" },
+  { key: "value", label: "ID", width: "90px" },
   { key: "name", label: "Description", width: "1fr" },
   { key: "vatPer", label: "VAT %", width: "70px" },
 ];
@@ -247,18 +261,8 @@ const PARTY_NAME_COLUMNS = [
   { key: "value", label: "ID", width: "120px" },
 ];
 
-const ACCOUNT_COLUMNS = [
-  { key: "value", label: "Account ID", width: "110px" },
-  { key: "name", label: "Account Name" },
-];
-
-const ACCOUNT_NAME_COLUMNS = [
-  { key: "name", label: "Account Name" },
-  { key: "value", label: "Account ID", width: "110px" },
-];
-
 const CC_COLUMNS = [
-  { key: "value", label: "C.C. ID", width: "80px" },
+  { key: "value", label: "C.C. ID", width: "90px" },
   { key: "name", label: "Cost Centre" },
 ];
 
@@ -275,9 +279,11 @@ type DropdownProps = {
   noOptionsText?: string;
   /* grid-cell look: no "Select" text, no box border, Receipt list colours */
   cellLook?: boolean;
+  isDisabled?: boolean;
 };
 
 const Dropdown: React.FC<DropdownProps> = ({
+  isDisabled,
   inputId,
   value,
   options,
@@ -291,6 +297,7 @@ const Dropdown: React.FC<DropdownProps> = ({
 }) => (
   <CommonTableSelect
     inputId={inputId}
+    isDisabled={isDisabled}
     options={options}
     value={options.find((o) => o.value === value) ?? null}
     onChange={(o) => onChange(o?.value ?? "")}
@@ -319,6 +326,105 @@ const Dropdown: React.FC<DropdownProps> = ({
 
 /* ---------- page ---------- */
 
+/* Receipt's account list is a fixed 663px; here the list is sized to the
+   Account ID + Account Name cells (ID column = the ID cell width) and shows
+   16 rows (+ header) before it scrolls */
+const ACCOUNT_LIST_ROWS = 14;
+const accountStylesFor = (w: number, idW: number) => {
+  const nameW = w - idW;
+  const fix = (n: number) => ({ flex: `0 0 ${n}px`, width: n, minWidth: n, maxWidth: n });
+  const box = { width: w, minWidth: w, maxWidth: w };
+  const inner = (orig: any) => ({
+    ...orig,
+    "& .account-dropdown-header": { ...orig["& .account-dropdown-header"], ...box },
+    "& .account-dropdown-header-id": { ...orig["& .account-dropdown-header-id"], ...fix(idW) },
+    "& .account-dropdown-header-name": { ...orig["& .account-dropdown-header-name"], ...fix(nameW) },
+    "& .account-dropdown-options": { ...orig["& .account-dropdown-options"], ...box },
+    "& .account-dropdown-row": { ...orig["& .account-dropdown-row"], ...box },
+    "& .account-dropdown-row .account-dropdown-id": { ...orig["& .account-dropdown-row .account-dropdown-id"], ...fix(idW) },
+    "& .account-dropdown-row .account-dropdown-name": { ...orig["& .account-dropdown-row .account-dropdown-name"], ...fix(nameW) },
+  });
+  return {
+    ...accountDropdownStyles,
+    menu: (base: any) => ({ ...(accountDropdownStyles.menu(base) as any), ...box }),
+    menuList: (base: any) => ({ ...inner(accountDropdownStyles.menuList(base) as any), ...box }),
+    option: (base: any, state: any) => {
+      const o = accountDropdownStyles.option(base, state) as any;
+      return {
+        ...o,
+        ...box,
+        "& .account-dropdown-row": { ...o["& .account-dropdown-row"], ...box },
+        "& .account-dropdown-id": { ...o["& .account-dropdown-id"], ...fix(idW) },
+        "& .account-dropdown-name": { ...o["& .account-dropdown-name"], ...fix(nameW) },
+      };
+    },
+  };
+};
+
+/* Account ID / Account Name cell lookup: the same react-select, styles and
+   list parts the Receipt / Payment / Journal tables use */
+const AccountCellSelect: React.FC<{
+  inputId: string;
+  mode: "id" | "name";
+  value: string;
+  options: AccountOption[];
+  onChange: (accountId: string) => void;
+}> = ({ inputId, mode, value, options, onChange }) => {
+  const selected = options.find((o) => o.value === value) ?? null;
+  const [size, setSize] = useState({ w: 663, idW: 105 });
+  const styles = useMemo(
+    () => accountStylesFor(size.w, size.idW),
+    [size.w, size.idW],
+  );
+  /* menu = Account ID cell + Account Name cell of this row */
+  const measure = () => {
+    const row = document.getElementById(inputId)?.closest(".group");
+    const idCell = row?.querySelector('[data-acc-cell="id"]');
+    const nameCell = row?.querySelector('[data-acc-cell="name"]');
+    if (!idCell || !nameCell) return;
+    const idW = Math.round(idCell.getBoundingClientRect().width);
+    const nameW = Math.round(nameCell.getBoundingClientRect().width);
+    setSize({ w: idW + nameW, idW });
+  };
+  return (
+    <Select<AccountOption, false>
+      inputId={inputId}
+      value={selected}
+      options={options}
+      onChange={(o) => onChange(o?.value ?? "")}
+      placeholder=""
+      styles={styles}
+      onMenuOpen={measure}
+      menuPlacement="auto"
+      maxMenuHeight={30 + ACCOUNT_LIST_ROWS * 30}
+      components={{
+        ...selectComponents,
+        SingleValue: (p) => (
+          <AccountDropdownSingleValue {...(p as any)} displayMode={mode} />
+        ),
+        Option: (p) => (
+          <AccountDropdownOption {...(p as any)} displayMode={mode} />
+        ),
+        MenuList: (p) => (
+          <AccountDropdownMenuList {...(p as any)} displayMode={mode} />
+        ),
+      }}
+      filterOption={accountFilterOption}
+      isSearchable
+      isClearable={false}
+      menuPosition="fixed"
+      menuPortalTarget={document.body}
+      menuShouldScrollIntoView={false}
+      captureMenuScroll={false}
+      menuShouldBlockScroll={false}
+      closeMenuOnSelect
+      blurInputOnSelect={false}
+      tabSelectsValue={false}
+      noOptionsMessage={() => "No Account Found"}
+    />
+  );
+};
+
 const SupplierInvoicePage: React.FC = () => {
   const { notify, dialog: messageDialog } = useMessageModal();
   const {
@@ -337,6 +443,33 @@ const SupplierInvoicePage: React.FC = () => {
   } = useSupplierInvoice();
 
   const { confirm, dialog } = useConfirmModal();
+
+  /* reuse the Purchase Invoice misc-supplier lookups / modals */
+  const { fetchSupplierMisc, fetchCashSuppliers } = usePurchaseInvoice();
+  const [miscListOpen, setMiscListOpen] = useState(false);
+  const [miscAddOpen, setMiscAddOpen] = useState(false);
+  const [miscRefresh, setMiscRefresh] = useState(0);
+
+  /* Misc. Sup. ID menu ends where the Misc. Sup. name box ends */
+  const miscIdBoxRef = useRef<HTMLDivElement>(null);
+  const miscNameBoxRef = useRef<HTMLDivElement>(null);
+  const [miscMenuWidth, setMiscMenuWidth] = useState(0);
+  const supIdBoxRef = useRef<HTMLDivElement>(null);
+  const supNameBoxRef = useRef<HTMLDivElement>(null);
+  const [supMenuWidth, setSupMenuWidth] = useState(0);
+  useEffect(() => {
+    const update = () => {
+      const a = miscIdBoxRef.current?.getBoundingClientRect();
+      const b = miscNameBoxRef.current?.getBoundingClientRect();
+      if (a && b) setMiscMenuWidth(Math.round(b.right - a.left));
+      const c = supIdBoxRef.current?.getBoundingClientRect();
+      const d = supNameBoxRef.current?.getBoundingClientRect();
+      if (c && d) setSupMenuWidth(Math.round(d.right - c.left));
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
 
   const [header, setHeader] = useState<SupplierInvoiceHeader>(emptyHeader);
   const [rows, setRows] = useState<SupplierInvoiceRow[]>(createRows);
@@ -360,6 +493,35 @@ const SupplierInvoicePage: React.FC = () => {
     const inclTotal = rows.reduce((t, r) => t + num(r.amountInclVat), 0);
     return { exclTotal, vatTotal, inclTotal };
   }, [rows]);
+
+  /* Misc flag of the selected supplier (tblaccountcs.fmisc), kept with the
+     supplier id it was read for so a changed supplier is "No" until its own
+     flag arrives. */
+  const [supplierMiscState, setSupplierMiscState] = useState({
+    id: "",
+    misc: false,
+  });
+  useEffect(() => {
+    const id = header.supplierId;
+    if (!id) return;
+
+    let cancelled = false;
+    fetchSupplierMisc(id)
+      .then((misc) => {
+        if (!cancelled) setSupplierMiscState({ id, misc });
+      })
+      .catch(() => {
+        if (!cancelled) setSupplierMiscState({ id, misc: false });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [header.supplierId, fetchSupplierMisc]);
+  const isMiscSupplier =
+    !!header.supplierId &&
+    supplierMiscState.id === header.supplierId &&
+    supplierMiscState.misc;
 
   /* ---------- lookups ---------- */
 
@@ -471,16 +633,24 @@ const SupplierInvoicePage: React.FC = () => {
     [miscSuppliers],
   );
 
-  const accountOptions: Option[] = useMemo(
-    () => accounts.map((a) => ({ value: a.id, label: a.id, name: a.name })),
+  const toAccountOption = (a: AccountLookup, label: string): AccountOption => ({
+    value: a.id,
+    label,
+    accountId: a.id,
+    accountName: a.name,
+    fgcs: "",
+    haveCc: false,
+  });
+  const accountOptions: AccountOption[] = useMemo(
+    () => accounts.map((a) => toAccountOption(a, a.id)),
     [accounts],
   );
 
-  const accountNameOptions: Option[] = useMemo(
+  const accountNameOptions: AccountOption[] = useMemo(
     () =>
       [...accounts]
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((a) => ({ value: a.id, label: a.name, name: a.name })),
+        .map((a) => toAccountOption(a, a.name)),
     [accounts],
   );
 
@@ -549,22 +719,27 @@ const SupplierInvoicePage: React.FC = () => {
     [mode, fetchNextDocNo],
   );
 
-  /* Supplier and Misc. Supplier are either/or: picking one clears the other */
+  /* a different supplier: the previous Misc. Sup. no longer applies */
   const handleSupplierChange = useCallback((id: string) => {
     setHeader((prev) => ({
       ...prev,
       supplierId: id,
-      miscSupplierId: id ? "" : prev.miscSupplierId,
+      miscSupplierId: id === prev.supplierId ? prev.miscSupplierId : "",
     }));
   }, []);
 
   const handleMiscSupplierChange = useCallback((id: string) => {
-    setHeader((prev) => ({
-      ...prev,
-      miscSupplierId: id,
-      supplierId: id ? "" : prev.supplierId,
-    }));
+    setHeader((prev) => ({ ...prev, miscSupplierId: id }));
   }, []);
+
+  /* after a new Misc. Supplier is saved: reload the combo */
+  const reloadMiscSuppliers = useCallback(async () => {
+    try {
+      setMiscSuppliers(await fetchMiscSuppliers(getCoId()));
+    } catch {
+      /* keep the current list */
+    }
+  }, [fetchMiscSuppliers]);
 
   const handleRowChange = useCallback(
     (index: number, patch: Partial<SupplierInvoiceRow>) => {
@@ -911,7 +1086,7 @@ const SupplierInvoicePage: React.FC = () => {
               Supplier :
             </label>
             <div className="flex min-w-0 gap-1 md:col-start-2 md:row-start-2">
-              <div className="w-30 shrink-0">
+              <div ref={supIdBoxRef} className="w-30 shrink-0">
                 <Dropdown
                   inputId="lkpSupplierID"
                   value={header.supplierId}
@@ -919,12 +1094,12 @@ const SupplierInvoicePage: React.FC = () => {
                   onChange={handleSupplierChange}
                   columns={PARTY_ID_COLUMNS}
                   width="100%"
-                  menuWidth="575px"
+                  menuWidth={supMenuWidth ? `${supMenuWidth}px` : "575px"}
                   noOptionsText="No Supplier Found"
                   clearable
                 />
               </div>
-              <div className="w-145 shrink-0">
+              <div ref={supNameBoxRef} className="w-145 shrink-0">
                 <Dropdown
                   inputId="lkpSupplierName"
                   value={header.supplierId}
@@ -939,7 +1114,14 @@ const SupplierInvoicePage: React.FC = () => {
               </div>
              <div className="ml-4 flex gap-2 w-[200px] justify-center items-center text-[14px]">
               <label className="whitespace-nowrap" htmlFor="">Misc. Supplier :</label>
-               <input type="checkbox" className=" accent-green-600" />
+               <input
+                 type="checkbox"
+                 className=" accent-green-600"
+                 checked={isMiscSupplier}
+                 readOnly
+                 tabIndex={-1}
+                 onClick={(e) => e.preventDefault()}
+               />
              </div>
             </div>
 
@@ -951,22 +1133,24 @@ const SupplierInvoicePage: React.FC = () => {
                Misc. Sup. :
             </label>
             <div className="flex min-w-0 gap-1 md:col-start-2 md:col-span-4 md:row-start-3 ">
-              <div className="w-30 shrink-0">
+              <div ref={miscIdBoxRef} className="w-30 shrink-0">
                 <Dropdown
                   inputId="lkpMiscSupplierID"
+                  isDisabled={!isMiscSupplier}
                   value={header.miscSupplierId}
                   options={miscIdOptions}
                   onChange={handleMiscSupplierChange}
                   columns={PARTY_ID_COLUMNS}
                   width="100%"
-                  menuWidth="575px"
+                  menuWidth={miscMenuWidth ? `${miscMenuWidth}px` : "575px"}
                   noOptionsText="No Misc Supplier Found"
                   clearable
                 />
               </div>
-              <div className="min-w-0 w-[580px]">
+              <div ref={miscNameBoxRef} className="min-w-0 w-[580px]">
                 <Dropdown
                   inputId="lkpMiscSupplierName"
+                  isDisabled={!isMiscSupplier}
                   value={header.miscSupplierId}
                   options={miscNameOptions}
                   onChange={handleMiscSupplierChange}
@@ -978,11 +1162,45 @@ const SupplierInvoicePage: React.FC = () => {
                 />
               </div>
             </div>
-            <div className="flex h-[30px] absolute right-100 top-22 cursor-pointer">
-              <div className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-green-600">
+            <div className="flex h-[30px] absolute right-100 top-22">
+              <button
+                type="button"
+                id="btnAddMiscSupplier"
+                disabled={!isMiscSupplier}
+                aria-label="Add miscellaneous supplier"
+                onClick={() => setMiscListOpen(true)}
+                className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-full bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
                 <Plus color="white" />
-              </div>
+              </button>
             </div>
+
+            <MiscListModal
+              open={miscListOpen}
+              title="Misc. Supplier List"
+              idLabel="Supplier ID"
+              nameLabel="Supplier Name"
+              fetchList={fetchCashSuppliers}
+              refreshKey={miscRefresh}
+              onClose={() => {
+                if (!miscAddOpen) setMiscListOpen(false);
+              }}
+              onAdd={() => setMiscAddOpen(true)}
+              onSelect={(item) => {
+                setMiscListOpen(false);
+                void reloadMiscSuppliers().then(() =>
+                  handleMiscSupplierChange(item.id),
+                );
+              }}
+            />
+            <PurchaseInoviceMiscsup
+              open={miscAddOpen}
+              onClose={() => setMiscAddOpen(false)}
+              onSaved={() => {
+                setMiscRefresh((n) => n + 1);
+                void reloadMiscSuppliers();
+              }}
+            />
 
             {/* row 4 : Sup. Invoice No. | Sup. Invoice Date */}
             <label
@@ -1071,38 +1289,28 @@ const SupplierInvoicePage: React.FC = () => {
                       </div>
 
                       {/* account id */}
-                      <div
+                      <div data-acc-cell="id"
                         className={`${cellCls} flex items-center [&>div]:w-full`}
                       >
-                        <Dropdown
+                        <AccountCellSelect
                           inputId={`lkpAccountID-${i}`}
+                          mode="id"
                           value={row.accountId}
                           options={accountOptions}
                           onChange={(v) => handleAccountChange(i, v)}
-                          columns={ACCOUNT_COLUMNS}
-                          width="100%"
-                          menuWidth="680px"
-                          
-                          noOptionsText="No Account Found"
-                          cellLook
                         />
                       </div>
 
                       {/* account name (follows the account) */}
-                      <div
+                      <div data-acc-cell="name"
                         className={`${cellCls} flex items-center [&>div]:w-full`}
                       >
-                        <Dropdown
+                        <AccountCellSelect
                           inputId={`lkpAccountName-${i}`}
+                          mode="name"
                           value={row.accountId}
                           options={accountNameOptions}
                           onChange={(v) => handleAccountChange(i, v)}
-                          columns={ACCOUNT_NAME_COLUMNS}
-                          width="100%"
-                          menuWidth="650px"
-                          noOptionsText="No Account Found"
-                          clearable
-                          cellLook
                         />
                       </div>
 
@@ -1135,7 +1343,7 @@ const SupplierInvoicePage: React.FC = () => {
                           onChange={(v) => handleVatSlabChange(i, v)}
                           columns={VAT_SLAB_COLUMNS}
                           width="100%"
-                          menuWidth="290px"
+                          menuWidth="320px"
                           noOptionsText="No VAT Slab Found"
                           cellLook
                         />
