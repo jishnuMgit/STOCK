@@ -648,7 +648,7 @@ export const csBeginningBalancePrintHeaderKeys: KeyMap = {
 // ... and a line of it
 export const csBeginningBalancePrintLineKeys: KeyMap = {
   fbrname: "txtBranchName",
-  fdocno: "txtDocNo",
+  fdoctypeno: "txtDocTypeNo",
   fdate: "dtpDate",
   fdebit: "txtDebit",
   fcredit: "txtCredit",

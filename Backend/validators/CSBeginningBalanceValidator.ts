@@ -157,6 +157,7 @@ export async function validateCSRows(data: {
 
     if (txtDocNo === "") return fail("Please enter 'Document No.'", "txtDocNo");
     if (txtDocNo.length > MAX_DOCNO) return fail(`'Document No.' cannot be longer than ${MAX_DOCNO} characters`, "txtDocNo");
+    if (text(row?.txtDocTypeNo) === "") return fail("'Doc. Type No.' is missing. Refresh the page and try again", "txtDocNo");
     if (!isRealDate(text(row?.dtpDate))) return fail("Please enter a valid 'Date'", "dtpDate");
 
     const fits = (value: unknown) => AMOUNT.test(text(value).replace(/,/g, ""));

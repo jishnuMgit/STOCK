@@ -13,7 +13,7 @@ import { documentPrintCss } from "../../common/reportStyle";
 // one line of the report (names = the server's response keys)
 export type PrintRow = {
   txtBranchName: string;
-  txtDocNo: string;
+  txtDocTypeNo: string;
   dtpDate: string | null;
   txtDebit: string;
   txtCredit: string;
@@ -44,8 +44,13 @@ export const formatAmount = (value: number) =>
 export const formatDate = (value: string | null | undefined) =>
   value ? dayjs(value).format("DD-MMM-YYYY") : "";
 
+// spaced as the "Account" line of the General Ledger: two spaces each side of the colon, eight before the name
 export const accountLine = (r: PrintReport) =>
-  `Customer/Supplier : ${r.lkpCSAccountID}  ${r.lkpCSAccountName}`;
+  `Customer/Supplier  :  ${r.lkpCSAccountID}        ${r.lkpCSAccountName}`;
+
+// the same for the HTML page, where plain spaces would close up (the name can still go on to a second line)
+const accountLineHtml = (r: PrintReport) =>
+  `Customer/Supplier&nbsp; : &nbsp;${esc(r.lkpCSAccountID)}${"&nbsp;".repeat(8)}${esc(r.lkpCSAccountName)}`;
 
 export const totalsOf = (rows: PrintRow[]) => ({
   debit: rows.reduce((sum, row) => sum + Number(row.txtDebit), 0),
@@ -54,7 +59,7 @@ export const totalsOf = (rows: PrintRow[]) => ({
 
 const rowHtml = (row: PrintRow) => `<tr>
       <td>${esc(row.txtBranchName)}</td>
-      <td class="wrap">${esc(row.txtDocNo)}</td>
+      <td class="wrap">${esc(row.txtDocTypeNo)}</td>
       <td>${esc(formatDate(row.dtpDate))}</td>
       <td class="r">${formatAmount(Number(row.txtDebit))}</td>
       <td class="r">${formatAmount(Number(row.txtCredit))}</td>
@@ -96,9 +101,9 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="6" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
     <tr><td colspan="6" class="head" style="border:0">${esc(REPORT_HEADING)}</td></tr>
     <tr><td colspan="6" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="6" class="info" style="border:0">${esc(accountLine(r))}</td></tr>
+    <tr><td colspan="6" class="info" style="border:0">${accountLineHtml(r)}</td></tr>
     <tr>
-      <th>Branch</th><th>Doc. No.</th><th>Date</th>
+      <th>Branch</th><th>Document No.</th><th>Date</th>
       <th class="r">Debit</th><th class="r">Credit</th><th class="desc">Description</th>
     </tr>
   </thead>

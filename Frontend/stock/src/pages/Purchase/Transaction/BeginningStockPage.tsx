@@ -25,6 +25,7 @@ import {
   printBeginningStockReport,
   type PrintReport,
 } from "../../../components/Transaction/BeginningStock/RptBeginningStock";
+import { getDocTypeNo } from "../../../utils/docTypeNo";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 import TransactionActions from "../../../components/common/TransactionActions";
 import AuditInfoRow from "../../../components/common/AuditInfoRow";
@@ -68,6 +69,9 @@ const MENU_ID = "010104";
 
 // the title of the question windows
 const SCREEN_TITLE = "Beginning Stock";
+// the doc type and doc no of a Beginning Stock (one per branch), for fdoctypeno
+const DOC_TYPE = "BS";
+const DOC_NO = "BS";
 
 // today as yyyy-mm-dd, in the user's own time
 const todayLocal = () => new Date().toLocaleDateString("en-CA");
@@ -1147,6 +1151,8 @@ const BeginningStockPage: React.FC = () => {
             lkpBranch: lkpBranch.value,
             dtpDate,
             dtpServerDate,
+            // stored as fdoctypeno, as on Receipt
+            txtDocTypeNo: getDocTypeNo(DOC_TYPE, DOC_NO),
             txtNote,
             rows: filledRows.map(({ row, index }) => ({
               txtGridRow: index, // where the row sits in the grid (for the focus)

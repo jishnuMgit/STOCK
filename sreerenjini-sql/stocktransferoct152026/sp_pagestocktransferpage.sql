@@ -69,11 +69,12 @@
 --   carries the same time. NULL = the procedure's own now() (a caller that sends none works as before).
 --   The signature changed (a new argument), so the earlier version is dropped first.
 --
--- ADDED: the Document No. as one text (tblstocktrans.fdoctypeno): 'ST ' + the Entry No. ('ST JD-2600001'), the same way the
---   Sales Invoice writes 'SI JD-2600001'. The OUT row and the IN row of the transfer both get 'ST ...' (one document).
+-- ADDED: the Document No. as one text (tblstocktrans.fdoctypeno), as on Receipt: 'ST/<Entry No.>' ('ST/JD-2600001'), built on
+--   the screen (utils/docTypeNo.ts getDocTypeNo), passed unchanged by the backend as p_strdoctypeno. The OUT row and the IN
+--   row of the transfer get the same value (one document).
 --   * mode S writes it on both rows it inserts;
---   * mode M gives it to every row (both sets) that has none yet (COALESCE), so a transfer saved before this is filled when it is
---     modified; M1 / D1 / D leave it alone.
+--   * mode M puts it on every row (both sets), so a transfer saved in the old form ('ST <Entry No.>') changes when modified;
+--   * S and M refuse a call without it; M1 / D1 / D leave it alone.
 
 -- Examples (cursor calls run inside one transaction)
 --   BEGIN;
@@ -88,6 +89,9 @@ DROP PROCEDURE IF EXISTS dbo.sp_pagestocktransferpage(character varying, charact
 
 -- ... and the version before p_dtpserverdate was added
 DROP PROCEDURE IF EXISTS dbo.sp_pagestocktransferpage(character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, timestamp without time zone, numeric, character varying, numeric, smallint, character varying, character varying, numeric, numeric, numeric, smallint, character varying, character varying, refcursor);
+
+-- ... and the version before p_strdoctypeno was added
+DROP PROCEDURE IF EXISTS dbo.sp_pagestocktransferpage(character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, timestamp without time zone, numeric, character varying, numeric, smallint, character varying, character varying, numeric, numeric, numeric, smallint, character varying, character varying, timestamp without time zone, refcursor);
 
 CREATE OR REPLACE PROCEDURE dbo.sp_pagestocktransferpage(
     IN    p_strmode          character varying,
@@ -112,7 +116,8 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pagestocktransferpage(
     IN    p_strnote          character varying DEFAULT NULL::character varying,
     IN    p_pstruserid       character varying DEFAULT NULL::character varying,
     IN    p_dtpserverdate    timestamp without time zone DEFAULT NULL::timestamp without time zone,
-    INOUT p_result_cursor    refcursor         DEFAULT 'cur_stocktransfer'::refcursor)
+    INOUT p_result_cursor    refcursor         DEFAULT 'cur_stocktransfer'::refcursor,
+    IN    p_strdoctypeno     character varying DEFAULT NULL::character varying)
  LANGUAGE plpgsql
 AS $procedure$
 DECLARE
@@ -121,7 +126,12 @@ DECLARE
     v_muserid    character varying;
     v_muserdate  timestamp without time zone;
     v_strsavingno character varying;   -- the document's saving transaction number
+    v_doctypeno  character varying := NULLIF(TRIM(p_strdoctypeno), '');
 BEGIN
+
+    IF p_strmode IN ('S', 'M') AND v_doctypeno IS NULL THEN
+        RAISE EXCEPTION 'p_strdoctypeno is required for mode %. Document: %', p_strmode, p_strdocno;
+    END IF;
 
     -- the document's saving transaction number (modes S and M): the one its rows already
     -- carry, or - for a new document - the next one from dbo.getnexttransno
@@ -196,7 +206,7 @@ BEGIN
             COALESCE(p_numqtyout, 0), COALESCE(p_numunitcost, 0), COALESCE(p_numtotalcost, 0), COALESCE(p_numdocamt, 0),
             'UI', false,
             p_pstruserid, COALESCE(p_dtpserverdate, now()), v_strsavingno, dbo.getitemgroupid(p_pstrcoid, p_stritemid), 'S',
-            p_strdoctype || ' ' || p_strdocno
+            v_doctypeno
         );
 
         -- the IN row (generated): the To branch
@@ -212,7 +222,7 @@ BEGIN
             COALESCE(p_numqtyout, 0), COALESCE(p_numunitcost, 0), COALESCE(p_numtotalcost, 0), COALESCE(p_numdocamt, 0),
             'GS', false,
             p_pstruserid, COALESCE(p_dtpserverdate, now()), v_strsavingno, dbo.getitemgroupid(p_pstrcoid, p_stritemid), 'S',
-            p_strdoctype || ' ' || p_strdocno   -- 'ST ...' on the IN row too: it is the same transfer
+            v_doctypeno   -- the same on the IN row: it is the same transfer
         );
 
     ELSIF p_strmode = 'M' THEN
@@ -248,7 +258,7 @@ BEGIN
             fsavingno = COALESCE(fsavingno, v_strsavingno),
             fitemgroupid = COALESCE(fitemgroupid, dbo.getitemgroupid(fcoid, fitemid)),
             fsn = COALESCE(fsn, 'S'),
-            fdoctypeno = COALESCE(NULLIF(fdoctypeno, ''), p_strdoctype || ' ' || p_strdocno)
+            fdoctypeno = v_doctypeno
         WHERE fcoid    = p_pstrcoid
           AND fyear    = p_pstryear
           AND fstbrid  = p_strstbrid
@@ -271,7 +281,7 @@ BEGIN
             fsavingno = COALESCE(fsavingno, v_strsavingno),
             fitemgroupid = COALESCE(fitemgroupid, dbo.getitemgroupid(fcoid, fitemid)),
             fsn = COALESCE(fsn, 'S'),
-            fdoctypeno = COALESCE(NULLIF(fdoctypeno, ''), p_strdoctype || ' ' || p_strdocno)
+            fdoctypeno = v_doctypeno
         WHERE fcoid    = p_pstrcoid
           AND fyear    = p_pstryear
           AND fstbrid  = p_strstbrid
