@@ -31,7 +31,7 @@ export type PrintReport = {
   rows: PrintRow[];
 };
 
-export const REPORT_HEADING = "Beginning Balance";
+export const REPORT_HEADING = "Customer/Supplier Beginning Balance";
 
 // 1,234.50 (the old {0:#,#0.00})
 export const formatAmount = (value: number) =>

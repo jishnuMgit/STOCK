@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { tryGetServerDate } from "../../../../utils/serverDate";
+import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import { buildFileName } from "../../../../utils/fileName";
 import BeginningBalanceHeader from "../../../../components/Transaction/BeginningBalance/BeginningBalanceHeader";
 import BeginningBalanceTable from "../../../../components/Transaction/BeginningBalance/BeginningBalanceTable";
@@ -49,6 +50,9 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
 
 // the title of the question windows
 const SCREEN_TITLE = "Beginning Balance";
+// the doc type and doc no of a Beginning Balance (one per branch), for fdoctypeno
+const DOC_TYPE = "BG";
+const DOC_NO = "BG";
 
 const BeginningBalance: React.FC = () => {
   const PstrYear = localStorage.getItem("PstrYear") ?? "";
@@ -303,6 +307,8 @@ const BeginningBalance: React.FC = () => {
           lkpBranch: lkpBranch.value,
           dtpDate,
           dtpServerDate,
+          // stored as fdoctypeno, as on Receipt
+          txtDocTypeNo: getDocTypeNo(DOC_TYPE, DOC_NO),
           rows: filled.map(({ row, index }) => ({
             txtGridRow: index,
             lkpAccountID: row.lkpAccountID,

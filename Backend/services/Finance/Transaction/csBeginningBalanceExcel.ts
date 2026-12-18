@@ -57,7 +57,7 @@ export const buildCSBeginningBalanceWorkbook = async (
   ws.getCell("A1").alignment = { horizontal: "center" };
 
   ws.mergeCells("A2:F2");
-  ws.getCell("A2").value = "Beginning Balance";
+  ws.getCell("A2").value = "Customer/Supplier Beginning Balance";
   ws.getCell("A2").font = font(REPORT_FONT_SIZE.heading);
   ws.getCell("A2").alignment = { horizontal: "center" };
 
