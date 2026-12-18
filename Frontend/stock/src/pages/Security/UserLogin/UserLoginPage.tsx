@@ -778,7 +778,7 @@ const UserLogin: React.FC = () => {
 
                 <th
                   className="
-                    w-[32.3%]
+                    w-[28%]
                     border-b
                     border-r
                     border-[#b7e8cf]
@@ -831,7 +831,7 @@ const UserLogin: React.FC = () => {
 
                 <th
                   className="
-                    w-[11.85%]
+                    w-[14%]
                     border-b
                     border-r
                     border-[#b7e8cf]
@@ -849,7 +849,7 @@ const UserLogin: React.FC = () => {
 
                 <th
                   className="
-                    w-[11.85%]
+                    w-[14%]
                     border-b
                     border-[#b7e8cf]
                     pl-[2px]
