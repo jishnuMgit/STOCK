@@ -49,7 +49,7 @@ const focusField = (field?: string) => {
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 // the title of the question windows
-const SCREEN_TITLE = "Beginning Balance";
+const SCREEN_TITLE = "GL. Beginning Balance";
 // the doc type and doc no of a Beginning Balance (one per branch), for fdoctypeno
 const DOC_TYPE = "BG";
 const DOC_NO = "BG";

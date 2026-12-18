@@ -127,8 +127,8 @@ const RptAgeingOfPayablesPage: React.FC = () => {
       <DateFilter label="As On Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />
 
       <LabelSelectFilter
-        label="Ageing Mode"
-        id="lkpAgeingMode"
+        label="Ageing By"
+        id="lkpAgeingBy"
         options={ageingModeOptions}
         value={ageingMode}
         onChange={setAgeingMode}
