@@ -1,0 +1,2 @@
+insert into dbo.tblmenu(fmenuid,fmenuname,fmenucaption,fmenubuttons)values('110316','mnuRptBalanceConfirmation','Bal. Confirmation','OA');
+insert into dbo.tblmenu(fmenuid,fmenuname,fmenucaption,fmenubuttons)values('110317','mnuRptAuditJournal','Audit Journal','OA');
