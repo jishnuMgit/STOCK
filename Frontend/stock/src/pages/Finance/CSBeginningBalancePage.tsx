@@ -28,6 +28,7 @@ import CommonTableSelect, {
 import ActionButton from "../../components/common/ActionButton";
 import AuditInfoRow from "../../components/common/AuditInfoRow";
 import Header from "../../components/common/Header";
+import { CustomRadio } from "../../components/common/ReportFormParts";
 import ReportPreview from "../../components/common/ReportPreview";
 import {
   buildHtml,
@@ -119,14 +120,14 @@ const BRANCH_COLUMNS: Column[] = [
   { key: "label", label: "Branch", width: "198px" },
   { key: "value", label: "ID", width: "50px" },
 ];
-// ID list - Name starts where the name box starts (ID box 120px + 4px gap)
+// ID list - Name starts where the name box starts (ID box 128px + 4px gap)
 const ID_COLUMNS: Column[] = [
-  { key: "value", label: "Account ID", width: "123px" },
+  { key: "value", label: "Account ID", width: "131px" },
   { key: "name", label: "Account Name" },
 ];
-// name list - ID starts where the name box (450px) ends
+// name list - ID starts where the name box (580px) ends
 const NAME_COLUMNS: Column[] = [
-  { key: "name", label: "Account Name", width: "448px" },
+  { key: "name", label: "Account Name", width: "578px" },
   { key: "value", label: "Account ID", width: "120px" },
 ];
 // header 35px + 14 rows of 32px: no scrollbar until there are more than 14
@@ -200,6 +201,7 @@ const CSBeginningBalancePage: React.FC = () => {
   const handleEnterAsTab = useEnterAsTab();
 
   const perms = useButtonPermissions(MENU_ID);
+  const [rdgCS, setRdgCS] = useState<"C" | "S">("C"); // Customer or Supplier: whose accounts the two boxes list
   const [lkpCSAccountID, setLkpCSAccountID] = useState("");
   const [rows, setRows] = useState<BalanceRow[]>(createRows);
   const [chkSaved, setChkSaved] = useState(false); // has lines: the button is Modify
@@ -229,12 +231,12 @@ const CSBeginningBalancePage: React.FC = () => {
     [branches],
   );
   const idOptions = useMemo(
-    () => parties.byId.map((p) => ({ value: p.id, label: p.id, name: p.name })),
-    [parties],
+    () => parties.byId.filter((p) => p.rdgCS === rdgCS).map((p) => ({ value: p.id, label: p.id, name: p.name })),
+    [parties, rdgCS],
   );
   const nameOptions = useMemo(
-    () => parties.byName.map((p) => ({ value: p.id, label: p.name, name: p.name })),
-    [parties],
+    () => parties.byName.filter((p) => p.rdgCS === rdgCS).map((p) => ({ value: p.id, label: p.name, name: p.name })),
+    [parties, rdgCS],
   );
 
   const totals = useMemo(
@@ -274,6 +276,12 @@ const CSBeginningBalancePage: React.FC = () => {
     },
     [fetchBalances, notify],
   );
+
+  // switching Customer / Supplier empties the chosen account and its lines
+  const changeCS = (next: "C" | "S") => {
+    setRdgCS(next);
+    void handlePartyChange("");
+  };
 
   /* a line holds either a debit or a credit; a blank row stays at the bottom */
   const handleRowChange = useCallback(
@@ -522,27 +530,33 @@ const CSBeginningBalancePage: React.FC = () => {
         <Header Name={PAGE_TITLE} />
 
         <section className="flex items-center gap-1 px-3 py-3">
-          <label htmlFor="lkpCSAccountID" className="pr-1 text-[14px] text-black">
-            Customer/Supplier :
-          </label>
-          <div className="w-30">
+          <div
+            id="rdgCS"
+            role="radiogroup"
+            aria-label="Customer or Supplier"
+            className="mr-1 flex h-[30px] items-center gap-4 rounded-sm border border-gray-300 bg-white px-2 focus-within:border-[#9fdfbc] focus-within:shadow-[0_0_0_1px_#9fdfbc]"
+          >
+            <CustomRadio name="rdgCS" value="C" label="Customer" checked={rdgCS === "C"} onChange={() => changeCS("C")} />
+            <CustomRadio name="rdgCS" value="S" label="Supplier" checked={rdgCS === "S"} onChange={() => changeCS("S")} />
+          </div>
+          <div className="w-32">
             <Dropdown
               inputId="lkpCSAccountID"
               value={lkpCSAccountID}
               options={idOptions}
               columns={ID_COLUMNS}
               onChange={handlePartyChange}
-              menuWidth="574px"
+              menuWidth="712px"
             />
           </div>
-          <div className="w-112.5">
+          <div className="w-145">
             <Dropdown
               inputId="lkpCSAccountName"
               value={lkpCSAccountID}
               options={nameOptions}
               columns={NAME_COLUMNS}
               onChange={handlePartyChange}
-              menuWidth="570px"
+              menuWidth="700px"
             />
           </div>
         </section>
@@ -609,7 +623,22 @@ const CSBeginningBalancePage: React.FC = () => {
 
         {/* totals sit under Debit Amt. and Credit Amt. */}
         <div className={`mx-3 grid ${COLS} items-center py-2`}>
-          <div className="col-span-4 pr-2 text-right text-[14px]">Total :</div>
+          {/* Balance : (Dr.- Cr.) left of "Total", as on the Beginning Balance screen */}
+          <div className="col-span-2 col-start-2 flex items-center justify-end gap-2">
+            <label htmlFor="txtBalance" className="whitespace-nowrap text-[14px] text-[#505050]">
+              Balance : (Dr.- Cr.) :
+            </label>
+            <input
+              id="txtBalance"
+              name="txtBalance"
+              type="text"
+              value={money(Math.round((totals.debit - totals.credit) * 100) / 100 || 0)}
+              readOnly
+              tabIndex={-1}
+              className="h-7.5 w-[126px] rounded border border-gray-300 bg-white pl-2 pr-[2px] text-right text-[14px] text-red-600 outline-none"
+            />
+          </div>
+          <div className="col-start-4 pr-2 text-right text-[14px]">Total :</div>
           <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.debit)}</div>
           <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.credit)}</div>
         </div>
