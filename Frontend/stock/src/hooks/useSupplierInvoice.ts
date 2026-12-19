@@ -286,6 +286,20 @@ const deleteInvoice = async (
   await apiRequest("DELETE", `${BASE}?${params}`);
 };
 
+/* VB cmdPost_Click -> FinDocPost.Apply; returns the number of documents posted */
+const postInvoice = async (
+  year: string,
+  brId: string,
+  docNo: string,
+): Promise<number> => {
+  const result = await apiRequest<{ data?: { intDocPostCount?: number } }>(
+    "POST",
+    `${BASE}/post`,
+    { year, brId, docNo },
+  );
+  return Number(result.data?.intDocPostCount ?? 0);
+};
+
 /* ---------- hook ---------- */
 
 export const useSupplierInvoice = () => {
@@ -317,6 +331,12 @@ export const useSupplierInvoice = () => {
     [wrap],
   );
 
+  const post = useCallback(
+    (year: string, brId: string, docNo: string) =>
+      wrap(() => postInvoice(year, brId, docNo)),
+    [wrap],
+  );
+
   return useMemo(
     () => ({
       fetchBranches,
@@ -330,6 +350,7 @@ export const useSupplierInvoice = () => {
       fetchInvoice,
       saveInvoice: save,
       deleteInvoice: remove,
+      postInvoice: post,
       loading,
       error,
     }),
