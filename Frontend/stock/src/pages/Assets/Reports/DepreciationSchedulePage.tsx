@@ -301,13 +301,13 @@ const DepreciationSchedulePage: React.FC = () => {
 
   // Branch
 
-  const [branchMode, setBranchMode] = useState("All Branch");
+  const [branchMode, setBranchMode] = useState("All Branches");
   const [branch, setBranch] = useState<Option | null>(null);
 
   // Cost Center
 
   const [costCenterMode, setCostCenterMode] =
-    useState("All Cost Center");
+    useState("All Cost Centers");
 
   const [costCenterId, setCostCenterId] =
     useState<Option | null>(null);
@@ -317,7 +317,7 @@ const DepreciationSchedulePage: React.FC = () => {
 
   // Asset
 
-  const [assetMode, setAssetMode] = useState("All Asset");
+  const [assetMode, setAssetMode] = useState("All Assets");
 
   const [assetId, setAssetId] =
     useState<Option | null>(null);
@@ -405,10 +405,10 @@ const DepreciationSchedulePage: React.FC = () => {
 
                 <CustomRadio
                   name="rgdBranch"
-                  value="All Branch"
-                  label="All Branch"
-                  checked={branchMode === "All Branch"}
-                  onChange={() => setBranchMode("All Branch")}
+                  value="All Branches"
+                  label="All Branches"
+                  checked={branchMode === "All Branches"}
+                  onChange={() => setBranchMode("All Branches")}
                 />
 
               </RadioPanel>
@@ -456,11 +456,11 @@ const DepreciationSchedulePage: React.FC = () => {
 
                 <CustomRadio
                   name="rgdCostCenter"
-                  value="All Cost Center"
-                  label="All Cost Center"
-                  checked={costCenterMode === "All Cost Center"}
+                  value="All Cost Centers"
+                  label="All Cost Centers"
+                  checked={costCenterMode === "All Cost Centers"}
                   onChange={() =>
-                    setCostCenterMode("All Cost Center")
+                    setCostCenterMode("All Cost Centers")
                   }
                 />
 
@@ -531,10 +531,10 @@ const DepreciationSchedulePage: React.FC = () => {
 
                 <CustomRadio
                   name="rgdAsset"
-                  value="All Asset"
-                  label="All Asset"
-                  checked={assetMode === "All Asset"}
-                  onChange={() => setAssetMode("All Asset")}
+                  value="All Assets"
+                  label="All Assets"
+                  checked={assetMode === "All Assets"}
+                  onChange={() => setAssetMode("All Assets")}
                 />
 
               </RadioPanel>

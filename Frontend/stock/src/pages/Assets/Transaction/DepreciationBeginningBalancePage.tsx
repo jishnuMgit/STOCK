@@ -394,7 +394,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
       onKeyDown={enterAsTab}
       className="pt-6 min-h-fit bg-slate-100 px-5 pb-2 flex flex-col justify-start items-center gap-2.5"
     >
-      <div className="receipt-screen mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
+      <div className="receipt-screen mx-auto lg:w-320 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
 
         <Header Name="Depreciation Beginning Balance" />
 
@@ -403,7 +403,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             an 8 px gap
         ===================================================== */}
 
-        <div className="px-5 pt-3  pb-2 -ml-3">
+        <div className="px-5 pt-3  pb-2 -ml-3 relative">
 
           {/* ASSET ACCOUNT */}
 
@@ -420,8 +420,8 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               secondValue={assetAccount?.value ?? null}
               firstHeader="Account ID"
               secondHeader="Account Name"
-              firstWidth={120}
-              secondWidth={430}
+              firstWidth={140}
+               secondWidth={570}
               gap={4}
               listLook="receipt"
               headerFontSize="12px"
@@ -436,11 +436,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             />
           </div>
 
-          {/* BRANCH and DATE (the date at the right end, as on Receipt) */}
-
-          <div className="mb-2 flex items-center justify-between gap-8">
-
-            <div className="flex items-center gap-2 ml-4">
+           <div className="flex items-center gap-2 ml-4 absolute right-3 top-3">
               <label className="w-48 text-right text-[14px] whitespace-nowrap">
                 Branch :
               </label>
@@ -462,6 +458,12 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                 placeholder=""
               />
             </div>
+
+          {/* BRANCH and DATE (the date at the right end, as on Receipt) */}
+
+          <div className="mb-2 flex gap-8 absolute right-5">
+
+           
 
             <div className="flex items-center gap-2 -mr-2">
               <label className="text-right text-[14px] whitespace-nowrap">
@@ -495,8 +497,8 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               secondValue={accumulatedAccount?.value ?? null}
               firstHeader="Account ID"
               secondHeader="Account Name"
-              firstWidth={120}
-              secondWidth={430}
+              firstWidth={140}
+               secondWidth={570}
               gap={4}
               listLook="receipt"
               headerFontSize="12px"
@@ -527,8 +529,8 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               secondValue={expenseAccount?.value ?? null}
               firstHeader="Account ID"
               secondHeader="Account Name"
-              firstWidth={120}
-              secondWidth={430}
+              firstWidth={140}
+              secondWidth={570}
               gap={4}
               listLook="receipt"
               headerFontSize="12px"
@@ -556,7 +558,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
 
             <colgroup>
               <col style={{ width: "44px" }} />
-              <col style={{ width: "120px" }} />
+              <col style={{ width: "140px" }} />
               <col style={{ width: "auto" }} />
               <col style={{ width: "80px" }} />
               <col style={{ width: "120px" }} />

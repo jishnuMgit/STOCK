@@ -116,6 +116,8 @@ import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPost
 import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
 import SupplierInvoicePage from "../pages/Finance/SupplierInvoicePage";
 import CSBeginningBalancePage from "../pages/Finance/CSBeginningBalancePage";
+import RptBalConfirmationPage from "../pages/Finance/Report/BalConfirmation/RptBalConfirmationPage";
+import RptAuditJournalPage from "../pages/Finance/Report/AuditJournal/RptAuditJournalPage";
 
 const Login = lazy(() => import("../pages/Auth/LoginPage"));
 const ReceiptPage = lazy(
@@ -339,6 +341,14 @@ const AppRoutes = () => {
             element={<RptDocumentExportPage />}
           />
 
+<Route 
+path="/Finance/Reports/RptBalConfirmationPage"
+element={<RptBalConfirmationPage/>}/>
+
+<Route
+path="/Finance/Reports/RptAuditJournalPage"
+element={<RptAuditJournalPage/>}
+/>
           {/* ================= SALES - TRANSACTION ================= */}
 
           <Route
