@@ -148,6 +148,8 @@ export const mapInvoiceRows = (
     invoiceNo: str(h.fdocno),
     issueTime: str(h.finvdatetime),
     issueDate: str(h.fdate),
+    issueDate_ar:str(h.fdate_ar),
+    issueTime_ar:str(h.finvdatetime_ar),
     seller,
     buyer,
     company,

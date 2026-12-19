@@ -43,6 +43,8 @@ export interface InvoiceCompany {
 
 
 export interface InvoicePrintData {
+  issueDate_ar: any;
+  issueTime_ar: any;
   note: ReactNode;
   heading?: string;            // default "TAX INVOICE - فاتورة ضريبية"
   invoiceNo: string;

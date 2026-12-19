@@ -168,7 +168,7 @@ const PartyTable: React.FC<{
         <col style={{ width: "33%" }} />
         <col style={{ width: "17%" }} />
       </colgroup>
-      <thead>
+      <thead style={{border:"1px solid #DEDEDE"}}>
         <tr>
           <th colSpan={2} className="inv-left">{enTitle}</th>
           <th colSpan={2} className="inv-right" dir="rtl">{arTitle}</th>
@@ -216,13 +216,13 @@ const InvoiceTop: React.FC<{
       en: "Invoice Issue Time",
       ar: "وقت إصدار الفاتورة",
       v: data.issueTime,
-      h: hijriDateTime(data.issueTime),
+      h: data.issueTime_ar,
     },
     {
       en: "Invoice Issue Date",
       ar: "تاريخ إصدار الفاتورة",
       v: data.issueDate,
-      h: hijriDate(data.issueDate),
+      h: data.issueDate_ar,
     },
   ];
 
@@ -271,7 +271,7 @@ const InvoiceTop: React.FC<{
               <tr key={r.en}>
                 <td>{r.en}<span className="inv-colon">:</span></td>
                 <td className={r.big ? "inv-docno" : ""}>{r.v}</td>
-                <td dir="rtl" className={`inv-right ${r.big ? "inv-docno" : ""}`}>
+                <td  className={`inv-right ${r.big ? "inv-docno" : ""}`}>
                   {r.h}
                 </td>
                 <td dir="rtl" className="inv-right">
@@ -484,7 +484,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                           />
 
                           {pageIndex === 0 && (
-                            <div className="inv-parties">
+                            <div className="inv-parties" >
                               <PartyTable
                                 party={data.buyer}
                                 enTitle="Buyer"
@@ -504,7 +504,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                               <col style={{ width: "12%" }} />
                               <col style={{ width: "14%" }} />
                             </colgroup>
-                            <thead>
+                            <thead style={{border:"1px solid #DEDEDE"}}>
                               <tr>
                                 <th className="inv-left">
                                   <div dir="rtl" className="inv-left">الرقم</div>

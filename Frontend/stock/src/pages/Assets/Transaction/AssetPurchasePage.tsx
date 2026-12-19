@@ -574,7 +574,7 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
       </div>
     </Field>
     <Field label="JV Date :" labelClassName={LR} className="lg:col-span-6">
-      <div className="w-35">
+      <div className="w-35 mt-0.5">
         <AppDatePicker
           id="dtpJvDate"
           label="JV Date"

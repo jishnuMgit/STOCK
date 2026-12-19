@@ -84,6 +84,7 @@ const filterLabelOrValue = (
 };
 
 export const BranchFilter: React.FC<{
+  width ?:string
   mode: string; // "One Branch" | "All Branch" (rdgBranch)
   onModeChange: (mode: string) => void;
   options: BranchOption[];
@@ -101,14 +102,14 @@ export const BranchFilter: React.FC<{
   // the words in the empty Branch box: "Select Branch" unless the page gives others ("" = none)
   placeholder?: string;
   selectRef?: React.Ref<SelectInstance<TableSelectOption, false>>;
-}> = ({ mode, onModeChange, options, value, onChange, withSelected = false, selectedIds = [], onTick, allDisabled = false, aside, placeholder = "Select Branch", selectRef }) => {
+}> = ({width, mode, onModeChange, options, value, onChange, withSelected = false, selectedIds = [], onTick, allDisabled = false, aside, placeholder = "Select Branch", selectRef }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
   const content = (
     <>
       {mode === "One Branch" && (
-        <div className={`w-62.5 max-w-full mt-1.5 ${cellFocus}`} onKeyDown={(event) => advanceOnEnter(event)}>
+        <div className={`w-62.5 max-w-full mt-1.5 ${width && 'ml-3'}  ${cellFocus}`} onKeyDown={(event) => advanceOnEnter(event)}>
           <CommonTableSelect
             selectRef={selectRef}
             inputId="lkpBranch"
@@ -132,8 +133,7 @@ export const BranchFilter: React.FC<{
         <div
           id="chkBranchList"
           // 5 branches show; more of them scroll inside the list, so the page below does not move
-          className="customer-table-scroll flex max-h-34 w-62.5 max-w-full flex-col gap-1 overflow-y-auto rounded-sm border border-gray-300 bg-white p-2"
-        >
+className={`customer-table-scroll flex max-h-34  "w-62.5" max-w-full flex-col gap-1 overflow-y-auto rounded-sm border border-gray-300 bg-white p-2`}        >
           {options.map((option) => (
             <label key={option.value} className="flex items-center gap-2 text-[14px] text-[#172b43]">
               <input
@@ -155,7 +155,7 @@ export const BranchFilter: React.FC<{
   return (
     <FilterRow
       panel={
-        <RadioPanel id="rdgBranch" className={`${withSelected ? "h-24.5" : "h-18.5"} gap-1 w-[var(--filter-panel,9.5rem)]`}>
+        <RadioPanel id="rdgBranch" className={`${withSelected ? "h-24.5" : "h-18.5"} gap-1  ${width ? "w-[160px]" :" w-[152px]"} `}>
           <CustomRadio
             name="rdgBranch"
             value="One Branch"
