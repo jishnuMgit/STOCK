@@ -11,6 +11,7 @@ import {
   buildReceivablesWorkbook,
   type ReceivablesReport,
 } from "../../../../services/Finance/Report/A_RandA_P/RptReceivablesExcel.js";
+import { getGAccountsById } from "../../../../services/Finance/Report/RptAgeingReceivablesService.js";
 import { getCompanyName } from "../../../../utils/companyName.js";
 
 type Session = { coId: string; userId: string; coName: string };
@@ -205,7 +206,9 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
   let sections: { title: string; rows: ReceivableRow[]; totalDebit: number; totalCredit: number }[] = [];
   let account = "";
   if (allAccounts) {
+    // every GL account is a section (as Ageing of Receivables), also one without any customer rows: it prints its heading and a 0.00 Total
     const byGl = new Map<string, { title: string; rows: ReceivableRow[] }>();
+    for (const a of await getGAccountsById(coId)) byGl.set(a.accountId, { title: glLine(a.accountId, a.accountName), rows: [] });
     for (const r of data.rows) {
       const g = byGl.get(r.glId) ?? { title: r.glId ? glLine(r.glId, r.glName) : "GL Account  :  (not linked)", rows: [] };
       g.rows.push(r);

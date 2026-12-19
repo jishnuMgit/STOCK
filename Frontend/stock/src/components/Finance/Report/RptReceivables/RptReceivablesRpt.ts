@@ -79,7 +79,13 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
 <head>
 <meta charset="utf-8" />
 <title>${esc(r.heading)}</title>
-<style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "portrait", marginLeft: "25.4mm", groupSelector: "td.group" })}
+<style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "portrait", marginLeft: "25.4mm", groupSelector: "td.group",
+  // the same as Ageing of Receivables: the GL Account line (11 px, 12 px under it, a gap after the Total of the account above)
+  extra: `
+  td.co { height: 28px; }
+  td.group { font-size: 11px; height: auto; vertical-align: top; padding: 0 0 12px 0; white-space: pre-wrap; }
+  tr.tot + tr td.group { padding-top: 14px; }
+  th { padding-top: 5px; padding-bottom: 5px; line-height: 15px; }` })}
 </style>
 </head>
 <body>
