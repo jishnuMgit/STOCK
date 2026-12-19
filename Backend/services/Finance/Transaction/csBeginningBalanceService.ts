@@ -17,6 +17,10 @@ export type CSBeginningBalanceHeader = {
   fcuserid: string | null;
   // the creator time, handed back on a Modify
   fcuserdateraw: string | null;
+  // for the page's C.: / M.:
+  fcuserdate?: string | null;
+  fmuserid?: string | null;
+  fmuserdate?: string | null;
   fpost: boolean;
 };
 
@@ -174,12 +178,12 @@ const inTransaction = async <T>(work: (client: PoolClient) => Promise<T>): Promi
 export async function getCSBeginningBalanceService(
   PstrCoID: string,
   lkpCSAccountID: string
-): Promise<{ lines: CSBeginningBalanceLine[]; posted: boolean }> {
+): Promise<{ lines: CSBeginningBalanceLine[]; posted: boolean; header?: CSBeginningBalanceHeader }> {
   return inTransaction(async (client) => {
     const header = (await fetchCursor<CSBeginningBalanceHeader>(client, "GHD", PstrCoID, lkpCSAccountID))[0];
     const lines = await fetchCursor<CSBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
 
-    return { lines, posted: header?.fpost === true };
+    return { lines, posted: header?.fpost === true, header };
   });
 }
 

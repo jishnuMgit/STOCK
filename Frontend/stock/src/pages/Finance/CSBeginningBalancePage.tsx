@@ -26,6 +26,7 @@ import CommonTableSelect, {
   type TableSelectOption,
 } from "../../components/common/CommonTableSelect";
 import ActionButton from "../../components/common/ActionButton";
+import AuditInfoRow from "../../components/common/AuditInfoRow";
 import Header from "../../components/common/Header";
 import ReportPreview from "../../components/common/ReportPreview";
 import {
@@ -203,6 +204,7 @@ const CSBeginningBalancePage: React.FC = () => {
   const [rows, setRows] = useState<BalanceRow[]>(createRows);
   const [chkSaved, setChkSaved] = useState(false); // has lines: the button is Modify
   const [chkPosted, setChkPosted] = useState(false); // posted: only Print and Clear
+  const [audit, setAudit] = useState({ createdBy: "", modifiedBy: "" }); // C.: / M.:
   const [ready, setReady] = useState(false); // balances loaded for this party
   const [branches, setBranches] = useState<Lookup[]>([]);
   const [parties, setParties] = useState<PartyLists>({ byId: [], byName: [] });
@@ -250,6 +252,7 @@ const CSBeginningBalancePage: React.FC = () => {
       setRows(createRows());
       setChkSaved(false);
       setChkPosted(false);
+      setAudit({ createdBy: "", modifiedBy: "" });
       setReady(false);
       if (!id) {
         focusLater("lkpCSAccountID");
@@ -261,6 +264,7 @@ const CSBeginningBalancePage: React.FC = () => {
         setRows(padRows(balance.rows));
         setChkSaved(balance.chkSaved);
         setChkPosted(balance.chkPosted);
+        setAudit(balance.audit);
         setReady(true);
         if (!balance.chkPosted) focusLater("lkpBranch-0");
       } catch (err) {
@@ -610,7 +614,9 @@ const CSBeginningBalancePage: React.FC = () => {
           <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.credit)}</div>
         </div>
 
-        <footer className="flex flex-wrap justify-center gap-2 pb-3 mt-1">
+        <footer className="relative flex flex-wrap justify-center gap-2 pb-3 mt-1">
+          {/* C.: / M.: at the bottom left, in the row of the buttons (the same place as on the other screens) */}
+          <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} className="absolute bottom-3 left-4" />
           <ActionButton
             id={chkSaved ? "btnModify" : "btnSave"}
             label={chkSaved ? "Modify" : "Save"}
