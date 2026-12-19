@@ -95,6 +95,10 @@ begin
                         and a.fcsaccountid = p_strcsaccountid),
                     min(c.fcuserid)) as fcuserid,
                 to_char(min(c.fcuserdate), 'YYYY-MM-DD HH24:MI:SS.US') as fcuserdateraw,
+                -- the page's C.: / M.: (who saved / last modified, and when)
+                to_char(min(c.fcuserdate), 'DD Mon YYYY HH24:MI:SS') as fcuserdate,
+                max(c.fmuserid) as fmuserid,
+                to_char(max(c.fmuserdate), 'DD Mon YYYY HH24:MI:SS') as fmuserdate,
                 (coalesce(bool_or(c.fpost), false)
                  or exists (select 1 from dbo.tblarap a
                              where a.fcoid = p_pstrcoid

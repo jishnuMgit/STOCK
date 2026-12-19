@@ -24,7 +24,10 @@ export type BalanceRow = {
   txtOriginalDocNo?: string;
 };
 
-export type Balance = { chkSaved: boolean; chkPosted: boolean; rows: BalanceRow[] };
+// audit: who saved / last modified the balance and when, shown as C.: / M.:
+export type Audit = { createdBy: string; modifiedBy: string };
+
+export type Balance = { chkSaved: boolean; chkPosted: boolean; audit: Audit; rows: BalanceRow[] };
 
 export const emptyRow = (): BalanceRow => ({
   lkpBranch: "",
@@ -117,6 +120,10 @@ export function useCSBeginningBalance() {
     return {
       chkSaved: result.chkSaved,
       chkPosted: result.chkPosted,
+      audit: {
+        createdBy: result.txtSavedBy ? `${result.txtSavedBy} ${result.txtSavedOn ?? ""}`.trim() : "",
+        modifiedBy: result.txtModifiedBy ? `${result.txtModifiedBy} ${result.txtModifiedOn ?? ""}`.trim() : "",
+      },
       rows: result.data.map((row: BalanceRow & { txtSlNo?: number }) => ({
         txtOriginalSlNo: row.txtSlNo,
         lkpOriginalBranch: row.lkpBranch,
