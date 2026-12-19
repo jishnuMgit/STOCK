@@ -532,18 +532,18 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                 </th>
                               </tr>
                             </thead>
-                            <tbody style={{border: "0.25mm solid #DEDEDE"}}  >
+                            <tbody style={{border: "1px solid #DEDEDE"}}  >
                               {pageRows.map((row, i) => (
                                 <tr
                                   key={`${row.lineNo}-${i}`}
                                   style={{ height: `${rowLines(row) * LINE_MM}mm` }}
                                 >
-                                  <td style={{border: "0.25mm solid #DEDEDE"}} >{row.lineNo}</td>
-                                  <td style={{border: "0.25mm solid #DEDEDE"}} className="inv-pre">{row.description}</td>
-                                  <td style={{border: "0.25mm solid #DEDEDE"}} className="inv-right">{formatAmount(row.totalExclVat)}</td>
-                                  <td style={{border: "0.25mm solid #DEDEDE"}} className="inv-right">{formatAmount(row.vatPercent)}</td>
-                                  <td style={{border: "0.25mm solid #DEDEDE"}} className="inv-right">{formatAmount(row.vatAmount)}</td>
-                                  <td style={{border: "0.25mm solid #DEDEDE"}} className="inv-right">{formatAmount(row.totalInclVat)}</td>
+                                  <td style={{border: "1px solid #DEDEDE"}} >{row.lineNo}</td>
+                                  <td style={{border: "1px solid #DEDEDE"}} className="inv-pre">{row.description}</td>
+                                  <td style={{border: "1px solid #DEDEDE"}} className="inv-right">{formatAmount(row.totalExclVat)}</td>
+                                  <td style={{border: "1px solid #DEDEDE"}} className="inv-right">{formatAmount(row.vatPercent)}</td>
+                                  <td style={{border: "1px solid #DEDEDE"}} className="inv-right">{formatAmount(row.vatAmount)}</td>
+                                  <td style={{border: "1px solid #DEDEDE"}} className="inv-right">{formatAmount(row.totalInclVat)}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -653,7 +653,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   }
                   .inv-sheet {
                     position: relative; width: 210mm; height: 297mm; margin: 0 auto 14px;
-                    overflow: hidden; background: #fff; border: 0.25mm solid #42464a;
+                    overflow: hidden; background: #fff; border: 1px solid #42464a;
                     box-shadow: 0 1px 8px rgba(0,0,0,.35);
                     break-after: page; page-break-after: always;
                   }
@@ -676,7 +676,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   /* company header */
                   .inv-head {
                     display: grid; grid-template-columns: 1fr 34mm 1fr;
-                    min-height: 28mm; color: #1a4fa0;
+                    min-height: 28mm; color: #000000;
                   }
                   .inv-head-col { font-size: 8.5pt; line-height: 1.55; }
                   .inv-head-ar { text-align: right; }
@@ -695,11 +695,11 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   /* info + qr */
                   .inv-top {
                     display: grid; grid-template-columns: 76% 24%;
-                    height: 28mm; margin-top: 1.5mm; border: 0.25pt solid #cfcfcf;
+                    height: 28mm; margin-top: 1.5mm; border: 1px solid #cfcfcf;
                   }
                   .inv-info { width: 132%; height: 100%; border-collapse: collapse; table-layout: fixed; }
                   .inv-info td {
-                    position: relative; padding: 0 2mm; border: 0.25pt solid #cfcfcf;
+                    position: relative; padding: 0 2mm; border: 1px solid #cfcfcf;
                     vertical-align: middle; font-size: 9pt;
                   }
                   .inv-docno { font-size: 14pt; font-weight: bold; }
@@ -714,7 +714,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   }
                   .inv-party td {
                     position: relative; padding: 0.7mm 4mm 0.7mm 1.5mm; vertical-align: top;
-                    border: 0.25pt solid #cfcfcf; overflow-wrap: anywhere;
+                    border: 1px solid #cfcfcf; overflow-wrap: anywhere;
                   }
 
                   /* lines */
@@ -727,12 +727,12 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   /* totals */
                   .inv-totals-head-row {
                     display: flex; justify-content: space-between; margin-top: 2mm;
-                    padding: 1mm 2mm; font-size: 11pt; border: 0.25pt solid #cfcfcf; border-bottom: 0;
+                    padding: 1mm 2mm; font-size: 11pt; border: 1px solid #cfcfcf; border-bottom: 0;
                   }
-                  .inv-totals-wrap { display: flex; align-items: stretch; border: 0.25pt solid #cfcfcf; min-height: 22mm; }
-                  .inv-totals-wrap .inv-qr-box { width: 34%; border-right: 0.25pt solid #cfcfcf; }
+                  .inv-totals-wrap { display: flex; align-items: stretch; border: 1px solid #cfcfcf; min-height: 22mm; }
+                  .inv-totals-wrap .inv-qr-box { width: 34%; border-right: 1px solid #cfcfcf; }
                   .inv-totals { width: 66%; border-collapse: collapse; table-layout: fixed; margin-left: auto; }
-                  .inv-totals td { position: relative; padding: 1.2mm 2mm; border: 0.25pt solid #cfcfcf; }
+                  .inv-totals td { position: relative; padding: 1.2mm 2mm; border: 1px solid #cfcfcf; }
                   .inv-due td:last-child { font-size: 11pt; }
 
                   .inv-words { margin: 3mm 0 0 1mm; font-size: 10pt; }
@@ -740,17 +740,17 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   /* note */
                   .inv-note {
                     display: flex; gap: 2mm; margin-top: 4mm; min-height: 9mm;
-                    padding: 1.5mm 2mm; border: 0.25pt solid #cfcfcf;
+                    padding: 1.5mm 2mm; border: 1px solid #cfcfcf;
                   }
                   .inv-note-label { white-space: nowrap; }
 
                   /* bank */
                   .inv-bank {
                     width: 100%; margin-top: 6mm; border-collapse: collapse;
-                    border: 0.25pt solid #f0a050; text-align: center;
+                    border: 1px solid #f0a050; text-align: center;
                   }
-                  .inv-bank th { background: #dedede; font-weight: normal; padding: 1.5mm; border: 0.25pt solid #f0a050; }
-                  .inv-bank td { padding: 1.5mm; border: 0.25pt solid #f0a050; }
+                  .inv-bank th { background: #dedede; font-weight: normal; padding: 1.5mm; border: 1px solid #f0a050; }
+                  .inv-bank td { padding: 1.5mm; border: 1px solid #f0a050; }
 
                   /* sign-off */
                   .inv-signoff {

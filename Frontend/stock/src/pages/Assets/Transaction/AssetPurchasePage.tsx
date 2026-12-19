@@ -403,7 +403,7 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
       label="Asset ID :"
       htmlFor="txtItemId"
       labelClassName={LL}
-      className="lg:col-span-6"
+      className="lg:col-span-6 ml-3"
     >
       <div className="w-50 max-w-full">
         <input
@@ -433,7 +433,7 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
       label="Qty :"
       htmlFor="txtQty"
       labelClassName={LL}
-      className="lg:col-span-6"
+      className="lg:col-span-6 ml-3"
     >
       <div className="w-35">
         <input
@@ -503,7 +503,7 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
     <Field
       label="Purchase Date :"
       labelClassName={LL}
-      className="lg:col-span-6"
+      className="lg:col-span-6 ml-3"
     >
       <div className="w-35">
         <AppDatePicker
@@ -534,7 +534,7 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
       label="Asset Supplier :"
       htmlFor="txtAssetSupplier"
       labelClassName={LL}
-      className="lg:col-span-6"
+      className="lg:col-span-6 ml-3"
     >
       <input
         id="txtAssetSupplier"
@@ -562,7 +562,7 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
       label="Purchase JV No. :"
       htmlFor="txtPurchaseJvNo"
       labelClassName={LL}
-      className="lg:col-span-6"
+      className="lg:col-span-6 ml-3"
     >
       <div className="w-50 max-w-full">
         <input
@@ -588,7 +588,7 @@ const AssetDetails: React.FC<PartProps> = ({ form, set }) => (
     <Field
       label="Asset Account :"
       labelClassName={LL}
-      className="sm:col-span-2 lg:col-span-10" >
+      className="sm:col-span-2 lg:col-span-10 ml-3" >
       <CustomLinkedPairSelect
         firstInputId="lkpAssetAccountID"
         secondInputId="lkpAssetAccountName"
@@ -635,7 +635,7 @@ const DepreciationGroup: React.FC<
       <Field
         label="Monthly Depreciation :"
         labelClassName={LR}
-        className="lg:col-span-6 -ml-10"
+        className="lg:col-span-6 -ml-8"
       >
         <div className="w-35 ml-8.5">
           <ReadOnlyBox
@@ -664,7 +664,7 @@ const DepreciationGroup: React.FC<
         label="Accumulated Depreciation :"
         htmlFor="txtAccumulatedDepreciation"
         labelClassName={LR}
-        className="lg:col-span-6 -ml-18"
+        className="lg:col-span-6 -ml-16"
       >
         <div className="w-35 ml-16.5">
           <AmountInput
@@ -693,7 +693,7 @@ const DepreciationGroup: React.FC<
       <Field
         label="Last Depreciation Date :"
         labelClassName={LR}
-        className="lg:col-span-6 -ml-12"
+        className="lg:col-span-6 -ml-10"
       >
         <div className="w-35 ml-10.5">
           <ReadOnlyBox id="txtDeprCalcUptoDate" value={form.deprCalcUptoDate} />
@@ -715,7 +715,7 @@ const DepreciationGroup: React.FC<
           />
         </div>
       </Field>
-      <Field label="Book Value :" labelClassName={LR} className="lg:col-span-6 -ml-1.5">
+      <Field label="Book Value :" labelClassName={LR} className="lg:col-span-6 ml-0.5">
         <div className="w-35">
           <ReadOnlyBox
             id="txtBookValue"
@@ -735,7 +735,7 @@ const AssetOwner: React.FC<PartProps> = ({ form, set }) => (
       label="Asset User :"
       htmlFor="txtAssetUser"
       labelClassName={LL}
-      className="lg:col-span-6"
+      className="lg:col-span-6 ml-3"
     >
       <input
         id="txtAssetUser"
@@ -758,7 +758,7 @@ const AssetOwner: React.FC<PartProps> = ({ form, set }) => (
       label="Note :"
       htmlFor="txtNote"
       labelClassName={LL}
-      className="sm:col-span-2 lg:col-span-12"
+      className="sm:col-span-2 lg:col-span-12 ml-3"
     >
       <input
         id="txtNote"

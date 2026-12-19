@@ -38,16 +38,54 @@ export const buildInvoicePdf = async (
       height: Math.ceil(CONTENT_HEIGHT_MM * PIXELS_PER_MM),
       useCORS: true,
       logging: false,
-      onclone: (clonedDocument) => {
-        const printLayout = clonedDocument.createElement("style");
-        printLayout.textContent = `
-          .inv-preview-root { width: 190.5mm !important; margin: 0 !important; padding: 0 !important; zoom: 1 !important; }
-          .inv-doc { width: 190.5mm !important; background: #ffffff !important; }
-          .inv-sheet { width: 190.5mm !important; height: 286mm !important; margin: 0 !important; overflow: hidden !important; border: 0 !important; box-shadow: none !important; }
-          .inv-page { width: 190.5mm !important; margin: 0 !important; }
-        `;
-        clonedDocument.head.appendChild(printLayout);
-      },
+     onclone: (clonedDocument) => {
+  const printLayout = clonedDocument.createElement("style");
+  printLayout.textContent = `
+    .inv-preview-root { width: 190.5mm !important; margin: 0 !important; padding: 0 !important; zoom: 1 !important; }
+    .inv-doc { width: 190.5mm !important; background: #ffffff !important; }
+    .inv-sheet { width: 190.5mm !important; height: 286mm !important; margin: 0 !important; overflow: hidden !important; border: 0 !important; box-shadow: none !important; }
+    .inv-page { width: 190.5mm !important; margin: 0 !important; }
+
+    /* html2canvas draws text ~1px low: move it up inside each cell */
+    .inv-party td,
+    .inv-info td,
+    .inv-totals td,
+    .inv-lines td,
+    .inv-lines th,
+    .inv-bank td,
+    .inv-bank th {
+      padding-top: 0.6mm !important;
+      padding-bottom: 1.6mm !important;
+      line-height: 1.3 !important;
+    }
+       /* title bar: lift text off the bottom edge */
+  .inv-title {
+    height: 10mm !important;
+    padding-bottom: 1.8mm !important;
+    line-height: 1.2 !important;
+    align-items: center !important;
+  }
+  .inv-pageno {
+    top: 42% !important;
+  }
+
+  /* "Total Amounts / إجمالي المبالغ" row */
+  .inv-totals-head-row {
+    align-items: center !important;
+    padding-top: 0.5mm !important;
+    padding-bottom: 2.5mm !important;
+    line-height: 1.3 !important;
+  }
+
+  /* Buyer / المشترى header */
+  .inv-party th {
+    padding-top: 0.5mm !important;
+    padding-bottom: 1.8mm !important;
+    line-height: 1.3 !important;
+  }
+  `;
+  clonedDocument.head.appendChild(printLayout);
+},
     });
 
     if (index > 0) doc.addPage();
