@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 
 import pool from "../../../../DB/db.js";
+import { copyWithOverwrite, targetDocumentExists } from "../../../../utils/copyOverwrite.js";
 
 import type { ReceiptContext } from "../../../../middleware/receiptContext.js";
 
@@ -97,7 +98,10 @@ export async function getJournalDocNo(req: Request, res: Response) {
                 .json({ success: false, message: "Failed to generate Journal No." });
         }
 
-        return res.status(200).json({ success: true, data: { docNo } });
+        return res.status(200).json({
+            success: true,
+            data: { docNo, docNoLen: Number(result.rows[0]?.fdocnolen) || 0 },
+        });
     } catch (error: unknown) {
         return handleError(res, error, "Failed to generate Journal No.");
     }
@@ -243,7 +247,7 @@ export const getJournalPrint = async (
 export async function copyJournal(req: Request, res: Response) {
     try {
         const { pstrCoID, pstrYear, pstrUserID } = getCtx(res);
-        const { strBrID, strDocNo, strSourceBrID, strSourceDocNo, dtpDate, strDocTypeNo } =
+        const { strBrID, strDocNo, strSourceBrID, strSourceDocNo, dtpDate, strDocTypeNo, overwrite } =
             req.body ?? {};
 
         if (
@@ -281,22 +285,24 @@ export async function copyJournal(req: Request, res: Response) {
         const targetNo = String(strDocNo).trim();
         const digits = targetNo.match(/(\d{1,9})$/);
 
-        const exists = await pool.query(
-            `SELECT 1 FROM dbo.tblfintrans
-              WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3
-                AND fdoctype = $4 AND fdocno = $5
-              LIMIT 1`,
-            [pstrCoID, Number(pstrYear), strBrID, JOURNAL_DOC_TYPE, targetNo],
-        );
+        const target = {
+            coId: String(pstrCoID),
+            year: pstrYear,
+            brId: String(strBrID),
+            docType: JOURNAL_DOC_TYPE,
+            docNo: targetNo,
+        };
 
-        if (exists.rows.length > 0) {
+        if (!overwrite && (await targetDocumentExists(target))) {
             return res.status(409).json({
                 success: false,
+                exists: true,
                 message: "Journal No. already exists",
             });
         }
 
-        await pool.query(
+        const outcome = await copyWithOverwrite(target, Boolean(overwrite), true, async (client) => {
+        await client.query(
             `CALL dbo.sp_pagejvcopy($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
             [
                 pstrCoID,
@@ -313,6 +319,14 @@ export async function copyJournal(req: Request, res: Response) {
                 String(strDocTypeNo).trim(),
             ],
         );
+        });
+
+        if (outcome.posted) {
+            return res.status(409).json({
+                success: false,
+                message: "Journal No. is posted and cannot be overwritten",
+            });
+        }
 
         return res.status(200).json({
             success: true,

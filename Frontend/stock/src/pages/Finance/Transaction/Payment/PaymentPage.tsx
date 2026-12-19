@@ -45,6 +45,8 @@ import { apiFetch, getSession } from "../../../../utils/session";
 import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import type { NextDocNo } from "../../../../utils/copyDocNo";
+import type { CopyOutcome } from "../../../../hooks/useCopyFlow";
 
 /* =========================================================
    PAYMENT DOC TYPE
@@ -1625,7 +1627,7 @@ const PaymentPage: React.FC = () => {
 
   /* next Payment No. of the branch picked in the Copy dialog */
   const fetchCopyDocumentNo = useCallback(
-    async (branchId: string): Promise<string> => {
+    async (branchId: string): Promise<NextDocNo> => {
       const response = await apiFetch(
         `${import.meta.env.VITE_API_URL}/payment/getDocNo`,
         {
@@ -1641,15 +1643,17 @@ const PaymentPage: React.FC = () => {
       if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
 
       const result = await response.json();
-      return result.success && Array.isArray(result.data)
-        ? String(result.data[0]?.fdocno ?? "")
-        : "";
+      const row = result.success && Array.isArray(result.data) ? result.data[0] : null;
+      return {
+        docNo: String(row?.fdocno ?? ""),
+        docNoLen: Number(row?.fdocnolen) || 0,
+      };
     },
     [lkpType],
   );
 
   const handleCopyPayment = useCallback(
-    async (values: CopyReceiptValues) => {
+    async (values: CopyReceiptValues): Promise<CopyOutcome> => {
       const copiedType = lkpType;
 
       try {
@@ -1669,14 +1673,18 @@ const PaymentPage: React.FC = () => {
                 values.documentNo,
               ),
               dtpDate: values.date,
+              overwrite: values.overwrite === true,
             }),
           },
         );
 
         const result = (await response.json().catch(() => ({}))) as {
           success?: boolean;
+          exists?: boolean;
           message?: string;
         };
+
+        if (response.status === 409 && result.exists) return "exists";
 
         if (!response.ok || result.success === false) {
           throw new Error(
@@ -1690,7 +1698,7 @@ const PaymentPage: React.FC = () => {
             ? error.message
             : "Cannot connect to the Payment Copy API.",
         );
-        return;
+        return "failed";
       }
 
       setShowPaymentCopy(false);
@@ -1709,6 +1717,7 @@ const PaymentPage: React.FC = () => {
           documentNo: values.documentNo,
         });
       }, "Payment Copy");
+      return "copied";
     },
     [lkpBranch, lkpType, txtDocNo, notify, getPayment],
   );

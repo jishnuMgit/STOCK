@@ -43,6 +43,7 @@ import {
 
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import type { CopyOutcome } from "../../../../hooks/useCopyFlow";
 import { apiFetch } from "../../../../utils/session";
 import { getDocTypeNo } from "../../../../utils/docTypeNo";
 
@@ -112,6 +113,7 @@ const JournalPage: React.FC = () => {
     fetchDefaultBranch,
     fetchJournalTypes,
     fetchNextDocNo,
+    fetchNextDocNoInfo,
     fetchLookups,
     fetchDivisions: fetchDivisionsApi,
     fetchJournal,
@@ -746,7 +748,7 @@ const JournalPage: React.FC = () => {
   );
 
   const handleCopyJournal = useCallback(
-    async (values: CopyReceiptValues) => {
+    async (values: CopyReceiptValues): Promise<CopyOutcome> => {
       try {
         const response = await apiFetch(
           `${import.meta.env.VITE_API_URL}/journal/copy`,
@@ -760,14 +762,18 @@ const JournalPage: React.FC = () => {
               strSourceBrID: branch,
               strSourceDocNo: journalNo,
               dtpDate: values.date,
+              overwrite: values.overwrite === true,
             }),
           },
         );
 
         const result = (await response.json().catch(() => ({}))) as {
           success?: boolean;
+          exists?: boolean;
           message?: string;
         };
+
+        if (response.status === 409 && result.exists) return "exists";
 
         if (!response.ok || result.success === false) {
           throw new Error(
@@ -781,7 +787,7 @@ const JournalPage: React.FC = () => {
             ? error.message
             : "Cannot connect to the Journal Copy API.",
         );
-        return;
+        return "failed";
       }
 
       setShowJournalCopy(false);
@@ -797,6 +803,7 @@ const JournalPage: React.FC = () => {
         setIsPosted(false);
         await loadJournalDocument(values.branchId, values.documentNo);
       }, "Journal Copy");
+      return "copied";
     },
     [branch, journalNo, notify, loadJournalDocument],
   );
@@ -1157,7 +1164,7 @@ const JournalPage: React.FC = () => {
           defaultBranchId={branch}
           defaultDocumentNo={journalNo}
           defaultDate={journalDate}
-          fetchDocumentNo={fetchNextDocNo}
+          fetchDocumentNo={fetchNextDocNoInfo}
           onClose={() => setShowJournalCopy(false)}
           onCopy={handleCopyJournal}
         />

@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
+import { useCopyFlow, type CopyOutcome } from "../../../../hooks/useCopyFlow";
+import { validateCopyDocNo } from "../../../../utils/copyDocNo";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -19,6 +21,8 @@ export interface CopyReceiptValues {
   branchId: string;
   documentNo: string;
   date: string;
+  /* true = the user confirmed replacing an existing document */
+  overwrite?: boolean;
 }
 
 interface ReceiptCopyPageProps {
@@ -28,7 +32,9 @@ interface ReceiptCopyPageProps {
   defaultDate: string;
   receiptType: string;
   onClose: () => void;
-  onCopy: (values: CopyReceiptValues) => void | Promise<void>;
+  onCopy: (
+    values: CopyReceiptValues,
+  ) => CopyOutcome | void | Promise<CopyOutcome | void>;
 }
 
 const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
@@ -45,6 +51,15 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
   const [date, setDate] = useState(defaultDate);
   const [copying, setCopying] = useState(false);
   const [loadingDocumentNo, setLoadingDocumentNo] = useState(false);
+  const [docNoLen, setDocNoLen] = useState(0);
+  const [docNoDirty, setDocNoDirty] = useState(false);
+  const { run, dialog, confirmingRef } = useCopyFlow<CopyReceiptValues>(
+    onCopy,
+    "Receipt Copy",
+  );
+  const docNoError = loadingDocumentNo
+    ? ""
+    : validateCopyDocNo(documentNo, docNoLen, "Receipt No.");
   const documentNoRef = useRef<HTMLInputElement>(null);
   const documentNoRequestRef = useRef(0);
 
@@ -78,7 +93,10 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
       if (requestId !== documentNoRequestRef.current) return;
 
       if (result.success && Array.isArray(result.data) && result.data.length > 0) {
-        setDocumentNo(result.data[0]?.fdocno || "");
+        const next = String(result.data[0]?.fdocno || "");
+        setDocumentNo(next);
+        setDocNoLen(Number(result.data[0]?.fdocnolen) || 0);
+        setDocNoDirty(false);
       } else {
         setDocumentNo("");
       }
@@ -103,7 +121,7 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !confirmingRef.current) onClose();
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -130,15 +148,14 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
     : null;
 
   const handleCopy = async () => {
-    if (!branchId || !documentNo.trim() || !date) return;
+    if (!branchId || !documentNo.trim() || !date || docNoError) {
+      setDocNoDirty(true);
+      return;
+    }
 
     setCopying(true);
     try {
-      await onCopy({
-        branchId,
-        documentNo: documentNo.trim(),
-        date,
-      });
+      await run({ branchId, documentNo: documentNo.trim(), date }, documentNo.trim());
     } finally {
       setCopying(false);
     }
@@ -204,7 +221,11 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
               id="txtCopyToDocNo"
               ref={documentNoRef}
               value={documentNo}
-              readOnly
+              maxLength={docNoLen > 0 ? docNoLen : undefined}
+              onChange={(event) => {
+                setDocNoDirty(true);
+                setDocumentNo(event.target.value);
+              }}
               disabled={copying || loadingDocumentNo}
               className="h-[30px] w-35 rounded border border-gray-300 px-[2px] text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"
               onKeyDown={(event) => {
@@ -215,6 +236,12 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
               }}
               autoFocus
             />
+            {docNoDirty && docNoError && (
+              <>
+                <span />
+                <p className="-mt-1 text-[12px] text-red-600">{docNoError}</p>
+              </>
+            )}
 
             <label className="text-right text-[14px]">Copy To Date :</label>
             <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -363,6 +390,7 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
                 loadingDocumentNo ||
                 !branchId ||
                 !documentNo.trim() ||
+                !!docNoError ||
                 !date
               }
               onClick={() => void handleCopy()}
@@ -373,6 +401,7 @@ const ReceiptCopyPage: React.FC<ReceiptCopyPageProps> = ({
           </div>
         </div>
       </div>
+      {dialog}
     </div>,
     document.body,
   );

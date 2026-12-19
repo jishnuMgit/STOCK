@@ -723,8 +723,8 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
       {/* Ageing Mode, and the SOA type at the right end of the same row */}
       <LabelSelectFilter
         className="w-full -mt-5"
-        label="Ageing Mode"
-        id="lkpAgeingMode"
+        label="Ageing By"
+        id="lkpAgeingBy"
         options={ageingModeOptions}
         value={ageingMode}
         onChange={setAgeingMode}
