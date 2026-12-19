@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import type { SelectInstance } from "react-select";
+import type { PairSelectOption } from "../../../../../components/common/CustomLinkedPairSelect";
 import ReportPreview from "../../../../../components/common/ReportPreview";
 import { buildReceivablesPdf } from "../../../../../components/Finance/Report/RptReceivables/RptReceivablesPdf";
 import {
@@ -12,6 +14,7 @@ import {
   BranchFilter,
   PeriodFilter,
   LabelSelectFilter,
+  PairFilter,
   PostStatusFilter,
   ReportForm,
   ReportPrintRow,
@@ -30,6 +33,16 @@ const DATE_FORMAT = "DD-MM-YYYY";
 const TODAY = dayjs().format(DATE_FORMAT);
 
 const API = `${import.meta.env.VITE_API_URL}/RptReceivables`;
+// the GL Account lookups are the same ones the Ageing of Receivables report uses
+const GL_LOOKUP_API = `${import.meta.env.VITE_API_URL}/RptAgeingReceivables`;
+
+type AccountRow = { accountId: string; accountName: string };
+
+const toPairOption = (row: AccountRow): PairSelectOption => ({
+  value: row.accountId,
+  firstLabel: row.accountId,
+  secondLabel: row.accountName,
+});
 
 // Sends the login cookie, and the company / user kept at sign-in as a stopgap
 // (the server uses its session first and only falls back to these).
@@ -61,6 +74,8 @@ const yesNoOptions: Option[] = [
 type ReceivablesRequest = {
   allBranches: boolean;
   branchId: string;
+  allAccounts: boolean;
+  gAccountId: string;
   forPeriod: boolean; // false = As On Date
   fromDate: string; // DD/MM/YYYY (For A Period only)
   toDate: string; // DD/MM/YYYY (the As On Date, or the end of the period)
@@ -84,6 +99,13 @@ const RptReceivablesPage: React.FC<RptReceivablesPageProps> = ({ onClose }) => {
 
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(null); // lkpBranch
+
+  const [parentMode, setParentMode] = useState("One GL Account"); // rdgParentAccount
+  const [parentId, setParentId] = useState(""); // lkpGLAccountID / lkpGLAccountName
+  const [parentIdOptions, setParentIdOptions] = useState<PairSelectOption[]>([]);
+  const [parentNameOptions, setParentNameOptions] = useState<PairSelectOption[]>([]);
+  const parentSelectRef = useRef<SelectInstance<PairSelectOption, false> | null>(null);
+  const [parentFocusRequest, setParentFocusRequest] = useState(0);
 
   const [fromDate, setFromDate] = useState(TODAY); // dtpFromDate (also used as the As On Date)
   const [toDate, setToDate] = useState(TODAY); // dtpToDate
@@ -144,14 +166,48 @@ const RptReceivablesPage: React.FC<RptReceivablesPageProps> = ({ onClose }) => {
     };
   }, []);
 
+  // the GL Account lookups (shared with Ageing of Receivables)
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadAccounts = async () => {
+      try {
+        const res = await apiFetch(`${GL_LOOKUP_API}/lookups`);
+        const data = await res.json();
+        if (!res.ok || !data.success || cancelled) return;
+
+        setParentIdOptions((data.accountIds as AccountRow[]).map(toPairOption));
+        setParentNameOptions((data.accountNames as AccountRow[]).map(toPairOption));
+      } catch {
+        if (!cancelled) notify.error("Failed to load the GL Accounts");
+      }
+    };
+
+    loadAccounts();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (parentFocusRequest > 0) parentSelectRef.current?.focus();
+  }, [parentFocusRequest]);
+
   // VB ValidateMe: returns the request, or null after showing the message
   const buildRequest = (): ReceivablesRequest | null => {
     const oneBranch = branchMode === "One Branch";
+    const oneAccount = parentMode === "One GL Account";
     const valid = (v: string) => !!v && dayjs(v, DATE_FORMAT, true).isValid();
 
     if (oneBranch && !branch) {
       notify.warning("Please select a 'Branch'");
       document.getElementById("lkpBranch")?.focus();
+      return null;
+    }
+
+    if (oneAccount && !parentId) {
+      notify.warning("Please select a 'GL Account'");
+      parentSelectRef.current?.focus();
       return null;
     }
 
@@ -176,6 +232,8 @@ const RptReceivablesPage: React.FC<RptReceivablesPageProps> = ({ onClose }) => {
     return {
       allBranches: !oneBranch,
       branchId: oneBranch ? (branch?.value ?? "") : "",
+      allAccounts: !oneAccount,
+      gAccountId: oneAccount ? parentId : "",
       forPeriod: true,
       fromDate: slash(fromDate),
       toDate: slash(toDate),
@@ -249,6 +307,8 @@ const RptReceivablesPage: React.FC<RptReceivablesPageProps> = ({ onClose }) => {
   const handleClose = () => {
     setBranchMode("One Branch");
     setBranch(branchOptions[0] ?? null);
+    setParentMode("One GL Account");
+    setParentId("");
     setFromDate(TODAY);
     setToDate(TODAY);
     setPostStatus(postStatusOptions[0]);
@@ -283,9 +343,10 @@ const RptReceivablesPage: React.FC<RptReceivablesPageProps> = ({ onClose }) => {
 
   return (
       <div className="w-full min-h-full bg-white flex justify-center items-start">
-<div className="w-131">
+<div className="w-223">
     <ReportForm
       title="Receivables"
+      labelWidth={184}
       onKeyDown={handleEnterAsTab}
       cellFocus
       overlay={
@@ -310,6 +371,24 @@ const RptReceivablesPage: React.FC<RptReceivablesPageProps> = ({ onClose }) => {
         options={branchOptions}
         value={branch}
         onChange={setBranch}
+      />
+
+      <PairFilter
+        name="GL Account"
+        headingName="Account"
+        mode={parentMode}
+        onModeChange={(mode) => {
+          setParentMode(mode);
+          setParentId("");
+          if (mode === "One GL Account") setParentFocusRequest((n) => n + 1);
+        }}
+        options={parentIdOptions}
+        nameOptions={parentNameOptions}
+        value={parentId}
+        onChange={setParentId}
+        firstSelectRef={parentSelectRef}
+        firstWidth={142}
+        secondWidth={500}
       />
 
       <PeriodFilter from={fromDate} to={toDate} onFromChange={setFromDate} onToChange={setToDate} />
