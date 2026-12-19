@@ -943,9 +943,18 @@ const JournalPage: React.FC = () => {
       return;
     }
 
-    try {
-      setSaving(true);
+    // the Supplier Invoice confirmation; saving is set first, so repeated clicks cannot post twice
+    setSaving(true);
+    const confirmed = await confirm({
+      title: "Journal",
+      message: "Do you want to post ?",
+    });
+    if (!confirmed) {
+      setSaving(false);
+      return;
+    }
 
+    try {
       await postJournal(branch, journalNo.trim());
 
       notify.success("Document posted", () => {
@@ -956,7 +965,7 @@ const JournalPage: React.FC = () => {
     } finally {
       setSaving(false);
     }
-  }, [saving, branch, journalNo, journalDate, postJournal, clearForm]);
+  }, [saving, branch, journalNo, journalDate, postJournal, clearForm, confirm, notify]);
 
   /* =======================================================
      DELETE JOURNAL (VB cmdDelete_Click)

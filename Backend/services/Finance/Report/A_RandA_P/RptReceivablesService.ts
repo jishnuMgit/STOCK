@@ -17,17 +17,26 @@ export type ReceivablesParams = {
   toDate: string | null; // DD/MM/YYYY - For A Period only
   postStatus: 0 | 1 | 2; // 0 non posted, 1 posted, 2 all
   print0Bal: boolean;
+  allAccounts: boolean; // false = One GL Account
+  groupId: string; // GL Account Group ID (One GL Account)
+  gAccountId: string; // GL Account ID (One GL Account)
 };
 
 export type ReceivableRow = {
   accountId: string;
   accountName: string;
+  opening: number; // as the procedure returns it (fopbal)
+  balance: number; // as the procedure returns it (fbalance)
   debit: number;
   credit: number;
+  glId: string; // the GL account of the customer (the sections of All GL Accounts)
+  glName: string;
 };
 
 export type ReceivablesData = {
   rows: ReceivableRow[];
+  totalOpening: number;
+  totalBalance: number;
   totalDebit: number;
   totalCredit: number;
 };
@@ -105,6 +114,15 @@ export const getUserBranches = async (
     .filter((b) => b.brId !== "");
 };
 
+// the GL Account Group of a GL account (tblAccount.fAccountGroupID) - sent to the procedure next to the GL Account ID
+export const getGlGroup = async (coId: string, glId: string): Promise<{ groupId: string; glName: string }> => {
+  const { rows } = await pool.query(
+    `SELECT faccountgroupid, faccountname FROM dbo.tblaccount WHERE fcoid = $1 AND faccountid = $2`,
+    [coId, glId],
+  );
+  return { groupId: text(rows[0]?.faccountgroupid), glName: text(rows[0]?.faccountname) };
+};
+
 // ------------------------------------------------------------
 // THE REPORT - dbo.sp_rptreceivables (PROCEDURE with an INOUT refcursor)
 //   rdgbranch: 0 = ONE, 1 = ALL
@@ -113,7 +131,8 @@ export const getUserBranches = async (
 //   strfromdate / strtodate: For A Period only (NULL = As On Date)
 //   strasondate: the As On Date (or the end of the period)
 //   chkorderbyacname: false = by account id, true = by account name
-//   columns: fcsaccountid, fcsaccountname, fdebit, fcredit (+ others)
+//   rdgaccount: 0 = One GL Account, 1 = All GL Accounts; strgroupid / straccountid: GL Account Group ID / GL Account ID
+//   columns: fcsaccountid, fcsaccountname, fdebit, fcredit, fgaccountid, fgaccountname, fgroupid, fgroupname (+ others)
 // ------------------------------------------------------------
 export const getReceivables = async (
   p: ReceivablesParams,
@@ -131,6 +150,9 @@ export const getReceivables = async (
       p.postStatus,
       p.print0Bal,
       false, // p_chkorderbyacname: by account id
+      p.allAccounts ? 1 : 0, // p_rdgaccount
+      p.allAccounts ? null : p.groupId, // p_strgroupid
+      p.allAccounts ? null : p.gAccountId, // p_straccountid
     ],
     [
       "varchar", // p_pstrcoid
@@ -143,14 +165,21 @@ export const getReceivables = async (
       "smallint", // p_cbopoststatus
       "boolean", // p_blnprint0bal
       "boolean", // p_chkorderbyacname
+      "smallint", // p_rdgaccount
+      "varchar", // p_strgroupid
+      "varchar", // p_straccountid
     ],
   );
 
   const list: ReceivableRow[] = rows.map((r) => ({
     accountId: text(r.fcsaccountid),
     accountName: text(r.fcsaccountname),
+    opening: money(r.fopbal),
+    balance: money(r.fbalance),
     debit: money(r.fdebit),
     credit: money(r.fcredit),
+    glId: text(r.fgaccountid),
+    glName: text(r.fgaccountname),
   }));
 
   list.sort((a, b) =>
@@ -159,6 +188,8 @@ export const getReceivables = async (
 
   return {
     rows: list,
+    totalOpening: round2(list.reduce((t, r) => t + r.opening, 0)),
+    totalBalance: round2(list.reduce((t, r) => t + r.balance, 0)),
     totalDebit: round2(list.reduce((t, r) => t + r.debit, 0)),
     totalCredit: round2(list.reduce((t, r) => t + r.credit, 0)),
   };
