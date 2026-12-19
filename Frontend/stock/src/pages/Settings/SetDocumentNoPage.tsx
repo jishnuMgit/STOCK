@@ -909,14 +909,14 @@ const SetDocumentNo: React.FC = () => {
                       >
                         {/* DOCUMENT */}
 
-                        {/* no width: it takes what the other columns leave (about 24% on a wide screen) */}
+                        {/* no width: it takes what the other columns leave (about 30% on a wide screen) */}
                         <th className="border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap font-normal">
                           Document
                         </th>
 
                         {/* PREFIX */}
 
-                        <th className="w-[12.6667%] border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap font-normal">
+                        <th className="w-[11%] border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap font-normal">
                           Prefix
                         </th>
 
@@ -928,19 +928,19 @@ const SetDocumentNo: React.FC = () => {
 
                         {/* STRICT SERIAL */}
 
-                        <th className="w-[12.6667%] border-r border-slate-200 px-1 text-center whitespace-nowrap font-normal">
+                        <th className="w-[11%] border-r border-slate-200 px-1 text-center whitespace-nowrap font-normal">
                           Strict Serial
                         </th>
 
                         {/* MODE */}
 
-                        <th className="w-[12.6667%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
+                        <th className="w-[11%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
                           + Mode
                         </th>
 
                         {/* RESET */}
 
-                        <th className="w-[12.6667%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
+                        <th className="w-[11%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
                           Reset Mode
                         </th>
 

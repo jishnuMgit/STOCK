@@ -45,6 +45,7 @@ import StockDocumentPostRouter from "./Sales/Transaction/StockDocumentPostRouter
 import StockDocumentUnPostRouter from "./Sales/Transaction/StockDocumentUnPostRouter.js";
 import DocumentPostRouter from "./Finance/Transaction/DocumentPostRouter.js";
 import DocumentUnPostRouter from "./Finance/Transaction/DocumentUnPostRouter.js";
+import DocumentPrintRouter from "./Finance/Transaction/DocumentPrintRouter.js";
 import StockDocumentRePostRouter from "./Sales/Transaction/StockDocumentRePostRouter.js";
 import branchRouter from "./common/BranchRouter.js";
 import chartOfAccountRouter from "./Finance/Setup/COARouter.js";
@@ -140,6 +141,7 @@ router.use("/StockDocumentPost", StockDocumentPostRouter);
 router.use("/StockDocumentUnPost", StockDocumentUnPostRouter);
 router.use("/DocumentPost", DocumentPostRouter);
 router.use("/UnPostDocuments", DocumentUnPostRouter);
+router.use("/DocumentPrint", DocumentPrintRouter);
 router.use("/StockDocumentRePost", StockDocumentRePostRouter);
 router.use("/branch", branchRouter);
 router.use("/coa", chartOfAccountRouter);
