@@ -140,6 +140,11 @@ export const getBeginningBalance = async (req: AuthenticatedRequest, res: Respon
       success: true,
       chkSaved: current.lines.length > 0,
       chkPosted: current.posted,
+      // the page's C.: / M.: (the same keys as the General Ledger Beginning Balance)
+      txtSavedBy: current.header?.fcuserid ?? "",
+      txtSavedOn: current.header?.fcuserdate ?? "",
+      txtModifiedBy: current.header?.fmuserid ?? "",
+      txtModifiedOn: current.header?.fmuserdate ?? "",
       data: mapRows(current.lines, csBeginningBalanceLineKeys),
     });
   } catch (error: unknown) {
