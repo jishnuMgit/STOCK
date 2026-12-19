@@ -8,8 +8,9 @@ const DOC_TYPE = "BG";
 
 export type Lookup = { id: string; name: string };
 
-// the same customers/suppliers twice: by ID (the ID box) and by name (the name box)
-export type PartyLists = { byId: Lookup[]; byName: Lookup[] };
+// the same customers/suppliers twice: by ID (the ID box) and by name (the name box); rdgCS: "C" customer, "S" supplier
+export type Party = Lookup & { rdgCS: string };
+export type PartyLists = { byId: Party[]; byName: Party[] };
 
 export type BalanceRow = {
   lkpBranch: string;
@@ -24,7 +25,10 @@ export type BalanceRow = {
   txtOriginalDocNo?: string;
 };
 
-export type Balance = { chkSaved: boolean; chkPosted: boolean; rows: BalanceRow[] };
+// audit: who saved / last modified the balance and when, shown as C.: / M.:
+export type Audit = { createdBy: string; modifiedBy: string };
+
+export type Balance = { chkSaved: boolean; chkPosted: boolean; audit: Audit; rows: BalanceRow[] };
 
 export const emptyRow = (): BalanceRow => ({
   lkpBranch: "",
@@ -65,9 +69,10 @@ const post = (path: string, body: object) =>
     body: JSON.stringify(body),
   });
 
-const toParty = (row: { lkpCSAccountID: string; lkpCSAccountName: string | null }): Lookup => ({
+const toParty = (row: { lkpCSAccountID: string; lkpCSAccountName: string | null; rdgCS: string | null }): Party => ({
   id: row.lkpCSAccountID,
   name: row.lkpCSAccountName ?? "",
+  rdgCS: row.rdgCS ?? "",
 });
 
 // DD-MM-YYYY <-> YYYY-MM-DD
@@ -117,6 +122,10 @@ export function useCSBeginningBalance() {
     return {
       chkSaved: result.chkSaved,
       chkPosted: result.chkPosted,
+      audit: {
+        createdBy: result.txtSavedBy ? `${result.txtSavedBy} ${result.txtSavedOn ?? ""}`.trim() : "",
+        modifiedBy: result.txtModifiedBy ? `${result.txtModifiedBy} ${result.txtModifiedOn ?? ""}`.trim() : "",
+      },
       rows: result.data.map((row: BalanceRow & { txtSlNo?: number }) => ({
         txtOriginalSlNo: row.txtSlNo,
         lkpOriginalBranch: row.lkpBranch,

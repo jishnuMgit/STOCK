@@ -30,6 +30,10 @@ import AuditInfo from "../../../../components/common/AuditInfo";
 import Header from "../../../../components/common/Header";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
+import { apiFetch } from "../../../../utils/session";
+import InvoicePrint from "../../../../components/Transaction/Invoice/InvoicePrint";
+import { buildInvoicePdf } from "../../../../components/Transaction/Invoice/InvoicePdf";
+import type { InvoicePrintData } from "../../../../types/invoicetypes";
 
 dayjs.extend(customParseFormat);
 
@@ -328,6 +332,9 @@ const Invoice1Page: React.FC = () => {
   const [header, setHeader] = useState<InvoiceHeader>(emptyHeader);
   const [rows, setRows] = useState<InvoiceRow[]>(createRows);
   const [mode, setMode] = useState<"S" | "M">("S");
+  const [isPrint, setIsPrint] = useState(false);
+  const [printData, setPrintData] = useState<InvoicePrintData | null>(null);
+  const [printLoading, setPrintLoading] = useState(false);
   const [audit, setAudit] = useState({ savedBy: "", modifiedBy: "" });
   const [branches, setBranches] = useState<Option[]>([]);
   const [customers, setCustomers] = useState<CustomerLookup[]>([]);
@@ -530,6 +537,8 @@ const Invoice1Page: React.FC = () => {
   }, []);
 
   const handleClear = useCallback(async () => {
+    setIsPrint(false);
+    setPrintData(null);
     setHeader(emptyHeader());
     setRows(createRows());
     setMode("S");
@@ -679,7 +688,65 @@ const Invoice1Page: React.FC = () => {
     }
   }, [mode, confirm, deleteInvoice, header.brId, header.docNo, handleClear]);
 
-  const handlePrint = useCallback(() => window.print(), []);
+  const handlePrint = useCallback(async () => {
+    if (printLoading) return;
+
+    if (!header.brId.trim()) {
+      notify.warning("Please select a branch");
+      return;
+    }
+    if (!header.docNo.trim()) {
+      notify.warning("Please enter an invoice number");
+      document.getElementById("txtDocNo")?.focus();
+      return;
+    }
+
+    setPrintLoading(true);
+    try {
+      const params = new URLSearchParams({
+        brId: header.brId,
+        docType: "INV",
+        docNo: header.docNo.trim(),
+      });
+      const response = await apiFetch(
+        `${import.meta.env.VITE_API_URL}/invoice/print?${params}`,
+      );
+      const result = (await response.json()) as {
+        success?: boolean;
+        data?: InvoicePrintData;
+        message?: string;
+      };
+
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(result.message || "Failed to fetch invoice print data.");
+      }
+
+      setPrintData(result.data);
+      setIsPrint(true);
+    } catch (error) {
+      console.error("Invoice print data fetch error:", error);
+      notify.error(
+        error instanceof Error
+          ? error.message
+          : "Cannot connect to the Invoice API.",
+      );
+    } finally {
+      setPrintLoading(false);
+    }
+  }, [header.brId, header.docNo, notify, printLoading]);
+
+  // Prevent this page's print action from falling back to Chrome's native
+  // whole-page print dialog. Print must be handled by the invoice preview.
+  useEffect(() => {
+    const originalPrint = window.print;
+    window.print = () => {
+      void handlePrint();
+    };
+
+    return () => {
+      window.print = originalPrint;
+    };
+  }, [handlePrint]);
 
   /* ---------- keyboard shortcuts: Ctrl+S / D / M / P ----------
      One window listener for the page's life. It reads the latest
@@ -1093,8 +1160,9 @@ const Invoice1Page: React.FC = () => {
               />
               <ActionButton
                 id="btnPrint"
-                label="Print"
+                label={printLoading ? "Loading..." : "Print"}
                 underlineIndex={0}
+                disabled={printLoading}
                 onClick={handlePrint}
               />
               <ActionButton
@@ -1105,6 +1173,21 @@ const Invoice1Page: React.FC = () => {
               />
             </div>
           </footer>
+
+          {isPrint && printData && (
+            <InvoicePrint
+              data={printData}
+              fileBase={`Invoice-${header.brId}-${printData.invoiceNo}`.replace(
+                /[^\w.-]+/g,
+                "_",
+              )}
+              buildPdf={buildInvoicePdf}
+              onClose={() => {
+                setIsPrint(false);
+                setPrintData(null);
+              }}
+            />
+          )}
 
           {dialog}
         </main>

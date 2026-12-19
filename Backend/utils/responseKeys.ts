@@ -515,6 +515,7 @@ export const beginningBalanceAccountKeys: KeyMap = {
 export const csBeginningBalanceAccountKeys: KeyMap = {
   fcsaccountid: "lkpCSAccountID",
   fcsaccountname: "lkpCSAccountName",
+  fcs: "rdgCS",
 };
 
 export const csBeginningBalanceLineKeys: KeyMap = {

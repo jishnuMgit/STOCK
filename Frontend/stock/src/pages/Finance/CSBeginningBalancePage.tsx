@@ -26,7 +26,9 @@ import CommonTableSelect, {
   type TableSelectOption,
 } from "../../components/common/CommonTableSelect";
 import ActionButton from "../../components/common/ActionButton";
+import AuditInfoRow from "../../components/common/AuditInfoRow";
 import Header from "../../components/common/Header";
+import { CustomRadio } from "../../components/common/ReportFormParts";
 import ReportPreview from "../../components/common/ReportPreview";
 import {
   buildHtml,
@@ -42,7 +44,7 @@ const PAGE_TITLE = "Customer/Supplier Beginning Balance";
 const DATE_FORMAT = "DD-MM-YYYY";
 // dbo.tblmenu fmenuid of this page
 const MENU_ID = "110113";
-const ROW_COUNT = 16;
+const ROW_COUNT = 12;
 
 const createRows = () => Array.from({ length: ROW_COUNT }, emptyRow);
 const getCoId = () => localStorage.getItem("PstrCoID") ?? "";
@@ -74,7 +76,7 @@ const padRows = (list: BalanceRow[]) => [
 ];
 
 /* # | Branch | Document No. | Date | Debit Amt. | Credit Amt. | Description */
-const COLS = "grid-cols-[40px_200px_130px_120px_130px_130px_minmax(300px,1fr)]";
+const COLS = "grid-cols-[40px_200px_140px_140px_130px_130px_minmax(200px,1fr)]";
 // the cell the cursor is in is outlined, as in the other grids
 const cellCls = `flex min-w-0 items-center border-r border-b border-[#B7ECD0] ${GRID_CELL_FOCUS_CLASS}`;
 const headCls = "border-r border-[#B7ECD0] px-1 py-2";
@@ -82,20 +84,20 @@ const gridInputCls =
   "h-full w-full bg-transparent px-1 text-[14px] outline-none";
 // the Receipt screen's date picker, without its box so that it sits in a grid cell
 const DATE_CELL_SX = {
-  width: "100%",
+  width: "140px",
   "& .MuiPickersInputBase-root": {
     height: "30px",
     minHeight: "30px",
     padding: "0 2px 0 4px",
-    fontSize: "14px",
+    fontSize: "12px",
     borderRadius: 0,
   },
-  "& .MuiPickersInputBase-sectionsContainer": { padding: "0 !important" },
-  "& .MuiPickersInputBase-sectionContent": { fontSize: "14px", color: "#344054" },
+  "& .MuiPickersInputBase-sectionsContainer": { padding: "0 !important", transform: "translateY(1px)" },
+  "& .MuiPickersInputBase-sectionContent": { fontSize: "12px", color: "#344054" },
   "& .MuiInputAdornment-root": { margin: 0 },
   "& .MuiIconButton-root": { width: "24px", height: "24px", padding: "2px", margin: 0 },
   "& .MuiSvgIcon-root": { fontSize: "16px" },
-  "& .MuiPickersOutlinedInput-notchedOutline": { border: "none" },
+  "& .MuiPickersOutlinedInput-notchedOutline": { border: "none !important" },
 };
 
 // an empty line stays blank (no DD-MM-YYYY) until the box is entered
@@ -118,15 +120,15 @@ const BRANCH_COLUMNS: Column[] = [
   { key: "label", label: "Branch", width: "198px" },
   { key: "value", label: "ID", width: "50px" },
 ];
-// ID list - Name starts where the name box starts (ID box 120px + 4px gap)
+// ID list - Name starts where the name box starts (ID box 142px + 4px gap)
 const ID_COLUMNS: Column[] = [
-  { key: "value", label: "Account ID", width: "123px" },
+  { key: "value", label: "Account ID", width: "145px" },
   { key: "name", label: "Account Name" },
 ];
-// name list - ID starts where the name box (450px) ends
+// name list - ID starts where the name box (500px) ends
 const NAME_COLUMNS: Column[] = [
-  { key: "name", label: "Account Name", width: "448px" },
-  { key: "value", label: "Account ID", width: "120px" },
+  { key: "name", label: "Account Name", width: "498px" },
+  { key: "value", label: "Account ID", width: "142px" },
 ];
 // header 35px + 14 rows of 32px: no scrollbar until there are more than 14
 const LIST_MAX_HEIGHT = "483px";
@@ -199,10 +201,12 @@ const CSBeginningBalancePage: React.FC = () => {
   const handleEnterAsTab = useEnterAsTab();
 
   const perms = useButtonPermissions(MENU_ID);
+  const [rdgCS, setRdgCS] = useState<"C" | "S">("C"); // Customer or Supplier: whose accounts the two boxes list
   const [lkpCSAccountID, setLkpCSAccountID] = useState("");
   const [rows, setRows] = useState<BalanceRow[]>(createRows);
   const [chkSaved, setChkSaved] = useState(false); // has lines: the button is Modify
   const [chkPosted, setChkPosted] = useState(false); // posted: only Print and Clear
+  const [audit, setAudit] = useState({ createdBy: "", modifiedBy: "" }); // C.: / M.:
   const [ready, setReady] = useState(false); // balances loaded for this party
   const [branches, setBranches] = useState<Lookup[]>([]);
   const [parties, setParties] = useState<PartyLists>({ byId: [], byName: [] });
@@ -227,12 +231,12 @@ const CSBeginningBalancePage: React.FC = () => {
     [branches],
   );
   const idOptions = useMemo(
-    () => parties.byId.map((p) => ({ value: p.id, label: p.id, name: p.name })),
-    [parties],
+    () => parties.byId.filter((p) => p.rdgCS === rdgCS).map((p) => ({ value: p.id, label: p.id, name: p.name })),
+    [parties, rdgCS],
   );
   const nameOptions = useMemo(
-    () => parties.byName.map((p) => ({ value: p.id, label: p.name, name: p.name })),
-    [parties],
+    () => parties.byName.filter((p) => p.rdgCS === rdgCS).map((p) => ({ value: p.id, label: p.name, name: p.name })),
+    [parties, rdgCS],
   );
 
   const totals = useMemo(
@@ -250,6 +254,7 @@ const CSBeginningBalancePage: React.FC = () => {
       setRows(createRows());
       setChkSaved(false);
       setChkPosted(false);
+      setAudit({ createdBy: "", modifiedBy: "" });
       setReady(false);
       if (!id) {
         focusLater("lkpCSAccountID");
@@ -261,6 +266,7 @@ const CSBeginningBalancePage: React.FC = () => {
         setRows(padRows(balance.rows));
         setChkSaved(balance.chkSaved);
         setChkPosted(balance.chkPosted);
+        setAudit(balance.audit);
         setReady(true);
         if (!balance.chkPosted) focusLater("lkpBranch-0");
       } catch (err) {
@@ -271,14 +277,18 @@ const CSBeginningBalancePage: React.FC = () => {
     [fetchBalances, notify],
   );
 
-  /* a line holds either a debit or a credit; a blank row stays at the bottom */
+  // switching Customer / Supplier empties the chosen account and its lines
+  const changeCS = (next: "C" | "S") => {
+    setRdgCS(next);
+    void handlePartyChange("");
+  };
+
+  /* a line can hold a debit, a credit or both; a blank row stays at the bottom */
   const handleRowChange = useCallback(
     (index: number, patch: Partial<BalanceRow>) => {
       if (chkPosted) return;
       setRows((prev) => {
         const next = prev.map((r, i) => (i === index ? { ...r, ...patch } : r));
-        if (patch.txtDebit) next[index].txtCredit = "";
-        if (patch.txtCredit) next[index].txtDebit = "";
         if (index === next.length - 1 && isEntered(next[index])) next.push(emptyRow());
         return next;
       });
@@ -512,41 +522,47 @@ const CSBeginningBalancePage: React.FC = () => {
     <div className="min-h-full w-full min-w-fit bg-white pt-5 pb-2">
       <main
         onKeyDown={handleEnterAsTab}
-        className="mx-auto w-full max-w-322 min-w-289 border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+        className="mx-auto w-full max-w-275 min-w-275 border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
       >
         {messageDialog}
         <Header Name={PAGE_TITLE} />
 
         <section className="flex items-center gap-1 px-3 py-3">
-          <label htmlFor="lkpCSAccountID" className="pr-1 text-[14px] text-black">
-            Customer/Supplier :
-          </label>
-          <div className="w-30">
+          <div
+            id="rdgCS"
+            role="radiogroup"
+            aria-label="Customer or Supplier"
+            className="mr-1 flex h-[30px] items-center gap-4 rounded-sm border border-gray-300 bg-white px-2 focus-within:border-[#9fdfbc] focus-within:shadow-[0_0_0_1px_#9fdfbc]"
+          >
+            <CustomRadio name="rdgCS" value="C" label="Customer" checked={rdgCS === "C"} onChange={() => changeCS("C")} />
+            <CustomRadio name="rdgCS" value="S" label="Supplier" checked={rdgCS === "S"} onChange={() => changeCS("S")} />
+          </div>
+          <div className="w-35.5">
             <Dropdown
               inputId="lkpCSAccountID"
               value={lkpCSAccountID}
               options={idOptions}
               columns={ID_COLUMNS}
               onChange={handlePartyChange}
-              menuWidth="574px"
+              menuWidth="646px"
             />
           </div>
-          <div className="w-112.5">
+          <div className="w-125">
             <Dropdown
               inputId="lkpCSAccountName"
               value={lkpCSAccountID}
               options={nameOptions}
               columns={NAME_COLUMNS}
               onChange={handlePartyChange}
-              menuWidth="570px"
+              menuWidth="642px"
             />
           </div>
         </section>
 
         <div className="mx-3 border border-[#B7ECD0]">
-          {/* grows with the screen (300px = the rest of the page), never below 420px: a big screen shows all the lines */}
-          <div className="max-h-[max(420px,calc(100vh-300px))] overflow-auto">
-            <div className="min-w-270 pb-px">
+          {/* the header and 12 lines: the scroll bar comes only with more than 12 lines */}
+          <div className="max-h-[422px] overflow-auto">
+            <div className="min-w-245 pb-px">
               <div
                 className={`sticky top-0 z-10 grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-semibold text-slate-700`}
               >
@@ -605,12 +621,29 @@ const CSBeginningBalancePage: React.FC = () => {
 
         {/* totals sit under Debit Amt. and Credit Amt. */}
         <div className={`mx-3 grid ${COLS} items-center py-2`}>
-          <div className="col-span-4 pr-2 text-right text-[14px]">Total :</div>
+          {/* Balance : (Dr.- Cr.) left of "Total", as on the Beginning Balance screen */}
+          <div className="col-span-2 col-start-2 flex items-center justify-end gap-2">
+            <label htmlFor="txtBalance" className="whitespace-nowrap text-[14px] text-[#505050]">
+              Balance : (Dr.- Cr.) :
+            </label>
+            <input
+              id="txtBalance"
+              name="txtBalance"
+              type="text"
+              value={money(Math.round((totals.debit - totals.credit) * 100) / 100 || 0)}
+              readOnly
+              tabIndex={-1}
+              className="h-7.5 w-[126px] rounded border border-gray-300 bg-white pl-2 pr-[2px] text-right text-[14px] text-red-600 outline-none"
+            />
+          </div>
+          <div className="col-start-4 pr-2 text-right text-[14px]">Total :</div>
           <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.debit)}</div>
           <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.credit)}</div>
         </div>
 
-        <footer className="flex flex-wrap justify-center gap-2 pb-3 mt-1">
+        <footer className="relative flex flex-wrap justify-center gap-2 pb-3 mt-1">
+          {/* C.: / M.: at the bottom left, in the row of the buttons (the same place as on the other screens) */}
+          <AuditInfoRow createdBy={audit.createdBy} modifiedBy={audit.modifiedBy} className="absolute bottom-3 left-4" />
           <ActionButton
             id={chkSaved ? "btnModify" : "btnSave"}
             label={chkSaved ? "Modify" : "Save"}

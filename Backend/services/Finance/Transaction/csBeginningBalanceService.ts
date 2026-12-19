@@ -10,13 +10,18 @@ import { toAmount } from "../../../validators/BeginningBalanceValidator.js";
    The Branch box uses the Beginning Balance lookup (the user's branches, by position no).
 ========================================================= */
 
-export type CSAccount = { fcsaccountid: string; fcsaccountname: string | null };
+// fcs: "C" customer, "S" supplier
+export type CSAccount = { fcsaccountid: string; fcsaccountname: string | null; fcs: string | null };
 
 export type CSBeginningBalanceHeader = {
   flines: number;
   fcuserid: string | null;
   // the creator time, handed back on a Modify
   fcuserdateraw: string | null;
+  // for the page's C.: / M.:
+  fcuserdate?: string | null;
+  fmuserid?: string | null;
+  fmuserdate?: string | null;
   fpost: boolean;
 };
 
@@ -55,12 +60,12 @@ export async function getCSBeginningBalanceAccountListService(
   PstrCoID: string
 ): Promise<{ byId: CSAccount[]; byName: CSAccount[] }> {
   const byId = await pool.query(
-    `SELECT fcsaccountid, fcsaccountname FROM dbo.tblaccountcs WHERE fcoid = $1 ORDER BY fcsaccountid`,
+    `SELECT fcsaccountid, fcsaccountname, fcs FROM dbo.tblaccountcs WHERE fcoid = $1 ORDER BY fcsaccountid`,
     [PstrCoID]
   );
 
   const byName = await pool.query(
-    `SELECT fcsaccountid, fcsaccountname FROM dbo.tblaccountcs WHERE fcoid = $1 ORDER BY fcsaccountname, fcsaccountid`,
+    `SELECT fcsaccountid, fcsaccountname, fcs FROM dbo.tblaccountcs WHERE fcoid = $1 ORDER BY fcsaccountname, fcsaccountid`,
     [PstrCoID]
   );
 
@@ -174,12 +179,12 @@ const inTransaction = async <T>(work: (client: PoolClient) => Promise<T>): Promi
 export async function getCSBeginningBalanceService(
   PstrCoID: string,
   lkpCSAccountID: string
-): Promise<{ lines: CSBeginningBalanceLine[]; posted: boolean }> {
+): Promise<{ lines: CSBeginningBalanceLine[]; posted: boolean; header?: CSBeginningBalanceHeader }> {
   return inTransaction(async (client) => {
     const header = (await fetchCursor<CSBeginningBalanceHeader>(client, "GHD", PstrCoID, lkpCSAccountID))[0];
     const lines = await fetchCursor<CSBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
 
-    return { lines, posted: header?.fpost === true };
+    return { lines, posted: header?.fpost === true, header };
   });
 }
 

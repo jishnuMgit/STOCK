@@ -3,7 +3,7 @@
 ========================================================= */
 
 .side-nav {
-  width: clamp(230px, 17vw, 290px);
+  width: clamp(230px, 17vw, 250px);
   height: 100vh;
 
   flex: 0 0 auto;
