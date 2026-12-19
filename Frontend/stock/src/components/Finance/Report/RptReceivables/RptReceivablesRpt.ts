@@ -18,6 +18,8 @@ export type ReceivableRow = {
   credit: number;
 };
 
+export type ReceivableSection = { title: string; rows: ReceivableRow[]; totalDebit: number; totalCredit: number };
+
 export type PrintReport = {
   coName: string;
   heading: string;
@@ -26,6 +28,9 @@ export type PrintReport = {
   rows: ReceivableRow[];
   totalDebit: number;
   totalCredit: number;
+  grouped?: boolean; // All GL Accounts: a block (GL account line, column labels, rows, Total) for each GL account, then a Grand Total
+  account?: string; // One GL Account: its line above the column labels
+  sections?: ReceivableSection[];
 };
 
 // VB {0:#,#0.00}
@@ -45,6 +50,30 @@ const rowHtml = (r: ReceivableRow) => `<tr>
   <td class="r">${amount(r.credit)}</td>
 </tr>`;
 
+const HEAD = `<tr>
+  <th>Account ID</th><th>Account Name</th>
+  <th class="r">Debit</th><th class="r">Credit</th>
+</tr>`;
+
+const lineHtml = (t: string) => `<tr><td colspan="4" class="group" style="text-align:left;font-weight:normal;border:0">${esc(t)}</td></tr>`;
+
+const totalHtml = (label: string, d: number, c: number) => `<tr class="tot">
+  <td colspan="2" class="r"><b>${label}</b></td>
+  <td class="r"><b>${amount(d)}</b></td>
+  <td class="r"><b>${amount(c)}</b></td>
+</tr>`;
+
+const bodyHtml = (r: PrintReport) => {
+  if (r.grouped && r.sections) {
+    const blocks = r.sections.map(
+      (s) => `${lineHtml(s.title)}\n${HEAD}\n${s.rows.map(rowHtml).join("\n")}\n${totalHtml("Total :", s.totalDebit, s.totalCredit)}`,
+    );
+    if (r.sections.length > 1) blocks.push(totalHtml("Grand Total :", r.totalDebit, r.totalCredit));
+    return blocks.join("\n");
+  }
+  return `${r.rows.map(rowHtml).join("\n")}\n${totalHtml("Total :", r.totalDebit, r.totalCredit)}`;
+};
+
 export const buildHtml = (r: PrintReport) => `<!doctype html>
 <html>
 <head>
@@ -63,18 +92,11 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     <tr><td colspan="4" class="head" style="border:0">${esc(r.heading)}</td></tr>
     <tr><td colspan="4" class="pagerow" style="border:0"></td></tr>
     <tr><td colspan="4" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
-    <tr>
-      <th>Account ID</th><th>Account Name</th>
-      <th class="r">Debit</th><th class="r">Credit</th>
-    </tr>
+    ${r.account ? lineHtml(r.account) : ""}
+    ${r.grouped ? "" : HEAD}
   </thead>
   <tbody>
-    ${r.rows.map(rowHtml).join("\n")}
-    <tr class="tot">
-      <td colspan="2" class="r"><b>Total :</b></td>
-      <td class="r"><b>${amount(r.totalDebit)}</b></td>
-      <td class="r"><b>${amount(r.totalCredit)}</b></td>
-    </tr>
+    ${bodyHtml(r)}
   </tbody>
 </table>
 </body>

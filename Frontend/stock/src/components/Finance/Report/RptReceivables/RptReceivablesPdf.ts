@@ -16,7 +16,9 @@ import {
 } from "../../../common/reportPdf";
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { amount, COL_WIDTHS, type PrintReport } from "./RptReceivablesRpt";
+import { amount, COL_WIDTHS, type PrintReport, type ReceivableRow } from "./RptReceivablesRpt";
+
+const HEAD_LABELS = ["Account ID", "Account Name", "Debit", "Credit"];
 
 export const buildReceivablesPdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -29,17 +31,36 @@ export const buildReceivablesPdf = async (report: PrintReport): Promise<Blob> =>
 
   const tot = { halign: "right" as const, fontStyle: "bold" as const };
 
-  const body: CellDef[][] = report.rows.map((r) => [
+  const rowCells = (r: ReceivableRow): CellDef[] => [
     { content: r.accountId },
     { content: r.accountName },
     { content: amount(r.debit), styles: { halign: "right" as const } },
     { content: amount(r.credit), styles: { halign: "right" as const } },
-  ]);
-  body.push([
-    { content: "Total :", colSpan: 2, styles: tot },
-    { content: amount(report.totalDebit), styles: tot },
-    { content: amount(report.totalCredit), styles: tot },
-  ]);
+  ];
+  const totalRow = (label: string, d: number, c: number): CellDef[] => [
+    { content: label, colSpan: 2, styles: tot },
+    { content: amount(d), styles: tot },
+    { content: amount(c), styles: tot },
+  ];
+  const lineRow = (text: string, gapAbove = 1.5): CellDef[] => [
+    { content: text, colSpan: 4, styles: { halign: "left" as const, cellPadding: { top: gapAbove, bottom: 1.5, left: 0, right: 0 }, lineWidth: 0 } },
+  ];
+  const labelRow = (): CellDef[] => HEAD_LABELS.map((t, i) => ({ content: t, styles: { halign: i >= 2 ? ("right" as const) : ("left" as const), fontStyle: "bold" as const } }));
+
+  const grouped = !!(report.grouped && report.sections);
+  const body: CellDef[][] = [];
+  if (grouped) {
+    report.sections!.forEach((s, i) => {
+      body.push(lineRow(s.title, i > 0 ? 4.2 : 1.5), labelRow());
+      s.rows.forEach((r) => body.push(rowCells(r)));
+      body.push(totalRow("Total :", s.totalDebit, s.totalCredit));
+    });
+    if (report.sections!.length > 1) body.push(totalRow("Grand Total :", report.totalDebit, report.totalCredit));
+  } else {
+    if (report.account) body.push(lineRow(report.account));
+    report.rows.forEach((r) => body.push(rowCells(r)));
+    body.push(totalRow("Total :", report.totalDebit, report.totalCredit));
+  }
 
   const columnStyles: Record<number, { cellWidth: number }> = {};
   COL_WIDTHS.forEach((w, i) => {
@@ -56,14 +77,19 @@ export const buildReceivablesPdf = async (report: PrintReport): Promise<Blob> =>
     // the stock look (common/reportPdf.ts, STOCK_DOCUMENT_PDF): the cell space, the thin light lines drawn once
     ...stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX),
     columnStyles,
-    head: [
-      [
-        { content: "Account ID", styles: { halign: "left" } },
-        { content: "Account Name", styles: { halign: "left" } },
-        { content: "Debit", styles: { halign: "right" } },
-        { content: "Credit", styles: { halign: "right" } },
-      ],
-    ],
+    // grouped: every block carries its own column labels (a row of the body), so no table head
+    ...(grouped
+      ? {}
+      : {
+          head: [
+            [
+              { content: "Account ID", styles: { halign: "left" as const } },
+              { content: "Account Name", styles: { halign: "left" as const } },
+              { content: "Debit", styles: { halign: "right" as const } },
+              { content: "Credit", styles: { halign: "right" as const } },
+            ],
+          ],
+        }),
     body,
     // company / heading / branch - drawn on every page
     didDrawPage: () => drawStockReportTitle(doc, pageW, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false), // the branch name not bold

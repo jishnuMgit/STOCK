@@ -13,6 +13,10 @@ export type ReceivablesReport = {
   rows: ReceivableRow[];
   totalDebit: number;
   totalCredit: number;
+  // the printed report groups by GL account; the Excel file stays one flat list
+  grouped?: boolean;
+  account?: string;
+  sections?: unknown[];
 };
 
 const AMOUNT = "#,##0.00";
