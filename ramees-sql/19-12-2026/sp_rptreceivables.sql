@@ -4,7 +4,8 @@
 --   -> GL account group (tblaccount.faccountgroupid).
 -- New parameters: p_rdgaccount (0 = One GL Account, 1 = All GL Accounts), p_strgroupid (GL Account Group ID, optional),
 -- p_straccountid (GL Account ID). The rows now also return fgaccountid, fgaccountname, fgroupid, fgroupname.
--- The calculations (opening balance, debit, credit, closing balance) and the branch / date / post status / zero balance filters are unchanged.
+-- Temporary tables are named with a leading # ("#tblReceivables", "#tblReceivablesSUM"). Opening (fopbal), Debit (fdebit), Credit (fcredit) and
+-- Balance (fbalance = opening + debit - credit) are returned for every customer. The calculations (opening balance, debit, credit, closing balance) and the branch / date / post status / zero balance filters are unchanged.
 
 DROP PROCEDURE IF EXISTS dbo.sp_rptreceivables(character varying, smallint, character varying, smallint, character varying, character varying, character varying, smallint, boolean, boolean, refcursor);
 
@@ -34,10 +35,10 @@ BEGIN
     v_todate   := to_date(p_strtodate,   'DD/MM/YYYY');
     v_asondate := to_date(p_strasondate, 'DD/MM/YYYY');
 
-    DROP TABLE IF EXISTS tmp_tblreceivables;
-    DROP TABLE IF EXISTS tmp_tblreceivablessum;
+    DROP TABLE IF EXISTS "#tblReceivables";
+    DROP TABLE IF EXISTS "#tblReceivablesSUM";
 
-    CREATE TEMP TABLE tmp_tblreceivables
+    CREATE TEMP TABLE "#tblReceivables"
     (
         fcoid varchar(3),
         fcsaccountid varchar(12),
@@ -49,7 +50,7 @@ BEGIN
         fcu_drcr numeric(18,2) DEFAULT 0
     ) ON COMMIT DROP;
 
-    CREATE TEMP TABLE tmp_tblreceivablessum
+    CREATE TEMP TABLE "#tblReceivablesSUM"
     (
         fcoid varchar(3),
         fcsaccountid varchar(12),
@@ -65,8 +66,10 @@ BEGIN
     ----------------------------------------------------------------
     IF p_rdgperiod = 0 THEN
 
-        INSERT INTO tmp_tblreceivables (fcoid, fcsaccountid, fdrcr)
+        INSERT INTO "#tblReceivables" (fcoid, fcsaccountid, fdebit, fcredit, fdrcr)
         SELECT f.fcoid, f.fcsaccountid,
+               SUM(COALESCE(f.fdebit, 0)),
+               SUM(COALESCE(f.fcredit, 0)),
                SUM(COALESCE(f.fdebit, 0) - COALESCE(f.fcredit, 0))
         FROM dbo.tblarap f
         WHERE f.fcoid = p_pstrcoid
@@ -81,15 +84,15 @@ BEGIN
         GROUP BY f.fcoid, f.fcsaccountid;
 
         IF p_blnprint0bal = false THEN
-            DELETE FROM tmp_tblreceivables WHERE fdrcr = 0;   -- FIX: was fdrc
+            DELETE FROM "#tblReceivables" WHERE fdrcr = 0;   -- FIX: was fdrc
         END IF;
 
-        UPDATE tmp_tblreceivables
-        SET fdebit  = CASE WHEN fdrcr > 0 THEN ABS(fdrcr) ELSE 0 END,
-            fcredit = CASE WHEN fdrcr < 0 THEN ABS(fdrcr) ELSE 0 END;
+        UPDATE "#tblReceivables"
+        SET fopbal = 0,
+            fbalance = fdrcr;
 
         IF p_rdgaccount = 0 THEN
-            DELETE FROM tmp_tblreceivables t
+            DELETE FROM "#tblReceivables" t
              WHERE NOT EXISTS (
                    SELECT 1
                      FROM dbo.tblaccountcs c
@@ -104,7 +107,7 @@ BEGIN
             OPEN p_result FOR
             SELECT a.*, b.fcsaccountname, b.fgaccountid, ga.faccountname AS fgaccountname,
                    ga.faccountgroupid AS fgroupid, gg.faccountname AS fgroupname
-            FROM tmp_tblreceivables a
+            FROM "#tblReceivables" a
             LEFT JOIN dbo.tblaccountcs b
                    ON a.fcoid = b.fcoid AND a.fcsaccountid = b.fcsaccountid
             LEFT JOIN dbo.tblaccount ga ON ga.fcoid = b.fcoid AND ga.faccountid = b.fgaccountid
@@ -114,7 +117,7 @@ BEGIN
             OPEN p_result FOR
             SELECT a.*, b.fcsaccountname, b.fgaccountid, ga.faccountname AS fgaccountname,
                    ga.faccountgroupid AS fgroupid, gg.faccountname AS fgroupname
-            FROM tmp_tblreceivables a
+            FROM "#tblReceivables" a
             LEFT JOIN dbo.tblaccountcs b
                    ON a.fcoid = b.fcoid AND a.fcsaccountid = b.fcsaccountid
             LEFT JOIN dbo.tblaccount ga ON ga.fcoid = b.fcoid AND ga.faccountid = b.fgaccountid
@@ -128,7 +131,7 @@ BEGIN
     ELSE
 
         -- opening balance before from date
-        INSERT INTO tmp_tblreceivables (fcoid, fcsaccountid, fopbal)
+        INSERT INTO "#tblReceivables" (fcoid, fcsaccountid, fopbal)
         SELECT f.fcoid, f.fcsaccountid,
                SUM(COALESCE(f.fdebit, 0) - COALESCE(f.fcredit, 0))
         FROM dbo.tblarap f
@@ -144,7 +147,7 @@ BEGIN
         GROUP BY f.fcoid, f.fcsaccountid;
 
         -- current period debit / credit
-        INSERT INTO tmp_tblreceivables (fcoid, fcsaccountid, fdebit, fcredit, fcu_drcr)
+        INSERT INTO "#tblReceivables" (fcoid, fcsaccountid, fdebit, fcredit, fcu_drcr)
         SELECT f.fcoid, f.fcsaccountid,
                SUM(COALESCE(f.fdebit, 0)),
                SUM(COALESCE(f.fcredit, 0)),
@@ -163,28 +166,25 @@ BEGIN
         GROUP BY f.fcoid, f.fcsaccountid;
 
         -- summary
-        INSERT INTO tmp_tblreceivablessum (fcoid, fcsaccountid, fcu_drcr, fopbal)
+        INSERT INTO "#tblReceivablesSUM" (fcoid, fcsaccountid, fdebit, fcredit, fcu_drcr, fopbal)
         SELECT f.fcoid, f.fcsaccountid,
+               SUM(COALESCE(f.fdebit, 0)),
+               SUM(COALESCE(f.fcredit, 0)),
                SUM(COALESCE(f.fcu_drcr, 0)),
                SUM(COALESCE(f.fopbal, 0))
-        FROM tmp_tblreceivables f
+        FROM "#tblReceivables" f
         GROUP BY f.fcoid, f.fcsaccountid;
 
         -- closing balance
-        UPDATE tmp_tblreceivablessum
+        UPDATE "#tblReceivablesSUM"
         SET fbalance = COALESCE(fopbal, 0) + COALESCE(fcu_drcr, 0);
 
-        -- FIX: the summary never filled fdebit / fcredit -> closing balance as Dr / Cr
-        UPDATE tmp_tblreceivablessum
-        SET fdebit  = CASE WHEN fbalance > 0 THEN fbalance ELSE 0 END,
-            fcredit = CASE WHEN fbalance < 0 THEN ABS(fbalance) ELSE 0 END;
-
         IF p_blnprint0bal = false THEN
-            DELETE FROM tmp_tblreceivablessum WHERE fbalance = 0;
+            DELETE FROM "#tblReceivablesSUM" WHERE fbalance = 0;
         END IF;
 
         IF p_rdgaccount = 0 THEN
-            DELETE FROM tmp_tblreceivablessum t
+            DELETE FROM "#tblReceivablesSUM" t
              WHERE NOT EXISTS (
                    SELECT 1
                      FROM dbo.tblaccountcs c
@@ -199,7 +199,7 @@ BEGIN
             OPEN p_result FOR
             SELECT a.*, b.fcsaccountname, b.fgaccountid, ga.faccountname AS fgaccountname,
                    ga.faccountgroupid AS fgroupid, gg.faccountname AS fgroupname
-            FROM tmp_tblreceivablessum a
+            FROM "#tblReceivablesSUM" a
             LEFT JOIN dbo.tblaccountcs b
                    ON a.fcoid = b.fcoid AND a.fcsaccountid = b.fcsaccountid
             LEFT JOIN dbo.tblaccount ga ON ga.fcoid = b.fcoid AND ga.faccountid = b.fgaccountid
@@ -209,7 +209,7 @@ BEGIN
             OPEN p_result FOR
             SELECT a.*, b.fcsaccountname, b.fgaccountid, ga.faccountname AS fgaccountname,
                    ga.faccountgroupid AS fgroupid, gg.faccountname AS fgroupname
-            FROM tmp_tblreceivablessum a
+            FROM "#tblReceivablesSUM" a
             LEFT JOIN dbo.tblaccountcs b
                    ON a.fcoid = b.fcoid AND a.fcsaccountid = b.fcsaccountid
             LEFT JOIN dbo.tblaccount ga ON ga.fcoid = b.fcoid AND ga.faccountid = b.fgaccountid

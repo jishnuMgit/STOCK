@@ -25,6 +25,8 @@ export type ReceivablesParams = {
 export type ReceivableRow = {
   accountId: string;
   accountName: string;
+  opening: number; // as the procedure returns it (fopbal)
+  balance: number; // as the procedure returns it (fbalance)
   debit: number;
   credit: number;
   glId: string; // the GL account of the customer (the sections of All GL Accounts)
@@ -33,6 +35,8 @@ export type ReceivableRow = {
 
 export type ReceivablesData = {
   rows: ReceivableRow[];
+  totalOpening: number;
+  totalBalance: number;
   totalDebit: number;
   totalCredit: number;
 };
@@ -170,6 +174,8 @@ export const getReceivables = async (
   const list: ReceivableRow[] = rows.map((r) => ({
     accountId: text(r.fcsaccountid),
     accountName: text(r.fcsaccountname),
+    opening: money(r.fopbal),
+    balance: money(r.fbalance),
     debit: money(r.fdebit),
     credit: money(r.fcredit),
     glId: text(r.fgaccountid),
@@ -182,6 +188,8 @@ export const getReceivables = async (
 
   return {
     rows: list,
+    totalOpening: round2(list.reduce((t, r) => t + r.opening, 0)),
+    totalBalance: round2(list.reduce((t, r) => t + r.balance, 0)),
     totalDebit: round2(list.reduce((t, r) => t + r.debit, 0)),
     totalCredit: round2(list.reduce((t, r) => t + r.credit, 0)),
   };

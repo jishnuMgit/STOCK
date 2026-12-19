@@ -16,9 +16,9 @@ import {
 } from "../../../common/reportPdf";
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { amount, COL_WIDTHS, type PrintReport, type ReceivableRow } from "./RptReceivablesRpt";
+import { amount, COLS, COL_WIDTHS, type PrintReport, type ReceivableRow } from "./RptReceivablesRpt";
 
-const HEAD_LABELS = ["Account ID", "Account Name", "Debit", "Credit"];
+const HEAD_LABELS = ["Account ID", "Account Name", "Opening", "Debit", "Credit", "Balance"];
 
 export const buildReceivablesPdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -38,17 +38,21 @@ export const buildReceivablesPdf = async (report: PrintReport): Promise<Blob> =>
   const rowCells = (r: ReceivableRow): CellDef[] => [
     { content: r.accountId },
     { content: r.accountName },
+    { content: amount(r.opening), styles: { halign: "right" as const } },
     { content: amount(r.debit), styles: { halign: "right" as const } },
     { content: amount(r.credit), styles: { halign: "right" as const } },
+    { content: amount(r.balance), styles: { halign: "right" as const } },
   ];
-  const totalRow = (label: string, d: number, c: number): CellDef[] => [
+  const totalRow = (label: string, t: { opening: number; debit: number; credit: number; balance: number }): CellDef[] => [
     { content: label, colSpan: 2, styles: tot },
-    { content: amount(d), styles: tot },
-    { content: amount(c), styles: tot },
+    { content: amount(t.opening), styles: tot },
+    { content: amount(t.debit), styles: tot },
+    { content: amount(t.credit), styles: tot },
+    { content: amount(t.balance), styles: tot },
   ];
   // the GL Account line: no box, no left padding (the same left edge as the Branch line), 3 mm under it; the next GL account has a gap over it
   const lineRow = (text: string, gapAbove = 1.5): CellDef[] => [
-    { content: text, colSpan: 4, styles: { halign: "left" as const, fontStyle: "normal" as const, lineWidth: 0, cellPadding: { top: gapAbove, right: 0, bottom: 3, left: 0 } } },
+    { content: text, colSpan: COLS, styles: { halign: "left" as const, fontStyle: "normal" as const, lineWidth: 0, cellPadding: { top: gapAbove, right: 0, bottom: 3, left: 0 } } },
   ];
   // column labels, as the headings of Ageing of Receivables (also as a row of the body: it gets its lines named here)
   const labelCells = (): CellDef[] =>
@@ -77,12 +81,12 @@ export const buildReceivablesPdf = async (report: PrintReport): Promise<Blob> =>
     report.sections!.forEach((s, i) => {
       body.push(lineRow(s.title, i > 0 ? 4.2 : 1.5), labelCells());
       s.rows.forEach((r) => body.push(rowCells(r)));
-      body.push(totalRow("Total :", s.totalDebit, s.totalCredit));
+      body.push(totalRow("Total :", { opening: s.totalOpening, debit: s.totalDebit, credit: s.totalCredit, balance: s.totalBalance }));
     });
-    if (report.sections!.length > 1) body.push(totalRow("Grand Total :", report.totalDebit, report.totalCredit));
+    if (report.sections!.length > 1) body.push(totalRow("Grand Total :", { opening: report.totalOpening, debit: report.totalDebit, credit: report.totalCredit, balance: report.totalBalance }));
   } else {
     report.rows.forEach((r) => body.push(rowCells(r)));
-    body.push(totalRow("Total :", report.totalDebit, report.totalCredit));
+    body.push(totalRow("Total :", { opening: report.totalOpening, debit: report.totalDebit, credit: report.totalCredit, balance: report.totalBalance }));
   }
 
   const columnStyles: Record<number, { cellWidth: number }> = {};

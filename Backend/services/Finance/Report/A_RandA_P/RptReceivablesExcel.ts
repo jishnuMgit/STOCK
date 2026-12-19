@@ -14,6 +14,8 @@ export type ReceivablesReport = {
   totalDebit: number;
   totalCredit: number;
   // the printed report groups by GL account; the Excel file stays one flat list
+  totalOpening?: number;
+  totalBalance?: number;
   grouped?: boolean;
   account?: string;
   sections?: unknown[];

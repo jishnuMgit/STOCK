@@ -14,11 +14,13 @@ import { reportPrintCss } from "../../../common/reportStyle";
 export type ReceivableRow = {
   accountId: string;
   accountName: string;
+  opening: number; // as the procedure returns them: not worked out here
   debit: number;
   credit: number;
+  balance: number;
 };
 
-export type ReceivableSection = { title: string; rows: ReceivableRow[]; totalDebit: number; totalCredit: number };
+export type ReceivableSection = { title: string; rows: ReceivableRow[]; totalOpening: number; totalDebit: number; totalCredit: number; totalBalance: number };
 
 export type PrintReport = {
   coName: string;
@@ -26,8 +28,10 @@ export type PrintReport = {
   branch: string;
   reportInfo: string; // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page
   rows: ReceivableRow[];
+  totalOpening: number;
   totalDebit: number;
   totalCredit: number;
+  totalBalance: number;
   grouped?: boolean; // All GL Accounts: a block (GL account line, column labels, rows, Total) for each GL account, then a Grand Total
   account?: string; // One GL Account: its line above the column labels
   sections?: ReceivableSection[];
@@ -40,38 +44,47 @@ export const amount = (v: number) =>
     maximumFractionDigits: 2,
   });
 
-// Account ID, Account Name, Debit, Credit
-export const COL_WIDTHS = [0.2, 0.4, 0.2, 0.2];
+// Account ID, Account Name, Opening, Debit, Credit, Balance
+export const COLS = 6;
+export const COL_WIDTHS = [0.12, 0.28, 0.15, 0.15, 0.15, 0.15];
+
+type Totals = { opening: number; debit: number; credit: number; balance: number };
 
 const rowHtml = (r: ReceivableRow) => `<tr>
   <td>${esc(r.accountId)}</td>
   <td>${esc(r.accountName)}</td>
+  <td class="r">${amount(r.opening)}</td>
   <td class="r">${amount(r.debit)}</td>
   <td class="r">${amount(r.credit)}</td>
+  <td class="r">${amount(r.balance)}</td>
 </tr>`;
 
 const HEAD = `<tr>
   <th>Account ID</th><th>Account Name</th>
-  <th class="r">Debit</th><th class="r">Credit</th>
+  <th class="r">Opening</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th>
 </tr>`;
 
-const lineHtml = (t: string) => `<tr><td colspan="4" class="group" style="text-align:left;font-weight:normal;border:0">${esc(t)}</td></tr>`;
+const lineHtml = (t: string) => `<tr><td colspan="${COLS}" class="group" style="text-align:left;font-weight:normal;border:0">${esc(t)}</td></tr>`;
 
-const totalHtml = (label: string, d: number, c: number) => `<tr class="tot">
+const totalHtml = (label: string, t: Totals) => `<tr class="tot">
   <td colspan="2" class="r"><b>${label}</b></td>
-  <td class="r"><b>${amount(d)}</b></td>
-  <td class="r"><b>${amount(c)}</b></td>
+  <td class="r"><b>${amount(t.opening)}</b></td>
+  <td class="r"><b>${amount(t.debit)}</b></td>
+  <td class="r"><b>${amount(t.credit)}</b></td>
+  <td class="r"><b>${amount(t.balance)}</b></td>
 </tr>`;
+
+const grand = (r: PrintReport): Totals => ({ opening: r.totalOpening, debit: r.totalDebit, credit: r.totalCredit, balance: r.totalBalance });
 
 const bodyHtml = (r: PrintReport) => {
   if (r.grouped && r.sections) {
     const blocks = r.sections.map(
-      (s) => `${lineHtml(s.title)}\n${HEAD}\n${s.rows.map(rowHtml).join("\n")}\n${totalHtml("Total :", s.totalDebit, s.totalCredit)}`,
+      (s) => `${lineHtml(s.title)}\n${HEAD}\n${s.rows.map(rowHtml).join("\n")}\n${totalHtml("Total :", { opening: s.totalOpening, debit: s.totalDebit, credit: s.totalCredit, balance: s.totalBalance })}`,
     );
-    if (r.sections.length > 1) blocks.push(totalHtml("Grand Total :", r.totalDebit, r.totalCredit));
+    if (r.sections.length > 1) blocks.push(totalHtml("Grand Total :", grand(r)));
     return blocks.join("\n");
   }
-  return `${r.rows.map(rowHtml).join("\n")}\n${totalHtml("Total :", r.totalDebit, r.totalCredit)}`;
+  return `${r.rows.map(rowHtml).join("\n")}\n${totalHtml("Total :", grand(r))}`;
 };
 
 export const buildHtml = (r: PrintReport) => `<!doctype html>
@@ -94,10 +107,10 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
     ${COL_WIDTHS.map((w) => `<col style="width:${(w * 100).toFixed(2)}%" />`).join("\n    ")}
   </colgroup>
   <thead>
-    <tr><td colspan="4" class="co"   style="border:0">${esc(r.coName)}</td></tr>
-    <tr><td colspan="4" class="head" style="border:0">${esc(r.heading)}</td></tr>
-    <tr><td colspan="4" class="pagerow" style="border:0"></td></tr>
-    <tr><td colspan="4" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
+    <tr><td colspan="${COLS}" class="co"   style="border:0">${esc(r.coName)}</td></tr>
+    <tr><td colspan="${COLS}" class="head" style="border:0">${esc(r.heading)}</td></tr>
+    <tr><td colspan="${COLS}" class="pagerow" style="border:0"></td></tr>
+    <tr><td colspan="${COLS}" class="sub"  style="border:0">${esc(r.branch)}</td></tr>
     ${r.account ? lineHtml(r.account) : ""}
     ${r.grouped ? "" : HEAD}
   </thead>

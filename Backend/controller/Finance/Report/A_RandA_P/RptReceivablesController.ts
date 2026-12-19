@@ -198,12 +198,12 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
   });
 
   // The procedure filters One GL Account and returns each customer with its GL account: the sections of All GL Accounts
-  const sum = (rows: ReceivableRow[], k: "debit" | "credit") =>
+  const sum = (rows: ReceivableRow[], k: "opening" | "debit" | "credit" | "balance") =>
     Number(rows.reduce((t, r) => t + r[k], 0).toFixed(2));
   const glLine = (id: string, name: string) =>
     `GL Account  :  ${id}         ${name}`.trimEnd();
 
-  let sections: { title: string; rows: ReceivableRow[]; totalDebit: number; totalCredit: number }[] = [];
+  let sections: { title: string; rows: ReceivableRow[]; totalOpening: number; totalDebit: number; totalCredit: number; totalBalance: number }[] = [];
   let account = "";
   if (allAccounts) {
     // every GL account is a section (as Ageing of Receivables), also one without any customer rows: it prints its heading and a 0.00 Total
@@ -216,7 +216,7 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
     }
     sections = [...byGl.entries()]
       .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
-      .map(([, g]) => ({ ...g, totalDebit: sum(g.rows, "debit"), totalCredit: sum(g.rows, "credit") }));
+      .map(([, g]) => ({ ...g, totalOpening: sum(g.rows, "opening"), totalDebit: sum(g.rows, "debit"), totalCredit: sum(g.rows, "credit"), totalBalance: sum(g.rows, "balance") }));
   } else {
     account = glLine(gAccountId, gl.glName);
   }
