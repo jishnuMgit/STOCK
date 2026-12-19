@@ -311,7 +311,7 @@ const DepreciationHistory: React.FC = () => {
   // Branch
   // -----------------------------------------------
 
-  const [branchMode, setBranchMode] = useState("All Branch");
+  const [branchMode, setBranchMode] = useState("All Branches");
   const [branch, setBranch] = useState<Option | null>(null);
 
   // -----------------------------------------------
@@ -319,7 +319,7 @@ const DepreciationHistory: React.FC = () => {
   // -----------------------------------------------
 
   const [costCenterMode, setCostCenterMode] =
-    useState("All Cost Center");
+    useState("All Cost Centers");
 
   const [costCenterId, setCostCenterId] =
     useState<Option | null>(null);
@@ -434,10 +434,10 @@ const DepreciationHistory: React.FC = () => {
 
                 <CustomRadio
                   name="rgdBranch"
-                  value="All Branch"
-                  label="All Branch"
-                  checked={branchMode === "All Branch"}
-                  onChange={() => setBranchMode("All Branch")}
+                  value="All Branches"
+                  label="All Branches"
+                  checked={branchMode === "All Branches"}
+                  onChange={() => setBranchMode("All Branches")}
                 />
 
               </RadioPanel>
@@ -485,11 +485,11 @@ const DepreciationHistory: React.FC = () => {
 
                 <CustomRadio
                   name="rgdCostCenter"
-                  value="All Cost Center"
-                  label="All Cost Center"
-                  checked={costCenterMode === "All Cost Center"}
+                  value="All Cost Centers"
+                  label="All Cost Centers"
+                  checked={costCenterMode === "All Cost Centers"}
                   onChange={() =>
-                    setCostCenterMode("All Cost Center")
+                    setCostCenterMode("All Cost Centers")
                   }
                 />
 

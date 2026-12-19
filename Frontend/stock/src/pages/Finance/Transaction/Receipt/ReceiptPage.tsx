@@ -2012,9 +2012,16 @@ const ReceiptPage: React.FC = () => {
       return;
     }
 
-    if (!window.confirm("Do you want to post this receipt?")) return;
-
+    // the Supplier Invoice confirmation; the request is blocked from here, so repeated clicks cannot post twice
     postRequestInFlight.current = true;
+    const confirmed = await confirm({
+      title: "Receipt",
+      message: "Do you want to post ?",
+    });
+    if (!confirmed) {
+      postRequestInFlight.current = false;
+      return;
+    }
 
     try {
       const response = await apiFetch(
@@ -2076,6 +2083,7 @@ const ReceiptPage: React.FC = () => {
       postRequestInFlight.current = false;
     }
   }, [
+    confirm,
     dtpDate,
     isPosted,
     isModifyMode,
