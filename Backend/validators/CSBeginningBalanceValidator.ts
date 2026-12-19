@@ -168,7 +168,6 @@ export async function validateCSRows(data: {
     if (!(credit >= 0 && fits(row?.txtCredit))) {
       return fail("Please enter a valid 'Credit Amt.' (13 digits and 2 decimals)", "txtCredit");
     }
-    if (debit > 0 && credit > 0) return fail("Please input either 'Debit' or 'Credit'", "txtDebit");
     if (debit === 0 && credit === 0) return fail("Please enter 'Debit Amt.' or 'Credit Amt.'", "txtDebit");
 
     if (text(row?.txtDescription).length > MAX_DESCRIPTION) {

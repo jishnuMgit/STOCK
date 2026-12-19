@@ -44,7 +44,7 @@ const PAGE_TITLE = "Customer/Supplier Beginning Balance";
 const DATE_FORMAT = "DD-MM-YYYY";
 // dbo.tblmenu fmenuid of this page
 const MENU_ID = "110113";
-const ROW_COUNT = 16;
+const ROW_COUNT = 12;
 
 const createRows = () => Array.from({ length: ROW_COUNT }, emptyRow);
 const getCoId = () => localStorage.getItem("PstrCoID") ?? "";
@@ -76,7 +76,7 @@ const padRows = (list: BalanceRow[]) => [
 ];
 
 /* # | Branch | Document No. | Date | Debit Amt. | Credit Amt. | Description */
-const COLS = "grid-cols-[40px_200px_130px_120px_130px_130px_minmax(300px,1fr)]";
+const COLS = "grid-cols-[40px_200px_140px_140px_130px_130px_minmax(200px,1fr)]";
 // the cell the cursor is in is outlined, as in the other grids
 const cellCls = `flex min-w-0 items-center border-r border-b border-[#B7ECD0] ${GRID_CELL_FOCUS_CLASS}`;
 const headCls = "border-r border-[#B7ECD0] px-1 py-2";
@@ -84,20 +84,20 @@ const gridInputCls =
   "h-full w-full bg-transparent px-1 text-[14px] outline-none";
 // the Receipt screen's date picker, without its box so that it sits in a grid cell
 const DATE_CELL_SX = {
-  width: "100%",
+  width: "140px",
   "& .MuiPickersInputBase-root": {
     height: "30px",
     minHeight: "30px",
     padding: "0 2px 0 4px",
-    fontSize: "14px",
+    fontSize: "12px",
     borderRadius: 0,
   },
-  "& .MuiPickersInputBase-sectionsContainer": { padding: "0 !important" },
-  "& .MuiPickersInputBase-sectionContent": { fontSize: "14px", color: "#344054" },
+  "& .MuiPickersInputBase-sectionsContainer": { padding: "0 !important", transform: "translateY(1px)" },
+  "& .MuiPickersInputBase-sectionContent": { fontSize: "12px", color: "#344054" },
   "& .MuiInputAdornment-root": { margin: 0 },
   "& .MuiIconButton-root": { width: "24px", height: "24px", padding: "2px", margin: 0 },
   "& .MuiSvgIcon-root": { fontSize: "16px" },
-  "& .MuiPickersOutlinedInput-notchedOutline": { border: "none" },
+  "& .MuiPickersOutlinedInput-notchedOutline": { border: "none !important" },
 };
 
 // an empty line stays blank (no DD-MM-YYYY) until the box is entered
@@ -120,15 +120,15 @@ const BRANCH_COLUMNS: Column[] = [
   { key: "label", label: "Branch", width: "198px" },
   { key: "value", label: "ID", width: "50px" },
 ];
-// ID list - Name starts where the name box starts (ID box 128px + 4px gap)
+// ID list - Name starts where the name box starts (ID box 142px + 4px gap)
 const ID_COLUMNS: Column[] = [
-  { key: "value", label: "Account ID", width: "131px" },
+  { key: "value", label: "Account ID", width: "145px" },
   { key: "name", label: "Account Name" },
 ];
-// name list - ID starts where the name box (580px) ends
+// name list - ID starts where the name box (500px) ends
 const NAME_COLUMNS: Column[] = [
-  { key: "name", label: "Account Name", width: "578px" },
-  { key: "value", label: "Account ID", width: "120px" },
+  { key: "name", label: "Account Name", width: "498px" },
+  { key: "value", label: "Account ID", width: "142px" },
 ];
 // header 35px + 14 rows of 32px: no scrollbar until there are more than 14
 const LIST_MAX_HEIGHT = "483px";
@@ -283,14 +283,12 @@ const CSBeginningBalancePage: React.FC = () => {
     void handlePartyChange("");
   };
 
-  /* a line holds either a debit or a credit; a blank row stays at the bottom */
+  /* a line can hold a debit, a credit or both; a blank row stays at the bottom */
   const handleRowChange = useCallback(
     (index: number, patch: Partial<BalanceRow>) => {
       if (chkPosted) return;
       setRows((prev) => {
         const next = prev.map((r, i) => (i === index ? { ...r, ...patch } : r));
-        if (patch.txtDebit) next[index].txtCredit = "";
-        if (patch.txtCredit) next[index].txtDebit = "";
         if (index === next.length - 1 && isEntered(next[index])) next.push(emptyRow());
         return next;
       });
@@ -524,7 +522,7 @@ const CSBeginningBalancePage: React.FC = () => {
     <div className="min-h-full w-full min-w-fit bg-white pt-5 pb-2">
       <main
         onKeyDown={handleEnterAsTab}
-        className="mx-auto w-full max-w-322 min-w-289 border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+        className="mx-auto w-full max-w-275 min-w-275 border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
       >
         {messageDialog}
         <Header Name={PAGE_TITLE} />
@@ -539,32 +537,32 @@ const CSBeginningBalancePage: React.FC = () => {
             <CustomRadio name="rdgCS" value="C" label="Customer" checked={rdgCS === "C"} onChange={() => changeCS("C")} />
             <CustomRadio name="rdgCS" value="S" label="Supplier" checked={rdgCS === "S"} onChange={() => changeCS("S")} />
           </div>
-          <div className="w-32">
+          <div className="w-35.5">
             <Dropdown
               inputId="lkpCSAccountID"
               value={lkpCSAccountID}
               options={idOptions}
               columns={ID_COLUMNS}
               onChange={handlePartyChange}
-              menuWidth="712px"
+              menuWidth="646px"
             />
           </div>
-          <div className="w-145">
+          <div className="w-125">
             <Dropdown
               inputId="lkpCSAccountName"
               value={lkpCSAccountID}
               options={nameOptions}
               columns={NAME_COLUMNS}
               onChange={handlePartyChange}
-              menuWidth="700px"
+              menuWidth="642px"
             />
           </div>
         </section>
 
         <div className="mx-3 border border-[#B7ECD0]">
-          {/* grows with the screen (300px = the rest of the page), never below 420px: a big screen shows all the lines */}
-          <div className="max-h-[max(420px,calc(100vh-300px))] overflow-auto">
-            <div className="min-w-270 pb-px">
+          {/* the header and 12 lines: the scroll bar comes only with more than 12 lines */}
+          <div className="max-h-[422px] overflow-auto">
+            <div className="min-w-245 pb-px">
               <div
                 className={`sticky top-0 z-10 grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-semibold text-slate-700`}
               >

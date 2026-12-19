@@ -4,11 +4,14 @@ import { AuthenticatedRequest } from "../../../../middleware/authMiddleware.js";
 import {
   getUserBranches,
   getReceivables,
+  getGlGroup,
+  type ReceivableRow,
 } from "../../../../services/Finance/Report/A_RandA_P/RptReceivablesService.js";
 import {
   buildReceivablesWorkbook,
   type ReceivablesReport,
 } from "../../../../services/Finance/Report/A_RandA_P/RptReceivablesExcel.js";
+import { getGAccountsById } from "../../../../services/Finance/Report/RptAgeingReceivablesService.js";
 import { getCompanyName } from "../../../../utils/companyName.js";
 
 type Session = { coId: string; userId: string; coName: string };
@@ -130,7 +133,12 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
   const asOnText = String(body.toDate ?? "").trim(); // the As On Date / end of the period
   const postStatus = Number(body.postStatus ?? 2);
   const print0Bal = body.print0Bal === true;
+  const allAccounts = body.allAccounts !== false; // All GL Accounts (the default)
+  const gAccountId = String(body.gAccountId ?? "").trim();
 
+  if (!allAccounts && !gAccountId) {
+    throw new ApiError(400, "Please select a 'GL Account'");
+  }
   if (!allBranches && !branchId) {
     throw new ApiError(400, "Please select a 'Branch'");
   }
@@ -170,6 +178,10 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
   }
 
   // ---- the report -------------------------------------------
+  // One GL Account: the Group ID and the GL Account ID go to the procedure as two parameters
+  const gl = allAccounts ? { groupId: "", glName: "" } : await getGlGroup(coId, gAccountId);
+  if (!allAccounts && !gl.groupId) throw new ApiError(400, "Invalid 'GL Account'");
+
   const data = await getReceivables({
     coId,
     allBranches,
@@ -180,7 +192,34 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
     toDate: forPeriod ? asOnText : null,
     postStatus: postStatus as 0 | 1 | 2,
     print0Bal,
+    allAccounts,
+    groupId: gl.groupId,
+    gAccountId,
   });
+
+  // The procedure filters One GL Account and returns each customer with its GL account: the sections of All GL Accounts
+  const sum = (rows: ReceivableRow[], k: "opening" | "debit" | "credit" | "balance") =>
+    Number(rows.reduce((t, r) => t + r[k], 0).toFixed(2));
+  const glLine = (id: string, name: string) =>
+    `GL Account  :  ${id}         ${name}`.trimEnd();
+
+  let sections: { title: string; rows: ReceivableRow[]; totalOpening: number; totalDebit: number; totalCredit: number; totalBalance: number }[] = [];
+  let account = "";
+  if (allAccounts) {
+    // every GL account is a section (as Ageing of Receivables), also one without any customer rows: it prints its heading and a 0.00 Total
+    const byGl = new Map<string, { title: string; rows: ReceivableRow[] }>();
+    for (const a of await getGAccountsById(coId)) byGl.set(a.accountId, { title: glLine(a.accountId, a.accountName), rows: [] });
+    for (const r of data.rows) {
+      const g = byGl.get(r.glId) ?? { title: r.glId ? glLine(r.glId, r.glName) : "GL Account  :  (not linked)", rows: [] };
+      g.rows.push(r);
+      byGl.set(r.glId, g);
+    }
+    sections = [...byGl.entries()]
+      .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+      .map(([, g]) => ({ ...g, totalOpening: sum(g.rows, "opening"), totalDebit: sum(g.rows, "debit"), totalCredit: sum(g.rows, "credit"), totalBalance: sum(g.rows, "balance") }));
+  } else {
+    account = glLine(gAccountId, gl.glName);
+  }
 
   if (data.rows.length === 0) throw new ApiError(404, "No records found");
 
@@ -199,6 +238,9 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
           ? `Receivables For The Period ${pad(from.d)}-${MONTHS[from.mo - 1]}-${from.y} To ${pad(asOn.d)}-${MONTHS[asOn.mo - 1]}-${asOn.y}`
           : `Receivables As On Date : ${pad(asOn.d)}-${MONTHS[asOn.mo - 1]}-${asOn.y}`,
       branch: allBranches ? "" : `Branch : ${branchName}`,
+      grouped: allAccounts,
+      account,
+      sections,
       reportInfo: reportInfo(userId),
       ...data,
     },
@@ -213,7 +255,8 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
 //         fromDate?: "DD-MM-YYYY",       (For A Period only)
 //         toDate: "DD-MM-YYYY",          (the As On Date / end of the period)
 //         postStatus: 0 non posted | 1 posted | 2 all,
-//         print0Bal: boolean }
+//         print0Bal: boolean,
+//         allAccounts: boolean, gAccountId?: string }  (One GL Account needs gAccountId)
 // -> everything the preview / printer / PDF needs
 // ------------------------------------------------------------
 export const getPrintData = async (req: AuthenticatedRequest, res: Response) => {
