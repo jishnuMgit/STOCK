@@ -439,6 +439,7 @@ const SupplierInvoicePage: React.FC = () => {
     fetchInvoice,
     saveInvoice,
     deleteInvoice,
+    postInvoice,
     loading,
   } = useSupplierInvoice();
 
@@ -956,9 +957,31 @@ const SupplierInvoicePage: React.FC = () => {
     notify.warning("Attach is not connected yet");
   }, [notify]);
 
-  const handlePost = useCallback(() => {
-    notify.warning("Post is not connected yet");
-  }, [notify]);
+  /* VB cmdPost_Click: only a saved document can be posted */
+  const handlePost = useCallback(async () => {
+    if (mode !== "M") {
+      notify.warning("New document can't be posted");
+      return;
+    }
+    const ok = await confirm({
+      title: "Supplier Invoice",
+      message: "Do you want to post ?",
+    });
+    if (!ok) return;
+    try {
+      const count = await postInvoice(getYear(), header.brId, header.docNo);
+      if (count > 0) {
+        notify.success("Document posted");
+        handleClear();
+      } else {
+        notify.warning("Document is already posted");
+      }
+    } catch (err) {
+      notify.error(
+        err instanceof Error ? err.message : "Not posted, try again",
+      );
+    }
+  }, [mode, confirm, postInvoice, header.brId, header.docNo, handleClear, notify]);
 
 
   /* ---------- keyboard shortcuts: Ctrl+S / D / M / P ---------- */
