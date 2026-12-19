@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import CustomLinkedPairSelect from "../../components/common/CustomLinkedPairSelect";
 import dayjs from "dayjs";
 import { X } from "lucide-react";
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -53,7 +54,7 @@ const money = (n: number) =>
   n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // the table's sizes: fdocno varchar(14), fdescription varchar(250), fdebit / fcredit numeric(18,2)
-const MAX_LENGTH: Partial<Record<keyof BalanceRow, number>> = { txtDocNo: 14, txtDescription: 250 };
+const MAX_LENGTH: Partial<Record<keyof BalanceRow, number>> = { txtDocNo: 14, txtDescription: 60 };
 // numeric(18,2) holds 16 digits before the dot; a screen number is exact only up to 13
 const AMOUNT_DIGITS = 13;
 
@@ -187,6 +188,7 @@ const CSBeginningBalancePage: React.FC = () => {
   const {
     fetchBranches,
     fetchParties,
+    fetchDivisions,
     fetchBalances,
     fetchPrint,
     fetchExcelFile,
@@ -203,6 +205,8 @@ const CSBeginningBalancePage: React.FC = () => {
   const perms = useButtonPermissions(MENU_ID);
   const [rdgCS, setRdgCS] = useState<"C" | "S">("C"); // Customer or Supplier: whose accounts the two boxes list
   const [lkpCSAccountID, setLkpCSAccountID] = useState("");
+  const [lkpDivID, setLkpDivID] = useState(""); // one division for all the customer's lines ("" = none)
+  const [divisions, setDivisions] = useState<Lookup[]>([]); // the chosen customer's
   const [rows, setRows] = useState<BalanceRow[]>(createRows);
   const [chkSaved, setChkSaved] = useState(false); // has lines: the button is Modify
   const [chkPosted, setChkPosted] = useState(false); // posted: only Print and Clear
@@ -212,7 +216,7 @@ const CSBeginningBalancePage: React.FC = () => {
   const [parties, setParties] = useState<PartyLists>({ byId: [], byName: [] });
   const latestParty = useRef("");
   const [partiesLoaded, setPartiesLoaded] = useState(false);
-  const { advanceAfterPick } = useAdvanceAfterSelect();
+  const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
 
   // the cursor starts on the Customer/Supplier ID box; Page Up / Down scroll from a grid cell too
   useInitialFocus(partiesLoaded, "lkpCSAccountID");
@@ -239,6 +243,11 @@ const CSBeginningBalancePage: React.FC = () => {
     [parties, rdgCS],
   );
 
+  const divisionOptions = useMemo(
+    () => divisions.map((d) => ({ value: d.id, firstLabel: d.id, secondLabel: d.name })),
+    [divisions],
+  );
+
   const totals = useMemo(
     () => ({
       debit: rows.reduce((t, r) => t + num(r.txtDebit), 0),
@@ -251,6 +260,8 @@ const CSBeginningBalancePage: React.FC = () => {
     async (id: string) => {
       latestParty.current = id;
       setLkpCSAccountID(id);
+      setLkpDivID("");
+      setDivisions([]);
       setRows(createRows());
       setChkSaved(false);
       setChkPosted(false);
@@ -261,20 +272,23 @@ const CSBeginningBalancePage: React.FC = () => {
         return;
       }
       try {
-        const balance = await fetchBalances(getCoId(), id);
+        const [balance, list] = await Promise.all([fetchBalances(getCoId(), id), fetchDivisions(getCoId(), id)]);
         if (latestParty.current !== id) return;
         setRows(padRows(balance.rows));
         setChkSaved(balance.chkSaved);
         setChkPosted(balance.chkPosted);
         setAudit(balance.audit);
+        setDivisions(list);
+        setLkpDivID(balance.lkpDivID);
         setReady(true);
-        if (!balance.chkPosted) focusLater("lkpBranch-0");
+        // a customer with divisions: the cursor goes to the Division first
+        if (!balance.chkPosted) focusLater(list.length ? "lkpDivID" : "lkpBranch-0");
       } catch (err) {
         if (latestParty.current === id)
           notify.error(err instanceof ApiError ? err.message : "Balances not loaded, select again");
       }
     },
-    [fetchBalances, notify],
+    [fetchBalances, fetchDivisions, notify],
   );
 
   // switching Customer / Supplier empties the chosen account and its lines
@@ -386,11 +400,11 @@ const CSBeginningBalancePage: React.FC = () => {
         .map((row, txtGridRow) => ({ ...row, txtGridRow }))
         .filter(isEntered);
       // cleared after OK, the cursor back on the ID box
-      notify.success(await saveBalances(lkpCSAccountID, entered), () => handlePartyChange(""));
+      notify.success(await saveBalances(lkpCSAccountID, lkpDivID, entered), () => handlePartyChange(""));
     } catch (err) {
       fail(err, chkSaved ? "Not modified, try again" : "Not saved, try again");
     }
-  }, [chkPosted, loading, lkpCSAccountID, ready, canSave, chkSaved, rows, saveBalances, handlePartyChange, notify, fail]);
+  }, [chkPosted, loading, lkpCSAccountID, lkpDivID, ready, canSave, chkSaved, rows, saveBalances, handlePartyChange, notify, fail]);
 
   const handleDelete = async () => {
     if (chkPosted || !chkSaved || loading) return;
@@ -501,7 +515,15 @@ const CSBeginningBalancePage: React.FC = () => {
   );
 
   const dateCell = (i: number) => (
-    <div className={cellCls}>
+    <div
+      className={cellCls}
+      // a date picked from the calendar leaves the cursor on the calendar button: Enter goes on to Debit Amt., not back into the calendar
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || !rows[i].dtpDate || !(e.target as HTMLElement).closest(".MuiInputAdornment-root")) return;
+        e.preventDefault();
+        document.getElementById(`txtDebit-${i}`)?.focus();
+      }}
+    >
       <DatePicker
         value={rows[i].dtpDate ? dayjs(rows[i].dtpDate, DATE_FORMAT) : null}
         onChange={(value) =>
@@ -527,7 +549,8 @@ const CSBeginningBalancePage: React.FC = () => {
         {messageDialog}
         <Header Name={PAGE_TITLE} />
 
-        <section className="flex items-center gap-1 px-3 py-3">
+        {/* a grid, so that the Division row sits under the boxes above */}
+        <section className="grid grid-cols-[max-content_142px_500px] items-center gap-1 px-3 py-3">
           <div
             id="rdgCS"
             role="radiogroup"
@@ -555,6 +578,44 @@ const CSBeginningBalancePage: React.FC = () => {
               columns={NAME_COLUMNS}
               onChange={handlePartyChange}
               menuWidth="642px"
+            />
+          </div>
+
+          {/* the customer's division: the Statement Of Account's two boxes, with the label under Supplier */}
+          <label htmlFor="lkpDivID" className="col-start-1 mr-2 justify-self-end text-[14px] text-slate-700">
+            Division :
+          </label>
+          <div
+            className="col-span-2"
+            // Enter on a chosen box goes on; from the ID box it skips the Name box
+            onKeyDown={(e) =>
+              advanceOnEnter(e, (e.target as HTMLElement).id === "lkpDivID" ? ["lkpDivName"] : undefined)
+            }
+          >
+            <CustomLinkedPairSelect
+              firstInputId="lkpDivID"
+              secondInputId="lkpDivName"
+              options={divisionOptions}
+              firstValue={lkpDivID || null}
+              secondValue={lkpDivID || null}
+              firstHeader="Division ID"
+              secondHeader="Division Name"
+              firstWidth={142}
+              secondWidth={498}
+              gap={4}
+              boxClassName="focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-[#9fdfbc]"
+              optionRowHeight={28}
+              maxVisibleRows={15}
+              nameDividerAtBoxEnd
+              menuZIndex={999999}
+              menuPortalTarget={document.body}
+              headerFontSize="12px"
+              isDisabled={chkPosted || !divisions.length}
+              onChange={(option) => {
+                setLkpDivID(option?.value ?? "");
+                // a picked division goes on to the first line
+                if (option) advanceAfterPick("lkpDivName");
+              }}
             />
           </div>
         </section>

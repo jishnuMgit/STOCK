@@ -778,7 +778,7 @@ const SetDocumentNo: React.FC = () => {
           MAIN CONTAINER
       ====================================================== */}
 
-        <div className="mx-auto w-full border border-slate-400 bg-white shadow-sm sm:w-[75%] lg:w-[65%]
+        <div className="mx-auto w-full border border-slate-400 bg-white shadow-sm sm:w-[calc(75%+48px)] lg:w-[calc(55%+48px)]
         "
         >
           <Header Name="Set Document No." />
@@ -900,7 +900,7 @@ const SetDocumentNo: React.FC = () => {
                 ================================================= */}
 
                 {/* the height of the heading and 10 rows, whatever the number of documents */}
-                <div className="mt-3 h-[386px] w-full overflow-y-auto border border-slate-200 [scroll-padding-top:34px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="mt-3 h-[386px] w-full overflow-y-auto border border-slate-200 [container-type:inline-size] [scroll-padding-top:34px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 
                   <table className="w-full table-fixed border-collapse text-[11px]"
                   >
@@ -909,38 +909,38 @@ const SetDocumentNo: React.FC = () => {
                       >
                         {/* DOCUMENT */}
 
-                        {/* no width: it takes what the other columns leave (about 30% on a wide screen) */}
+                        {/* no width: it takes what the other columns leave (about 24% on a wide screen) */}
                         <th className="border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap font-normal">
                           Document
                         </th>
 
                         {/* PREFIX */}
 
-                        <th className="w-[11%] border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap font-normal">
+                        <th className="w-[calc((100cqw-48px)*0.126667)] border-r border-slate-200 pl-[2px] pr-1 whitespace-nowrap font-normal">
                           Prefix
                         </th>
 
                         {/* START SEQ NO */}
 
-                        <th className="w-[12.6667%] border-r border-slate-200 px-1 text-center whitespace-nowrap font-normal">
+                        <th className="w-[calc((100cqw-48px)*0.126667+16px)] border-r border-slate-200 px-1 text-center whitespace-nowrap font-normal">
                           Start Seq. No.
                         </th>
 
                         {/* STRICT SERIAL */}
 
-                        <th className="w-[11%] border-r border-slate-200 px-1 text-center whitespace-nowrap font-normal">
+                        <th className="w-[calc((100cqw-48px)*0.126667)] border-r border-slate-200 px-1 text-center whitespace-nowrap font-normal">
                           Strict Serial
                         </th>
 
                         {/* MODE */}
 
-                        <th className="w-[11%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
+                        <th className="w-[calc((100cqw-48px)*0.126667)] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
                           + Mode
                         </th>
 
                         {/* RESET */}
 
-                        <th className="w-[11%] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
+                        <th className="w-[calc((100cqw-48px)*0.126667)] border-r border-slate-200 pl-[2px] pr-1 text-left whitespace-nowrap font-normal">
                           Reset Mode
                         </th>
 

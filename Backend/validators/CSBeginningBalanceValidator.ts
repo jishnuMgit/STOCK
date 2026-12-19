@@ -16,9 +16,9 @@ import { toAmount } from "./BeginningBalanceValidator.js";
    txtGridRow is the line's position in the grid (0 = first row).
 ========================================================= */
 
-// tblarap: fdocno varchar(14) (tblcsbg takes 15), fdescription varchar(250), fdebit / fcredit numeric(18,2)
+// tblarap: fdocno varchar(14) fdescription varchar(250), fdebit / fcredit numeric(18,2)
 const MAX_DOCNO = 14;
-const MAX_DESCRIPTION = 250;
+const MAX_DESCRIPTION = 60;
 // numeric(18,2) holds 16 digits before the dot; a number is exact only up to 13
 const AMOUNT = /^-?\d{0,13}(\.\d{0,2})?$/;
 
@@ -79,9 +79,8 @@ export async function validateCSChange(data: {
   const result = await pool.query(
     `
     SELECT
-      EXISTS (SELECT 1 FROM dbo.tblarap WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2 AND fpost)
-      OR EXISTS (SELECT 1 FROM dbo.tblcsbg WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2 AND fpost) AS "posted",
-      (SELECT string_agg(DISTINCT fbrid, ', ') FROM dbo.tblcsbg
+      EXISTS (SELECT 1 FROM dbo.tblarap WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2 AND fpost) AS "posted",
+      (SELECT string_agg(DISTINCT fbrid, ', ') FROM dbo.tblarap
         WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2
           AND NOT dbo.userbranches($1, $3, fbrid)) AS "otherBranches"
     `,
@@ -99,6 +98,25 @@ export async function validateCSChange(data: {
       403
     );
   }
+
+  return passed;
+}
+
+// a chosen Division must be one of the customer's
+export async function validateCSDivision(data: {
+  PstrCoID: string;
+  lkpCSAccountID: string;
+  lkpDivID: string;
+}): Promise<ValidationResult> {
+  if (data.lkpDivID === "") return passed;
+
+  const division = await pool.query(`SELECT 1 FROM dbo.fillcustomerdivisions($1, $2) WHERE fdivid = $3`, [
+    data.PstrCoID,
+    data.lkpCSAccountID,
+    data.lkpDivID,
+  ]);
+
+  if (division.rowCount === 0) return failed(`Division '${data.lkpDivID}' not found`, "lkpDivID");
 
   return passed;
 }

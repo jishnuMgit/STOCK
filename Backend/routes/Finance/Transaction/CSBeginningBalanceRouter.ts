@@ -4,6 +4,7 @@ import { authenticate } from "../../../middleware/authMiddleware.js";
 import {
   getBranchList,
   getAccountList,
+  getDivisionList,
   getBeginningBalance,
   saveBeginningBalance,
   deleteBeginningBalance,
@@ -18,6 +19,7 @@ const router = express.Router();
 // behind the session check: the branches shown, and the rights, depend on WHO is logged in
 router.get("/getBranchList", authenticate, getBranchList);
 router.get("/getAccountList", authenticate, getAccountList);
+router.get("/getDivisionList", authenticate, getDivisionList);
 router.get("/getBeginningBalance", authenticate, getBeginningBalance);
 // POSTs: the lines travel in the body
 router.post("/saveBeginningBalance", authenticate, saveBeginningBalance);

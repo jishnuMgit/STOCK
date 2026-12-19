@@ -518,6 +518,12 @@ export const csBeginningBalanceAccountKeys: KeyMap = {
   fcs: "rdgCS",
 };
 
+// the divisions of the chosen customer (the Division box)
+export const csBeginningBalanceDivisionKeys: KeyMap = {
+  fdivid: "lkpDivID",
+  fdivname: "txtDivName",
+};
+
 export const csBeginningBalanceLineKeys: KeyMap = {
   fslno: "txtSlNo",
   fbrid: "lkpBranch",
