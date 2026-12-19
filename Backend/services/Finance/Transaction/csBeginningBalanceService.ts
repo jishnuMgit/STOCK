@@ -6,7 +6,7 @@ import { toAmount } from "../../../validators/BeginningBalanceValidator.js";
 
 /* =========================================================
    FINANCE > TRANSACTION > CUSTOMER/SUPPLIER BEGINNING BALANCE - calls dbo.sp_pagecsbeginningbalance
-   (sreerenjini-sql/custsuppbeginningbalance). The lines are written to dbo.tblcsbg and dbo.tblarap.
+   (sreerenjini-sql/custsuppbeginningbalance). The lines are kept in dbo.tblarap.
    The Branch box uses the Beginning Balance lookup (the user's branches, by position no).
 ========================================================= */
 
@@ -36,6 +36,8 @@ export type CSBeginningBalanceLine = {
   fdebit: string;
   fcredit: string;
   fdescription: string | null;
+  // the customer's division (one for all the lines)
+  fdivid?: string | null;
 };
 
 export interface CSBeginningBalanceRowPayload {
@@ -72,6 +74,16 @@ export async function getCSBeginningBalanceAccountListService(
   return { byId: byId.rows, byName: byName.rows };
 }
 
+// the divisions of one customer (none for a supplier)
+export async function getCSBeginningBalanceDivisionListService(PstrCoID: string, lkpCSAccountID: string) {
+  const { rows } = await pool.query(`SELECT fdivid, fdivname FROM dbo.fillcustomerdivisions($1, $2)`, [
+    PstrCoID,
+    lkpCSAccountID,
+  ]);
+
+  return rows;
+}
+
 /* ---------------------------------------------------------
    THE PROCEDURE
 --------------------------------------------------------- */
@@ -88,6 +100,7 @@ type SpParams = {
   debit?: number;
   credit?: number;
   txtDescription?: string | null;
+  lkpDivID?: string | null;
   PstrUserID?: string | null;
   savedBy?: string | null;
   savedOn?: string | null;
@@ -114,7 +127,7 @@ const callSp = async (client: PoolClient, a: SpParams): Promise<void> => {
       p_dtpcuserdate   => $13::timestamp,
       p_dtpserverdate  => $14::timestamp,
       p_result_cursor  => $15::refcursor,
-      p_strdoctypeno   => $16::varchar
+      p_strdoctypeno   => $16::varchar${a.lkpDivID ? ",\n      p_strdivid       => $17::varchar" : ""}
     )
     `,
     [
@@ -134,6 +147,7 @@ const callSp = async (client: PoolClient, a: SpParams): Promise<void> => {
       a.serverDate ?? null,
       a.cursor ?? "cur_csbeginningbalance",
       a.txtDocTypeNo ?? null,
+      ...(a.lkpDivID ? [a.lkpDivID] : []),
     ]
   );
 };
@@ -195,6 +209,7 @@ export async function getCSBeginningBalanceService(
 export async function saveCSBeginningBalanceService(p: {
   PstrCoID: string;
   lkpCSAccountID: string;
+  lkpDivID?: string;
   rows: CSBeginningBalanceRowPayload[];
   PstrUserID: string;
   dtpServerDate?: string;
@@ -232,6 +247,7 @@ export async function saveCSBeginningBalanceService(p: {
         debit,
         credit,
         txtDescription: String(row.txtDescription ?? "").trim(),
+        lkpDivID: p.lkpDivID,
         // a Modify hands the creator back in
         savedBy: modify ? header?.fcuserid ?? null : null,
         savedOn: modify ? header?.fcuserdateraw ?? null : null,

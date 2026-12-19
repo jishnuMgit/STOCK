@@ -6,6 +6,7 @@ import { UserAudit } from "../../../utils/UserAudit.js";
 import { getBeginningBalanceBranchListService } from "../../../services/Finance/Transaction/beginningBalanceService.js";
 import {
   getCSBeginningBalanceAccountListService,
+  getCSBeginningBalanceDivisionListService,
   getCSBeginningBalanceService,
   saveCSBeginningBalanceService,
   deleteCSBeginningBalanceService,
@@ -20,12 +21,14 @@ import { buildCSBeginningBalanceWorkbook } from "../../../services/Finance/Trans
 import {
   validateCSAccount,
   validateCSChange,
+  validateCSDivision,
   validateCSRows,
 } from "../../../validators/CSBeginningBalanceValidator.js";
 import {
   mapRows,
   branchListKeys,
   csBeginningBalanceAccountKeys,
+  csBeginningBalanceDivisionKeys,
   csBeginningBalanceLineKeys,
   csBeginningBalancePrintHeaderKeys,
   csBeginningBalancePrintLineKeys,
@@ -117,6 +120,25 @@ export const getAccountList = async (req: AuthenticatedRequest, res: Response): 
 };
 
 /* =========================================================
+   GET DIVISION LIST (the Division box): the divisions of the chosen customer
+========================================================= */
+
+export const getDivisionList = async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
+  try {
+    const PstrCoID = String(req.query.PstrCoID ?? "");
+    const lkpCSAccountID = String(req.query.lkpCSAccountID ?? "");
+
+    if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
+
+    const divisions = await getCSBeginningBalanceDivisionListService(PstrCoID, lkpCSAccountID);
+
+    return res.status(200).json({ success: true, data: mapRows(divisions, csBeginningBalanceDivisionKeys) });
+  } catch (error: unknown) {
+    return serverError(res, "getDivisionList", "Failed to load division list", error);
+  }
+};
+
+/* =========================================================
    GET the lines of a customer/supplier; chkPosted locks the page
 ========================================================= */
 
@@ -145,6 +167,7 @@ export const getBeginningBalance = async (req: AuthenticatedRequest, res: Respon
       txtSavedOn: current.header?.fcuserdate ?? "",
       txtModifiedBy: current.header?.fmuserid ?? "",
       txtModifiedOn: current.header?.fmuserdate ?? "",
+      lkpDivID: current.lines[0]?.fdivid ?? "",
       data: mapRows(current.lines, csBeginningBalanceLineKeys),
     });
   } catch (error: unknown) {
@@ -159,15 +182,16 @@ export const getBeginningBalance = async (req: AuthenticatedRequest, res: Respon
 export const saveBeginningBalance = async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
   try {
     const { PstrCoID, PstrYear, lkpCSAccountID, dtpServerDate, rows } = req.body;
+    const lkpDivID = String(req.body.lkpDivID ?? "").trim();
 
     if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
     if (!/^\d{4}$/.test(String(PstrYear))) return res.status(400).json({ success: false, message: "Year is required" });
     if (!req.user) return res.status(401).json({ success: false, message: "Authentication required" });
 
-    const data = { PstrCoID, PstrYear: String(PstrYear), PstrUserID: req.user.userId, lkpCSAccountID, rows };
+    const data = { PstrCoID, PstrYear: String(PstrYear), PstrUserID: req.user.userId, lkpCSAccountID, lkpDivID, rows };
 
     // the first rule that fails stops the save
-    for (const validate of [validateCSAccount, validateCSChange, validateCSRows]) {
+    for (const validate of [validateCSAccount, validateCSChange, validateCSDivision, validateCSRows]) {
       const check = await validate(data);
 
       if (!check.valid) {
@@ -184,6 +208,7 @@ export const saveBeginningBalance = async (req: AuthenticatedRequest, res: Respo
     const result = await saveCSBeginningBalanceService({
       PstrCoID,
       lkpCSAccountID,
+      lkpDivID,
       rows,
       PstrUserID: req.user.userId,
       dtpServerDate,

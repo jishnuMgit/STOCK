@@ -28,7 +28,7 @@ export type BalanceRow = {
 // audit: who saved / last modified the balance and when, shown as C.: / M.:
 export type Audit = { createdBy: string; modifiedBy: string };
 
-export type Balance = { chkSaved: boolean; chkPosted: boolean; audit: Audit; rows: BalanceRow[] };
+export type Balance = { chkSaved: boolean; chkPosted: boolean; audit: Audit; lkpDivID: string; rows: BalanceRow[] };
 
 export const emptyRow = (): BalanceRow => ({
   lkpBranch: "",
@@ -115,6 +115,17 @@ export function useCSBeginningBalance() {
     };
   }, []);
 
+  // the divisions of a customer (a supplier has none)
+  const fetchDivisions = useCallback(async (coId: string, lkpCSAccountID: string): Promise<Lookup[]> => {
+    const result = await request(
+      `getDivisionList?PstrCoID=${encodeURIComponent(coId)}&lkpCSAccountID=${encodeURIComponent(lkpCSAccountID)}`,
+    );
+    return result.data.map((row: { lkpDivID: string; txtDivName: string | null }) => ({
+      id: row.lkpDivID,
+      name: row.txtDivName ?? "",
+    }));
+  }, []);
+
   const fetchBalances = useCallback(async (coId: string, lkpCSAccountID: string): Promise<Balance> => {
     const result = await request(
       `getBeginningBalance?PstrCoID=${encodeURIComponent(coId)}&lkpCSAccountID=${encodeURIComponent(lkpCSAccountID)}`,
@@ -122,6 +133,7 @@ export function useCSBeginningBalance() {
     return {
       chkSaved: result.chkSaved,
       chkPosted: result.chkPosted,
+      lkpDivID: result.lkpDivID ?? "",
       audit: {
         createdBy: result.txtSavedBy ? `${result.txtSavedBy} ${result.txtSavedOn ?? ""}`.trim() : "",
         modifiedBy: result.txtModifiedBy ? `${result.txtModifiedBy} ${result.txtModifiedOn ?? ""}`.trim() : "",
@@ -142,13 +154,14 @@ export function useCSBeginningBalance() {
 
   // rows: the entered lines, each with its position in the grid
   const saveBalances = useCallback(
-    (lkpCSAccountID: string, rows: (BalanceRow & { txtGridRow: number })[]): Promise<string> =>
+    (lkpCSAccountID: string, lkpDivID: string, rows: (BalanceRow & { txtGridRow: number })[]): Promise<string> =>
       busy(async () => {
         // the time of the save: the database server's clock, written on every line
         const dtpServerDate = await tryGetServerDate();
         const result = await post("saveBeginningBalance", {
           ...keys(),
           lkpCSAccountID,
+          lkpDivID,
           dtpServerDate,
           rows: rows.map((row) => ({
             ...row,
@@ -222,6 +235,7 @@ export function useCSBeginningBalance() {
     fetchPrint,
     fetchExcelFile,
     fetchParties,
+    fetchDivisions,
     fetchBalances,
     saveBalances,
     deleteBalances,
