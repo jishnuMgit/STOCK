@@ -508,8 +508,8 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                 party={data.buyer}
                                 enTitle="Buyer"
                                 arTitle="المشترى"
-                                otherEn="Other Buyer ID"
-                                otherAr="رقم المشترى"
+                                otherEn="CR No."
+                                otherAr="رقم السجل التجاري"
                               />
                             </div>
                           )}
@@ -534,8 +534,8 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                   <div>Description</div>
                                 </th>
                                 <th className="inv-right">
-                                  <div dir="rtl">إجمالي باستثناء ضريبة القيمة</div>
-                                  <div>Total Excl. VAT</div>
+                                  <div dir="rtl">المبلغ غير شامل ضريبة القيمة المضافة</div>
+                                  <div>Amt. Ex. VAT</div>
                                 </th>
                                 <th className="inv-right">
                                   <div dir="rtl">ضريبة %</div>
@@ -546,8 +546,8 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                   <div>VAT Amt.</div>
                                 </th>
                                 <th className="inv-right">
-                                  <div dir="rtl">مبلغ الفواتير يشمل الضريبة</div>
-                                  <div>Total Incl. VAT</div>
+                                  <div dir="rtl">المبلغ شامل ضريبة القيمة المضافة</div>
+                                  <div>Amt. In. VAT</div>
                                 </th>
                               </tr>
                             </thead>
@@ -715,16 +715,16 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   /* info + qr */
                   .inv-top {
                     display: grid; grid-template-columns: 76% 24%;
-                    height: 28mm; margin-top: 1.5mm; border: 1px solid #cfcfcf;
+                    height: 18mm; margin-top: 1.5mm; border: 1px solid #cfcfcf;
                   }
                   .inv-info { width: 132%; height: 100%; border-collapse: collapse; table-layout: fixed; }
                   .inv-info td {
-                    position: relative; padding: 0 2mm; border: 1px solid #cfcfcf;
+                    position: relative; height: 6mm; padding: 0 2mm; border: 1px solid #cfcfcf;
                     vertical-align: middle; font-size: 9pt;
                   }
                   .inv-docno { font-size: 14pt; font-weight: bold; }
                   .inv-qr-box { display: flex; align-items: center; justify-content: center; padding: 1mm; }
-                  .inv-qr { width: 26mm; height: 26mm; }
+                  .inv-qr { width: 16mm; height: 16mm; }
 
                   /* buyer */
                   .inv-parties { margin-top: 1.5mm; }
