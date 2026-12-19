@@ -10,7 +10,8 @@ import { toAmount } from "../../../validators/BeginningBalanceValidator.js";
    The Branch box uses the Beginning Balance lookup (the user's branches, by position no).
 ========================================================= */
 
-export type CSAccount = { fcsaccountid: string; fcsaccountname: string | null };
+// fcs: "C" customer, "S" supplier
+export type CSAccount = { fcsaccountid: string; fcsaccountname: string | null; fcs: string | null };
 
 export type CSBeginningBalanceHeader = {
   flines: number;
@@ -59,12 +60,12 @@ export async function getCSBeginningBalanceAccountListService(
   PstrCoID: string
 ): Promise<{ byId: CSAccount[]; byName: CSAccount[] }> {
   const byId = await pool.query(
-    `SELECT fcsaccountid, fcsaccountname FROM dbo.tblaccountcs WHERE fcoid = $1 ORDER BY fcsaccountid`,
+    `SELECT fcsaccountid, fcsaccountname, fcs FROM dbo.tblaccountcs WHERE fcoid = $1 ORDER BY fcsaccountid`,
     [PstrCoID]
   );
 
   const byName = await pool.query(
-    `SELECT fcsaccountid, fcsaccountname FROM dbo.tblaccountcs WHERE fcoid = $1 ORDER BY fcsaccountname, fcsaccountid`,
+    `SELECT fcsaccountid, fcsaccountname, fcs FROM dbo.tblaccountcs WHERE fcoid = $1 ORDER BY fcsaccountname, fcsaccountid`,
     [PstrCoID]
   );
 

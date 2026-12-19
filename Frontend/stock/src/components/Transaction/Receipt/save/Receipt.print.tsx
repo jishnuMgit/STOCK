@@ -342,22 +342,27 @@ const InfoBox: React.FC<{
 ========================================================= */
 
 interface ReceiptPrintProps {
-  data: ReceiptPrintData;
+  data: ReceiptPrintData | ReceiptPrintData[];
   fileBase: string;
   buildPdf: (previewRoot: HTMLElement) => Promise<Blob>;
-  fetchExcel: () => Promise<Blob | null>;
+  fetchExcel?: () => Promise<Blob | null>;
   onClose: () => void;
+  // Document Print (batches): its controls in the bottom bar, and the preview stays open after Download
+  toolbarExtra?: React.ReactNode;
+  onDownloaded?: () => void;
 }
 
 const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
-  data,
+  data: input,
   fileBase,
   buildPdf,
   onClose,
+  toolbarExtra,
+  onDownloaded,
 }) => {
   const { notify, dialog: messageDialog } = useMessageModal();
-  const pages = splitIntoPages(data.rows);
-  const isExpandedLayout = data.rows.length > 6;
+  // one document, or many (Document Print): every document starts on its own page
+  const documents = Array.isArray(input) ? input : [input];
 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const downloading = useRef(false);
@@ -449,8 +454,12 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
 
       const saved = await saveFile(blob, `${fileBase}.pdf`, "pdf");
       if (saved) {
-        notify.success("PDF file downloaded");
-        onClose();
+        if (onDownloaded) {
+          onDownloaded();
+        } else {
+          notify.success("PDF file downloaded");
+          onClose();
+        }
       }
     } catch (error) {
       console.error("Receipt download error:", error);
@@ -519,7 +528,11 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
           createPortal(
             <div className="receipt-preview-root">
               <div className="receipt-doc">
-        {pages.map(
+        {documents.flatMap((data, documentIndex) => {
+          const pages = splitIntoPages(data.rows);
+          const isExpandedLayout = data.rows.length > 6;
+
+          return pages.map(
           (pageRows, pageIndex) => {
             const isFirstPage =
               pageIndex === 0;
@@ -530,7 +543,7 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
             return (
               <div
                 className="receipt-preview-sheet"
-                key={pageIndex}
+                key={`${documentIndex}-${pageIndex}`}
               >
                 <section
                   className={
@@ -708,7 +721,8 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
               </div>
             );
           }
-        )}
+        );
+        })}
       </div>
       
 
@@ -1182,6 +1196,7 @@ line-height: 2;
       >
       
 
+        {toolbarExtra}
         <div className="receipt-preview-actions" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <button
             type="button"

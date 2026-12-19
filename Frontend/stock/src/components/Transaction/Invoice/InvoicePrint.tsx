@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import logo from "../../../assets/Header_01.jpg";
 import { saveFile } from "../../../pages/Finance/Report/ChartOfAccount/saveFile";
@@ -291,48 +291,58 @@ const InvoiceTop: React.FC<{
 
 /* ---------- component ---------- */
 interface InvoicePrintProps {
-  data: InvoicePrintData;
+  data: InvoicePrintData | InvoicePrintData[];
   fileBase: string;
   buildPdf: (previewRoot: HTMLElement) => Promise<Blob>;
   onClose: () => void;
+  // Document Print (batches): its controls in the bottom bar, and the preview stays open after Download
+  toolbarExtra?: React.ReactNode;
+  onDownloaded?: () => void;
 }
 
 const InvoicePrint: React.FC<InvoicePrintProps> = ({
-  data,
+  data: input,
   fileBase,
   buildPdf,
   onClose,
+  toolbarExtra,
+  onDownloaded,
 }) => {
   const { notify, dialog: messageDialog } = useMessageModal();
-  const pages = splitIntoPages(data.rows);
+  // one document, or many (Document Print): every document starts on its own page
+  const documents = useMemo(() => (Array.isArray(input) ? input : [input]), [input]);
 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const downloading = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [qr, setQr] = useState("");
+  const [qrs, setQrs] = useState<string[]>([]); // one QR for each document
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
 
   // QR (ZATCA TLV unless data.qrText is supplied)
   useEffect(() => {
     let cancelled = false;
-    const text =
-      data.qrText ||
-      buildZatcaTlvBase64({
-        sellerName: data.seller.name,
-        vatNumber: data.seller.vatNumber,
-        timestamp: data.issueTime,
-        totalWithVat: data.totalDue,
-        vatAmount: data.totalVat,
-      });
 
-    generateQrDataUrl(text)
-      .then((url) => !cancelled && setQr(url))
+    Promise.all(
+      documents.map((data) =>
+        generateQrDataUrl(
+          data.qrText ||
+            buildZatcaTlvBase64({
+              sellerName: data.seller.name,
+              vatNumber: data.seller.vatNumber,
+              timestamp: data.issueTime,
+              totalWithVat: data.totalDue,
+              vatAmount: data.totalVat,
+            })
+        )
+      )
+    )
+      .then((urls) => !cancelled && setQrs(urls))
       .catch((e) => console.error("QR error:", e));
 
     return () => {
       cancelled = true;
     };
-  }, [data]);
+  }, [documents]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -404,8 +414,12 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
 
       const saved = await saveFile(blob, `${fileBase}.pdf`, "pdf");
       if (saved) {
-        notify.success("PDF file downloaded");
-        onClose();
+        if (onDownloaded) {
+          onDownloaded();
+        } else {
+          notify.success("PDF file downloaded");
+          onClose();
+        }
       }
     } catch (error) {
       console.error("Invoice download error:", error);
@@ -471,11 +485,15 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
             createPortal(
               <div className="inv-preview-root">
                 <div className="inv-doc">
-                  {pages.map((pageRows, pageIndex) => {
+                  {documents.flatMap((data, documentIndex) => {
+                  const pages = splitIntoPages(data.rows);
+                  const qr = qrs[documentIndex] ?? "";
+
+                  return pages.map((pageRows, pageIndex) => {
                     const isLast = pageIndex === pages.length - 1;
 
                     return (
-                      <div className="inv-sheet" key={pageIndex}>
+                      <div className="inv-sheet" key={`${documentIndex}-${pageIndex}`}>
                         <section className="inv-page">
                           <InvoiceTop
                             data={data}
@@ -639,6 +657,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                         </section>
                       </div>
                     );
+                  });
                   })}
                 </div>
 
@@ -792,6 +811,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
             boxSizing: "border-box",
           }}
         >
+          {toolbarExtra}
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button type="button" className="btn-style" onClick={handlePrint} disabled={busy}>
               <u>P</u>rint

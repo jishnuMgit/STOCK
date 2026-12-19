@@ -8,8 +8,9 @@ const DOC_TYPE = "BG";
 
 export type Lookup = { id: string; name: string };
 
-// the same customers/suppliers twice: by ID (the ID box) and by name (the name box)
-export type PartyLists = { byId: Lookup[]; byName: Lookup[] };
+// the same customers/suppliers twice: by ID (the ID box) and by name (the name box); rdgCS: "C" customer, "S" supplier
+export type Party = Lookup & { rdgCS: string };
+export type PartyLists = { byId: Party[]; byName: Party[] };
 
 export type BalanceRow = {
   lkpBranch: string;
@@ -68,9 +69,10 @@ const post = (path: string, body: object) =>
     body: JSON.stringify(body),
   });
 
-const toParty = (row: { lkpCSAccountID: string; lkpCSAccountName: string | null }): Lookup => ({
+const toParty = (row: { lkpCSAccountID: string; lkpCSAccountName: string | null; rdgCS: string | null }): Party => ({
   id: row.lkpCSAccountID,
   name: row.lkpCSAccountName ?? "",
+  rdgCS: row.rdgCS ?? "",
 });
 
 // DD-MM-YYYY <-> YYYY-MM-DD
