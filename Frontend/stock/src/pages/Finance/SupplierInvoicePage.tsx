@@ -252,13 +252,24 @@ const VAT_SLAB_COLUMNS = [
 ];
 
 const PARTY_ID_COLUMNS = [
-  { key: "value", label: "ID", width: "120px" },
-  { key: "name", label: "Name" },
+  // 142px ID box + 4px gap: the divider lines up with where the Name box starts
+  { key: "value", label: "Supplier ID", width: "146px" },
+  { key: "name", label: "Supplier Name" },
 ];
 
 const PARTY_NAME_COLUMNS = [
   { key: "name", label: "Name" },
   { key: "value", label: "ID", width: "120px" },
+];
+
+const MISC_ID_COLUMNS = [
+  { key: "value", label: "Misc Sup. ID", width: "146px" },
+  { key: "name", label: "Misc Sup. Name" },
+];
+
+const MISC_NAME_COLUMNS = [
+  { key: "name", label: "Misc Sup. Name" },
+  { key: "value", label: "Misc Sup. ID", width: "120px" },
 ];
 
 const CC_COLUMNS = [
@@ -661,7 +672,10 @@ const SupplierInvoicePage: React.FC = () => {
     [costCenters],
   );
 
-  /* default branch + its next entry no. (only fetches, sets no state) */
+  /* the Entry No. length, as the server generates it (same as Invoice): the box takes no more characters */
+  const [docNoLen, setDocNoLen] = useState(0);
+
+  /* default branch + its next entry no. (only sets the Entry No. length) */
   const getDefaults = useCallback(async () => {
     try {
       const brId = await fetchDefaultBranch();
@@ -673,6 +687,8 @@ const SupplierInvoicePage: React.FC = () => {
       } catch {
         docNo = "";
       }
+
+      if (docNo) setDocNoLen(docNo.length);
 
       return { brId, docNo };
     } catch {
@@ -713,7 +729,10 @@ const SupplierInvoicePage: React.FC = () => {
       // new entry: a different branch has its own entry no.
       if (field === "brId" && mode === "S" && value) {
         fetchNextDocNo(getYear(), String(value))
-          .then((docNo) => setHeader((prev) => ({ ...prev, docNo })))
+          .then((docNo) => {
+            if (docNo) setDocNoLen(docNo.length);
+            setHeader((prev) => ({ ...prev, docNo }));
+          })
           .catch(() => undefined);
       }
     },
@@ -1085,6 +1104,7 @@ const SupplierInvoicePage: React.FC = () => {
             <div className="w-40">
               <input
                 id="txtDocNo"
+                maxLength={docNoLen > 0 ? docNoLen : undefined}
                 className={inputCls}
                 value={header.docNo}
                 onChange={(e) => handleHeaderChange("docNo", e.target.value)}
@@ -1109,7 +1129,7 @@ const SupplierInvoicePage: React.FC = () => {
               Supplier :
             </label>
             <div className="flex min-w-0 gap-1 md:col-start-2 md:row-start-2">
-              <div ref={supIdBoxRef} className="w-30 shrink-0">
+              <div ref={supIdBoxRef} className="w-[142px] shrink-0">
                 <Dropdown
                   inputId="lkpSupplierID"
                   value={header.supplierId}
@@ -1122,7 +1142,7 @@ const SupplierInvoicePage: React.FC = () => {
                   clearable
                 />
               </div>
-              <div ref={supNameBoxRef} className="w-145 shrink-0">
+              <div ref={supNameBoxRef} className="w-[500px] shrink-0">
                 <Dropdown
                   inputId="lkpSupplierName"
                   value={header.supplierId}
@@ -1156,28 +1176,28 @@ const SupplierInvoicePage: React.FC = () => {
                Misc. Sup. :
             </label>
             <div className="flex min-w-0 gap-1 md:col-start-2 md:col-span-4 md:row-start-3 ">
-              <div ref={miscIdBoxRef} className="w-30 shrink-0">
+              <div ref={miscIdBoxRef} className="w-[142px] shrink-0">
                 <Dropdown
                   inputId="lkpMiscSupplierID"
                   isDisabled={!isMiscSupplier}
                   value={header.miscSupplierId}
                   options={miscIdOptions}
                   onChange={handleMiscSupplierChange}
-                  columns={PARTY_ID_COLUMNS}
+                  columns={MISC_ID_COLUMNS}
                   width="100%"
                   menuWidth={miscMenuWidth ? `${miscMenuWidth}px` : "575px"}
                   noOptionsText="No Misc Supplier Found"
                   clearable
                 />
               </div>
-              <div ref={miscNameBoxRef} className="min-w-0 w-[580px]">
+              <div ref={miscNameBoxRef} className="min-w-0 w-[500px]">
                 <Dropdown
                   inputId="lkpMiscSupplierName"
                   isDisabled={!isMiscSupplier}
                   value={header.miscSupplierId}
                   options={miscNameOptions}
                   onChange={handleMiscSupplierChange}
-                  columns={PARTY_NAME_COLUMNS}
+                  columns={MISC_NAME_COLUMNS}
                   width="100%"
                   menuWidth="575px"
                   noOptionsText="No Misc Supplier Found"

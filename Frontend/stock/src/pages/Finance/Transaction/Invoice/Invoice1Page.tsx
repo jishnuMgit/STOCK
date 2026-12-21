@@ -239,7 +239,7 @@ const VAT_SLAB_MENU_W = `calc(${VAT_SLAB_COL_W} + ${AMT_EX_VAT_COL_W} + ${VAT_AM
 
 
 const CUSTOMER_ID_COLUMNS = [
-  { key: "value", label: "Customer ID", width: "120px" },
+  { key: "value", label: "Customer ID", width: "146px" },
   { key: "name", label: "Customer Name" },
 ];
 
@@ -883,7 +883,7 @@ const Invoice1Page: React.FC = () => {
               Customer :
             </label>
             <div className="flex min-w-0 gap-1 md:col-start-2 md:row-start-2">
-              <div className="w-30 shrink-0">
+              <div className="w-[142px] shrink-0">
                 <Dropdown
                   inputId="lkpCustomerID"
                   value={header.customerId}
@@ -891,11 +891,11 @@ const Invoice1Page: React.FC = () => {
                   onChange={(v) => handleHeaderChange("customerId", v)}
                   columns={CUSTOMER_ID_COLUMNS}
                   width="100%"
-                  menuWidth="575px"
+                  menuWidth="646px"
                   noOptionsText="No Customer Found"
                 />
               </div>
-              <div className="w-112.5">
+              <div className="w-[500px]">
                 <Dropdown
                   inputId="lkpCustomerName"
                   value={header.customerId}
@@ -903,7 +903,7 @@ const Invoice1Page: React.FC = () => {
                   onChange={(v) => handleHeaderChange("customerId", v)}
                   columns={CUSTOMER_NAME_COLUMNS}
                   width="100%"
-                  menuWidth="575px"
+                  menuWidth="646px"
                   noOptionsText="No Customer Found"
                 />
               </div>

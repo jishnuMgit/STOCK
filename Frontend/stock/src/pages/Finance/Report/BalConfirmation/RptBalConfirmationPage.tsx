@@ -2,7 +2,6 @@ import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import React, { useEffect, useMemo, useState } from "react";
 import CustomLinkedPairSelect, { type PairSelectOption } from "../../../../components/common/CustomLinkedPairSelect";
-import CommonTableSelect, { type TableSelectOption } from "../../../../components/common/CommonTableSelect";
 import { CustomRadio, RadioPanel, useReportCellFocus } from "../../../../components/common/ReportFormParts";
 import {
   DateFilter,
@@ -15,29 +14,43 @@ import { useAdvanceAfterSelect } from "../../../../hooks/useAdvanceAfterSelect";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 
-// Balance Confirmation - UI only for now (no API). Laid out with the common template of the report forms
-// (components/common/ReportFilters.tsx). The ID / Name boxes are one CustomLinkedPairSelect: One Account uses the
-// account list, One Group uses the A/R Group dropdown, All Account hides the boxes.
+// Balance Confirmation - laid out with the common template of the report forms (components/common/ReportFilters.tsx).
+// One Customer: Customer ID / Name boxes (customers = tblAccountCS, fcs = 'C', the lookup of Statement of Account).
+// All Customers: no boxes. One GL Account: GL Account ID / Name boxes (the lookup of Receivables / Ageing of Receivables).
+// The report itself (print preview) is not connected to the server yet: Print validates and builds the request.
 
 dayjs.extend(customParseFormat);
 
-type Mode = "One Account" | "One Group" | "All Account";
+type Mode = "One Customer" | "All Customers" | "One GL Account";
 
 const DATE_FORMAT = "DD-MM-YYYY";
+const API_URL = import.meta.env.VITE_API_URL;
+
+type AccountRow = { accountId: string; accountName: string };
+
+const apiFetch = (url: string) => {
+  const coId = localStorage.getItem("PstrCoID") ?? "";
+  const userId = localStorage.getItem("PstrUserID") ?? "";
+  const sep = url.includes("?") ? "&" : "?";
+  return fetch(`${url}${sep}coId=${encodeURIComponent(coId)}&userId=${encodeURIComponent(userId)}`, {
+    credentials: "include",
+  });
+};
 
 // the pair of boxes: a small component of its own, because the green outline (useReportCellFocus) only works inside ReportForm
 const PairBoxes: React.FC<{
-  kind: "Account";
+  kind: string; // "Customer" | "GL Account": the list headings
+  idPrefix: string; // "Customer" -> lkpCustomerID / lkpCustomerName
   options: PairSelectOption[]; // { value: id, firstLabel: id, secondLabel: name }
   nameOptions: PairSelectOption[]; // the same records in the order of the Name box
   value: string;
   onChange: (id: string) => void;
-}> = ({ kind, options, nameOptions, value, onChange }) => {
+}> = ({ kind, idPrefix, options, nameOptions, value, onChange }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
-  const firstId = "lkpAccountID";
-  const secondId = "lkpAccountName";
+  const firstId = `lkp${idPrefix}ID`;
+  const secondId = `lkp${idPrefix}Name`;
 
   return (
     <div
@@ -48,7 +61,7 @@ const PairBoxes: React.FC<{
       }
     >
       <CustomLinkedPairSelect
-        // a new list for Account: the boxes start empty again
+        // a new list for each kind: the boxes start empty again
         key={kind}
         firstInputId={firstId}
         secondInputId={secondId}
@@ -77,38 +90,6 @@ const PairBoxes: React.FC<{
   );
 };
 
-const ARGroupSelect: React.FC<{
-  options: TableSelectOption[];
-  value: TableSelectOption | null;
-  onChange: (option: TableSelectOption | null) => void;
-}> = ({ options, value, onChange }) => {
-  const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
-  const cellFocus = useReportCellFocus();
-
-  return (
-    <div
-      className={`mt-8 w-62.5 max-w-full ${cellFocus}`}
-      onKeyDown={(event) => advanceOnEnter(event)}
-    >
-      <CommonTableSelect
-        inputId="lkpARGroup"
-        options={options}
-        value={value}
-        onChange={(option) => {
-          onChange(option);
-          if (option) advanceAfterPick("lkpARGroup");
-        }}
-        columns={[{ key: "label", label: "A/R Group", width: "1fr" }]}
-        width="250px"
-        menuWidth="250px"
-        placeholder="Select A/R Group"
-        menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
-        noOptionsMessage={() => "No A/R Group Found"}
-      />
-    </div>
-  );
-};
-
 type RptBalConfirmationPageProps = {
   onClose?: () => void;
 };
@@ -117,54 +98,82 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
   const { notify, dialog: messageDialog } = useMessageModal();
   const handleEnterAsTab = useEnterAsTab();
 
-  const [mode, setMode] = useState<Mode>("One Account");
+  const [mode, setMode] = useState<Mode>("One Customer");
 
-  // lookups (to be loaded from the API later): { value: id, firstLabel: id, secondLabel: name }
-  const [accountOptions] = useState<PairSelectOption[]>([]);
-  const [groupOptions] = useState<PairSelectOption[]>([]);
+  // lookups: { value: id, firstLabel: id, secondLabel: name }
+  const [customerOptions, setCustomerOptions] = useState<PairSelectOption[]>([]);
+  const [glOptions, setGlOptions] = useState<PairSelectOption[]>([]);
 
-  // selections
-  const [accountId, setAccountId] = useState("");
-  const [groupId, setGroupId] = useState("");
-  const [arGroup, setArGroup] = useState<TableSelectOption | null>(null);
+  // selections (only the one of the chosen mode is kept)
+  const [customerId, setCustomerId] = useState("");
+  const [glAccountId, setGlAccountId] = useState("");
   const [asOnDate, setAsOnDate] = useState(""); // DD-MM-YYYY
 
-  const isAccount = mode === "One Account";
-  const isGroup = mode === "One Group";
+  const isCustomer = mode === "One Customer";
+  const isGl = mode === "One GL Account";
 
   // the Name box's list: in the order of the names
   const byName = (list: PairSelectOption[]) =>
     [...list].sort((a, b) => a.secondLabel.localeCompare(b.secondLabel, undefined, { sensitivity: "base" }));
-  const accountNameOptions = useMemo(() => byName(accountOptions), [accountOptions]);
-  const arGroupOptions = useMemo<TableSelectOption[]>(
-    () =>
-      groupOptions.map((option) => ({
-        value: option.value,
-        label: option.secondLabel || option.firstLabel,
-      })),
-    [groupOptions],
-  );
+  const customerNameOptions = useMemo(() => byName(customerOptions), [customerOptions]);
+  const glNameOptions = useMemo(() => byName(glOptions), [glOptions]);
 
-  // the cursor starts in the ID box on loading
+  // the lookups: customers (tblAccountCS, fcs = 'C') as in Statement of Account; GL accounts as in Receivables
   useEffect(() => {
-    document.getElementById("lkpAccountID")?.focus();
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const [c, g] = await Promise.all([
+          apiFetch(`${API_URL}/RptSOA/accounts?type=C`).then((r) => r.json()),
+          apiFetch(`${API_URL}/RptAgeingReceivables/lookups`).then((r) => r.json()),
+        ]);
+        if (cancelled) return;
+        if (c.success) {
+          const names = new Map<string, string>(
+            (c.names as { value: string; label: string }[]).map((n) => [n.value, n.label]),
+          );
+          setCustomerOptions(
+            (c.ids as { value: string }[]).map((o) => ({
+              value: o.value,
+              firstLabel: o.value,
+              secondLabel: names.get(o.value) ?? "",
+            })),
+          );
+        } else notify.error(c.message || "Could not load the customers");
+        if (g.success) {
+          setGlOptions(
+            (g.accountIds as AccountRow[]).map((r) => ({
+              value: r.accountId,
+              firstLabel: r.accountId,
+              secondLabel: r.accountName,
+            })),
+          );
+        } else notify.error(g.message || "Could not load the GL Accounts");
+      } catch {
+        if (!cancelled) notify.error("Could not load the lookups");
+      }
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  // the cursor starts in the Customer ID box on loading
+  useEffect(() => {
+    document.getElementById("lkpCustomerID")?.focus();
+  }, []);
+
+  // switching clears the other selections, so no stale value is sent
   const changeMode = (m: Mode) => {
     setMode(m);
-    setAccountId("");
-    setGroupId("");
-    setArGroup(null);
-    // One Account: the cursor goes to the Account ID box; One Group: to the A/R Group box; All Account: to the date
+    setCustomerId("");
+    setGlAccountId("");
     window.setTimeout(
       () =>
         document
           .getElementById(
-            m === "All Account"
-              ? "dtpAsOnDate"
-              : m === "One Group"
-                ? "lkpARGroup"
-                : "lkpAccountID",
+            m === "All Customers" ? "dtpAsOnDate" : m === "One GL Account" ? "lkpGLAccountID" : "lkpCustomerID",
           )
           ?.focus(),
       0,
@@ -174,8 +183,8 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
   const handleClose = () => onClose?.();
 
   const validate = (): string | null => {
-    if (isAccount && !accountId) return "Please select an 'Account'";
-    if (isGroup && !groupId) return "Please select a 'Group'";
+    if (isCustomer && !customerId) return "Please select a 'Customer'";
+    if (isGl && !glAccountId) return "Please select a 'GL Account'";
     if (!asOnDate || !dayjs(asOnDate, DATE_FORMAT, true).isValid()) return "Please select 'As on Date'";
     return null;
   };
@@ -186,7 +195,14 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
       notify.warning(problem);
       return;
     }
-    // TODO: send { mode, accountId, groupId, asOnDate } to the API and show the Print Preview
+    // what the report will receive: All Customers sends no id; One Customer the customer; One GL Account the GL account
+    // TODO: send this to the API and show the Print Preview once the report endpoint exists
+    void {
+      allCustomers: mode === "All Customers",
+      customerId: isCustomer ? customerId : "",
+      glAccountId: isGl ? glAccountId : "",
+      asOnDate: asOnDate.replace(/-/g, "/"),
+    };
     notify.info("Balance Confirmation is not connected to the server yet");
   };
 
@@ -212,32 +228,35 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
         <ReportForm title="Balance Confirmation" onKeyDown={handleEnterAsTab} cellFocus>
           {messageDialog}
 
-          {/* One Account / One Group / All Account, with the ID and Name boxes beside it */}
+          {/* One Customer / All Customers / One GL Account, with the ID and Name boxes beside it */}
           <FilterRow
             panel={
-              <RadioPanel id="rdgMode" className="h-24.5 gap-1 w-[var(--filter-panel,9.5rem)]">
-                <CustomRadio name="rdgMode" value="One Account" label="One Account"
-                  checked={isAccount} onChange={() => changeMode("One Account")} />
-                <CustomRadio name="rdgMode" value="One Group" label="One Group"
-                  checked={isGroup} onChange={() => changeMode("One Group")} />
-                <CustomRadio name="rdgMode" value="All Account" label="All Account"
-                  checked={mode === "All Account"} onChange={() => changeMode("All Account")} />
+              <RadioPanel id="rdgCustomer" className="h-18.5 gap-1 w-[var(--filter-panel,9.5rem)]">
+                <CustomRadio name="rdgMode" value="One Customer" label="One Customer"
+                  checked={isCustomer} onChange={() => changeMode("One Customer")} />
+                <CustomRadio name="rdgMode" value="All Customers" label="All Customers"
+                  checked={mode === "All Customers"} onChange={() => changeMode("All Customers")} />
               </RadioPanel>
             }
           >
-            {isAccount && (
-              <PairBoxes kind="Account" options={accountOptions} nameOptions={accountNameOptions}
-                value={accountId} onChange={setAccountId} />
+            {isCustomer && (
+              <PairBoxes kind="Customer" idPrefix="Customer" options={customerOptions}
+                nameOptions={customerNameOptions} value={customerId} onChange={setCustomerId} />
             )}
-            {isGroup && (
-              <ARGroupSelect
-                options={arGroupOptions}
-                value={arGroup}
-                onChange={(option) => {
-                  setArGroup(option);
-                  setGroupId(option?.value ?? "");
-                }}
-              />
+          </FilterRow>
+
+          {/* One GL Account: a radio of its own, in its own row */}
+          <FilterRow
+            panel={
+              <RadioPanel id="rdgGLAccount" className="h-10 gap-1 w-[var(--filter-panel,9.5rem)]">
+                <CustomRadio name="rdgMode" value="One GL Account" label="One GL Account"
+                  checked={isGl} onChange={() => changeMode("One GL Account")} />
+              </RadioPanel>
+            }
+          >
+            {isGl && (
+              <PairBoxes kind="GL Account" idPrefix="GLAccount" options={glOptions}
+                nameOptions={glNameOptions} value={glAccountId} onChange={setGlAccountId} />
             )}
           </FilterRow>
 
