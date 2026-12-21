@@ -243,10 +243,7 @@ const CUSTOMER_ID_COLUMNS = [
   { key: "name", label: "Customer Name" },
 ];
 
-const CUSTOMER_NAME_COLUMNS = [
-  { key: "name", label: "Customer Name" },
-  { key: "value", label: "Customer ID", width: "120px" },
-];
+const CUSTOMER_ID_COL_W = 120;
 
 type DropdownProps = {
   inputId: string;
@@ -339,6 +336,31 @@ const Invoice1Page: React.FC = () => {
   const [branches, setBranches] = useState<Option[]>([]);
   const [customers, setCustomers] = useState<CustomerLookup[]>([]);
   const [defaultsLoaded, setDefaultsLoaded] = useState(false);
+  /* the Customer Name box's rendered width: its list's Name column ends exactly where the box ends */
+  const custNameBoxRef = useRef<HTMLDivElement>(null);
+  const [custNameBoxW, setCustNameBoxW] = useState(0);
+  useEffect(() => {
+    const el = custNameBoxRef.current;
+    if (!el) return;
+    const update = () => setCustNameBoxW(Math.round(el.getBoundingClientRect().width));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  /* the list has a 1px border: 1 + (box width - 1) ends at the box's right edge, the ID column follows it */
+  const customerNameColumns = useMemo(
+    () => [
+      {
+        key: "name",
+        label: "Customer Name",
+        width: custNameBoxW ? `${custNameBoxW - 1}px` : "1fr",
+      },
+      { key: "value", label: "Customer ID", width: `${CUSTOMER_ID_COL_W}px` },
+    ],
+    [custNameBoxW],
+  );
+
   /* defined Invoice No. width (taken from the generated number); 0 = no limit */
   const [docNoLen, setDocNoLen] = useState(0);
 
@@ -891,19 +913,19 @@ const Invoice1Page: React.FC = () => {
                   onChange={(v) => handleHeaderChange("customerId", v)}
                   columns={CUSTOMER_ID_COLUMNS}
                   width="100%"
-                  menuWidth="646px"
+                  menuWidth="575px"
                   noOptionsText="No Customer Found"
                 />
               </div>
-              <div className="w-[500px]">
+              <div ref={custNameBoxRef} className="w-[500px]">
                 <Dropdown
                   inputId="lkpCustomerName"
                   value={header.customerId}
                   options={customerNameOptions}
                   onChange={(v) => handleHeaderChange("customerId", v)}
-                  columns={CUSTOMER_NAME_COLUMNS}
+                  columns={customerNameColumns}
                   width="100%"
-                  menuWidth="646px"
+                  menuWidth={custNameBoxW ? `${custNameBoxW + CUSTOMER_ID_COL_W + 1}px` : "620px"}
                   noOptionsText="No Customer Found"
                 />
               </div>

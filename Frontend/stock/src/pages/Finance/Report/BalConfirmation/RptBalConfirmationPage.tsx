@@ -2,6 +2,13 @@ import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import React, { useEffect, useMemo, useState } from "react";
 import CustomLinkedPairSelect, { type PairSelectOption } from "../../../../components/common/CustomLinkedPairSelect";
+import ReportPreview from "../../../../components/common/ReportPreview";
+import { buildBalConfirmationPdf } from "../../../../components/Finance/Report/RptBalConfirmation/RptBalConfirmationPdf";
+import {
+  buildHtml,
+  printBalConfirmationReport,
+  type PrintReport,
+} from "../../../../components/Finance/Report/RptBalConfirmation/RptBalConfirmationRpt";
 import { CustomRadio, RadioPanel, useReportCellFocus } from "../../../../components/common/ReportFormParts";
 import {
   DateFilter,
@@ -17,7 +24,8 @@ import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 // Balance Confirmation - laid out with the common template of the report forms (components/common/ReportFilters.tsx).
 // One Customer: Customer ID / Name boxes (customers = tblAccountCS, fcs = 'C', the lookup of Statement of Account).
 // All Customers: no boxes. One GL Account: GL Account ID / Name boxes (the lookup of Receivables / Ageing of Receivables).
-// The report itself (print preview) is not connected to the server yet: Print validates and builds the request.
+// Print validates, asks the server (POST /RptBalConfirmation/print, dbo.sp_rptcustbalance) and shows the Print Preview
+// (Print = printer, Download = PDF).
 
 dayjs.extend(customParseFormat);
 
@@ -28,12 +36,13 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 type AccountRow = { accountId: string; accountName: string };
 
-const apiFetch = (url: string) => {
+const apiFetch = (url: string, init: RequestInit = {}) => {
   const coId = localStorage.getItem("PstrCoID") ?? "";
   const userId = localStorage.getItem("PstrUserID") ?? "";
   const sep = url.includes("?") ? "&" : "?";
   return fetch(`${url}${sep}coId=${encodeURIComponent(coId)}&userId=${encodeURIComponent(userId)}`, {
     credentials: "include",
+    ...init,
   });
 };
 
@@ -108,6 +117,10 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
   const [customerId, setCustomerId] = useState("");
   const [glAccountId, setGlAccountId] = useState("");
   const [asOnDate, setAsOnDate] = useState(""); // DD-MM-YYYY
+
+  const [printing, setPrinting] = useState(false);
+  // print preview: shown after Print
+  const [preview, setPreview] = useState<{ report: PrintReport; fileBase: string } | null>(null);
 
   const isCustomer = mode === "One Customer";
   const isGl = mode === "One GL Account";
@@ -189,33 +202,59 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
     return null;
   };
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
+    if (printing || preview) return;
+
     const problem = validate();
     if (problem) {
       notify.warning(problem);
       return;
     }
-    // what the report will receive: All Customers sends no id; One Customer the customer; One GL Account the GL account
-    // TODO: send this to the API and show the Print Preview once the report endpoint exists
-    void {
-      allCustomers: mode === "All Customers",
+
+    // what the server receives: One Customer the customer; One GL Account the GL account; All Customers no id
+    const request = {
+      mode: isCustomer ? "customer" : isGl ? "gl" : "all",
       customerId: isCustomer ? customerId : "",
       glAccountId: isGl ? glAccountId : "",
-      asOnDate: asOnDate.replace(/-/g, "/"),
+      asOnDate: asOnDate.replace(/-/g, "/"), // DD-MM-YYYY -> DD/MM/YYYY
     };
-    notify.info("Balance Confirmation is not connected to the server yet");
+
+    setPrinting(true);
+    try {
+      const res = await apiFetch(`${API_URL}/RptBalConfirmation/print`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        notify.error(data.message || "Could not prepare the report");
+        return;
+      }
+
+      setPreview({ report: data.report, fileBase: data.fileBase });
+    } catch {
+      notify.error("Could not prepare the report");
+    } finally {
+      setPrinting(false);
+    }
   };
 
-  // Alt+P prints, Escape closes. Re-attached every render so it always sees the latest state.
+  // Alt+P prints, Escape closes (the preview first). Re-attached every render so it always sees the latest state.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (preview) {
+        if (event.key === "Escape") setPreview(null);
+        return;
+      }
       if (event.key === "Escape") {
         handleClose();
         return;
       }
       if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === "KeyP") {
         event.preventDefault();
-        handlePrint();
+        void handlePrint();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -225,17 +264,38 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
   return (
     <div className="w-full min-h-full bg-white flex justify-center items-start">
       <div className="w-214">
-        <ReportForm title="Balance Confirmation" onKeyDown={handleEnterAsTab} cellFocus>
+        <ReportForm
+          title="Balance Confirmation"
+          onKeyDown={handleEnterAsTab}
+          cellFocus
+          overlay={
+            // the Print Preview (after Print)
+            preview && (
+              <ReportPreview
+                showClose={false}
+                showExcel={false} // the report has no Excel file
+                html={buildHtml(preview.report)}
+                fileBase={preview.fileBase}
+                onPrint={() => printBalConfirmationReport(preview.report)}
+                buildPdf={() => buildBalConfirmationPdf(preview.report)}
+                fetchExcel={async () => null}
+                onClose={() => setPreview(null)}
+              />
+            )
+          }
+        >
           {messageDialog}
 
           {/* One Customer / All Customers / One GL Account, with the ID and Name boxes beside it */}
           <FilterRow
             panel={
-              <RadioPanel id="rdgCustomer" className="h-18.5 gap-1 w-[var(--filter-panel,9.5rem)]">
+              <RadioPanel id="rdgMode" className="h-24.5 gap-1 w-[var(--filter-panel,9.5rem)]">
                 <CustomRadio name="rdgMode" value="One Customer" label="One Customer"
                   checked={isCustomer} onChange={() => changeMode("One Customer")} />
                 <CustomRadio name="rdgMode" value="All Customers" label="All Customers"
                   checked={mode === "All Customers"} onChange={() => changeMode("All Customers")} />
+                <CustomRadio name="rdgMode" value="One GL Account" label="One GL Account"
+                  checked={isGl} onChange={() => changeMode("One GL Account")} />
               </RadioPanel>
             }
           >
@@ -243,17 +303,6 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
               <PairBoxes kind="Customer" idPrefix="Customer" options={customerOptions}
                 nameOptions={customerNameOptions} value={customerId} onChange={setCustomerId} />
             )}
-          </FilterRow>
-
-          {/* One GL Account: a radio of its own, in its own row */}
-          <FilterRow
-            panel={
-              <RadioPanel id="rdgGLAccount" className="h-10 gap-1 w-[var(--filter-panel,9.5rem)]">
-                <CustomRadio name="rdgMode" value="One GL Account" label="One GL Account"
-                  checked={isGl} onChange={() => changeMode("One GL Account")} />
-              </RadioPanel>
-            }
-          >
             {isGl && (
               <PairBoxes kind="GL Account" idPrefix="GLAccount" options={glOptions}
                 nameOptions={glNameOptions} value={glAccountId} onChange={setGlAccountId} />
@@ -262,7 +311,7 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
 
           <DateFilter label="As on Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />
 
-          <ReportPrintRow onPrint={handlePrint}>
+          <ReportPrintRow onPrint={() => void handlePrint()} disabled={printing}>
             <button type="button" onClick={handleClose} className="btn-style">
               Close
             </button>

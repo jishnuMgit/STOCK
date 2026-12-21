@@ -15,6 +15,7 @@ import { reportPrintCss } from "../../../common/reportStyle";
 export type FinDocListLine = {
   txtAccountID: string;
   txtAccountName: string;
+  txtDivID: string;
   txtCCID: string;
   txtDescription: string;
   txtDebit: number;
@@ -33,6 +34,7 @@ export type FinDocListDocument = {
   txtCashBankName: string;
   txtCostCenter: string;
   txtPartyName: string;
+  txtPartyID: string;
   txtReference: string;
   txtNote: string;
   txtCreditAccount: string;
@@ -46,7 +48,7 @@ export type FinDocListDocument = {
   txtAmountInWords: string;
 };
 
-export type FinDocListLayout = "receipt" | "payment" | "journal" | "creditNote" | "debitNote";
+export type FinDocListLayout = "receipt" | "payment" | "journal" | "creditNote" | "debitNote" | "invoice" | "supplierInvoice";
 
 export type PrintReport = {
   txtCoName: string;
@@ -102,18 +104,19 @@ const gap = (span: number): Row => ({ type: "gap", cells: [{ text: "", span }] }
 
 const amount = (value: number): Cell => ({ text: formatAmount(value), align: "right" });
 
-// ----- Receipt (BR, CR): Account ID | Account Name / Description | C.C. ID | Amount -----
+// ----- Receipt (BR, CR): Account ID | Account Name / Description | Div. ID | CC. ID | Amount -----
 const receiptBlock = (d: FinDocListDocument): Block => [
-  info({ text: `Branch : ${d.txtBranchName}`, span: 2 }, { text: `Receipt No. : ${d.txtDocNo}`, span: 2 }),
-  info({ text: `Cash/Bank : ${d.txtCashBankName}`, span: 2 }, { text: `Date : ${d.txtDate}`, span: 2 }),
-  info({ text: `Received From : ${d.txtPartyName}`, span: 2 }, { text: `Cost Center : ${d.txtCostCenter}`, span: 2 }),
-  ...(d.txtReference ? [info({ text: `Reference : ${d.txtReference}`, span: 4 })] : []),
+  info({ text: `Branch : ${d.txtBranchName}`, span: 2 }, { text: `Receipt No. : ${d.txtDocNo}`, span: 3 }),
+  info({ text: `Cash/Bank : ${d.txtCashBankName}`, span: 2 }, { text: `Date : ${d.txtDate}`, span: 3 }),
+  info({ text: `Received From : ${d.txtPartyName}`, span: 2 }, { text: `Cost Center : ${d.txtCostCenter}`, span: 3 }),
+  ...(d.txtReference ? [info({ text: `Reference : ${d.txtReference}`, span: 5 })] : []),
   {
     type: "labels",
     cells: [
       { text: "Account ID" },
       { text: "Account Name / Description" },
-      { text: "C.C. ID" },
+      { text: "Div. ID" },
+      { text: "CC. ID" },
       { text: "Amount", align: "right" },
     ],
   },
@@ -123,31 +126,33 @@ const receiptBlock = (d: FinDocListDocument): Block => [
       cells: [
         { text: l.txtAccountID },
         { text: l.txtAccountName, sub: l.txtDescription },
+        { text: l.txtDivID },
         { text: l.txtCCID },
         amount(l.txtAmount),
       ],
     })
   ),
-  { type: "total", cells: [{ text: "Total :", span: 3, align: "right", bold: true }, { ...amount(d.txtTotal), bold: true }] },
-  ...noteRow(d, 4),
-  note("Accountant ............................................", 4),
-  gap(4),
+  { type: "total", cells: [{ text: "Total :", span: 4, align: "right", bold: true }, { ...amount(d.txtTotal), bold: true }] },
+  ...noteRow(d, 5),
+  note("Accountant ............................................", 5),
+  gap(5),
 ];
 
-// ----- Payment (BP, CP): Account ID | Name / Description | C.C. ID | Amount -----
+// ----- Payment (BP, CP): Account ID | Name / Description | Div. ID | CC. ID | Amount -----
 const paymentBlock = (d: FinDocListDocument): Block => [
-  info({ text: `Branch : ${d.txtBranchName}`, span: 2 }, { text: `Payment No. : ${d.txtDocNo}`, span: 2 }),
-  info({ text: `Mr/ M/s : ${d.txtPartyName}`, span: 2 }, { text: `Date : ${d.txtDate}`, span: 2 }),
-  info({ text: `Bank : ${d.txtCashBankName}`, span: 2 }, { text: `Reference : ${d.txtReference}`, span: 2 }),
-  info({ text: `Amount : ${formatAmount(d.txtTotal)}`, span: 4 }),
-  info({ text: `S. R. : ${d.txtAmountInWords}`, span: 4 }),
-  info({ text: `For : ${d.txtNote}`, span: 4 }),
+  info({ text: `Branch : ${d.txtBranchName}`, span: 2 }, { text: `Payment No. : ${d.txtDocNo}`, span: 3 }),
+  info({ text: `Mr/ M/s : ${d.txtPartyName}`, span: 2 }, { text: `Date : ${d.txtDate}`, span: 3 }),
+  info({ text: `Bank : ${d.txtCashBankName}`, span: 2 }, { text: `Reference : ${d.txtReference}`, span: 3 }),
+  info({ text: `Amount : ${formatAmount(d.txtTotal)}`, span: 5 }),
+  info({ text: `S. R. : ${d.txtAmountInWords}`, span: 5 }),
+  info({ text: `For : ${d.txtNote}`, span: 5 }),
   {
     type: "labels",
     cells: [
       { text: "Account ID" },
       { text: "Name / Description" },
-      { text: "C.C. ID" },
+      { text: "Div. ID" },
+      { text: "CC. ID" },
       { text: "Amount", align: "right" },
     ],
   },
@@ -157,38 +162,49 @@ const paymentBlock = (d: FinDocListDocument): Block => [
       cells: [
         { text: l.txtAccountID },
         { text: l.txtAccountName, sub: l.txtDescription },
+        { text: l.txtDivID },
         { text: l.txtCCID },
         amount(l.txtAmount),
       ],
     })
   ),
-  { type: "total", cells: [{ text: "Total :", span: 3, align: "right", bold: true }, { ...amount(d.txtTotal), bold: true }] },
-  gap(4),
+  { type: "total", cells: [{ text: "Total :", span: 4, align: "right", bold: true }, { ...amount(d.txtTotal), bold: true }] },
+  gap(5),
 ];
 
 // the signatures at the end of the Payment list (the old report footer)
 const paymentSignatures = (): Block => [
-  gap(4),
-  gap(4),
+  gap(5),
+  gap(5),
   {
     type: "note",
-    cells: ["Prepared By", "Accountant", "Regional Manager", "General Manager"].map((text) => ({
-      text,
-      align: "center" as const,
-    })),
+    cells: [
+      { text: "Prepared By", align: "center" as const },
+      { text: "Accountant", align: "center" as const },
+      { text: "Regional Manager", span: 2, align: "center" as const },
+      { text: "General Manager", align: "center" as const },
+    ],
   },
 ];
 
-// ----- Journal (JV): Account ID | Account Name / Description | C.C. ID | Debit | Credit -----
-const journalBlock = (d: FinDocListDocument): Block => [
-  info({ text: `Branch : ${d.txtBranchName}`, span: 3 }, { text: `Journal No. : ${d.txtDocNo}`, span: 2 }),
-  info({ text: `Date : ${d.txtDate}`, span: 5 }),
+// ----- Journal (JV), Invoice (INV), Supplier Invoice (SINV): Account ID | Account Name / Description | Div. ID | CC. ID | Debit | Credit -----
+// (an invoice is shown as it is posted: its lines, VAT included; the Customer / Supplier is on the line under the Branch)
+const journalBlock = (d: FinDocListDocument, docLabel = "Journal", partyLabel = ""): Block => [
+  info({ text: `Branch : ${d.txtBranchName}`, span: 3 }, { text: `${docLabel} No. : ${d.txtDocNo}`, span: 3 }),
+  partyLabel && (d.txtPartyID || d.txtPartyName)
+    ? info(
+        { text: `Date : ${d.txtDate}`, span: 3 },
+        // as the General Ledger: the ID, a gap of 8 spaces, then the name
+        { text: `${partyLabel} : ${d.txtPartyID}${"\u00A0".repeat(8)}${d.txtPartyName}`, span: 3 }
+      )
+    : info({ text: `Date : ${d.txtDate}`, span: 6 }),
   {
     type: "labels",
     cells: [
       { text: "Account ID" },
       { text: "Account Name / Description" },
-      { text: "C.C. ID" },
+      { text: "Div. ID" },
+      { text: "CC. ID" },
       { text: "Debit", align: "right" },
       { text: "Credit", align: "right" },
     ],
@@ -199,6 +215,7 @@ const journalBlock = (d: FinDocListDocument): Block => [
       cells: [
         { text: l.txtAccountID },
         { text: l.txtAccountName, sub: l.txtDescription },
+        { text: l.txtDivID },
         { text: l.txtCCID },
         amount(l.txtDebit),
         amount(l.txtCredit),
@@ -208,13 +225,13 @@ const journalBlock = (d: FinDocListDocument): Block => [
   {
     type: "total",
     cells: [
-      { text: "Total :", span: 3, align: "right", bold: true },
+      { text: "Total :", span: 4, align: "right", bold: true },
       { ...amount(d.txtTotalDebit), bold: true },
       { ...amount(d.txtTotalCredit), bold: true },
     ],
   },
-  ...noteRow(d, 5),
-  gap(5),
+  ...noteRow(d, 6),
+  gap(6),
 ];
 
 // ----- Credit Note (CN), Debit Note (DN): Sl.# | Description | Taxable Amt. | VAT Per | VAT Amt. | Amount Incl. VAT -----
@@ -265,9 +282,12 @@ const noteBlock = (d: FinDocListDocument, layout: "creditNote" | "debitNote"): B
 
 // the column widths of each layout (the old reports', the labels widened where the 11 px text needs room)
 const WEIGHTS: Record<FinDocListLayout, number[]> = {
-  receipt: [0.16, 0.5, 0.14, 0.2],
-  payment: [0.16, 0.5, 0.14, 0.2],
-  journal: [0.15, 0.4, 0.11, 0.17, 0.17],
+  // Account ID 105 px, Div. ID 75 px and CC. ID 75 px, as the grid of the Receipt screen (185 mm of the page = 699 px)
+  receipt: [0.15, 0.426, 0.107, 0.107, 0.21],
+  payment: [0.15, 0.426, 0.107, 0.107, 0.21],
+  journal: [0.15, 0.336, 0.107, 0.107, 0.15, 0.15],
+  invoice: [0.15, 0.336, 0.107, 0.107, 0.15, 0.15],
+  supplierInvoice: [0.15, 0.336, 0.107, 0.107, 0.15, 0.15],
   creditNote: [0.07, 0.33, 0.17, 0.1, 0.15, 0.18],
   debitNote: [0.07, 0.33, 0.17, 0.1, 0.15, 0.18],
 };
@@ -281,6 +301,10 @@ export const buildLayout = (r: PrintReport): Layout => {
         return paymentBlock(d);
       case "journal":
         return journalBlock(d);
+      case "invoice":
+        return journalBlock(d, "Invoice", "Customer");
+      case "supplierInvoice":
+        return journalBlock(d, "Supplier Invoice", "Supplier");
       default:
         return noteBlock(d, r.txtLayout);
     }

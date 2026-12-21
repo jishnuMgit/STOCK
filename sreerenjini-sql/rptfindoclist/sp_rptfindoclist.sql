@@ -15,10 +15,11 @@
 -- One result for every kind, in Document No. and line order:
 --   the document      fbrname, fdocno, fdate, fcbaccountid / fcbaccountname (the Cash/Bank account; for a Credit / Debit
 --                     Note the other account), fcbccid (the cost center of the cash/bank row), freceivedfrompaidto,
---                     freference, fnote
---   the line          fslno, faccountid / faccountname, fccid, fdescription, fdebit, fcredit,
+--                     freference, fnote, fcsaccountid / fcsaccountname (Invoice, Supplier Invoice: the customer / supplier)
+--   the line          fslno, faccountid / faccountname, fdivid, fccid, fdescription, fdebit, fcredit,
 --                     ftaxableamt, fvatper, fvatamt
 -- The cash/bank row that a Receipt or Payment keeps for itself (the origin ends with G) is not a line: it is left out.
+-- An Invoice or Supplier Invoice keeps all its rows as lines (their origin can end with G too, e.g. UIG), so nothing is left out there.
 --
 -- Safe to run again.
 -- =========================================================
@@ -48,7 +49,7 @@ DECLARE
     v_status      character varying := upper(btrim(COALESCE(p_strpoststatus, 'ALL')));
 BEGIN
 
-    IF p_strdoctype NOT IN ('BR', 'CR', 'BP', 'CP', 'JV', 'CN', 'DN') THEN
+    IF p_strdoctype NOT IN ('BR', 'CR', 'BP', 'CP', 'JV', 'CN', 'DN', 'INV', 'SINV') THEN
         RAISE EXCEPTION 'Unsupported document type: %', p_strdoctype;
     END IF;
 
@@ -120,9 +121,12 @@ BEGIN
                a.freceivedfrompaidto,
                a.freference,
                a.fnote,
+               p.fcsaccountid,
+               p.fcsaccountname,
                a.fslno,
                a.faccountid,
-               b.faccountname,
+               COALESCE(b.faccountname, k.fcsaccountname) AS faccountname,
+               a.fdivid,
                a.fccid,
                a.fdescription,
                COALESCE(a.fdebit, 0)            AS fdebit,
@@ -135,6 +139,8 @@ BEGIN
             ON s.fdocno = a.fdocno
           LEFT JOIN dbo.tblaccount b
             ON b.fcoid = a.fcoid AND b.faccountid = a.faccountid
+          LEFT JOIN dbo.tblaccountcs k
+            ON k.fcoid = a.fcoid AND k.fcsaccountid = a.faccountid
           LEFT JOIN dbo.tblaccount c
             ON c.fcoid = a.fcoid AND c.faccountid = a.fcbaccountid
           LEFT JOIN dbo.tblbranch d
@@ -149,11 +155,25 @@ BEGIN
                    AND x.fdocno   = a.fdocno
                    AND RIGHT(COALESCE(x.forigin, ''), 1) = 'G'
           ) g ON true
+          -- the customer / supplier of the document: the first row of it whose account is a customer or a supplier
+          LEFT JOIN LATERAL (
+                SELECT y.fcsaccountid, y.fcsaccountname
+                  FROM dbo.tblfintrans x
+                  JOIN dbo.tblaccountcs y
+                    ON y.fcoid = x.fcoid AND y.fcsaccountid = x.faccountid
+                 WHERE x.fcoid    = a.fcoid
+                   AND x.fyear    = a.fyear
+                   AND x.fbrid    = a.fbrid
+                   AND x.fdoctype = a.fdoctype
+                   AND x.fdocno   = a.fdocno
+                 ORDER BY x.fslno
+                 LIMIT 1
+          ) p ON true
          WHERE a.fcoid    = p_pstrcoid
            AND a.fyear    = p_pstryear
            AND a.fbrid    = p_strbrid
            AND a.fdoctype = p_strdoctype
-           AND RIGHT(COALESCE(a.forigin, ''), 1) <> 'G'
+           AND (p_strdoctype IN ('INV', 'SINV') OR RIGHT(COALESCE(a.forigin, ''), 1) <> 'G')
          ORDER BY a.fdocno, a.fslno;
 END;
 $procedure$;
