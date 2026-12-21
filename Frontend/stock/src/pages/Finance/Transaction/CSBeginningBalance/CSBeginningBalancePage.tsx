@@ -709,7 +709,7 @@ const CSBeginningBalancePage: React.FC = () => {
           <div className="col-start-4 pr-2 text-right text-[14px]">Total :</div>
           <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.debit)}</div>
           <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.credit)}</div>
-          {/* Balance : under the Description column - Credit minus Debit, shown without a sign: Cr when it is positive, Dr when negative */}
+          {/* Balance : under the Description column - Credit minus Debit, shown without a sign, with Cr (positive) or Dr (negative) after the amount inside the box */}
           <div className="col-start-7 flex items-center gap-2 pl-3">
             <label htmlFor="txtBalance" className="whitespace-nowrap text-[14px] text-[#505050]">
               Balance :
@@ -718,12 +718,11 @@ const CSBeginningBalancePage: React.FC = () => {
               id="txtBalance"
               name="txtBalance"
               type="text"
-              value={money(Math.abs(balance))}
+              value={`${money(Math.abs(balance))}${balance > 0 ? " Cr" : balance < 0 ? " Dr" : ""}`}
               readOnly
               tabIndex={-1}
-              className="h-7.5 w-[126px] rounded border border-gray-300 bg-white pl-2 pr-[2px] text-right text-[14px] text-red-600 outline-none"
+              className="h-7.5 w-[150px] rounded border border-gray-300 bg-white pl-2 pr-[6px] text-right text-[14px] text-red-600 outline-none"
             />
-            <span className="w-5 text-[14px] text-[#505050]">{balance > 0 ? "Cr" : balance < 0 ? "Dr" : ""}</span>
           </div>
         </div>
 

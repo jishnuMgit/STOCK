@@ -4,19 +4,21 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import { useAltShortcuts } from "../../../../hooks/useAltShortcuts";
 import { useCtrlShortcuts } from "../../../../hooks/useCtrlShortcuts";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
+import { useAdvanceAfterSelect } from "../../../../hooks/useAdvanceAfterSelect";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import CommonTableSelect from "../../../../components/common/CommonTableSelect";
 import ReportPreview from "../../../../components/common/ReportPreview";
 import { CustomRadio, RadioPanel, useReportCellFocus } from "../../../../components/common/ReportFormParts";
 import {
   BranchOnlyFilter,
   FILTER_GAP,
+  FilterLabel,
   FilterRow,
   PostStatusFilter,
   ReportDatePicker,
   ReportForm,
   ReportPrintRow,
-  SingleFilter,
 } from "../../../../components/common/ReportFilters";
 import {
   buildHtml,
@@ -43,6 +45,12 @@ const postStatusOptions: Option[] = [
   { value: "UNPOSTED", label: "Not Posted" },
 ];
 
+// the Document box lists "Document | ID" (the ID is the document type, BR, CR ... ); the ID column is 70 px, as on the Document Print screen
+const documentColumns = [
+  { key: "label", label: "Document", width: "1fr" },
+  { key: "value", label: "ID", width: "70px", align: "right" as const },
+];
+
 // the Document No. boxes: the same size as the date boxes beside them (154 px, 30 px high)
 const docNoInputClass =
   "h-7.5 w-38.5 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none";
@@ -52,15 +60,24 @@ const toIsoDate = (value: string): string =>
   dayjs(value, DATE_FORMAT, true).isValid() ? dayjs(value, DATE_FORMAT).format("YYYY-MM-DD") : "";
 
 // the box the cursor is in gets the green outline of the grid cells, as the common boxes do (<ReportForm cellFocus>)
-const CellFocusBox: React.FC<{ className: string; children: React.ReactNode }> = ({ className, children }) => {
+const CellFocusBox: React.FC<{ className: string; children: React.ReactNode; onKeyDown?: React.KeyboardEventHandler<HTMLDivElement> }> = ({
+  className,
+  children,
+  onKeyDown,
+}) => {
   const cellFocus = useReportCellFocus();
 
-  return <div className={`${className} ${cellFocus}`}>{children}</div>;
+  return (
+    <div className={`${className} ${cellFocus}`} onKeyDown={onKeyDown}>
+      {children}
+    </div>
+  );
 };
 
 const RptFinDocList: React.FC = () => {
   const { notify, dialog: messageDialog } = useMessageModal("Document List");
   const handleEnterAsTab = useEnterAsTab();
+  const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
 
   // the cursor starts in the Branch box when the page opens
   useInitialFocus(true, "lkpBranch");
@@ -324,15 +341,30 @@ const RptFinDocList: React.FC = () => {
           {messageDialog}
           <BranchOnlyFilter options={branchOptions} value={lkpBranch} onChange={setLkpBranch} />
 
-          <SingleFilter
-            required
-            name="Document"
-            mode="One Document"
-            onModeChange={() => undefined}
-            options={documentOptions}
-            value={lkpDocument}
-            onChange={setLkpDocument}
-          />
+          {/* the Document box: "Document | ID" (its own box here: the common SingleFilter shows names only) */}
+          <FilterRow panel={<FilterLabel>Document :</FilterLabel>}>
+            <CellFocusBox className="w-62.5 max-w-full" onKeyDown={(event) => advanceOnEnter(event)}>
+              <CommonTableSelect
+                inputId="lkpDocument"
+                options={documentOptions}
+                value={lkpDocument}
+                onChange={(option) => {
+                  setLkpDocument(option);
+                  if (option) advanceAfterPick("lkpDocument");
+                }}
+                columns={documentColumns}
+                width="250px"
+                menuWidth="320px"
+                menuMaxHeight="260px"
+                placeholder=""
+                filterOption={(option, input) =>
+                  `${option.label} ${option.value}`.toLowerCase().includes(input.trim().toLowerCase())
+                }
+                menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
+                noOptionsMessage={() => "No Document Found"}
+              />
+            </CellFocusBox>
+          </FilterRow>
 
           {/* Filter mode: by document number or by document date */}
           <FilterRow
