@@ -819,7 +819,7 @@ const Invoice1Page: React.FC = () => {
       <div className="pt-5">
         <main
           onKeyDown={handleEnterAsTab}
-          className="mx-auto flex h-fit w-[92%] max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+          className="mx-auto flex h-fit w-full max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
         >
           {messageDialog}
 
