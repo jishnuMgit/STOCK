@@ -47,6 +47,7 @@ export interface InvoicePrintData {
   issueDate_ar:string;       // 2026-02-01 14:27:54
   issueTime_ar:string;
   fnote :string;
+  fcuserid:string,
   issueDate: string;   
   company?: InvoiceCompany;         // 2026-01-31
   seller: InvoiceParty;

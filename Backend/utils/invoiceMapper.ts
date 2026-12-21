@@ -164,6 +164,7 @@ const taxableAmt15Per = rows.reduce(
   issueDate_ar: str(h.fdate_ar),
   issueTime_ar: str(h.finvdatetime_ar),
   fnote:str(h.fnote),
+  fcuserid:str(h.fcuserid),
 
   seller,
   buyer,

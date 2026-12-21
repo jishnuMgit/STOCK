@@ -174,7 +174,9 @@ const OptionalImage: React.FC<{
 
 const PageHeader: React.FC<{
   data: ReceiptPrintData;
-}> = ({ data }) => (
+  pageNumber: number;
+  totalPages: number;
+}> = ({ data, pageNumber, totalPages }) => (
   <>
     <div className="receipt-company-header " style={{marginTop:"20px"}}>
       <div className="receipt-company-left">
@@ -193,7 +195,7 @@ const PageHeader: React.FC<{
         <OptionalImage
           sources={[
             assetUrl(`Header_${data.coId}.jpg`),
-            logo,
+            data.logoUrl,
           ]}
           className="receipt-logo"
         />
@@ -216,6 +218,11 @@ const PageHeader: React.FC<{
      <span className="" style={{marginTop:'-20px'}}>
        {data.heading}
      </span>
+     {totalPages > 0 && (
+       <span className="receipt-page-label">
+         Page {pageNumber} of {totalPages}
+       </span>
+     )}
     </div>
   </>
 );
@@ -232,7 +239,7 @@ const InfoBox: React.FC<{
       <div className="receipt-info-left">
         <div className="receipt-info-row">
           <span className="receipt-label">
-            Received With thanks From
+            Received With thanks From 
           </span>
 
           <span className="receipt-colon">:</span>
@@ -552,7 +559,11 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
                       : "receipt-page"
                   }
                 >
-                <PageHeader data={data} />
+                <PageHeader
+                  data={data}
+                  pageNumber={pageIndex + 1}
+                  totalPages={pages.length}
+                />
 
                 {isFirstPage && (
                   <InfoBox data={data} />
@@ -895,11 +906,22 @@ line-height: 2;
         ================================================= */
 
         .receipt-title {
+          position: relative;
           height: 17.8mm;
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 15pt;
+        }
+
+        .receipt-page-label {
+          position: absolute;
+          right: 2mm;
+          top: 1mm;
+          font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+          font-size: 9pt;
+          line-height: 1.2;
+          white-space: nowrap;
         }
 
         /* =================================================

@@ -155,7 +155,7 @@ className={`customer-table-scroll flex max-h-34  "w-62.5" max-w-full flex-col ga
   return (
     <FilterRow
       panel={
-        <RadioPanel id="rdgBranch" className={`${withSelected ? "h-24.5" : "h-18.5"} gap-1 ${width ? "w-[160px]" : "w-[var(--filter-panel,9.5rem)]"}`}>
+        <RadioPanel id="rdgBranch" className={`${withSelected ? "h-24.5" : "h-18.5"} gap-1 ${width ? "w-[var(--filter-panel,10.5rem)]" : "w-[var(--filter-panel,9.5rem)]"}`}>
           <CustomRadio
             name="rdgBranch"
             value="One Branch"

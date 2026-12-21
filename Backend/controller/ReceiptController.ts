@@ -746,6 +746,12 @@ export const getReceiptPrint = async (
         message: "Branch, receipt type and receipt number are required",
       });
     }
+    const result = await pool.query(
+      `SELECT dbo.getcompanylogo($1) AS fcompanylogo`,
+      [pstrCoID]
+    );
+    const logoBuffer = result.rows[0]?.fcompanylogo as Buffer | null | undefined;
+
 
     const data = await getReceiptPrintData({
       coId: pstrCoID,
@@ -764,7 +770,12 @@ export const getReceiptPrint = async (
 
     return res.status(200).json({
       success: true,
-      data,
+      data:{
+        ...data,
+        logoUrl: logoBuffer?.length
+          ? `data:image/png;base64,${logoBuffer.toString("base64")}`
+          : undefined,
+      },
     });
   } catch (error: unknown) {
     console.error("getReceiptPrint error:", error);

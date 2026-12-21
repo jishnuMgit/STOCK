@@ -582,7 +582,7 @@ const [signImg, setSignImg] = useState<string | null>(null);
   />
   <ImageUploadBox
     id="boxSeal"
-    label="Seal"
+    label="Stamp"
     value={sealImg}
     onChange={setSealImg}
     width={131}
