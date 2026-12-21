@@ -139,7 +139,7 @@ export default function SideNav({
         </button>
       </div>
 
-      <div className="side-nav-search">
+      {/* <div className="side-nav-search">
         <Search size={16} />
         <input
           type="text"
@@ -156,7 +156,7 @@ export default function SideNav({
             ×
           </button>
         )}
-      </div>
+      </div> */}
 
       <nav className="side-nav-menu">
         {filteredChildren.map((node) => renderNode(node, 1))}

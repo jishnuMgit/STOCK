@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import logo from "./global-network.png";
+// import logo from "./global-network.png";
 import { saveFile } from "../../../pages/Finance/Report/ChartOfAccount/saveFile";
 
 import { useMessageModal } from "../../../hooks/useMessageModal";
@@ -19,6 +19,7 @@ export interface JournalPrintRow {
 }
 
 export interface JournalPrintData {
+  logoUrl: string;
   jvTypeName: string;
   coId: string;
   heading: string;
@@ -214,7 +215,7 @@ const PageHeader: React.FC<{
         <OptionalImage
           sources={[
             assetUrl(`Header_${data.coId}.jpg`),
-            logo,
+            data.logoUrl,
           ]}
           className="receipt-logo"
         />
