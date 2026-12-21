@@ -217,6 +217,12 @@ export const getJournalPrint = async (
       branch: strbranch,
       docNo: strdocNo,
     });
+     const result = await pool.query(
+      `SELECT dbo.getcompanylogo($1) AS fcompanylogo`,
+      [pstrCoID]
+    );
+    const logoBuffer = result.rows[0]?.fcompanylogo as Buffer | null | undefined;
+
 
     console.log("data==",data)
     if (!data) {
@@ -226,8 +232,15 @@ export const getJournalPrint = async (
       });
     }
 
-    return res.status(200).json({ success: true, data });
-  } catch (error: unknown) {
+ return res.status(200).json({
+      success: true,
+      data:{
+        ...data,
+        logoUrl: logoBuffer?.length
+          ? `data:image/png;base64,${logoBuffer.toString("base64")}`
+          : undefined,
+      },
+    });  } catch (error: unknown) {
     console.error("getJournalPrint error:", error);
 
     const message =

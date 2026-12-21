@@ -493,6 +493,12 @@ export const getPaymentPrint = async (
       });
     }
 
+     const result = await pool.query(
+      `SELECT dbo.getcompanylogo($1) AS fcompanylogo`,
+      [pstrCoID]
+    );
+    const logoBuffer = result.rows[0]?.fcompanylogo as Buffer | null | undefined;
+
     const data = await getPaymentPrintData({
       coId: pstrCoID,
       year: pstrYear,
@@ -510,7 +516,12 @@ export const getPaymentPrint = async (
 
     return res.status(200).json({
       success: true,
-      data,
+      data:{
+        ...data,
+        logoUrl: logoBuffer?.length
+          ? `data:image/png;base64,${logoBuffer.toString("base64")}`
+          : undefined,
+      },
     });
   } catch (error: unknown) {
     console.error("getPaymentPrint error:", error);

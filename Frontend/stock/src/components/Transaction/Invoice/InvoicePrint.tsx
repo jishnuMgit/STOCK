@@ -227,7 +227,7 @@ const InvoiceTop: React.FC<{
       </div>
 
       {/* title bar */}
-      <div className="inv-title" style={{marginTop:"60px"}}>
+      <div className="inv-title" style={{marginTop:"40px"}}>
         {data.heading || "TAX INVOICE - فاتورة ضريبية"}
         <span className="inv-pageno">
           Page {page} of {totalPages}
@@ -606,20 +606,22 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                 <table className="inv-bank">
                                   <thead>
                                     <tr>
-                                      <th>Bank</th>
+                                      <th>Beneficiary Name</th>
+                                      <th>Bank Name</th>
                                       <th>IBAN Number</th>
                                       <th>Account Number</th>
                                       <th>Branch</th>
-                                      <th>Beneficiary Name</th>
+                                      
                                     </tr>
                                   </thead>
                                   <tbody>
                                     <tr>
+                                       <td>{data.bank.beneficiary}</td>
                                       <td>{data.bank.bank}</td>
                                       <td>{data.bank.iban}</td>
                                       <td>{data.bank.accountNumber}</td>
                                       <td>{data.bank.branch}</td>
-                                      <td>{data.bank.beneficiary}</td>
+                                     
                                     </tr>
                                   </tbody>
                                 </table>
@@ -627,10 +629,10 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
 
                               <div className="inv-signoff">
                                 <div>
-                                  Prepared By : <span>{data.preparedBy}</span>
+                                  Prepared By : <span>{data.fcuserid}</span>
                                 </div>
                                 <div dir="rtl">
-                                  تم الاعداد من قبل : <span>{data.preparedBy}</span>
+                                  تم الاعداد من قبل : <span>{data.fcuserid}</span>
                                 </div>
                               </div>
                             </>
@@ -677,13 +679,13 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   /* company header */
                   .inv-head {
                     display: grid; grid-template-columns: 1fr 34mm 1fr;
-                    min-height: 28mm; color: #000000;
+                    min-height:8mm; color: #000000;
                   }
                   .inv-head-col { font-size: 8.5pt; line-height: 1.55; }
                   .inv-head-ar { text-align: right; }
                   .inv-head-name { font-size: 13pt; line-height: 1.25; margin-bottom: 0.5mm; }
 
-                  .inv-logo-box { display: flex; align-items: center; justify-content: center; height: 30mm; }
+                  .inv-logo-box { display: flex; align-items: center; justify-content: center; height: 30mm; margin-top:-20px }
                   .inv-logo { width: auto; height: 120%; max-width: 100%; max-height: none; object-fit: contain; }
 
                   /* title bar */

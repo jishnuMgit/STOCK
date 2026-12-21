@@ -257,9 +257,10 @@ const PARTY_ID_COLUMNS = [
   { key: "name", label: "Supplier Name" },
 ];
 
+// the Name column is as wide as the Name box (500px); the ID is a column of its own to the right of it
 const PARTY_NAME_COLUMNS = [
-  { key: "name", label: "Name" },
-  { key: "value", label: "ID", width: "120px" },
+  { key: "name", label: "Supplier Name", width: "500px" },
+  { key: "value", label: "Supplier ID", width: "146px" },
 ];
 
 const MISC_ID_COLUMNS = [
@@ -268,8 +269,8 @@ const MISC_ID_COLUMNS = [
 ];
 
 const MISC_NAME_COLUMNS = [
-  { key: "name", label: "Misc Sup. Name" },
-  { key: "value", label: "Misc Sup. ID", width: "120px" },
+  { key: "name", label: "Misc Sup. Name", width: "500px" },
+  { key: "value", label: "Misc Sup. ID", width: "146px" },
 ];
 
 const CC_COLUMNS = [
@@ -1098,10 +1099,11 @@ const SupplierInvoicePage: React.FC = () => {
               />
             </div>
 
-            <label htmlFor="txtDocNo" className={labelCls}>
+            {/* shifted 58px left so the box's right edge meets the Supplier Name box's (120+8+432+8+96+8 - 646 supplier lookup - 160 box) */}
+            <label htmlFor="txtDocNo" className={`${labelCls} md:-translate-x-[58px]`}>
               Entry No. :
             </label>
-            <div className="w-40">
+            <div className="w-40 md:-translate-x-[58px]">
               <input
                 id="txtDocNo"
                 maxLength={docNoLen > 0 ? docNoLen : undefined}
@@ -1150,7 +1152,7 @@ const SupplierInvoicePage: React.FC = () => {
                   onChange={handleSupplierChange}
                   columns={PARTY_NAME_COLUMNS}
                   width="100%"
-                  menuWidth="575px"
+                  menuWidth="646px"
                   noOptionsText="No Supplier Found"
                   clearable
                 />
@@ -1199,13 +1201,13 @@ const SupplierInvoicePage: React.FC = () => {
                   onChange={handleMiscSupplierChange}
                   columns={MISC_NAME_COLUMNS}
                   width="100%"
-                  menuWidth="575px"
+                  menuWidth="646px"
                   noOptionsText="No Misc Supplier Found"
                   clearable
                 />
               </div>
             </div>
-            <div className="flex h-[30px] absolute right-100 top-22">
+            <div className="flex h-[30px] absolute right-110 top-22">
               <button
                 type="button"
                 id="btnAddMiscSupplier"
