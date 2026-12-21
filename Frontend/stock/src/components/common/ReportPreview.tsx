@@ -28,6 +28,8 @@ type Props = {
   showClose?: boolean;
   // false: hide the Print button and Alt+P shortcut
   showPrint?: boolean;
+  // false: a report with no Excel file (Balance Confirmation): the File Format box has PDF only
+  showExcel?: boolean;
   width?:String
 };
 
@@ -75,10 +77,11 @@ const ReportPreview: React.FC<Props> = ({
   onClose,
   showClose = true,
   showPrint = true,
+  showExcel = true,
   width,
 }) => {
   const { notify, dialog: messageDialog } = useMessageModal();
-  const [rdgReportFile, setRdgReportFile] = useState<FileFormat>("Excel");
+  const [rdgReportFile, setRdgReportFile] = useState<FileFormat>(showExcel ? "Excel" : "PDF");
   const [busy, setBusy] = useState(false);
 
   // a double click must not start two saves (state is not updated yet on the second
@@ -305,13 +308,15 @@ const ReportPreview: React.FC<Props> = ({
             <span className="absolute -top-2.5 left-2.5 bg-white px-1 text-[13px] text-[#405066]">
               File Format
             </span>
-            <CustomRadio
-              name="rdgReportFile"
-              value="Excel"
-              label="Excel"
-              checked={rdgReportFile === "Excel"}
-              onChange={() => setRdgReportFile("Excel")}
-            />
+            {showExcel && (
+              <CustomRadio
+                name="rdgReportFile"
+                value="Excel"
+                label="Excel"
+                checked={rdgReportFile === "Excel"}
+                onChange={() => setRdgReportFile("Excel")}
+              />
+            )}
             <CustomRadio
               name="rdgReportFile"
               value="PDF"
