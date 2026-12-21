@@ -100,11 +100,6 @@ const labelCls =
 
 /* line grid: Line # | Description | VAT Slab | Excl. | VAT Amt | Incl. (VAT % column hidden) */
 const COLS = "grid-cols-[44px_minmax(0,1fr)_70px_130px_105px_130px]";
-/* The Description column is the flexible one (1fr), so the table is made narrower to take 10% off it:
-   the other columns are 44 + 70 + 130 + 105 + 130 = 479 px, so table = 479 + 0.9 x (available - 479) = 0.9 x available + 47.9 px.
-   The available width is the parent minus the two 20px margins (mx-5): 0.9 x (100% - 40px) + 47.9px = 90% + 11.9px.
-   The grid and the totals row use the same width, so their columns stay under each other. */
-const TABLE_W = "w-[calc(90%+11.9px)]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const numInputCls =
   "h-full w-full bg-transparent px-2 text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
@@ -824,7 +819,7 @@ const Invoice1Page: React.FC = () => {
       <div className="pt-5">
         <main
           onKeyDown={handleEnterAsTab}
-          className="mx-auto flex h-fit w-full max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+          className="mx-auto flex h-fit w-[92%] max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
         >
           {messageDialog}
 
@@ -939,7 +934,7 @@ const Invoice1Page: React.FC = () => {
           </section>
 
           {/* line grid (no inner scroll: it grows with the lines) */}
-          <div className={`mx-5 border border-[#B7ECD0] ${TABLE_W}`}>
+          <div className="mx-5 border border-[#B7ECD0]">
             <section className="overflow-x-auto bg-white [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <div className="min-w-205">
                 <div
@@ -1089,7 +1084,7 @@ const Invoice1Page: React.FC = () => {
           </div>
 
           {/* totals: part of the footer, outside the table */}
-          <div className={`mx-5 overflow-x-auto ${TABLE_W}`}>
+          <div className="mx-5 overflow-x-auto">
             <div className="min-w-205">
               {/* totals sit under their columns */}
               <div
