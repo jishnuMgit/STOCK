@@ -155,7 +155,7 @@ const RptDocumentPrintPage: React.FC = () => {
   const [dtpToDate, setDtpToDate] = useState("");
 
   // "Posted" to begin with, as the old form
-  const [lkpPostStatus, setLkpPostStatus] = useState<Option | null>(postStatusOptions[1]);
+  const [lkpPostStatus, setLkpPostStatus] = useState<Option | null>(postStatusOptions[0]);
 
   const [preview, setPreview] = useState<(Preview & Batch) | null>(null);
   const [busy, setBusy] = useState(false);

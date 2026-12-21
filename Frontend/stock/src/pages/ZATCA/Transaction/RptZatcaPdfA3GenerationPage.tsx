@@ -268,7 +268,7 @@ const money = (n: number): string =>
 const RptZatcaPdfA3Generation: React.FC = () => {
   // the messages (warnings, errors, exported ...) are the common message window, as on the Payment screen - not a toast
   const { notify, dialog: messageDialog } = useMessageModal("ZATCA PDF/A3 Generation");
-  const [documentMode, setDocumentMode] = useState("One Document");
+  const [documentMode, setDocumentMode] = useState("All Documents");
   const [branchMode, setBranchMode] = useState("All Branch");
   const [customerMode, setCustomerMode] = useState("All Customer");
 
