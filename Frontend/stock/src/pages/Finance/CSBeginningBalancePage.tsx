@@ -44,7 +44,7 @@ dayjs.extend(customParseFormat);
 const PAGE_TITLE = "Customer/Supplier Beginning Balance";
 const DATE_FORMAT = "DD-MM-YYYY";
 // dbo.tblmenu fmenuid of this page
-const MENU_ID = "110113";
+const MENU_ID = "110114";
 const ROW_COUNT = 12;
 
 const createRows = () => Array.from({ length: ROW_COUNT }, emptyRow);
@@ -550,16 +550,7 @@ const CSBeginningBalancePage: React.FC = () => {
         <Header Name={PAGE_TITLE} />
 
         {/* a grid, so that the Division row sits under the boxes above */}
-        <section className="grid grid-cols-[max-content_142px_500px] items-center gap-1 px-3 py-3">
-          <div
-            id="rdgCS"
-            role="radiogroup"
-            aria-label="Customer or Supplier"
-            className="mr-1 flex h-[30px] items-center gap-4 rounded-sm border border-gray-300 bg-white px-2 focus-within:border-[#9fdfbc] focus-within:shadow-[0_0_0_1px_#9fdfbc]"
-          >
-            <CustomRadio name="rdgCS" value="C" label="Customer" checked={rdgCS === "C"} onChange={() => changeCS("C")} />
-            <CustomRadio name="rdgCS" value="S" label="Supplier" checked={rdgCS === "S"} onChange={() => changeCS("S")} />
-          </div>
+        <section className="grid grid-cols-[142px_500px_max-content] items-center gap-1 px-3 py-3">
           <div className="w-35.5">
             <Dropdown
               inputId="lkpCSAccountID"
@@ -580,13 +571,19 @@ const CSBeginningBalancePage: React.FC = () => {
               menuWidth="642px"
             />
           </div>
-
-          {/* the customer's division: the Statement Of Account's two boxes, with the label under Supplier */}
-          <label htmlFor="lkpDivID" className="col-start-1 mr-2 justify-self-end text-[14px] text-slate-700">
-            Division :
-          </label>
           <div
-            className="col-span-2"
+            id="rdgCS"
+            role="radiogroup"
+            aria-label="Customer or Supplier"
+            className="ml-1 flex h-[30px] items-center gap-4 rounded-sm border border-gray-300 bg-white px-2 focus-within:border-[#9fdfbc] focus-within:shadow-[0_0_0_1px_#9fdfbc]"
+          >
+            <CustomRadio name="rdgCS" value="C" label="Customer" checked={rdgCS === "C"} onChange={() => changeCS("C")} />
+            <CustomRadio name="rdgCS" value="S" label="Supplier" checked={rdgCS === "S"} onChange={() => changeCS("S")} />
+          </div>
+
+          {/* the customer's division: the Statement Of Account's two boxes, without a label */}
+          <div
+            className="col-span-2 col-start-1"
             // Enter on a chosen box goes on; from the ID box it skips the Name box
             onKeyDown={(e) =>
               advanceOnEnter(e, (e.target as HTMLElement).id === "lkpDivID" ? ["lkpDivName"] : undefined)
