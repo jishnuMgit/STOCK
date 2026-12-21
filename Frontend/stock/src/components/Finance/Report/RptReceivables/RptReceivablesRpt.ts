@@ -45,7 +45,7 @@ export const amount = (v: number) =>
   });
 
 // Balance column: the absolute amount and DR (zero or positive) / CR (negative); the value itself is not changed
-export const balanceText = (v: number) => `${amount(Math.abs(v))} ${v < 0 ? "CR" : "DR"}`;
+export const balanceText = (v: number) => `${amount(Math.abs(v))} ${v < 0 ? "Cr" : "Dr"}`;
 
 // Account ID, Account Name, Opening, Debit, Credit, Balance
 export const COLS = 6;
