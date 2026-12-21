@@ -342,7 +342,7 @@ const ZATCASubmission: React.FC = () => {
 
   // DOCUMENT FILTER
 
-  const [documentMode, setDocumentMode] = useState("One Document");
+  const [documentMode, setDocumentMode] = useState("All Documents");
 
   const [documentType, setDocumentType] =
     useState<TableSelectOption | null>(null);
@@ -707,11 +707,11 @@ const ZATCASubmission: React.FC = () => {
 
               <CustomRadio
                 name="documentMode"
-                value="All Document"
+                value="s"
                 label="All Documents"
-                checked={documentMode === "All Document"}
+                checked={documentMode === "All Documents"}
                 onChange={() => {
-                  setDocumentMode("All Document");
+                  setDocumentMode("All Documents");
                   focusAfterRender(() => fromDateRef.current?.focus());
                 }}
               />
@@ -904,7 +904,7 @@ const ZATCASubmission: React.FC = () => {
                   setDocumentFilter("By Document No.");
                   focusAfterRender(() => documentNoRef.current?.focus());
                 }}
-                disabled={documentMode === "All Document"}
+                disabled={documentMode === "All Documents"}
               />
 
               <CustomRadio
@@ -916,7 +916,7 @@ const ZATCASubmission: React.FC = () => {
                   setDocumentFilter("By Document Date");
                   focusAfterRender(() => fromDateRef.current?.focus());
                 }}
-                disabled={documentMode === "All Document"}
+                disabled={documentMode === "All Documents"}
               />
 
             </RadioPanel>
