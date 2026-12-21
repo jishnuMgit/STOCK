@@ -27,7 +27,7 @@ type Option = {
 };
 
 type BranchMode = "One Branch" | "All Branches";
-type DocumentMode = "One Document" | "All Document";
+type DocumentMode = "One Document" | "All Documents";
 type ByMode = "By Document No." | "By Document Date";
 
 const DATE_FORMAT = "DD-MM-YYYY";
@@ -174,7 +174,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
 
   return (
     <div className="w-full min-h-full bg-white flex justify-center items-start">
-      <div className="w-217">
+      <div className="w-134">
         <ReportForm title="Audit Journal" onKeyDown={handleEnterAsTab} cellFocus>
           {messageDialog}
 
@@ -183,7 +183,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
             mode={branchMode}
             onModeChange={(mode) => setBranchMode(mode === "One Branch" ? "One Branch" : "All Branches")}
             options={branchOptions}
-            width="w-[var(--filter-panel,10rem)]`}"
+            width="w-30`}"
             value={branch}
             onChange={setBranch}
           />
@@ -191,7 +191,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
           {/* Document: One / All, with the Document ID and Name boxes beside the panel */}
           <FilterRow
             panel={
-              <RadioPanel id="rdgDocument" className="h-18.5 gap-1 w-[var(--filter-panel,10rem)]">
+              <RadioPanel id="rdgDocument" className="h-18.5 gap-1 w-[var(--filter-panel,10.5rem)]">
                 <CustomRadio
                   name="rdgDocument"
                   value="One Document"
@@ -204,11 +204,11 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
                 />
                 <CustomRadio
                   name="rdgDocument"
-                  value="All Document"
-                  label="All Document"
+                  value="All Documents"
+                  label="All Documents"
                   checked={!oneDocument}
                   onChange={() => {
-                    setDocumentMode("All Document");
+                    setDocumentMode("All Documents");
                     setDocumentId("");
                     setDocument(null);
                   }}
@@ -233,7 +233,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
           {/* By Document No. / By Document Date, with the From / To boxes beside the panel */}
           <FilterRow
             panel={
-              <RadioPanel id="rdgBy" className="h-18.5 gap-1 w-[var(--filter-panel,10rem)]">
+              <RadioPanel id="rdgBy" className="h-18.5 gap-1 w-[var(--filter-panel,10.5rem)]">
                 <CustomRadio
                   name="rdgBy"
                   value="By Document No."
