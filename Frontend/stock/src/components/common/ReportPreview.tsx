@@ -85,7 +85,7 @@ const ReportPreview: React.FC<Props> = ({
   // click, so a ref is used)
   const downloading = useRef(false);
 
-  // 40px left / 20px right margin for the preview only
+  // 40px left / 20px right margin and a 5px gap under the "Print Preview" bar, for the preview only (not the print, PDF or Excel)
   const previewHtml = useMemo(() => {
     // the user and the time at the bottom right (a browser draws the page margin box only when it prints)
     const printed = previewPrintedLine(html);
@@ -95,7 +95,7 @@ const ReportPreview: React.FC<Props> = ({
     return html
       .replace(
         "</head>",
-        `<style>body{padding-left:40px;padding-right:20px}${printed.css}${pageNo.css}</style></head>`,
+        `<style>html{padding-top:5px}body{padding-left:40px;padding-right:20px}${printed.css}${pageNo.css}</style></head>`,
       )
       .replace("</body>", `${printed.line}${pageNo.label}${pageNo.script}</body>`);
   }, [html]);
