@@ -496,18 +496,34 @@ const CSBeginningBalancePage: React.FC = () => {
         id={`${id}-${i}`}
         readOnly={chkPosted}
         maxLength={MAX_LENGTH[field]}
-        onFocus={selectOnFocus}
+        onFocus={(e) => {
+          selectOnFocus(e);
+          // the other amount of a line may be filled with 0.00 as the cursor arrives: select it again after that
+          const box = e.currentTarget;
+          requestAnimationFrame(() => {
+            if (document.activeElement === box) box.select();
+          });
+        }}
         autoComplete="off"
         aria-label={`${field}, line ${i + 1}`}
         className={`${gridInputCls} ${extraCls}`}
         value={rows[i][field]}
         onChange={(e) => handleRowChange(i, { [field]: format(e.target.value, rows[i][field]) })}
-        // an amount is shown with two decimals once you leave the box (11 -> 11.00)
+        // an amount is shown with two decimals once you leave the box (11 -> 11.00); the other amount of a line that has one shows
+        // 0.00, and a line with no amount at all stays blank
         onBlur={(e) => {
           if (field !== "txtDebit" && field !== "txtCredit") return;
           const value = e.target.value;
-          const shown = value === "" || value === "." ? "" : Number(value).toFixed(2);
-          if (shown !== value) handleRowChange(i, { [field]: shown });
+          const otherField = field === "txtDebit" ? "txtCredit" : "txtDebit";
+          const other = rows[i][otherField];
+          const typed = value === "" || value === "." ? "" : Number(value).toFixed(2);
+          const hasAmount = num(typed) !== 0 || num(other) !== 0;
+          const shown = hasAmount ? typed || "0.00" : "";
+          const patch: Partial<BalanceRow> = {};
+          if (shown !== value) patch[field] = shown;
+          const shownOther = hasAmount ? other || "0.00" : "";
+          if (shownOther !== other) patch[otherField] = shownOther;
+          if (Object.keys(patch).length) handleRowChange(i, patch);
         }}
       />
       {end}

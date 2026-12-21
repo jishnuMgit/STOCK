@@ -78,7 +78,8 @@ const toParty = (row: { lkpCSAccountID: string; lkpCSAccountName: string | null;
 // DD-MM-YYYY <-> YYYY-MM-DD
 const flipDate = (value: string) => value.split("-").reverse().join("-");
 
-const amount = (value: string) => (Number(value) ? String(value) : "");
+// a saved line has an amount: the other one shows 0.00
+const amount = (value: string) => (Number(value) ? String(value) : "0.00");
 
 const keys = () => ({
   PstrCoID: localStorage.getItem("PstrCoID") ?? "",
