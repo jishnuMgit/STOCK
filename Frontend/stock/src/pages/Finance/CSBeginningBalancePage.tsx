@@ -44,7 +44,7 @@ dayjs.extend(customParseFormat);
 const PAGE_TITLE = "Customer/Supplier Beginning Balance";
 const DATE_FORMAT = "DD-MM-YYYY";
 // dbo.tblmenu fmenuid of this page
-const MENU_ID = "110113";
+const MENU_ID = "110114";
 const ROW_COUNT = 12;
 
 const createRows = () => Array.from({ length: ROW_COUNT }, emptyRow);
@@ -581,7 +581,7 @@ const CSBeginningBalancePage: React.FC = () => {
             <CustomRadio name="rdgCS" value="S" label="Supplier" checked={rdgCS === "S"} onChange={() => changeCS("S")} />
           </div>
 
-          {/* the customer's division: the Statement Of Account's two boxes, with the label under Supplier (at the right of them) */}
+          {/* the customer's division: the Statement Of Account's two boxes, without a label */}
           <div
             className="col-span-2 col-start-1"
             // Enter on a chosen box goes on; from the ID box it skips the Name box
@@ -615,9 +615,6 @@ const CSBeginningBalancePage: React.FC = () => {
               }}
             />
           </div>
-          <label htmlFor="lkpDivID" className="mr-2 justify-self-end text-[14px] text-slate-700">
-            Division :
-          </label>
         </section>
 
         <div className="mx-3 border border-[#B7ECD0]">
