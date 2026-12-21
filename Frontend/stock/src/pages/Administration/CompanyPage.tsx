@@ -10,7 +10,7 @@ import { useConfirmModal } from "../../hooks/useConfirmModal";
 import { useMessageModal } from "../../hooks/useMessageModal";
 import TransactionActions from "../../components/common/TransactionActions";
 import SearchPopup from "../../components/common/SearchPopup";
-
+import ImageUploadBox from "../../components/common/ImageUploadBox";
 type Option = {
   value: string;
   label: string;
@@ -26,6 +26,9 @@ type CompanyData = {
   fCoVATNo_AR?: string | null;
   fBG2ARAP?: string | null;
   fYCMethod?: string | null;
+  fCoLogo?: string | null;
+  fCoSeal?: string | null;
+  fCoSignature?: string | null;
 };
 
 const API = `${import.meta.env.VITE_API_URL}/companies`;
@@ -63,7 +66,9 @@ const CompanyPage: React.FC = () => {
 
   const [yearClosingMethodOptions, setYearClosingMethodOptions] =
     useState<Option[]>([]);
-
+const [logoImg, setLogoImg] = useState<string | null>(null);
+const [sealImg, setSealImg] = useState<string | null>(null);
+const [signImg, setSignImg] = useState<string | null>(null);
   // empty = new record, filled = editing an existing record
   const [originalCoID, setOriginalCoID] = useState("");
   const [saving, setSaving] = useState(false);
@@ -274,6 +279,9 @@ const CompanyPage: React.FC = () => {
 
     setBG2ARAP(null);
     setYearClosingMethod(null);
+    setLogoImg(null);
+    setSealImg(null);
+    setSignImg(null);
 
     setOriginalCoID("");
   };
@@ -315,6 +323,9 @@ const CompanyPage: React.FC = () => {
           coVatNoAR: txtCoVATNo_AR,
           bg2ARAP: lkpBG2ARAP?.value ?? "",
           yearClosingMethod: lkpYearClosingMethod?.value ?? "",
+          coLogo: logoImg,
+          coSeal: sealImg,
+          coSignature: signImg,
         }),
       });
       const data = await res.json();
@@ -352,6 +363,9 @@ const CompanyPage: React.FC = () => {
     setYearClosingMethod(
       yearClosingMethodOptions.find((o) => o.value === c.fYCMethod) ?? null,
     );
+    setLogoImg(c.fCoLogo ? `data:image/png;base64,${c.fCoLogo}` : null);
+    setSealImg(c.fCoSeal ? `data:image/png;base64,${c.fCoSeal}` : null);
+    setSignImg(c.fCoSignature ? `data:image/png;base64,${c.fCoSignature}` : null);
     setOriginalCoID(c.fCoID);
   };
 
@@ -515,7 +529,7 @@ const CompanyPage: React.FC = () => {
   // ============================================================
 
   return (
-    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white ">
       {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
       <style>{`
         .app-shell-main { scrollbar-width: none; }
@@ -551,8 +565,41 @@ const CompanyPage: React.FC = () => {
           }}
         />
       )}
-      <div className="w-[870px] overflow-hidden border border-slate-400 bg-white shadow-sm">
+      <div className="w-[870px] overflow-hidden border border-slate-400 bg-white shadow-sm relative">
         <Header Name="Company" />
+                 <div className=" absolute">
+  {/* image upload boxes, placed in the free space on the right */}
+  <ImageUploadBox
+    id="boxLogo"
+    label="Logo"
+    value={logoImg}
+    onChange={setLogoImg}
+    width={125}
+    height={125}
+    className="absolute z-10 top-31.5 left-135 "
+
+  />
+  <ImageUploadBox
+    id="boxSeal"
+    label="Seal"
+    value={sealImg}
+    onChange={setSealImg}
+    width={131}
+    height={131}
+     className="absolute z-10  left-170 "
+   
+  />
+  <ImageUploadBox
+    id="boxSign"
+    label="Sign"
+    value={signImg}
+    onChange={setSignImg}
+    width={145}
+    height={32}
+    className="absolute z-10 left-93 top-5"
+   
+  />
+</div>
 
         <div className="m-3">
           <div className="mb-[8px] grid grid-cols-[168px_1fr] items-center">
@@ -725,6 +772,7 @@ const CompanyPage: React.FC = () => {
               menuPosition="fixed"
             />
           </div>
+     
 
           <TransactionActions
             className="mt-[14px] flex justify-center gap-3"
@@ -742,7 +790,9 @@ const CompanyPage: React.FC = () => {
               { id: "btnClear", label: "Clear", onClick: handleClear },
             ]}
           />
+          
         </div>
+    
       </div>
     </div>
   );

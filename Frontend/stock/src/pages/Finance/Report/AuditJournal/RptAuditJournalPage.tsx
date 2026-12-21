@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
-import React, { useEffect, useMemo, useState } from "react";
-import CustomLinkedPairSelect, { type PairSelectOption } from "../../../../components/common/CustomLinkedPairSelect";
+import React, { useEffect, useState } from "react";
+import CommonTableSelect, { type TableSelectOption } from "../../../../components/common/CommonTableSelect";
 import { CustomRadio, RadioPanel, useReportCellFocus } from "../../../../components/common/ReportFormParts";
 import {
   BranchFilter,
@@ -16,8 +16,8 @@ import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 
 // Audit Journal - UI only for now (no API). Laid out with the common report form template, like Statement Of Account.
-// The Document ID / Name boxes are one CustomLinkedPairSelect. The lookups are empty / static for the moment; load them
-// from the API later.
+// One Document uses a single react-select with Document Name and Document ID columns. The lookups are empty / static for
+// the moment; load them from the API later.
 
 dayjs.extend(customParseFormat);
 
@@ -37,51 +37,45 @@ const boxClass =
   "h-7 border border-[#B7C7D7] rounded-[4px] bg-white px-2 text-[14px] text-[#344054] outline-none " +
   "focus:outline-2 focus:-outline-offset-1 focus:outline-[#9fdfbc]";
 
-// the Document ID / Name boxes: a small component of its own, because the green outline (useReportCellFocus) only works
-// inside ReportForm
-const DocumentPair: React.FC<{
-  options: PairSelectOption[]; // { value: id, firstLabel: id, secondLabel: name }
-  nameOptions: PairSelectOption[]; // the same records in the order of the Name box
-  value: string;
-  onChange: (id: string) => void;
-}> = ({ options, nameOptions, value, onChange }) => {
+const DOCUMENT_COLUMNS = [
+  { key: "label", label: "Document ", width: "1fr" },
+  { key: "value", label: " ID", width: "142px", align: "right" as const },
+];
+
+const filterDocument = (
+  option: { label: string; value: string },
+  input: string,
+) => {
+  const text = input.trim().toLowerCase();
+  return !text || option.label.toLowerCase().includes(text) || option.value.toLowerCase().includes(text);
+};
+
+// One Document uses one react-select dropdown with Document Name and Document ID columns.
+const DocumentSelect: React.FC<{
+  options: TableSelectOption[];
+  value: TableSelectOption | null;
+  onChange: (option: TableSelectOption | null) => void;
+}> = ({ options, value, onChange }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
-  const firstId = "lkpDocumentID";
-  const secondId = "lkpDocumentName";
-
   return (
-    <div
-      className="mt-1.5 w-fit max-w-full"
-      // Enter on a closed box moves on; from the ID box it skips the Name box
-      onKeyDown={(event) =>
-        advanceOnEnter(event, (event.target as HTMLElement).id === firstId ? [secondId] : undefined)
-      }
-    >
-      <CustomLinkedPairSelect
-        firstInputId={firstId}
-        secondInputId={secondId}
+    <div className={`mt-1.5 w-62.5 max-w-full ${cellFocus}`} onKeyDown={(event) => advanceOnEnter(event)}>
+      <CommonTableSelect
+        inputId="lkpDocumentID"
         options={options}
-        secondOptions={nameOptions}
-        firstValue={value || null}
-        secondValue={value || null}
-        firstHeader="Document ID"
-        secondHeader="Document Name"
-        firstWidth={142}
-        secondWidth={498}
-        gap={FILTER_GAP}
-        boxClassName={cellFocus}
-        optionRowHeight={28}
-        maxVisibleRows={15}
-        nameDividerAtBoxEnd
-        menuZIndex={999999}
-        menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
-        headerFontSize="12px"
+        value={value}
         onChange={(option) => {
-          onChange(option?.value ?? "");
-          if (option) advanceAfterPick(secondId);
+          onChange(option);
+          if (option) advanceAfterPick("lkpDocumentID");
         }}
+        columns={DOCUMENT_COLUMNS}
+        width="250px"
+        menuWidth="392px"
+        placeholder="Select Document"
+        filterOption={filterDocument}
+        menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
+        noOptionsMessage={() => "No Document Found"}
       />
     </div>
   );
@@ -102,19 +96,12 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
 
   // lookups (to be loaded from the API later)
   const [branchOptions] = useState<Option[]>([{ value: "JED", label: "JEDDAH" }]);
-  const [documentOptions] = useState<PairSelectOption[]>([]);
-
-  const documentNameOptions = useMemo(
-    () =>
-      [...documentOptions].sort((a, b) =>
-        a.secondLabel.localeCompare(b.secondLabel, undefined, { sensitivity: "base" }),
-      ),
-    [documentOptions],
-  );
+  const [documentOptions] = useState<TableSelectOption[]>([]);
 
   // selections
   const [branch, setBranch] = useState<Option | null>(branchOptions[0] ?? null);
   const [documentId, setDocumentId] = useState("");
+  const [document, setDocument] = useState<TableSelectOption | null>(null);
   const [fromNo, setFromNo] = useState("");
   const [toNo, setToNo] = useState("");
   const [fromDate, setFromDate] = useState(""); // DD-MM-YYYY
@@ -122,7 +109,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
 
   // the cursor starts in the Branch box on loading
   useEffect(() => {
-    document.getElementById("lkpBranch")?.focus();
+    window.document.getElementById("lkpBranch")?.focus();
   }, []);
 
   const handleClose = () => onClose?.();
@@ -177,8 +164,9 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
     setFromDate("");
     setToDate("");
     window.setTimeout(() => {
-      const from = document.getElementById(m === "By Document No." ? "txtFromNo" : "dtpFromDate");
-      (from?.parentElement?.querySelector<HTMLElement>('[role="spinbutton"]') ?? from)?.focus();
+      const from = window.document.getElementById(m === "By Document No." ? "txtFromNo" : "dtpFromDate");
+      const spinbutton = from?.parentElement?.querySelector('[role="spinbutton"]') as HTMLElement | null;
+      (spinbutton ?? from)?.focus();
     }, 0);
   };
 
@@ -211,7 +199,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
                   checked={oneDocument}
                   onChange={() => {
                     setDocumentMode("One Document");
-                    window.setTimeout(() => document.getElementById("lkpDocumentID")?.focus(), 0);
+                    window.setTimeout(() => globalThis.document.getElementById("lkpDocumentID")?.focus(), 0);
                   }}
                 />
                 <CustomRadio
@@ -222,6 +210,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
                   onChange={() => {
                     setDocumentMode("All Document");
                     setDocumentId("");
+                    setDocument(null);
                   }}
                 />
               </RadioPanel>
@@ -229,12 +218,14 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
           >
             {oneDocument && (
               <div className="ml-3">
-                <DocumentPair
-                options={documentOptions}
-                nameOptions={documentNameOptions}
-                value={documentId}
-                onChange={setDocumentId}
-              />
+                <DocumentSelect
+                  options={documentOptions}
+                  value={document}
+                  onChange={(option) => {
+                    setDocument(option);
+                    setDocumentId(option?.value ?? "");
+                  }}
+                />
               </div>
             )}
           </FilterRow>
