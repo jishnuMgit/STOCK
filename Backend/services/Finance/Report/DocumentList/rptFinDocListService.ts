@@ -34,13 +34,13 @@ export type PostStatus = "ALL" | "POSTED" | "UNPOSTED";
 
 /* ---------------------------------------------------------
    THE DOCUMENT LIST
-   Only the documents that have a printed layout are listed: Receipts, Payments, Journal, Credit and Debit Notes.
+   Only the documents that have a printed layout are listed: Receipts, Payments, Journal, Credit and Debit Notes, Invoice and Supplier Invoice.
 --------------------------------------------------------- */
 
 export type DocumentType = { docType: string; docName: string };
 
 // the layout of each document: the print of the lines is made from it
-export type FinDocListKind = "receipt" | "payment" | "journal" | "creditNote" | "debitNote";
+export type FinDocListKind = "receipt" | "payment" | "journal" | "creditNote" | "debitNote" | "invoice" | "supplierInvoice";
 
 const KINDS: Record<string, FinDocListKind> = {
   BR: "receipt",
@@ -50,6 +50,8 @@ const KINDS: Record<string, FinDocListKind> = {
   JV: "journal",
   CN: "creditNote",
   DN: "debitNote",
+  INV: "invoice",
+  SINV: "supplierInvoice",
 };
 
 export const getKind = (lkpDocument: string): FinDocListKind | undefined => KINDS[lkpDocument];
@@ -69,6 +71,7 @@ export const getDocuments = async (PstrCoID: string): Promise<DocumentType[]> =>
 export type FinDocListLine = {
   txtAccountID: string;
   txtAccountName: string;
+  txtDivID: string;
   txtCCID: string;
   txtDescription: string;
   txtDebit: number;
@@ -92,6 +95,8 @@ export type FinDocListDocument = {
   txtCostCenter: string;
   // Receipt: Received From; Payment: Mr/ M/s
   txtPartyName: string;
+  // Invoice / Supplier Invoice: the ID of the customer / supplier (txtPartyName is then its name)
+  txtPartyID: string;
   txtReference: string;
   txtNote: string;
   // Credit / Debit Note: "ID - Name"
@@ -203,7 +208,10 @@ export const getFinDocList = async (p: FinDocListParams): Promise<FinDocListDocu
         txtDate: ddmmmyyyy(r.fdate),
         txtCashBankName: kind === "receipt" || kind === "payment" ? text(r.fcbaccountname) : "",
         txtCostCenter: kind === "receipt" || kind === "payment" ? text(r.fcbccid) : text(r.fccid),
-        txtPartyName: text(r.freceivedfrompaidto),
+        // Receipt: Received From; Payment: Mr/ M/s; Invoice / Supplier Invoice: the name of the customer / supplier
+        txtPartyName:
+          kind === "invoice" || kind === "supplierInvoice" ? text(r.fcsaccountname) : text(r.freceivedfrompaidto),
+        txtPartyID: kind === "invoice" || kind === "supplierInvoice" ? text(r.fcsaccountid) : "",
         txtReference: text(r.freference),
         txtNote: text(r.fnote),
         // a Credit Note credits the account of its lines, a Debit Note debits it; the other account is on the other side
@@ -236,6 +244,7 @@ export const getFinDocList = async (p: FinDocListParams): Promise<FinDocListDocu
     current.lines.push({
       txtAccountID: text(r.faccountid),
       txtAccountName: text(r.faccountname),
+      txtDivID: text(r.fdivid),
       txtCCID: text(r.fccid),
       txtDescription: text(r.fdescription),
       txtDebit: debit,

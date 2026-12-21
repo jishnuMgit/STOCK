@@ -355,7 +355,7 @@ const RptFinDocList: React.FC = () => {
                 columns={documentColumns}
                 width="250px"
                 menuWidth="320px"
-                menuMaxHeight="260px"
+                menuMaxHeight="340px"
                 placeholder=""
                 filterOption={(option, input) =>
                   `${option.label} ${option.value}`.toLowerCase().includes(input.trim().toLowerCase())

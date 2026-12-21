@@ -415,7 +415,7 @@ const RptChartOfAccountPage: React.FC<RptChartOfAccountPageProps> = ({
       .replace(
         "</head>",
         // 40px left / 20px right margin for the preview only
-        `<style>body{padding-left:40px;padding-right:20px}${printed.css}</style></head>`,
+        `<style>html{padding-top:5px}body{padding-left:40px;padding-right:20px}${printed.css}</style></head>`,
       )
       .replace("</body>", `${printed.line}</body>`);
   }, [preview]);

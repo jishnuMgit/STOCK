@@ -27,7 +27,8 @@ const LABELS = [
   "Reference",
   "Account ID",
   "Account Name",
-  "C.C. ID",
+  "Div. ID",
+  "CC. ID",
   "Description",
   "Debit",
   "Credit",
@@ -38,7 +39,7 @@ const LABELS = [
 ];
 
 // the columns that hold amounts (right aligned, 2 decimals)
-const AMOUNT_COLUMNS = [10, 11, 12, 13, 14];
+const AMOUNT_COLUMNS = [11, 12, 13, 14, 15];
 
 export const buildFinDocListWorkbook = async (report: FinDocListReport): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();
@@ -52,7 +53,7 @@ export const buildFinDocListWorkbook = async (report: FinDocListReport): Promise
     },
   });
 
-  ws.columns = [16, 12, 24, 24, 14, 12, 28, 9, 30, 14, 14, 14, 9, 12, 28].map((width) => ({ width }));
+  ws.columns = [16, 12, 24, 24, 14, 12, 28, 8, 9, 30, 14, 14, 14, 9, 12, 28].map((width) => ({ width }));
 
   // ---- company / heading / branch (rows 1-3) ----
   addReportTitle(ws, report, report.txtBranch, LABELS.length, 4, undefined, false);
@@ -87,6 +88,7 @@ export const buildFinDocListWorkbook = async (report: FinDocListReport): Promise
         d.txtReference,
         l.txtAccountID,
         l.txtAccountName,
+        l.txtDivID,
         l.txtCCID,
         l.txtDescription,
         l.txtDebit,
@@ -106,9 +108,9 @@ export const buildFinDocListWorkbook = async (report: FinDocListReport): Promise
   }
 
   // ---- the Total row ----
-  const total = ws.addRow(["Total :", "", "", "", "", "", "", "", "", totalDebit, totalCredit, "", "", "", ""]);
+  const total = ws.addRow(["Total :", "", "", "", "", "", "", "", "", "", totalDebit, totalCredit, "", "", "", ""]);
 
-  ws.mergeCells(total.number, 1, total.number, 9);
+  ws.mergeCells(total.number, 1, total.number, 10);
 
   total.eachCell({ includeEmpty: true }, (cell, col) => {
     cell.border = thin;
