@@ -46,6 +46,7 @@ export interface InvoicePrintData {
   issueTime: string;    
   issueDate_ar:string;       // 2026-02-01 14:27:54
   issueTime_ar:string;
+  fnote :string;
   issueDate: string;   
   company?: InvoiceCompany;         // 2026-01-31
   seller: InvoiceParty;
@@ -53,6 +54,11 @@ export interface InvoicePrintData {
   rows: InvoicePrintRow[];
   totalExclVat: number;
   totalVat: number;
+
+   // VAT taxable amount split
+  taxableAmt0Per: number;
+  taxableAmt15Per: number;
+
   totalDue: number;
   currency: string;            // SAR
   amountInWords: string;       // SIX THOUSAND ONLY

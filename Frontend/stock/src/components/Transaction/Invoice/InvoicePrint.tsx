@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import logo from "../../../assets/Header_01.jpg";
 import { saveFile } from "../../../pages/Finance/Report/ChartOfAccount/saveFile";
 import type {
   InvoicePrintData,
@@ -19,8 +18,8 @@ import {
 const CHARS_PER_LINE = 85;
 const FIRST_PAGE_LINES = 18; // first page when more pages follow
 const NEXT_PAGE_LINES = 28;
-const FIRST_LAST_LINES = 8; // first page that also holds totals/note/bank/sign
-const NEXT_LAST_LINES = 17; // later page that holds totals/note/bank/sign
+const FIRST_LAST_LINES = 7; // first page that also holds totals/note/bank/sign
+const NEXT_LAST_LINES = 16; // later page that holds totals/note/bank/sign
 const LINE_MM = 6.4;
 
 const formatAmount = (n: number) =>
@@ -216,7 +215,7 @@ const InvoiceTop: React.FC<{
         </div>
 
         <div className="inv-logo-box">
-          <OptionalImage sources={[logo]} className="inv-logo" />
+          <OptionalImage sources={[data.logoUrl]} className="inv-logo" />
         </div>
 
         <div className="inv-head-col inv-head-ar" dir="rtl">
@@ -570,10 +569,15 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                   <tbody>
                                     
                                     <tr>
-                                      <td>Total (Excluding VAT)</td>
-                                      <td dir="rtl" className="inv-right">إجمالي باستثناء ضريبة القيمة</td>
-                                      <td className="inv-right">{formatAmount(data.totalExclVat)}</td>
-                                    </tr>
+  <td>Total 0% Taxable Amount</td>
+  <td dir="rtl" className="inv-right">إجمالي المبالغ الخاضعة للضريبة بنسبة 0%</td>
+  <td className="inv-right">{formatAmount(data.taxableAmt0Per)}</td>
+</tr>
+<tr>
+  <td>Total 15% Taxable Amount</td>
+  <td dir="rtl" className="inv-right">إجمالي المبالغ الخاضعة للضريبة بنسبة 15%</td>
+  <td className="inv-right">{formatAmount(data.taxableAmt15Per)}</td>
+</tr>
                                     <tr>
                                       <td>Total VAT</td>
                                       <td dir="rtl" className="inv-right">إجمالي مبلغ ضريبة القيمة المضافة</td>
@@ -595,7 +599,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
 
                               <div className="inv-note">
                                 <span className="inv-note-label">Note :</span>
-                                <span className="inv-pre">{data.note}</span>
+                                <span className="inv-pre">{data.fnote}</span>
                               </div>
 
                               {data.bank && (
@@ -701,7 +705,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   }
                   .inv-docno { font-size: 14pt; font-weight: bold; }
                   .inv-qr-box { display: flex; align-items: center; justify-content: center; padding: 1mm; }
-                  .inv-qr { width: 16mm; height: 16mm; }
+                  .inv-qr { width: 23mm; height: 23mm; }
 
                   /* buyer */
                   .inv-parties { margin-top: 1.5mm; }
@@ -727,8 +731,8 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                     padding: 1mm 2mm; font-size: 11pt; border: 1px solid #cfcfcf; border-bottom: 0;
                   }
                   .inv-totals-wrap { display: flex; align-items: stretch; border: 1px solid #cfcfcf; min-height: 22mm; }
-                  .inv-totals-wrap .inv-qr-box { width: 34%; border-right: 1px solid #cfcfcf; }
-                  .inv-totals { width: 66%; border-collapse: collapse; table-layout: fixed; margin-left: auto; }
+                  .inv-totals-wrap .inv-qr-box { width:25%; border-right: 1px solid #cfcfcf; }
+                  .inv-totals { width: 75%; border-collapse: collapse; table-layout: fixed; margin-left: auto; }
                   .inv-totals td { position: relative; padding: 1.2mm 2mm; border: 1px solid #cfcfcf; }
                   .inv-due td:last-child { font-size: 11pt; }
 

@@ -102,10 +102,13 @@ export const deleteInvoice = async (
 
 export const getRptTaxInvPrint = async (req: Request, res: Response) => {
   try {
-    const sessionCoId = (res.locals?.user as { coId?: string } | undefined)?.coId;
+    const user = res.locals?.user as
+      | { coId?: string; userId?: string }
+      | undefined;
+    const fCoID = user?.coId ?? String(req.query.fcoid ?? "");
 
     const rows = await RptTaxInvPrint(pool, {
-      fCoID: sessionCoId ?? String(req.query.coId ?? "01"),
+      fCoID,
       fBrID: String(req.query.brId ?? ""),
       fDocType: String(req.query.docType ?? ""),
       fDocNo: String(req.query.docNo ?? ""),
@@ -117,12 +120,25 @@ export const getRptTaxInvPrint = async (req: Request, res: Response) => {
         .json({ success: false, message: "Invoice not found." });
     }
 
-    const printUser = res.locals?.user as { userId?: string } | undefined;
+    const result = await pool.query(
+      `SELECT dbo.getcompanylogo($1) AS fcompanylogo`,
+      [fCoID]
+    );
+    const logoBuffer = result.rows[0]?.fcompanylogo as Buffer | null | undefined;
+
     const data = mapInvoiceRows(rows as unknown as Record<string, unknown>[], {
-      preparedBy: printUser?.userId,
+      preparedBy: user?.userId,
     });
 
-    return res.json({ success: true, data });
+    return res.json({
+      success: true,
+      data: {
+        ...data,
+        logoUrl: logoBuffer?.length
+          ? `data:image/png;base64,${logoBuffer.toString("base64")}`
+          : undefined,
+      },
+    });
   } catch (error) {
     if (error instanceof ValidationError) {
       return res.status(400).json({ success: false, message: error.message });

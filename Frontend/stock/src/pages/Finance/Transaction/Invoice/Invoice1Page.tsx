@@ -703,10 +703,12 @@ const Invoice1Page: React.FC = () => {
 
     setPrintLoading(true);
     try {
+      const PstrCoID = localStorage.getItem("PstrCoID") ?? "";
       const params = new URLSearchParams({
         brId: header.brId,
         docType: "INV",
         docNo: header.docNo.trim(),
+        fcoid: PstrCoID,
       });
       const response = await apiFetch(
         `${import.meta.env.VITE_API_URL}/invoice/print?${params}`,
@@ -819,7 +821,7 @@ const Invoice1Page: React.FC = () => {
       <div className="pt-5">
         <main
           onKeyDown={handleEnterAsTab}
-          className="mx-auto flex h-fit w-[92%] max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+          className="mx-auto flex h-fit w-full max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
         >
           {messageDialog}
 
