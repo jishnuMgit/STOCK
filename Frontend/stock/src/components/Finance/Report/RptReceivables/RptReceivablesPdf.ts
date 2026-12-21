@@ -16,7 +16,7 @@ import {
 } from "../../../common/reportPdf";
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { amount, COLS, COL_WIDTHS, type PrintReport, type ReceivableRow } from "./RptReceivablesRpt";
+import { amount, balanceText, COLS, COL_WIDTHS, type PrintReport, type ReceivableRow } from "./RptReceivablesRpt";
 
 const HEAD_LABELS = ["Account ID", "Account Name", "Opening", "Debit", "Credit", "Balance"];
 
@@ -41,14 +41,14 @@ export const buildReceivablesPdf = async (report: PrintReport): Promise<Blob> =>
     { content: amount(r.opening), styles: { halign: "right" as const } },
     { content: amount(r.debit), styles: { halign: "right" as const } },
     { content: amount(r.credit), styles: { halign: "right" as const } },
-    { content: amount(r.balance), styles: { halign: "right" as const } },
+    { content: balanceText(r.balance), styles: { halign: "right" as const } },
   ];
   const totalRow = (label: string, t: { opening: number; debit: number; credit: number; balance: number }): CellDef[] => [
     { content: label, colSpan: 2, styles: tot },
     { content: amount(t.opening), styles: tot },
     { content: amount(t.debit), styles: tot },
     { content: amount(t.credit), styles: tot },
-    { content: amount(t.balance), styles: tot },
+    { content: balanceText(t.balance), styles: tot },
   ];
   // the GL Account line: no box, no left padding (the same left edge as the Branch line), 3 mm under it; the next GL account has a gap over it
   const lineRow = (text: string, gapAbove = 1.5): CellDef[] => [
