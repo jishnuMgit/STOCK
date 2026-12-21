@@ -339,16 +339,27 @@ export const getReportData = async (
     });
   }
 
+   const result = await pool.query(
+      `SELECT dbo.getcompanylogo($1) AS fcompanylogo`,
+      [coId]
+    );
+    const logoBuffer = result.rows[0]?.fcompanylogo as Buffer | null | undefined;
+
+
   // the file name is built from the company id: letters / digits only
   const safeCo = /^[A-Za-z0-9_-]+$/.test(coId) ? coId : "";
-  const [logo, footerImage] = await Promise.all([
+  const [ footerImage] = await Promise.all([
     safeCo ? loadImage(`Header_${safeCo}.jpg`) : Promise.resolve(""),
     loadImage("Footer.jpg"),
   ]);
+  const logo = logoBuffer?.length
+    ? `data:image/png;base64,${logoBuffer.toString("base64")}`
+    : "";
+
 
   return {
     logo,
-    footerImage,
+    footerImage:"",
     heading1:
       p.soaType === "Outstanding" ? "OUTSTANDING STATEMENT OF ACCOUNT" : "STATEMENT OF ACCOUNT",
     heading2: `Period : ${longDate(p.fromDate)}  To  ${longDate(p.toDate)}`,

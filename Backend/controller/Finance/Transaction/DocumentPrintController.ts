@@ -17,6 +17,7 @@ import {
   getBranches,
   getDefaultBranch,
 } from "../../../services/Sales/Transaction/stockDocumentPostService.js";
+import pool from "../../../DB/db.js";
 
 /* =========================================================
    FINANCE > TRANSACTION > DOCUMENT PRINT
@@ -111,6 +112,11 @@ export const printDocuments = async (req: AuthenticatedRequest, res: Response): 
     const lkpDocument = text(body.lkpDocument);
     const rdgFilter = text(body.rdgFilter) as PrintBy;
     const lkpPostStatus = text(body.lkpPostStatus) as PostStatus;
+  const result = await pool.query(
+      `SELECT dbo.getcompanylogo($1) AS fcompanylogo`,
+      [PstrCoID]
+    );
+    const logoBuffer = result.rows[0]?.fcompanylogo as Buffer | null | undefined;
 
     const check = await validateDocumentPrint({
       PstrCoID,
@@ -187,12 +193,17 @@ export const printDocuments = async (req: AuthenticatedRequest, res: Response): 
     }
 
     return res.status(200).json({
-      success: true,
-      data,
-      txtBatchFrom: batch.from,
-      txtBatchTo: Math.min(batch.to, docNos.length),
-      txtBatchTotal: docNos.length,
-    });
+  success: true,
+  data: {
+    ...(data[0] as Record<string, unknown>),
+    logoUrl: logoBuffer?.length
+      ? `data:image/png;base64,${logoBuffer.toString("base64")}`
+      : undefined,
+  },
+  txtBatchFrom: batch.from,
+  txtBatchTo: Math.min(batch.to, docNos.length),
+  txtBatchTotal: docNos.length,
+});
   } catch (error: unknown) {
     // a message raised by dbo.sp_getfindocprint itself (e.g. "Invalid Document No.")
     if ((error as { code?: string }).code === "P0001") {
