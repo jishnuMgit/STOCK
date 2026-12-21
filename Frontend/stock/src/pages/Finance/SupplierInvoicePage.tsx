@@ -1098,10 +1098,11 @@ const SupplierInvoicePage: React.FC = () => {
               />
             </div>
 
-            <label htmlFor="txtDocNo" className={labelCls}>
+            {/* shifted 58px left so the box's right edge meets the Supplier Name box's (120+8+432+8+96+8 - 646 supplier lookup - 160 box) */}
+            <label htmlFor="txtDocNo" className={`${labelCls} md:-translate-x-[58px]`}>
               Entry No. :
             </label>
-            <div className="w-40">
+            <div className="w-40 md:-translate-x-[58px]">
               <input
                 id="txtDocNo"
                 maxLength={docNoLen > 0 ? docNoLen : undefined}
@@ -1205,7 +1206,7 @@ const SupplierInvoicePage: React.FC = () => {
                 />
               </div>
             </div>
-            <div className="flex h-[30px] absolute right-100 top-22">
+            <div className="flex h-[30px] absolute right-110 top-22">
               <button
                 type="button"
                 id="btnAddMiscSupplier"
