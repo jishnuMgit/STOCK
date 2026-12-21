@@ -72,10 +72,23 @@ export const mapInvoiceRows = (
 ): InvoicePrintData => {
   if (!rawRows?.length) throw new Error("No invoice data returned.");
 
-  const rows = rawRows.map(lower);
-  const h = rows[0];
+const seen = new Set<string>();
+const rows = rawRows.map(lower).filter((r) => {
+  const key = str(r.fslno);
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return true;
+});  const h = rows[0];
   const currency = opts.currency || "SAR";
+const taxableAmt0Per = rows.reduce(
+  (sum, r) => sum + num(r.ftaxableamt0per),
+  0
+);
 
+const taxableAmt15Per = rows.reduce(
+  (sum, r) => sum + num(r.ftaxableamt15per),
+  0
+);
   const seller: InvoiceParty = {
     name: str(h.fconame),
     nameAr: str(h.fconame_a),
@@ -145,29 +158,38 @@ export const mapInvoiceRows = (
       : Math.round((totalDue - totalExclVat) * 100) / 100;
 
   return {
-    invoiceNo: str(h.fdocno),
-    issueTime: str(h.finvdatetime),
-    issueDate: str(h.fdate),
-    issueDate_ar:str(h.fdate_ar),
-    issueTime_ar:str(h.finvdatetime_ar),
-    seller,
-    buyer,
-    company,
-    rows: lines,
-    totalExclVat,
-    totalVat,
-    totalDue,
-    currency,
-    amountInWords: amountToWords(totalDue),
-    bank: {
-      bank: str(h.fbankname),
-      iban: str(h.fibanno),
-      accountNumber: str(h.fbankaccountno),
-      branch: str(h.fbankbranch),
-      beneficiary: str(h.fbeneficiaryname),
-    },
-    preparedBy: opts.preparedBy,
-    // QR text already produced by dbo.getqrdetails in the SP
-    qrText: str(h.finvqrdetails) || undefined,
-  };
+  invoiceNo: str(h.fdocno),
+  issueTime: str(h.finvdatetime),
+  issueDate: str(h.fdate),
+  issueDate_ar: str(h.fdate_ar),
+  issueTime_ar: str(h.finvdatetime_ar),
+  fnote:str(h.fnote),
+
+  seller,
+  buyer,
+  company,
+  rows: lines,
+
+  totalExclVat,
+  totalVat,
+  totalDue,
+
+  // VAT taxable amounts
+  taxableAmt0Per,
+  taxableAmt15Per,
+
+  currency,
+  amountInWords: amountToWords(totalDue),
+
+  bank: {
+    bank: str(h.fbankname),
+    iban: str(h.fibanno),
+    accountNumber: str(h.fbankaccountno),
+    branch: str(h.fbankbranch),
+    beneficiary: str(h.fbeneficiaryname),
+  },
+
+  preparedBy: opts.preparedBy,
+  qrText: str(h.finvqrdetails) || undefined,
+};
 };
