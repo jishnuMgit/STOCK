@@ -1,10 +1,10 @@
-// services/Finance/Transaction/custSuppBeginningBalanceExcel.ts
+// services/Finance/Transaction/csBeginningBalanceExcel.ts
 // The Customer/Supplier Beginning Balance report as an Excel file (the same columns as the
 // printed report: Branch, Doc. No., Date, Debit, Credit, Description, and a Total row).
 import ExcelJS from "exceljs";
 import { REPORT_FONT_SIZE, applyReportFont, font, levelFont, setPrintedFooter, thin } from "../../../../utils/reportStyle.js";
 
-import type { CustSuppBeginningBalancePrint } from "./custSuppBeginningBalanceService.js";
+import type { CSBeginningBalancePrint } from "./csBeginningBalanceService.js";
 
 const HEAD_FILL = {
   type: "pattern" as const,
@@ -24,8 +24,8 @@ const showDate = (value: string | null): string => {
   return monthName ? `${day}-${monthName}-${year}` : "";
 };
 
-export const buildCustSuppBeginningBalanceWorkbook = async (
-  { header, lines }: CustSuppBeginningBalancePrint,
+export const buildCSBeginningBalanceWorkbook = async (
+  { header, lines }: CSBeginningBalancePrint,
   reportInfo: string,
 ): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();
@@ -64,7 +64,7 @@ export const buildCustSuppBeginningBalanceWorkbook = async (
   // ---- the customer/supplier (row 3) ----
   ws.mergeCells("A3:F3");
   ws.getCell("A3").value = {
-    richText: [{ text: `Customer/Supplier  :  ${header.fcsaccountid}        ${header.fcsaccountname}`, font: levelFont("body", false) }],
+    richText: [{ text: `${header.fcsname}  :  ${header.fcsaccountid}        ${header.fcsaccountname}`, font: levelFont("body", false) }],
   };
   ws.getCell("A3").alignment = { horizontal: "left" };
 
@@ -102,13 +102,16 @@ export const buildCustSuppBeginningBalanceWorkbook = async (
   }
 
   // ---- the shaded Total row ----
-  const total = ws.addRow(["Total", "", "", totalDebit, totalCredit, ""]);
+  // Balance : Credit minus Debit, no sign - Cr when positive, Dr when negative (as on the screen and the print)
+  const balance = Math.round((totalCredit - totalDebit) * 100) / 100 || 0;
+  const balanceNote = `Balance : ${Math.abs(balance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${balance > 0 ? " Cr" : balance < 0 ? " Dr" : ""}`;
+  const total = ws.addRow(["Total", "", "", totalDebit, totalCredit, balanceNote]);
   ws.mergeCells(total.number, 1, total.number, 3);
   total.eachCell({ includeEmpty: true }, (cell, col) => {
     cell.border = thin;
     cell.fill = HEAD_FILL;
     cell.font = { bold: true };
-    cell.alignment = { horizontal: "right" };
+    cell.alignment = { horizontal: col === 6 ? "left" : "right" };
     if (col === 4 || col === 5) cell.numFmt = AMOUNT_FORMAT;
   });
 

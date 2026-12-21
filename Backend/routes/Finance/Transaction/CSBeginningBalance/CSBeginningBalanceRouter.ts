@@ -12,7 +12,7 @@ import {
   printBeginningBalance,
   downloadBeginningBalanceExcel,
   deleteBeginningBalanceLine,
-} from "../../../../controller/Finance/Transaction/CustSuppBeginningBalance/CustSuppBeginningBalanceController.js";
+} from "../../../../controller/Finance/Transaction/CSBeginningBalance/CSBeginningBalanceController.js";
 
 const router = express.Router();
 

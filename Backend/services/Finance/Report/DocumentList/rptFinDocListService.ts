@@ -1,6 +1,6 @@
 import type { PoolClient } from "pg";
-import pool from "../../../DB/db.js";
-import { amountToWords } from "../../../utils/numberToWords.js";
+import pool from "../../../../DB/db.js";
+import { amountToWords } from "../../../../utils/numberToWords.js";
 
 /* =========================================================
    DOCUMENT LIST (Finance) - the old frmRptFinDocList

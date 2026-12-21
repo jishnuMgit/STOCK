@@ -7,13 +7,13 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import {
-  useCustSuppBeginningBalance,
+  useCSBeginningBalance,
   emptyRow,
   ApiError,
   type BalanceRow,
   type Lookup,
   type PartyLists,
-} from "../../../../hooks/useCustSuppBeginningBalance";
+} from "../../../../hooks/useCSBeginningBalance";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
@@ -33,10 +33,10 @@ import { CustomRadio } from "../../../../components/common/ReportFormParts";
 import ReportPreview from "../../../../components/common/ReportPreview";
 import {
   buildHtml,
-  printCustSuppBeginningBalanceReport,
+  printCSBeginningBalanceReport,
   type PrintReport,
-} from "../../../../components/Transaction/CustSuppBeginningBalance/RptCustSuppBeginningBalance";
-import { buildCustSuppBeginningBalancePdf } from "../../../../components/Transaction/CustSuppBeginningBalance/CustSuppBeginningBalancePdf";
+} from "../../../../components/Transaction/CSBeginningBalance/RptCSBeginningBalance";
+import { buildCSBeginningBalancePdf } from "../../../../components/Transaction/CSBeginningBalance/CSBeginningBalancePdf";
 import { buildFileName } from "../../../../utils/fileName";
 
 dayjs.extend(customParseFormat);
@@ -182,7 +182,7 @@ const Dropdown: React.FC<DropdownProps> = ({
   />
 );
 
-const CustSuppBeginningBalancePage: React.FC = () => {
+const CSBeginningBalancePage: React.FC = () => {
   const { notify, dialog: messageDialog } = useMessageModal();
   const { confirm, dialog } = useConfirmModal();
   const {
@@ -197,7 +197,7 @@ const CustSuppBeginningBalancePage: React.FC = () => {
     deleteLine,
     postBalances,
     loading,
-  } = useCustSuppBeginningBalance();
+  } = useCSBeginningBalance();
   // the report shown in the Print Preview (null: no preview)
   const [preview, setPreview] = useState<{ report: PrintReport; account: string; fileBase: string } | null>(null);
   const handleEnterAsTab = useEnterAsTab();
@@ -255,6 +255,9 @@ const CustSuppBeginningBalancePage: React.FC = () => {
     }),
     [rows],
   );
+
+  // Credit minus Debit, to 2 decimals: positive = Cr, negative = Dr
+  const balance = Math.round((totals.credit - totals.debit) * 100) / 100 || 0;
 
   const handlePartyChange = useCallback(
     async (id: string) => {
@@ -364,7 +367,7 @@ const CustSuppBeginningBalancePage: React.FC = () => {
   const handleSave = useCallback(async () => {
     if (chkPosted || loading) return;
     if (!lkpCSAccountID) {
-      notify.warning("Please select 'Customer/Supplier'");
+      notify.warning(`Please select '${rdgCS === "C" ? "Customer" : "Supplier"}'`);
       document.getElementById("lkpCSAccountID")?.focus();
       return;
     }
@@ -404,7 +407,7 @@ const CustSuppBeginningBalancePage: React.FC = () => {
     } catch (err) {
       fail(err, chkSaved ? "Not modified, try again" : "Not saved, try again");
     }
-  }, [chkPosted, loading, lkpCSAccountID, lkpDivID, ready, canSave, chkSaved, rows, saveBalances, handlePartyChange, notify, fail]);
+  }, [chkPosted, loading, rdgCS, lkpCSAccountID, lkpDivID, ready, canSave, chkSaved, rows, saveBalances, handlePartyChange, notify, fail]);
 
   const handleDelete = async () => {
     if (chkPosted || !chkSaved || loading) return;
@@ -474,7 +477,7 @@ const CustSuppBeginningBalancePage: React.FC = () => {
   // with the Print Preview open only Ctrl+P works: it prints the report that is shown
   useCtrlShortcuts(
     preview
-      ? { p: () => printCustSuppBeginningBalanceReport(preview.report) }
+      ? { p: () => printCSBeginningBalanceReport(preview.report) }
       : {
           s: unlessAsked(handleSave),
           d: unlessAsked(handleDelete),
@@ -565,8 +568,12 @@ const CustSuppBeginningBalancePage: React.FC = () => {
         {messageDialog}
         <Header Name={PAGE_TITLE} />
 
-        {/* a grid, so that the Division row sits under the boxes above */}
-        <section className="grid grid-cols-[142px_500px_1fr] items-center gap-1 px-3 py-3">
+        {/* a grid, so that the Division row sits under the boxes above (the label column first) */}
+        <section className="grid grid-cols-[78px_142px_500px_1fr] items-center gap-1 px-3 py-3">
+          <label htmlFor="lkpCSAccountID" className="flex justify-between whitespace-nowrap pr-1 text-[14px] text-black">
+            <span>{rdgCS === "C" ? "Customer" : "Supplier"}</span>
+            <span>:</span>
+          </label>
           <div className="w-35.5">
             <Dropdown
               inputId="lkpCSAccountID"
@@ -591,15 +598,19 @@ const CustSuppBeginningBalancePage: React.FC = () => {
             id="rdgCS"
             role="radiogroup"
             aria-label="Customer or Supplier"
-            className="ml-1 flex h-[30px] items-center justify-self-end gap-4 rounded-sm border border-gray-300 bg-white px-2 focus-within:border-[#9fdfbc] focus-within:shadow-[0_0_0_1px_#9fdfbc]"
+            className="ml-1 flex h-[30px] items-center justify-self-start gap-4 rounded-sm border border-gray-300 bg-white pl-2 pr-[13px] focus-within:border-[#9fdfbc] focus-within:shadow-[0_0_0_1px_#9fdfbc]"
           >
             <CustomRadio name="rdgCS" value="C" label="Customer" checked={rdgCS === "C"} onChange={() => changeCS("C")} />
             <CustomRadio name="rdgCS" value="S" label="Supplier" checked={rdgCS === "S"} onChange={() => changeCS("S")} />
           </div>
 
-          {/* the customer's division: the Statement Of Account's two boxes, without a label */}
+          {/* the customer's division: the Statement Of Account's two boxes, with its label */}
+          <label htmlFor="lkpDivID" className="flex justify-between whitespace-nowrap pr-1 text-[14px] text-black">
+            <span>Division</span>
+            <span>:</span>
+          </label>
           <div
-            className="col-span-2 col-start-1"
+            className="col-span-2 col-start-2"
             // Enter on a chosen box goes on; from the ID box it skips the Name box
             onKeyDown={(e) =>
               advanceOnEnter(e, (e.target as HTMLElement).id === "lkpDivID" ? ["lkpDivName"] : undefined)
@@ -695,24 +706,25 @@ const CustSuppBeginningBalancePage: React.FC = () => {
 
         {/* totals sit under Debit Amt. and Credit Amt. */}
         <div className={`mx-3 grid ${COLS} items-center py-2`}>
-          {/* Balance : (Dr.- Cr.) left of "Total", as on the Beginning Balance screen */}
-          <div className="col-span-2 col-start-2 flex items-center justify-end gap-2">
+          <div className="col-start-4 pr-2 text-right text-[14px]">Total :</div>
+          <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.debit)}</div>
+          <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.credit)}</div>
+          {/* Balance : under the Description column - Credit minus Debit, shown without a sign: Cr when it is positive, Dr when negative */}
+          <div className="col-start-7 flex items-center gap-2 pl-3">
             <label htmlFor="txtBalance" className="whitespace-nowrap text-[14px] text-[#505050]">
-              Balance : (Dr.- Cr.) :
+              Balance :
             </label>
             <input
               id="txtBalance"
               name="txtBalance"
               type="text"
-              value={money(Math.round((totals.debit - totals.credit) * 100) / 100 || 0)}
+              value={money(Math.abs(balance))}
               readOnly
               tabIndex={-1}
               className="h-7.5 w-[126px] rounded border border-gray-300 bg-white pl-2 pr-[2px] text-right text-[14px] text-red-600 outline-none"
             />
+            <span className="w-5 text-[14px] text-[#505050]">{balance > 0 ? "Cr" : balance < 0 ? "Dr" : ""}</span>
           </div>
-          <div className="col-start-4 pr-2 text-right text-[14px]">Total :</div>
-          <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.debit)}</div>
-          <div className={`${totalCls} w-[95%] ml-1.5`}>{money(totals.credit)}</div>
         </div>
 
         <footer className="relative flex flex-wrap justify-center gap-2 pb-3 mt-1">
@@ -763,8 +775,8 @@ const CustSuppBeginningBalancePage: React.FC = () => {
           showClose={false}
           html={buildHtml(preview.report)}
           fileBase={preview.fileBase}
-          onPrint={() => printCustSuppBeginningBalanceReport(preview.report)}
-          buildPdf={() => buildCustSuppBeginningBalancePdf(preview.report)}
+          onPrint={() => printCSBeginningBalanceReport(preview.report)}
+          buildPdf={() => buildCSBeginningBalancePdf(preview.report)}
           fetchExcel={fetchExcel}
           onClose={() => setPreview(null)}
         />
@@ -773,4 +785,4 @@ const CustSuppBeginningBalancePage: React.FC = () => {
   );
 };
 
-export default CustSuppBeginningBalancePage;
+export default CSBeginningBalancePage;

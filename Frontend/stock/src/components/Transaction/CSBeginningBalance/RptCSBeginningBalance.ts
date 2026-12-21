@@ -1,4 +1,4 @@
-// RptCustSuppBeginningBalance.ts
+// RptCSBeginningBalance.ts
 // The printed page (port of rptCustBeginningBalancePrint): A4 portrait, company name,
 // heading, the customer/supplier, then Branch / Doc. No. / Date / Debit / Credit /
 // Description and a Total row at the end. "Page x of y" top right and the report info
@@ -24,6 +24,8 @@ export type PrintReport = {
   txtCoName: string;
   lkpCSAccountID: string;
   lkpCSAccountName: string;
+  // "Customer" or "Supplier": the word before the ID ("Customer/Supplier" when the server sends none)
+  txtCSName?: string;
   // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page
   txtReportInfo: string;
   // "<user>  dd/mm/yyyy hh:mm" of the save - bottom right of every page, after "Created By :" (the print's own user and time are used when empty)
@@ -46,16 +48,22 @@ export const formatDate = (value: string | null | undefined) =>
 
 // spaced as the "Account" line of the General Ledger: two spaces each side of the colon, eight before the name
 export const accountLine = (r: PrintReport) =>
-  `Customer/Supplier  :  ${r.lkpCSAccountID}        ${r.lkpCSAccountName}`;
+  `${r.txtCSName || "Customer/Supplier"}  :  ${r.lkpCSAccountID}        ${r.lkpCSAccountName}`;
 
 // the same for the HTML page, where plain spaces would close up (the name can still go on to a second line)
 const accountLineHtml = (r: PrintReport) =>
-  `Customer/Supplier&nbsp; : &nbsp;${esc(r.lkpCSAccountID)}${"&nbsp;".repeat(8)}${esc(r.lkpCSAccountName)}`;
+  `${esc(r.txtCSName || "Customer/Supplier")}&nbsp; : &nbsp;${esc(r.lkpCSAccountID)}${"&nbsp;".repeat(8)}${esc(r.lkpCSAccountName)}`;
 
 export const totalsOf = (rows: PrintRow[]) => ({
   debit: rows.reduce((sum, row) => sum + Number(row.txtDebit), 0),
   credit: rows.reduce((sum, row) => sum + Number(row.txtCredit), 0),
 });
+
+// Balance : Credit minus Debit, no sign - Cr when it is positive, Dr when negative (the same as the screen)
+export const balanceText = (totals: { debit: number; credit: number }) => {
+  const balance = Math.round((totals.credit - totals.debit) * 100) / 100 || 0;
+  return `Balance : ${formatAmount(Math.abs(balance))}${balance > 0 ? " Cr" : balance < 0 ? " Dr" : ""}`;
+};
 
 const rowHtml = (row: PrintRow) => `<tr>
       <td>${esc(row.txtBranchName)}</td>
@@ -113,7 +121,7 @@ export const buildHtml = (r: PrintReport) => {
       <td colspan="3" class="r"><b>Total :</b></td>
       <td class="r"><b>${formatAmount(totals.debit)}</b></td>
       <td class="r"><b>${formatAmount(totals.credit)}</b></td>
-      <td></td>
+      <td class="wrap"><b>${balanceText(totals)}</b></td>
     </tr>
   </tbody>
 </table>
@@ -121,5 +129,5 @@ export const buildHtml = (r: PrintReport) => {
 </html>`;
 };
 
-export const printCustSuppBeginningBalanceReport = (report: PrintReport): void =>
+export const printCSBeginningBalanceReport = (report: PrintReport): void =>
   printHtmlDocument(buildHtml(report));

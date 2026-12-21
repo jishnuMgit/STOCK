@@ -13,7 +13,7 @@ import { toAmount } from "../../../../validators/GLBeginningBalanceValidator.js"
 // fcs: "C" customer, "S" supplier
 export type CSAccount = { fcsaccountid: string; fcsaccountname: string | null; fcs: string | null };
 
-export type CustSuppBeginningBalanceHeader = {
+export type CSBeginningBalanceHeader = {
   flines: number;
   fcuserid: string | null;
   // the creator time, handed back on a Modify
@@ -25,7 +25,7 @@ export type CustSuppBeginningBalanceHeader = {
   fpost: boolean;
 };
 
-export type CustSuppBeginningBalanceLine = {
+export type CSBeginningBalanceLine = {
   // the line number in the table (a loaded line has it)
   fslno?: number;
   fbrid: string;
@@ -40,7 +40,7 @@ export type CustSuppBeginningBalanceLine = {
   fdivid?: string | null;
 };
 
-export interface CustSuppBeginningBalanceRowPayload {
+export interface CSBeginningBalanceRowPayload {
   lkpBranch: string;
   txtDocNo: string;
   // fdoctypeno, built by the frontend (getDocTypeNo) and passed on unchanged
@@ -58,7 +58,7 @@ export interface CustSuppBeginningBalanceRowPayload {
    by Account ID (the ID box) and by Account Name (the name box).
 --------------------------------------------------------- */
 
-export async function getCustSuppBeginningBalanceAccountListService(
+export async function getCSBeginningBalanceAccountListService(
   PstrCoID: string
 ): Promise<{ byId: CSAccount[]; byName: CSAccount[] }> {
   const byId = await pool.query(
@@ -75,7 +75,7 @@ export async function getCustSuppBeginningBalanceAccountListService(
 }
 
 // the divisions of one customer (none for a supplier)
-export async function getCustSuppBeginningBalanceDivisionListService(PstrCoID: string, lkpCSAccountID: string) {
+export async function getCSBeginningBalanceDivisionListService(PstrCoID: string, lkpCSAccountID: string) {
   const { rows } = await pool.query(`SELECT fdivid, fdivname FROM dbo.fillcustomerdivisions($1, $2)`, [
     PstrCoID,
     lkpCSAccountID,
@@ -190,13 +190,13 @@ const inTransaction = async <T>(work: (client: PoolClient) => Promise<T>): Promi
    VIEW: the customer's lines, and whether they are posted
 --------------------------------------------------------- */
 
-export async function getCustSuppBeginningBalanceService(
+export async function getCSBeginningBalanceService(
   PstrCoID: string,
   lkpCSAccountID: string
-): Promise<{ lines: CustSuppBeginningBalanceLine[]; posted: boolean; header?: CustSuppBeginningBalanceHeader }> {
+): Promise<{ lines: CSBeginningBalanceLine[]; posted: boolean; header?: CSBeginningBalanceHeader }> {
   return inTransaction(async (client) => {
-    const header = (await fetchCursor<CustSuppBeginningBalanceHeader>(client, "GHD", PstrCoID, lkpCSAccountID))[0];
-    const lines = await fetchCursor<CustSuppBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
+    const header = (await fetchCursor<CSBeginningBalanceHeader>(client, "GHD", PstrCoID, lkpCSAccountID))[0];
+    const lines = await fetchCursor<CSBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
 
     return { lines, posted: header?.fpost === true, header };
   });
@@ -206,25 +206,25 @@ export async function getCustSuppBeginningBalanceService(
    SAVE / MODIFY (the old Apply): take all the customer's lines away, put every line in again
 --------------------------------------------------------- */
 
-export async function saveCustSuppBeginningBalanceService(p: {
+export async function saveCSBeginningBalanceService(p: {
   PstrCoID: string;
   lkpCSAccountID: string;
   lkpDivID?: string;
-  rows: CustSuppBeginningBalanceRowPayload[];
+  rows: CSBeginningBalanceRowPayload[];
   PstrUserID: string;
   dtpServerDate?: string;
-}): Promise<{ mode: "S" | "M"; before: CustSuppBeginningBalanceLine[]; after: CustSuppBeginningBalanceLine[] }> {
+}): Promise<{ mode: "S" | "M"; before: CSBeginningBalanceLine[]; after: CSBeginningBalanceLine[] }> {
   return inTransaction(async (client) => {
     // one time for every line of this save
     const serverDate = await resolveServerDate(client, p.dtpServerDate);
 
-    const header = (await fetchCursor<CustSuppBeginningBalanceHeader>(client, "GHD", p.PstrCoID, p.lkpCSAccountID))[0];
+    const header = (await fetchCursor<CSBeginningBalanceHeader>(client, "GHD", p.PstrCoID, p.lkpCSAccountID))[0];
     const modify = Number(header?.flines ?? 0) > 0;
     const key = { PstrCoID: p.PstrCoID, lkpCSAccountID: p.lkpCSAccountID, PstrUserID: p.PstrUserID };
 
     // what the customer has now, for the audit note
-    const before = await fetchCursor<CustSuppBeginningBalanceLine>(client, "GTL", p.PstrCoID, p.lkpCSAccountID);
-    const after: CustSuppBeginningBalanceLine[] = [];
+    const before = await fetchCursor<CSBeginningBalanceLine>(client, "GTL", p.PstrCoID, p.lkpCSAccountID);
+    const after: CSBeginningBalanceLine[] = [];
 
     await callSp(client, { ...key, strmode: "D" });
 
@@ -275,7 +275,7 @@ export async function saveCustSuppBeginningBalanceService(p: {
 // -> the lines that were deleted / posted
 const changeAll = (strmode: "D" | "T", PstrCoID: string, lkpCSAccountID: string) =>
   inTransaction(async (client) => {
-    const lines = await fetchCursor<CustSuppBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
+    const lines = await fetchCursor<CSBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
 
     await callSp(client, { strmode, PstrCoID, lkpCSAccountID });
 
@@ -283,21 +283,21 @@ const changeAll = (strmode: "D" | "T", PstrCoID: string, lkpCSAccountID: string)
   });
 
 // one line (D1) -> the lines before and after
-export const deleteCustSuppBeginningBalanceLineService = (PstrCoID: string, lkpCSAccountID: string, slNo: number) =>
+export const deleteCSBeginningBalanceLineService = (PstrCoID: string, lkpCSAccountID: string, slNo: number) =>
   inTransaction(async (client) => {
-    const before = await fetchCursor<CustSuppBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
+    const before = await fetchCursor<CSBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
 
     await callSp(client, { strmode: "D1", PstrCoID, lkpCSAccountID, slNo });
 
-    const after = await fetchCursor<CustSuppBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
+    const after = await fetchCursor<CSBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID);
 
     return { before, after };
   });
 
-export const deleteCustSuppBeginningBalanceService = (PstrCoID: string, lkpCSAccountID: string) =>
+export const deleteCSBeginningBalanceService = (PstrCoID: string, lkpCSAccountID: string) =>
   changeAll("D", PstrCoID, lkpCSAccountID);
 
-export const postCustSuppBeginningBalanceService = (PstrCoID: string, lkpCSAccountID: string) =>
+export const postCSBeginningBalanceService = (PstrCoID: string, lkpCSAccountID: string) =>
   changeAll("T", PstrCoID, lkpCSAccountID);
 
 /* ---------------------------------------------------------
@@ -309,11 +309,11 @@ const two = (value: unknown): string => Number(value).toFixed(2);
 
 const showDate = (value: string | null): string => (value ? value.split("-").reverse().join("/") : "");
 
-const entry = (line: CustSuppBeginningBalanceLine): string =>
+const entry = (line: CSBeginningBalanceLine): string =>
   `Doc No : ${line.fdocno} (${line.fbrid}) Date ${showDate(line.fdate)} Debit ${two(line.fdebit)} Credit ${two(line.fcredit)}`;
 
 // a line is known by its branch and Document No. (and its turn, when the same one is entered twice)
-const byKey = (lines: CustSuppBeginningBalanceLine[]) => {
+const byKey = (lines: CSBeginningBalanceLine[]) => {
   const seen = new Map<string, number>();
 
   return new Map(
@@ -327,11 +327,11 @@ const byKey = (lines: CustSuppBeginningBalanceLine[]) => {
   );
 };
 
-export function buildCustSuppBeginningBalanceAuditNote(
+export function buildCSBeginningBalanceAuditNote(
   account: string,
   action: "S" | "M" | "D" | "T",
-  before: CustSuppBeginningBalanceLine[],
-  after: CustSuppBeginningBalanceLine[]
+  before: CSBeginningBalanceLine[],
+  after: CSBeginningBalanceLine[]
 ): string {
   const lines = action === "D" ? before : after;
   const sum = (field: "fdebit" | "fcredit") => lines.reduce((total, line) => total + Number(line[field]), 0);
@@ -382,32 +382,34 @@ export function buildCustSuppBeginningBalanceAuditNote(
    the saved lines - Branch (its name), Document No. (fdoctypeno), Date, Debit, Credit, Description.
 --------------------------------------------------------- */
 
-export type CustSuppBeginningBalancePrintLine = Omit<CustSuppBeginningBalanceLine, "fbrid"> & { fbrname: string };
+export type CSBeginningBalancePrintLine = Omit<CSBeginningBalanceLine, "fbrid"> & { fbrname: string };
 
-export type CustSuppBeginningBalancePrint = {
+export type CSBeginningBalancePrint = {
   header: {
     fconame: string;
     fcsaccountid: string;
     fcsaccountname: string;
+    // "Customer" or "Supplier" (the account's fcs): the word before the ID on the print
+    fcsname: string;
     // "<user>  dd/mm/yyyy hh:mm" of the save: the "Created By" line at the bottom right of the print
     fsavedby: string;
   };
-  lines: CustSuppBeginningBalancePrintLine[];
+  lines: CSBeginningBalancePrintLine[];
 };
 
-export async function getCustSuppBeginningBalancePrintService(
+export async function getCSBeginningBalancePrintService(
   PstrCoID: string,
   lkpCSAccountID: string
-): Promise<CustSuppBeginningBalancePrint> {
+): Promise<CSBeginningBalancePrint> {
   const saved = await inTransaction(async (client) => ({
-    header: (await fetchCursor<CustSuppBeginningBalanceHeader>(client, "GHD", PstrCoID, lkpCSAccountID))[0],
-    lines: await fetchCursor<CustSuppBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID),
+    header: (await fetchCursor<CSBeginningBalanceHeader>(client, "GHD", PstrCoID, lkpCSAccountID))[0],
+    lines: await fetchCursor<CSBeginningBalanceLine>(client, "GTL", PstrCoID, lkpCSAccountID),
   }));
 
   const company = await pool.query(`SELECT fconame FROM dbo.tblcompany WHERE fcoid = $1`, [PstrCoID]);
 
   const account = await pool.query(
-    `SELECT fcsaccountname FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2`,
+    `SELECT fcsaccountname, fcs FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2`,
     [PstrCoID, lkpCSAccountID]
   );
 
@@ -421,6 +423,7 @@ export async function getCustSuppBeginningBalancePrintService(
       fconame: String(company.rows[0]?.fconame ?? "").trim(),
       fcsaccountid: lkpCSAccountID,
       fcsaccountname: String(account.rows[0]?.fcsaccountname ?? "").trim(),
+      fcsname: String(account.rows[0]?.fcs ?? "").trim() === "S" ? "Supplier" : "Customer",
       fsavedby: savedByInfo(saved.header?.fcuserid, saved.header?.fcuserdateraw),
     },
     lines: saved.lines.map(({ fbrid, ...line }) => ({

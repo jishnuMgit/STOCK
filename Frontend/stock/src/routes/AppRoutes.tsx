@@ -115,7 +115,7 @@ import Invoice1Page from "../pages/Finance/Transaction/Invoice/Invoice1Page";
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPostDocuments";
 import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
 import SupplierInvoicePage from "../pages/Finance/SupplierInvoicePage";
-import CustSuppBeginningBalancePage from "../pages/Finance/Transaction/CustSuppBeginningBalance/CustSuppBeginningBalancePage";
+import CSBeginningBalancePage from "../pages/Finance/Transaction/CSBeginningBalance/CSBeginningBalancePage";
 import RptBalConfirmationPage from "../pages/Finance/Report/BalConfirmation/RptBalConfirmationPage";
 import RptAuditJournalPage from "../pages/Finance/Report/AuditJournal/RptAuditJournalPage";
 
@@ -224,8 +224,8 @@ const AppRoutes = () => {
             element={<UnPostDocuments />}
           />
             <Route
-          path="/Finance/CustSuppBeginningBalance"
-          element={<CustSuppBeginningBalancePage/>}/>
+          path="/Finance/CSBeginningBalance"
+          element={<CSBeginningBalancePage/>}/>
 
           {/* ================= FINANCE - SETUP ================= */}
 

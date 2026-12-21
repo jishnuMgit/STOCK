@@ -3,13 +3,13 @@
 // branches the user may use come from WHO is logged in.
 import { Router } from "express";
 
-import { authenticate } from "../../../middleware/authMiddleware.js";
+import { authenticate } from "../../../../middleware/authMiddleware.js";
 import {
   getLookups,
   getPrefix,
   getPrintData,
   getExcel,
-} from "../../../controller/Finance/Report/RptFinDocListController.js";
+} from "../../../../controller/Finance/Report/DocumentList/RptFinDocListController.js";
 
 const router = Router();
 

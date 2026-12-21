@@ -2,7 +2,7 @@
 // The Document List as an Excel file: one row per line of a document, the document's own details on every row (so the
 // sheet can be filtered by Document No.), A4 landscape. A Total row closes the sheet.
 import ExcelJS from "exceljs";
-import { addReportTitle, applyReportFont, levelFont, thin } from "../../../utils/reportStyle.js";
+import { addReportTitle, applyReportFont, levelFont, thin } from "../../../../utils/reportStyle.js";
 
 import type { FinDocListDocument } from "./rptFinDocListService.js";
 
