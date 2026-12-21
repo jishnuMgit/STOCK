@@ -77,6 +77,7 @@ import RptItemPurchaseRouter from "./Purchase/Report/RptItemPurchaseRouter.js";
 import RptIncomeSumRouter from "./Finance/Report/RptIncomeSumRouter.js";
 import RptExpenseSumRouter from "./Finance/Report/RptExpenseSumRouter.js";
 import RptRVPVSumRouter from "./Finance/Report/RptRVPVSumRouter.js";
+import RptFinDocListRouter from "./Finance/Report/RptFinDocListRouter.js";
 import RptReceivablesRouter from "./Finance/Report/A_RandA_P/RptReceivablesRouter.js";
 import TransactionDeleteRouter from "./TransactionDeleteRouter.js";
 
@@ -171,6 +172,7 @@ router.use("/RptItemPurchase", RptItemPurchaseRouter);
 router.use("/RptIncomeSum", RptIncomeSumRouter); // Income Summary report
 router.use("/RptExpenseSum", RptExpenseSumRouter); // Expense Summary report
 router.use("/RptRVPVSum", RptRVPVSumRouter); // Receipt / Payment Summary report
+router.use("/RptFinDocList", RptFinDocListRouter); // Document List report
 router.use("/CustomerDivision", CustomerDivisionRouter); // Customer Division (Finance > Setup)
 router.use("/RptReceivables", RptReceivablesRouter);
 router.use("/transaction-delete", TransactionDeleteRouter);
