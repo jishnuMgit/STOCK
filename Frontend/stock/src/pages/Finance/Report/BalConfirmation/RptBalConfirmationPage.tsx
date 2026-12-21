@@ -289,11 +289,13 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
           {/* One Customer / All Customers / One GL Account, with the ID and Name boxes beside it */}
           <FilterRow
             panel={
-              <RadioPanel id="rdgCustomer" className="h-18.5 gap-1 w-[var(--filter-panel,9.5rem)]">
+              <RadioPanel id="rdgMode" className="h-24.5 gap-1 w-[var(--filter-panel,9.5rem)]">
                 <CustomRadio name="rdgMode" value="One Customer" label="One Customer"
                   checked={isCustomer} onChange={() => changeMode("One Customer")} />
                 <CustomRadio name="rdgMode" value="All Customers" label="All Customers"
                   checked={mode === "All Customers"} onChange={() => changeMode("All Customers")} />
+                <CustomRadio name="rdgMode" value="One GL Account" label="One GL Account"
+                  checked={isGl} onChange={() => changeMode("One GL Account")} />
               </RadioPanel>
             }
           >
@@ -301,17 +303,6 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
               <PairBoxes kind="Customer" idPrefix="Customer" options={customerOptions}
                 nameOptions={customerNameOptions} value={customerId} onChange={setCustomerId} />
             )}
-          </FilterRow>
-
-          {/* One GL Account: a radio of its own, in its own row */}
-          <FilterRow
-            panel={
-              <RadioPanel id="rdgGLAccount" className="h-10 gap-1 w-[var(--filter-panel,9.5rem)]">
-                <CustomRadio name="rdgMode" value="One GL Account" label="One GL Account"
-                  checked={isGl} onChange={() => changeMode("One GL Account")} />
-              </RadioPanel>
-            }
-          >
             {isGl && (
               <PairBoxes kind="GL Account" idPrefix="GLAccount" options={glOptions}
                 nameOptions={glNameOptions} value={glAccountId} onChange={setGlAccountId} />
