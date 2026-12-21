@@ -35,7 +35,7 @@ export type Company = {
   fYCMethod: string | null; // 'M' | 'Y'
   fCoStatus: string | null;
   fCoLogo: string | null;
-  fCoSeal: string | null;
+  fCoStamp: string | null;
   fCoSignature: string | null;
 };
 
@@ -55,7 +55,7 @@ export type SavePayload = {
   bg2ARAP?: unknown;
   yearClosingMethod?: unknown;
   coLogo?: unknown;
-  coSeal?: unknown;
+  coStamp?: unknown;
   coSignature?: unknown;
 };
 
@@ -95,7 +95,7 @@ export const getCompany = async (id: string): Promise<Company | null> => {
     const imageResult = await client.query(
       `SELECT
          NULLIF(encode(fcologo, 'base64'), '') AS "fCoLogo",
-         NULLIF(encode(fcoseal, 'base64'), '') AS "fCoSeal",
+         NULLIF(encode(fcostamp, 'base64'), '') AS "fCoStamp",
          NULLIF(encode(fcosignature, 'base64'), '') AS "fCoSignature"
        FROM dbo.tblcompany
        WHERE fcoid = $1`,
@@ -106,7 +106,7 @@ export const getCompany = async (id: string): Promise<Company | null> => {
     const r = rows[0];
     if (!r) return null;
     const images = imageResult.rows[0] as
-      | { fCoLogo: string | null; fCoSeal: string | null; fCoSignature: string | null }
+      | { fCoLogo: string | null; fCoStamp: string | null; fCoSignature: string | null }
       | undefined;
 
     return {
@@ -121,7 +121,7 @@ export const getCompany = async (id: string): Promise<Company | null> => {
       fYCMethod: r.fycmethod,
       fCoStatus: r.fcostatus,
       fCoLogo: images?.fCoLogo?.replace(/\s/g, "") ?? null,
-      fCoSeal: images?.fCoSeal?.replace(/\s/g, "") ?? null,
+      fCoStamp: images?.fCoStamp?.replace(/\s/g, "") ?? null,
       fCoSignature: images?.fCoSignature?.replace(/\s/g, "") ?? null,
     };
   } catch (error) {
@@ -182,7 +182,7 @@ export const saveCompany = async (p: SavePayload): Promise<"S" | "M"> => {
 
   // convert before opening the connection so a bad image fails fast
   const logo = dataUrlToBuffer(p.coLogo);
-  const seal = dataUrlToBuffer(p.coSeal);
+  const seal = dataUrlToBuffer(p.coStamp);
   const signature = dataUrlToBuffer(p.coSignature);
 
   const client = await pool.connect();
@@ -196,7 +196,7 @@ export const saveCompany = async (p: SavePayload): Promise<"S" | "M"> => {
          p_coname_short => $5, p_coname_qr => $6, p_covatno => $7, p_covatno_ar => $8,
          p_bg2arap => $9, p_ycmethod => $10,
          p_original_coid => $11, p_userid => $12,
-         p_cologo => $13::bytea, p_coseal => $14::bytea, p_cosignature => $15::bytea)`,
+         p_cologo => $13::bytea, p_costamp => $14::bytea, p_cosignature => $15::bytea)`,
       [
         mode,
         coID,

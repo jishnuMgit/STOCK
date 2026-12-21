@@ -64,6 +64,7 @@ export const saveCompany = async (
   const userId = req.user?.id ?? null; // replace with your auth/session user
 
   try {
+    console.log("Saving company with payload:", req.body);
     const mode = await saveCompanyData({ ...(req.body ?? {}), userId });
 
     return res.status(200).json({
