@@ -257,9 +257,10 @@ const PARTY_ID_COLUMNS = [
   { key: "name", label: "Supplier Name" },
 ];
 
+// the Name column is as wide as the Name box (500px); the ID is a column of its own to the right of it
 const PARTY_NAME_COLUMNS = [
-  { key: "name", label: "Name" },
-  { key: "value", label: "ID", width: "120px" },
+  { key: "name", label: "Supplier Name", width: "500px" },
+  { key: "value", label: "Supplier ID", width: "146px" },
 ];
 
 const MISC_ID_COLUMNS = [
@@ -268,8 +269,8 @@ const MISC_ID_COLUMNS = [
 ];
 
 const MISC_NAME_COLUMNS = [
-  { key: "name", label: "Misc Sup. Name" },
-  { key: "value", label: "Misc Sup. ID", width: "120px" },
+  { key: "name", label: "Misc Sup. Name", width: "500px" },
+  { key: "value", label: "Misc Sup. ID", width: "146px" },
 ];
 
 const CC_COLUMNS = [
@@ -1151,7 +1152,7 @@ const SupplierInvoicePage: React.FC = () => {
                   onChange={handleSupplierChange}
                   columns={PARTY_NAME_COLUMNS}
                   width="100%"
-                  menuWidth="575px"
+                  menuWidth="646px"
                   noOptionsText="No Supplier Found"
                   clearable
                 />
@@ -1200,7 +1201,7 @@ const SupplierInvoicePage: React.FC = () => {
                   onChange={handleMiscSupplierChange}
                   columns={MISC_NAME_COLUMNS}
                   width="100%"
-                  menuWidth="575px"
+                  menuWidth="646px"
                   noOptionsText="No Misc Supplier Found"
                   clearable
                 />
