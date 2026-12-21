@@ -27,7 +27,7 @@ type CompanyData = {
   fBG2ARAP?: string | null;
   fYCMethod?: string | null;
   fCoLogo?: string | null;
-  fCoSeal?: string | null;
+  fCoStamp?: string | null;
   fCoSignature?: string | null;
 };
 
@@ -47,6 +47,8 @@ const FIELD_ORDER = [
 ];
 
 const CompanyPage: React.FC = () => {
+  const { notify, dialog: messageDialog } = useMessageModal("Company");
+
   // ============================================================
   // STATE
   // ============================================================
@@ -324,7 +326,7 @@ const [signImg, setSignImg] = useState<string | null>(null);
           bg2ARAP: lkpBG2ARAP?.value ?? "",
           yearClosingMethod: lkpYearClosingMethod?.value ?? "",
           coLogo: logoImg,
-          coSeal: sealImg,
+          coStamp: sealImg,
           coSignature: signImg,
         }),
       });
@@ -364,7 +366,7 @@ const [signImg, setSignImg] = useState<string | null>(null);
       yearClosingMethodOptions.find((o) => o.value === c.fYCMethod) ?? null,
     );
     setLogoImg(c.fCoLogo ? `data:image/png;base64,${c.fCoLogo}` : null);
-    setSealImg(c.fCoSeal ? `data:image/png;base64,${c.fCoSeal}` : null);
+    setSealImg(c.fCoStamp ? `data:image/png;base64,${c.fCoStamp}` : null);
     setSignImg(c.fCoSignature ? `data:image/png;base64,${c.fCoSignature}` : null);
     setOriginalCoID(c.fCoID);
   };
@@ -395,7 +397,6 @@ const [signImg, setSignImg] = useState<string | null>(null);
 
   // the common themed question window, and the messages as the common message window (as on the Payment screen - not a toast)
   const { confirm, dialog } = useConfirmModal();
-  const { notify, dialog: messageDialog } = useMessageModal("Company");
 
   // Search button: the window "Company Search" with the companies (ID and name); the text typed in it filters the list,
   // the company picked is loaded into the form (as when its ID is typed in the Company ID box)

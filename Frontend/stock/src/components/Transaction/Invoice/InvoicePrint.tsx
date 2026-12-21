@@ -29,29 +29,6 @@ const formatAmount = (n: number) =>
     maximumFractionDigits: 2,
   });
 
-/* ---------- Hijri date (calculated in the browser) ---------- */
-const hijriDate = (iso: string): string => {
-  const d = new Date(`${String(iso || "").slice(0, 10)}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return "";
-  try {
-    const parts = new Intl.DateTimeFormat(
-      "en-u-ca-islamic-umalqura-nu-latn",
-      { year: "numeric", month: "2-digit", day: "2-digit" }
-    ).formatToParts(d);
-    const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-    return `${g("year")}-${g("month")}-${g("day")}`;
-  } catch {
-    return "";
-  }
-};
-
-const hijriDateTime = (iso: string): string => {
-  const date = hijriDate(iso);
-  if (!date) return "";
-  const time = String(iso || "").slice(11, 19);
-  return time ? `${date} ${time}` : date;
-};
-
 const rowLines = (row: InvoicePrintRow) =>
   String(row.description || "")
     .split(/\r?\n/)
