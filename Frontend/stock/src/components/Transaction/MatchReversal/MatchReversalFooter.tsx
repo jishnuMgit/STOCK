@@ -1,6 +1,6 @@
 
 import React, { useEffect } from "react";
-import { handleKeyboardAction } from "../../../hooks/useMatchKeyboard";
+// import { handleKeyboardAction } from "../../../hooks/useMatchKeyboard";
 import ActionButton from "../../common/ActionButton";
 
 interface MatchFooterProps {
@@ -30,8 +30,8 @@ interface MatchFooterProps {
 }
 
 const MatchFooter: React.FC<MatchFooterProps> = ({
-  noteRef,
-  focusSave,
+  // noteRef,
+  // focusSave,
   documentAmount,
   totalMatchAmount,
   balance,
