@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { tryGetServerDate } from "../utils/serverDate";
 import { getDocTypeNo } from "../utils/docTypeNo";
-import type { PrintReport } from "../components/Transaction/CustSuppBeginningBalance/RptCustSuppBeginningBalance";
+import type { PrintReport } from "../components/Transaction/CSBeginningBalance/RptCSBeginningBalance";
 
 // the doc type of this screen's rows in tblarap / tblcsbg
 const DOC_TYPE = "BG";
@@ -53,7 +53,7 @@ const api = import.meta.env.VITE_API_URL;
 
 // needs the login: the branches and the rights depend on WHO is logged in
 const request = async (path: string, init?: RequestInit) => {
-  const response = await fetch(`${api}/CustSuppBeginningBalance/${path}`, {
+  const response = await fetch(`${api}/CSBeginningBalance/${path}`, {
     credentials: "include",
     ...init,
   });
@@ -86,7 +86,7 @@ const keys = () => ({
   PstrYear: localStorage.getItem("PstrYear") ?? "",
 });
 
-export function useCustSuppBeginningBalance() {
+export function useCSBeginningBalance() {
   const [loading, setLoading] = useState(false);
 
   // the buttons wait while a save, delete or post is running
@@ -215,7 +215,7 @@ export function useCustSuppBeginningBalance() {
 
   // the Excel file of the Print Preview, made by the server
   const fetchExcelFile = useCallback(async (lkpCSAccountID: string): Promise<Blob> => {
-    const response = await fetch(`${api}/CustSuppBeginningBalance/downloadBeginningBalanceExcel`, {
+    const response = await fetch(`${api}/CSBeginningBalance/downloadBeginningBalanceExcel`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },

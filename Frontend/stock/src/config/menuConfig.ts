@@ -181,7 +181,7 @@ Sales-REPORT
   mnuRptFinDocList: "/Finance/Reports/RptFinDocList",
   mnuRptIncomeSum: "/Finance/Reports/RptIncomeSum",
   mnuRptDocumentExport: "/Finance/Reports/RptDocumentExport",
-  mnuCustSuppBeginningBalance:"/Finance/CustSuppBeginningBalance",
+  mnuCustSuppBeginningBalance:"/Finance/CSBeginningBalance",
   mnuRptBalanceConfirmation:"/Finance/Reports/RptBalConfirmationPage",
   mnuRptAuditJournal:"/Finance/Reports/RptAuditJournalPage",
   // FINANCE - REPORTS - A/R & A/P

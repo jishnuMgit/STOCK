@@ -512,19 +512,19 @@ export const glBeginningBalanceAccountKeys: KeyMap = {
 };
 
 // Customer/Supplier Beginning Balance
-export const custSuppBeginningBalanceAccountKeys: KeyMap = {
+export const csBeginningBalanceAccountKeys: KeyMap = {
   fcsaccountid: "lkpCSAccountID",
   fcsaccountname: "lkpCSAccountName",
   fcs: "rdgCS",
 };
 
 // the divisions of the chosen customer (the Division box)
-export const custSuppBeginningBalanceDivisionKeys: KeyMap = {
+export const csBeginningBalanceDivisionKeys: KeyMap = {
   fdivid: "lkpDivID",
   fdivname: "txtDivName",
 };
 
-export const custSuppBeginningBalanceLineKeys: KeyMap = {
+export const csBeginningBalanceLineKeys: KeyMap = {
   fslno: "txtSlNo",
   fbrid: "lkpBranch",
   fdocno: "txtDocNo",
@@ -645,15 +645,16 @@ export const matchEnquiryLineKeys: KeyMap = {
 };
 
 // Customer/Supplier Beginning Balance print: the header ...
-export const custSuppBeginningBalancePrintHeaderKeys: KeyMap = {
+export const csBeginningBalancePrintHeaderKeys: KeyMap = {
   fconame: "txtCoName",
   fcsaccountid: "lkpCSAccountID",
   fcsaccountname: "lkpCSAccountName",
+  fcsname: "txtCSName",
   fsavedby: "txtSavedBy",
 };
 
 // ... and a line of it
-export const custSuppBeginningBalancePrintLineKeys: KeyMap = {
+export const csBeginningBalancePrintLineKeys: KeyMap = {
   fbrname: "txtBranchName",
   fdoctypeno: "txtDocTypeNo",
   fdate: "dtpDate",

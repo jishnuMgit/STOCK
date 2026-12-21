@@ -38,7 +38,7 @@ import AdministrationBranchRouter from "./Administration/BranchRouter.js";
 import AdministrationYearRouter from "./Administration/YearRouter.js";
 import AdministrationDocumentRouter from "./Administration/DocumentRouter.js";
 import GLBeginningBalanceRouter from "./Finance/Transaction/GLBeginningBalance/GLBeginningBalanceRouter.js";
-import CustSuppBeginningBalanceRouter from "./Finance/Transaction/CustSuppBeginningBalance/CustSuppBeginningBalanceRouter.js";
+import CSBeginningBalanceRouter from "./Finance/Transaction/CSBeginningBalance/CSBeginningBalanceRouter.js";
 import StockTransferRouter from "./Sales/Transaction/StockTransferRouter.js";
 import StockAdjustmentRouter from "./Sales/Transaction/StockAdjustmentRouter.js";
 import StockDocumentPostRouter from "./Sales/Transaction/StockDocumentPostRouter.js";
@@ -77,6 +77,7 @@ import RptItemPurchaseRouter from "./Purchase/Report/RptItemPurchaseRouter.js";
 import RptIncomeSumRouter from "./Finance/Report/RptIncomeSumRouter.js";
 import RptExpenseSumRouter from "./Finance/Report/RptExpenseSumRouter.js";
 import RptRVPVSumRouter from "./Finance/Report/RptRVPVSumRouter.js";
+import RptFinDocListRouter from "./Finance/Report/DocumentList/RptFinDocListRouter.js";
 import RptReceivablesRouter from "./Finance/Report/A_RandA_P/RptReceivablesRouter.js";
 import TransactionDeleteRouter from "./TransactionDeleteRouter.js";
 
@@ -134,7 +135,7 @@ router.use("/AdministrationBranch", AdministrationBranchRouter);
 router.use("/AdministrationYear", AdministrationYearRouter);
 router.use("/AdministrationDocument", AdministrationDocumentRouter);
 router.use("/GLBeginningBalance", GLBeginningBalanceRouter);
-router.use("/CustSuppBeginningBalance", CustSuppBeginningBalanceRouter);
+router.use("/CSBeginningBalance", CSBeginningBalanceRouter);
 router.use("/StockTransfer", StockTransferRouter);
 router.use("/StockAdjustment", StockAdjustmentRouter);
 router.use("/StockDocumentPost", StockDocumentPostRouter);
@@ -171,6 +172,7 @@ router.use("/RptItemPurchase", RptItemPurchaseRouter);
 router.use("/RptIncomeSum", RptIncomeSumRouter); // Income Summary report
 router.use("/RptExpenseSum", RptExpenseSumRouter); // Expense Summary report
 router.use("/RptRVPVSum", RptRVPVSumRouter); // Receipt / Payment Summary report
+router.use("/RptFinDocList", RptFinDocListRouter); // Document List report
 router.use("/CustomerDivision", CustomerDivisionRouter); // Customer Division (Finance > Setup)
 router.use("/RptReceivables", RptReceivablesRouter);
 router.use("/transaction-delete", TransactionDeleteRouter);
