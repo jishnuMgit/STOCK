@@ -703,10 +703,12 @@ const Invoice1Page: React.FC = () => {
 
     setPrintLoading(true);
     try {
+      const PstrCoID = localStorage.getItem("PstrCoID") ?? "";
       const params = new URLSearchParams({
         brId: header.brId,
         docType: "INV",
         docNo: header.docNo.trim(),
+        fcoid: PstrCoID,
       });
       const response = await apiFetch(
         `${import.meta.env.VITE_API_URL}/invoice/print?${params}`,
