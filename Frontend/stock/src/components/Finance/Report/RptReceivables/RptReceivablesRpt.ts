@@ -44,6 +44,9 @@ export const amount = (v: number) =>
     maximumFractionDigits: 2,
   });
 
+// Balance column: the absolute amount and DR (zero or positive) / CR (negative); the value itself is not changed
+export const balanceText = (v: number) => `${amount(Math.abs(v))} ${v < 0 ? "CR" : "DR"}`;
+
 // Account ID, Account Name, Opening, Debit, Credit, Balance
 export const COLS = 6;
 export const COL_WIDTHS = [0.12, 0.28, 0.15, 0.15, 0.15, 0.15];
@@ -56,7 +59,7 @@ const rowHtml = (r: ReceivableRow) => `<tr>
   <td class="r">${amount(r.opening)}</td>
   <td class="r">${amount(r.debit)}</td>
   <td class="r">${amount(r.credit)}</td>
-  <td class="r">${amount(r.balance)}</td>
+  <td class="r">${balanceText(r.balance)}</td>
 </tr>`;
 
 const HEAD = `<tr>
@@ -71,7 +74,7 @@ const totalHtml = (label: string, t: Totals) => `<tr class="tot">
   <td class="r"><b>${amount(t.opening)}</b></td>
   <td class="r"><b>${amount(t.debit)}</b></td>
   <td class="r"><b>${amount(t.credit)}</b></td>
-  <td class="r"><b>${amount(t.balance)}</b></td>
+  <td class="r"><b>${balanceText(t.balance)}</b></td>
 </tr>`;
 
 const grand = (r: PrintReport): Totals => ({ opening: r.totalOpening, debit: r.totalDebit, credit: r.totalCredit, balance: r.totalBalance });
