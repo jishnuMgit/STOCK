@@ -1,6 +1,6 @@
-// CSBeginningBalancePdf.ts
+// CustSuppBeginningBalancePdf.ts
 // The Customer/Supplier Beginning Balance report as a PDF (returned as a Blob; saveFile.ts
-// saves it): the same page as RptCSBeginningBalance.ts. Column labels repeat on every page,
+// saves it): the same page as RptCustSuppBeginningBalance.ts. Column labels repeat on every page,
 // page number top right, report info bottom right.
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
@@ -20,7 +20,7 @@ import {
   formatDate,
   totalsOf,
   type PrintReport,
-} from "./RptCSBeginningBalance";
+} from "./RptCustSuppBeginningBalance";
 
 const PAGE_W = 210; // A4 portrait, mm
 const MARGIN = { top: 12, right: 10, bottom: 14, left: 12 };
@@ -29,7 +29,7 @@ const SPACE_AFTER_HEADING = 3;
 // below company / heading / the info line - the same as the Beginning Balance PDF
 const TABLE_TOP = MARGIN.top + 30 + SPACE_AFTER_HEADING + REPORT_STYLE.pdf.titleGap + REPORT_STYLE.pdf.tableGap - 4.5;
 
-export const buildCSBeginningBalancePdf = async (report: PrintReport): Promise<Blob> => {
+export const buildCustSuppBeginningBalancePdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
   const usable = PAGE_W - MARGIN.left - MARGIN.right;

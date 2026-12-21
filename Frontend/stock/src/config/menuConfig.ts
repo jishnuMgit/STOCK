@@ -145,7 +145,7 @@ Sales-REPORT
 
   mnuReceipt: "/Finance/Transaction/Receipt",
   mnuPayment: "/Finance/Transaction/Payment",
-  mnuBeginningBalance: "/Finance/Transaction/BeginningBalance",
+  mnuBeginningBalance: "/Finance/Transaction/GLBeginningBalance",
   mnuJournal: "/Finance/Transaction/journal",
   mnuInvoice: "/Finance/Transaction/Invoice",
   mnuSupplierInvoice: "/Finance/Transaction/SupplierInvoice",

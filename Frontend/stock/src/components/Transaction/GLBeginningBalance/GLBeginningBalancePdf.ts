@@ -1,4 +1,4 @@
-// BeginningBalancePdf.ts
+// GLBeginningBalancePdf.ts
 // The Beginning Balance report as a PDF (returned as a Blob; saveFile.ts saves it):
 // A4 portrait, company name, heading, branch, then Account ID / Account Name /
 // C.C. ID / Debit / Credit coloured by the account level, a Total row at the end.
@@ -24,7 +24,7 @@ import {
   formatTotal,
   totalsOf,
   type PrintReport,
-} from "./RptBeginningBalance";
+} from "./RptGLBeginningBalance";
 
 const BLACK = PDF_BLACK;
 
@@ -52,7 +52,7 @@ const TABLE_TOP = MARGIN.top + 30 + SPACE_AFTER_HEADING + REPORT_STYLE.pdf.title
 const PAD = REPORT_STYLE.pdf.cellPadding;
 const INDENT_PER_SPACE = 1.0; // mm: the leading spaces of the name become padding
 
-export const buildBeginningBalancePdf = async (report: PrintReport): Promise<Blob> => {
+export const buildGLBeginningBalancePdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
   const usable = PAGE_W - MARGIN.left - MARGIN.right;

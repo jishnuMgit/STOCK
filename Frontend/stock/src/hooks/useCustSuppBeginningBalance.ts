@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { tryGetServerDate } from "../utils/serverDate";
 import { getDocTypeNo } from "../utils/docTypeNo";
-import type { PrintReport } from "../components/Transaction/CSBeginningBalance/RptCSBeginningBalance";
+import type { PrintReport } from "../components/Transaction/CustSuppBeginningBalance/RptCustSuppBeginningBalance";
 
 // the doc type of this screen's rows in tblarap / tblcsbg
 const DOC_TYPE = "BG";
@@ -78,14 +78,15 @@ const toParty = (row: { lkpCSAccountID: string; lkpCSAccountName: string | null;
 // DD-MM-YYYY <-> YYYY-MM-DD
 const flipDate = (value: string) => value.split("-").reverse().join("-");
 
-const amount = (value: string) => (Number(value) ? String(value) : "");
+// a saved line has an amount: the other one shows 0.00
+const amount = (value: string) => (Number(value) ? String(value) : "0.00");
 
 const keys = () => ({
   PstrCoID: localStorage.getItem("PstrCoID") ?? "",
   PstrYear: localStorage.getItem("PstrYear") ?? "",
 });
 
-export function useCSBeginningBalance() {
+export function useCustSuppBeginningBalance() {
   const [loading, setLoading] = useState(false);
 
   // the buttons wait while a save, delete or post is running

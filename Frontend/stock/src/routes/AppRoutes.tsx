@@ -18,7 +18,7 @@ import PurchaseInvoicePage from "../pages/Purchase/Transaction/PurchaseInvoicePa
 import PurchaseExpense from "../components/Transaction/PurchaseInvoice/PurchaseInvoiceExpense";
 import SalesInvoice from "../pages/Sales/Transaction/SalesInvoicePage";
 import StockTransfer from "../pages/Sales/Transaction/stock/StockTransferPage";
-import BeginningBalance from "../pages/Finance/Transaction/BeginningBalance/BeginningBalancePage";
+import GLBeginningBalance from "../pages/Finance/Transaction/GLBeginningBalance/GLBeginningBalancePage";
 import ItemGroupPage from "../pages/Purchase/Setup/ItemGroupPage";
 import CompanyPage from "../pages/Administration/CompanyPage";
 import StockAdjustmentPage from "../pages/Sales/Transaction/stock/StockAdjustmentPage";
@@ -115,7 +115,7 @@ import Invoice1Page from "../pages/Finance/Transaction/Invoice/Invoice1Page";
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPostDocuments";
 import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
 import SupplierInvoicePage from "../pages/Finance/SupplierInvoicePage";
-import CSBeginningBalancePage from "../pages/Finance/CSBeginningBalancePage";
+import CustSuppBeginningBalancePage from "../pages/Finance/Transaction/CustSuppBeginningBalance/CustSuppBeginningBalancePage";
 import RptBalConfirmationPage from "../pages/Finance/Report/BalConfirmation/RptBalConfirmationPage";
 import RptAuditJournalPage from "../pages/Finance/Report/AuditJournal/RptAuditJournalPage";
 
@@ -208,8 +208,8 @@ const AppRoutes = () => {
           />
 
           <Route
-            path="/Finance/Transaction/BeginningBalance"
-            element={<BeginningBalance />}
+            path="/Finance/Transaction/GLBeginningBalance"
+            element={<GLBeginningBalance />}
           />
           <Route
             path="/Finance/Transaction/FinDocPost"
@@ -225,7 +225,7 @@ const AppRoutes = () => {
           />
             <Route
           path="/Finance/CustSuppBeginningBalance"
-          element={<CSBeginningBalancePage/>}/>
+          element={<CustSuppBeginningBalancePage/>}/>
 
           {/* ================= FINANCE - SETUP ================= */}
 

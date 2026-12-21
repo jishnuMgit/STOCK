@@ -1,4 +1,4 @@
-// RptCSBeginningBalance.ts
+// RptCustSuppBeginningBalance.ts
 // The printed page (port of rptCustBeginningBalancePrint): A4 portrait, company name,
 // heading, the customer/supplier, then Branch / Doc. No. / Date / Debit / Credit /
 // Description and a Total row at the end. "Page x of y" top right and the report info
@@ -121,5 +121,5 @@ export const buildHtml = (r: PrintReport) => {
 </html>`;
 };
 
-export const printCSBeginningBalanceReport = (report: PrintReport): void =>
+export const printCustSuppBeginningBalanceReport = (report: PrintReport): void =>
   printHtmlDocument(buildHtml(report));

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import CustomLinkedPairSelect from "../../components/common/CustomLinkedPairSelect";
+import CustomLinkedPairSelect from "../../../../components/common/CustomLinkedPairSelect";
 import dayjs from "dayjs";
 import { X } from "lucide-react";
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -7,37 +7,37 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import {
-  useCSBeginningBalance,
+  useCustSuppBeginningBalance,
   emptyRow,
   ApiError,
   type BalanceRow,
   type Lookup,
   type PartyLists,
-} from "../../hooks/useCSBeginningBalance";
-import { useConfirmModal } from "../../hooks/useConfirmModal";
-import { useMessageModal } from "../../hooks/useMessageModal";
-import { useEnterAsTab } from "../../hooks/useEnterAsTab";
-import { useAdvanceAfterSelect } from "../../hooks/useAdvanceAfterSelect";
-import { useCtrlShortcuts } from "../../hooks/useCtrlShortcuts";
-import { GRID_CELL_FOCUS_CLASS, selectOnFocus } from "../../hooks/useGridCellFocus";
-import { useInitialFocus } from "../../hooks/useInitialFocus";
-import { usePageKeyScroll } from "../../hooks/usePageKeyScroll";
-import { useButtonPermissions } from "../../hooks/useButtonPermissions";
+} from "../../../../hooks/useCustSuppBeginningBalance";
+import { useConfirmModal } from "../../../../hooks/useConfirmModal";
+import { useMessageModal } from "../../../../hooks/useMessageModal";
+import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
+import { useAdvanceAfterSelect } from "../../../../hooks/useAdvanceAfterSelect";
+import { useCtrlShortcuts } from "../../../../hooks/useCtrlShortcuts";
+import { GRID_CELL_FOCUS_CLASS, selectOnFocus } from "../../../../hooks/useGridCellFocus";
+import { useInitialFocus } from "../../../../hooks/useInitialFocus";
+import { usePageKeyScroll } from "../../../../hooks/usePageKeyScroll";
+import { useButtonPermissions } from "../../../../hooks/useButtonPermissions";
 import CommonTableSelect, {
   type TableSelectOption,
-} from "../../components/common/CommonTableSelect";
-import ActionButton from "../../components/common/ActionButton";
-import AuditInfoRow from "../../components/common/AuditInfoRow";
-import Header from "../../components/common/Header";
-import { CustomRadio } from "../../components/common/ReportFormParts";
-import ReportPreview from "../../components/common/ReportPreview";
+} from "../../../../components/common/CommonTableSelect";
+import ActionButton from "../../../../components/common/ActionButton";
+import AuditInfoRow from "../../../../components/common/AuditInfoRow";
+import Header from "../../../../components/common/Header";
+import { CustomRadio } from "../../../../components/common/ReportFormParts";
+import ReportPreview from "../../../../components/common/ReportPreview";
 import {
   buildHtml,
-  printCSBeginningBalanceReport,
+  printCustSuppBeginningBalanceReport,
   type PrintReport,
-} from "../../components/Transaction/CSBeginningBalance/RptCSBeginningBalance";
-import { buildCSBeginningBalancePdf } from "../../components/Transaction/CSBeginningBalance/CSBeginningBalancePdf";
-import { buildFileName } from "../../utils/fileName";
+} from "../../../../components/Transaction/CustSuppBeginningBalance/RptCustSuppBeginningBalance";
+import { buildCustSuppBeginningBalancePdf } from "../../../../components/Transaction/CustSuppBeginningBalance/CustSuppBeginningBalancePdf";
+import { buildFileName } from "../../../../utils/fileName";
 
 dayjs.extend(customParseFormat);
 
@@ -182,7 +182,7 @@ const Dropdown: React.FC<DropdownProps> = ({
   />
 );
 
-const CSBeginningBalancePage: React.FC = () => {
+const CustSuppBeginningBalancePage: React.FC = () => {
   const { notify, dialog: messageDialog } = useMessageModal();
   const { confirm, dialog } = useConfirmModal();
   const {
@@ -197,7 +197,7 @@ const CSBeginningBalancePage: React.FC = () => {
     deleteLine,
     postBalances,
     loading,
-  } = useCSBeginningBalance();
+  } = useCustSuppBeginningBalance();
   // the report shown in the Print Preview (null: no preview)
   const [preview, setPreview] = useState<{ report: PrintReport; account: string; fileBase: string } | null>(null);
   const handleEnterAsTab = useEnterAsTab();
@@ -474,7 +474,7 @@ const CSBeginningBalancePage: React.FC = () => {
   // with the Print Preview open only Ctrl+P works: it prints the report that is shown
   useCtrlShortcuts(
     preview
-      ? { p: () => printCSBeginningBalanceReport(preview.report) }
+      ? { p: () => printCustSuppBeginningBalanceReport(preview.report) }
       : {
           s: unlessAsked(handleSave),
           d: unlessAsked(handleDelete),
@@ -496,18 +496,34 @@ const CSBeginningBalancePage: React.FC = () => {
         id={`${id}-${i}`}
         readOnly={chkPosted}
         maxLength={MAX_LENGTH[field]}
-        onFocus={selectOnFocus}
+        onFocus={(e) => {
+          selectOnFocus(e);
+          // the other amount of a line may be filled with 0.00 as the cursor arrives: select it again after that
+          const box = e.currentTarget;
+          requestAnimationFrame(() => {
+            if (document.activeElement === box) box.select();
+          });
+        }}
         autoComplete="off"
         aria-label={`${field}, line ${i + 1}`}
         className={`${gridInputCls} ${extraCls}`}
         value={rows[i][field]}
         onChange={(e) => handleRowChange(i, { [field]: format(e.target.value, rows[i][field]) })}
-        // an amount is shown with two decimals once you leave the box (11 -> 11.00)
+        // an amount is shown with two decimals once you leave the box (11 -> 11.00); the other amount of a line that has one shows
+        // 0.00, and a line with no amount at all stays blank
         onBlur={(e) => {
           if (field !== "txtDebit" && field !== "txtCredit") return;
           const value = e.target.value;
-          const shown = value === "" || value === "." ? "" : Number(value).toFixed(2);
-          if (shown !== value) handleRowChange(i, { [field]: shown });
+          const otherField = field === "txtDebit" ? "txtCredit" : "txtDebit";
+          const other = rows[i][otherField];
+          const typed = value === "" || value === "." ? "" : Number(value).toFixed(2);
+          const hasAmount = num(typed) !== 0 || num(other) !== 0;
+          const shown = hasAmount ? typed || "0.00" : "";
+          const patch: Partial<BalanceRow> = {};
+          if (shown !== value) patch[field] = shown;
+          const shownOther = hasAmount ? other || "0.00" : "";
+          if (shownOther !== other) patch[otherField] = shownOther;
+          if (Object.keys(patch).length) handleRowChange(i, patch);
         }}
       />
       {end}
@@ -747,8 +763,8 @@ const CSBeginningBalancePage: React.FC = () => {
           showClose={false}
           html={buildHtml(preview.report)}
           fileBase={preview.fileBase}
-          onPrint={() => printCSBeginningBalanceReport(preview.report)}
-          buildPdf={() => buildCSBeginningBalancePdf(preview.report)}
+          onPrint={() => printCustSuppBeginningBalanceReport(preview.report)}
+          buildPdf={() => buildCustSuppBeginningBalancePdf(preview.report)}
           fetchExcel={fetchExcel}
           onClose={() => setPreview(null)}
         />
@@ -757,4 +773,4 @@ const CSBeginningBalancePage: React.FC = () => {
   );
 };
 
-export default CSBeginningBalancePage;
+export default CustSuppBeginningBalancePage;

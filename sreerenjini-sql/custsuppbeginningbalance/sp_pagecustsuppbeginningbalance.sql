@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Customer/Supplier Beginning Balance (mnuCustSuppBeginningBalance)
--- Run this file once. It adds the procedure dbo.sp_pagecsbeginningbalance.
+-- Run this file once. It adds the procedure dbo.sp_pagecustsuppbeginningbalance.
 -- The lines are kept in dbo.tblarap only (fdoctype 'BG' + fcsaccountid: GL Beginning Balance rows have no fcsaccountid).
 -- dbo.tblcsbg is not used any more. dbo.tblarap is not altered.
 -- The port of the old SP_frmCustBeginningBal.
@@ -10,17 +10,17 @@
 -- =====================================================================
 
 -- the earlier version had no p_strdoctypeno: it is dropped, or two procedures of this name would be there
-drop procedure if exists dbo.sp_pagecsbeginningbalance(
+drop procedure if exists dbo.sp_pagecustsuppbeginningbalance(
     varchar, varchar, varchar, varchar, varchar, varchar, smallint, timestamp,
     numeric, numeric, varchar, varchar, varchar, timestamp, timestamp, refcursor);
 
 -- ... and the version without p_strdivid (the customer's Division)
-drop procedure if exists dbo.sp_pagecsbeginningbalance(
+drop procedure if exists dbo.sp_pagecustsuppbeginningbalance(
     varchar, varchar, varchar, varchar, varchar, varchar, smallint, timestamp,
     numeric, numeric, varchar, varchar, varchar, timestamp, timestamp, refcursor, varchar);
 
 -- modes: GHD header (lines, creator, posted)   GTL lines   S add one line   D1 delete one line   D delete all   T post
-create or replace procedure dbo.sp_pagecsbeginningbalance(
+create or replace procedure dbo.sp_pagecustsuppbeginningbalance(
     in p_strmode varchar(5),
     in p_pstrcoid varchar(3),
     in p_strcsaccountid varchar(12),
@@ -36,7 +36,7 @@ create or replace procedure dbo.sp_pagecsbeginningbalance(
     in p_strcuserid varchar(30) default null,
     in p_dtpcuserdate timestamp default null,
     in p_dtpserverdate timestamp default null,
-    inout p_result_cursor refcursor default 'cur_csbeginningbalance',
+    inout p_result_cursor refcursor default 'cur_custsuppbeginningbalance',
     in p_strdoctypeno varchar(20) default null,
     in p_strdivid varchar(4) default null
 )

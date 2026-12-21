@@ -26,25 +26,25 @@ export type AccountOption = PairOption & { chkHaveCC?: boolean };
 
 // the box values follow the element ids: lkpAccountID, lkpCCID, txtDebit,
 // txtCredit (the Account Name box shows the name of lkpAccountID)
-export type BeginningBalanceRow = {
+export type GLBeginningBalanceRow = {
   lkpAccountID: string;
   lkpCCID: string;
   txtDebit: string;
   txtCredit: string;
 };
 
-export const emptyRow = (): BeginningBalanceRow => ({
+export const emptyRow = (): GLBeginningBalanceRow => ({
   lkpAccountID: "",
   lkpCCID: "",
   txtDebit: "",
   txtCredit: "",
 });
 
-export const isEmptyRow = (row: BeginningBalanceRow) =>
+export const isEmptyRow = (row: GLBeginningBalanceRow) =>
   !row.lkpAccountID && !row.lkpCCID && !row.txtDebit && !row.txtCredit;
 
 /** keeps one empty row at the end and at least MIN_ROWS rows in total */
-export const padRows = (rows: BeginningBalanceRow[]): BeginningBalanceRow[] => {
+export const padRows = (rows: GLBeginningBalanceRow[]): GLBeginningBalanceRow[] => {
   const result = [...rows];
 
   if (result.length === 0 || !isEmptyRow(result[result.length - 1])) {
@@ -107,7 +107,7 @@ const toAccountOptions = (
     chkHaveCC: row.chkHaveCC === true,
   }));
 
-export function useBeginningBalanceLookups(
+export function useGLBeginningBalanceLookups(
   notify: ReturnType<typeof useMessageModal>["notify"],
 ) {
   const [accountsByID, setAccountsByID] = useState<AccountOption[]>([]);
@@ -125,7 +125,7 @@ export function useBeginningBalanceLookups(
         }
 
         const response = await fetch(
-          `${api}/BeginningBalance/getAccountList?PstrCoID=${PstrCoID}`,
+          `${api}/GLBeginningBalance/getAccountList?PstrCoID=${PstrCoID}`,
           { credentials: "include" },
         );
 

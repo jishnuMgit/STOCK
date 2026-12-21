@@ -1,4 +1,4 @@
-// RptBeginningBalance.ts
+// RptGLBeginningBalance.ts
 // The printed page (port of rptYearCloseBalRpt): A4 portrait, company name, heading,
 // branch, then Account ID / Account Name / C.C. ID / Debit / Credit, coloured by the
 // account level, and a Total row at the end. "Page x of y" top right and the report
@@ -144,5 +144,5 @@ export const buildHtml = (r: PrintReport) => {
 </html>`;
 };
 
-export const printBeginningBalanceReport = (report: PrintReport): void =>
+export const printGLBeginningBalanceReport = (report: PrintReport): void =>
   printHtmlDocument(buildHtml(report));

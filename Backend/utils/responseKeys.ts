@@ -505,26 +505,26 @@ export const administrationBranchGridKeys: KeyMap = {
 
 // one head account of the Account ID / Account Name boxes (the same row in both
 // lists); chkHaveCC = the account needs a cost center
-export const beginningBalanceAccountKeys: KeyMap = {
+export const glBeginningBalanceAccountKeys: KeyMap = {
   faccountid: "lkpAccountID",
   faccountname: "txtAccountName",
   fhavecc: "chkHaveCC",
 };
 
 // Customer/Supplier Beginning Balance
-export const csBeginningBalanceAccountKeys: KeyMap = {
+export const custSuppBeginningBalanceAccountKeys: KeyMap = {
   fcsaccountid: "lkpCSAccountID",
   fcsaccountname: "lkpCSAccountName",
   fcs: "rdgCS",
 };
 
 // the divisions of the chosen customer (the Division box)
-export const csBeginningBalanceDivisionKeys: KeyMap = {
+export const custSuppBeginningBalanceDivisionKeys: KeyMap = {
   fdivid: "lkpDivID",
   fdivname: "txtDivName",
 };
 
-export const csBeginningBalanceLineKeys: KeyMap = {
+export const custSuppBeginningBalanceLineKeys: KeyMap = {
   fslno: "txtSlNo",
   fbrid: "lkpBranch",
   fdocno: "txtDocNo",
@@ -534,13 +534,13 @@ export const csBeginningBalanceLineKeys: KeyMap = {
   fdescription: "txtDescription",
 };
 
-export const beginningBalanceCostCenterKeys: KeyMap = {
+export const glBeginningBalanceCostCenterKeys: KeyMap = {
   fccid: "lkpCCID",
   fccname: "txtCCName",
 };
 
 // the header of the branch's balance: the date and who saved / modified it (text)
-export const beginningBalanceHeaderKeys: KeyMap = {
+export const glBeginningBalanceHeaderKeys: KeyMap = {
   fdate: "dtpDate",
   fcuserid: "txtSavedBy",
   fcuserdate: "txtSavedOn",
@@ -549,7 +549,7 @@ export const beginningBalanceHeaderKeys: KeyMap = {
 };
 
 // the Print report (the old rptYearCloseBalRpt): the heading ...
-export const beginningBalancePrintHeaderKeys: KeyMap = {
+export const glBeginningBalancePrintHeaderKeys: KeyMap = {
   fconame: "txtCoName",
   fbrname: "txtBranchName",
   fdate: "dtpDate",
@@ -557,7 +557,7 @@ export const beginningBalancePrintHeaderKeys: KeyMap = {
 };
 
 // ... and a row of it (the account level colours the row)
-export const beginningBalancePrintLineKeys: KeyMap = {
+export const glBeginningBalancePrintLineKeys: KeyMap = {
   faccountid: "lkpAccountID",
   faccountname: "txtAccountName",
   faccountlevel: "txtAccountLevel",
@@ -567,7 +567,7 @@ export const beginningBalancePrintLineKeys: KeyMap = {
 };
 
 // one line of the grid
-export const beginningBalanceLineKeys: KeyMap = {
+export const glBeginningBalanceLineKeys: KeyMap = {
   fslno: "txtSlNo",
   faccountid: "lkpAccountID",
   fccid: "lkpCCID",
@@ -645,7 +645,7 @@ export const matchEnquiryLineKeys: KeyMap = {
 };
 
 // Customer/Supplier Beginning Balance print: the header ...
-export const csBeginningBalancePrintHeaderKeys: KeyMap = {
+export const custSuppBeginningBalancePrintHeaderKeys: KeyMap = {
   fconame: "txtCoName",
   fcsaccountid: "lkpCSAccountID",
   fcsaccountname: "lkpCSAccountName",
@@ -653,7 +653,7 @@ export const csBeginningBalancePrintHeaderKeys: KeyMap = {
 };
 
 // ... and a line of it
-export const csBeginningBalancePrintLineKeys: KeyMap = {
+export const custSuppBeginningBalancePrintLineKeys: KeyMap = {
   fbrname: "txtBranchName",
   fdoctypeno: "txtDocTypeNo",
   fdate: "dtpDate",

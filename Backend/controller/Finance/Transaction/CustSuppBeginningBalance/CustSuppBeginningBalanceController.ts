@@ -1,39 +1,39 @@
 import { Response } from "express";
 
-import type { AuthenticatedRequest } from "../../../middleware/authMiddleware.js";
-import { hasButtonRight } from "../../../utils/buttonRights.js";
-import { UserAudit } from "../../../utils/UserAudit.js";
-import { getBeginningBalanceBranchListService } from "../../../services/Finance/Transaction/beginningBalanceService.js";
+import type { AuthenticatedRequest } from "../../../../middleware/authMiddleware.js";
+import { hasButtonRight } from "../../../../utils/buttonRights.js";
+import { UserAudit } from "../../../../utils/UserAudit.js";
+import { getGLBeginningBalanceBranchListService } from "../../../../services/Finance/Transaction/GLBeginningBalance/glBeginningBalanceService.js";
 import {
-  getCSBeginningBalanceAccountListService,
-  getCSBeginningBalanceDivisionListService,
-  getCSBeginningBalanceService,
-  saveCSBeginningBalanceService,
-  deleteCSBeginningBalanceService,
-  postCSBeginningBalanceService,
-  deleteCSBeginningBalanceLineService,
-  buildCSBeginningBalanceAuditNote,
-  getCSBeginningBalancePrintService,
-  type CSBeginningBalanceLine,
-  type CSBeginningBalancePrint,
-} from "../../../services/Finance/Transaction/csBeginningBalanceService.js";
-import { buildCSBeginningBalanceWorkbook } from "../../../services/Finance/Transaction/csBeginningBalanceExcel.js";
+  getCustSuppBeginningBalanceAccountListService,
+  getCustSuppBeginningBalanceDivisionListService,
+  getCustSuppBeginningBalanceService,
+  saveCustSuppBeginningBalanceService,
+  deleteCustSuppBeginningBalanceService,
+  postCustSuppBeginningBalanceService,
+  deleteCustSuppBeginningBalanceLineService,
+  buildCustSuppBeginningBalanceAuditNote,
+  getCustSuppBeginningBalancePrintService,
+  type CustSuppBeginningBalanceLine,
+  type CustSuppBeginningBalancePrint,
+} from "../../../../services/Finance/Transaction/CustSuppBeginningBalance/custSuppBeginningBalanceService.js";
+import { buildCustSuppBeginningBalanceWorkbook } from "../../../../services/Finance/Transaction/CustSuppBeginningBalance/custSuppBeginningBalanceExcel.js";
 import {
   validateCSAccount,
   validateCSChange,
   validateCSDivision,
   validateCSRows,
-} from "../../../validators/CSBeginningBalanceValidator.js";
+} from "../../../../validators/CustSuppBeginningBalanceValidator.js";
 import {
   mapRows,
   branchListKeys,
-  csBeginningBalanceAccountKeys,
-  csBeginningBalanceDivisionKeys,
-  csBeginningBalanceLineKeys,
-  csBeginningBalancePrintHeaderKeys,
-  csBeginningBalancePrintLineKeys,
+  custSuppBeginningBalanceAccountKeys,
+  custSuppBeginningBalanceDivisionKeys,
+  custSuppBeginningBalanceLineKeys,
+  custSuppBeginningBalancePrintHeaderKeys,
+  custSuppBeginningBalancePrintLineKeys,
   mapKeys,
-} from "../../../utils/responseKeys.js";
+} from "../../../../utils/responseKeys.js";
 
 // dbo.tblmenu fmenuid of the Customer/Supplier Beginning Balance page
 const MENU_ID = "110114";
@@ -59,8 +59,8 @@ const audit = (
   PstrYear: string,
   account: string,
   action: "S" | "M" | "D" | "T",
-  before: CSBeginningBalanceLine[],
-  after: CSBeginningBalanceLine[]
+  before: CustSuppBeginningBalanceLine[],
+  after: CustSuppBeginningBalanceLine[]
 ) => {
   const branches = new Set((action === "D" ? before : after).map((line) => line.fbrid));
 
@@ -73,7 +73,7 @@ const audit = (
     SCREEN_NAME,
     action,
     req.user!.userId,
-    buildCSBeginningBalanceAuditNote(account, action, before, after)
+    buildCustSuppBeginningBalanceAuditNote(account, action, before, after)
   );
 };
 
@@ -89,7 +89,7 @@ export const getBranchList = async (req: AuthenticatedRequest, res: Response): P
     if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
     if (!req.user) return res.status(401).json({ success: false, message: "Authentication required" });
 
-    const branches = await getBeginningBalanceBranchListService(String(PstrCoID), req.user.userId);
+    const branches = await getGLBeginningBalanceBranchListService(String(PstrCoID), req.user.userId);
 
     return res.status(200).json({ success: true, data: mapRows(branches, branchListKeys) });
   } catch (error: unknown) {
@@ -107,12 +107,12 @@ export const getAccountList = async (req: AuthenticatedRequest, res: Response): 
 
     if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
 
-    const accounts = await getCSBeginningBalanceAccountListService(String(PstrCoID));
+    const accounts = await getCustSuppBeginningBalanceAccountListService(String(PstrCoID));
 
     return res.status(200).json({
       success: true,
-      accountsByID: mapRows(accounts.byId, csBeginningBalanceAccountKeys),
-      accountsByName: mapRows(accounts.byName, csBeginningBalanceAccountKeys),
+      accountsByID: mapRows(accounts.byId, custSuppBeginningBalanceAccountKeys),
+      accountsByName: mapRows(accounts.byName, custSuppBeginningBalanceAccountKeys),
     });
   } catch (error: unknown) {
     return serverError(res, "getAccountList", "Failed to load customer/supplier list", error);
@@ -130,9 +130,9 @@ export const getDivisionList = async (req: AuthenticatedRequest, res: Response):
 
     if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
 
-    const divisions = await getCSBeginningBalanceDivisionListService(PstrCoID, lkpCSAccountID);
+    const divisions = await getCustSuppBeginningBalanceDivisionListService(PstrCoID, lkpCSAccountID);
 
-    return res.status(200).json({ success: true, data: mapRows(divisions, csBeginningBalanceDivisionKeys) });
+    return res.status(200).json({ success: true, data: mapRows(divisions, custSuppBeginningBalanceDivisionKeys) });
   } catch (error: unknown) {
     return serverError(res, "getDivisionList", "Failed to load division list", error);
   }
@@ -156,7 +156,7 @@ export const getBeginningBalance = async (req: AuthenticatedRequest, res: Respon
       return res.status(check.status).json({ success: false, message: check.message, field: check.field });
     }
 
-    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+    const current = await getCustSuppBeginningBalanceService(PstrCoID, lkpCSAccountID);
 
     return res.status(200).json({
       success: true,
@@ -168,7 +168,7 @@ export const getBeginningBalance = async (req: AuthenticatedRequest, res: Respon
       txtModifiedBy: current.header?.fmuserid ?? "",
       txtModifiedOn: current.header?.fmuserdate ?? "",
       lkpDivID: current.lines[0]?.fdivid ?? "",
-      data: mapRows(current.lines, csBeginningBalanceLineKeys),
+      data: mapRows(current.lines, custSuppBeginningBalanceLineKeys),
     });
   } catch (error: unknown) {
     return serverError(res, "getBeginningBalance", "Failed to load the Beginning Balance", error);
@@ -200,12 +200,12 @@ export const saveBeginningBalance = async (req: AuthenticatedRequest, res: Respo
     }
 
     // Save (S) when the customer has no lines yet, Modify (M) when it has - each needs its own button right
-    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+    const current = await getCustSuppBeginningBalanceService(PstrCoID, lkpCSAccountID);
     const mode = current.lines.length > 0 ? "M" : "S";
 
     if (!(await hasButtonRight(req.user, MENU_ID, mode))) return noRight(res, mode === "M" ? "Modify" : "Save");
 
-    const result = await saveCSBeginningBalanceService({
+    const result = await saveCustSuppBeginningBalanceService({
       PstrCoID,
       lkpCSAccountID,
       lkpDivID,
@@ -230,7 +230,7 @@ const changeBalance =
   (
     action: "D" | "T",
     name: string,
-    work: (PstrCoID: string, lkpCSAccountID: string) => Promise<CSBeginningBalanceLine[]>
+    work: (PstrCoID: string, lkpCSAccountID: string) => Promise<CustSuppBeginningBalanceLine[]>
   ) =>
   async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
     try {
@@ -251,7 +251,7 @@ const changeBalance =
 
       if (!(await hasButtonRight(req.user, MENU_ID, action))) return noRight(res, name);
 
-      const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+      const current = await getCustSuppBeginningBalanceService(PstrCoID, lkpCSAccountID);
 
       if (current.lines.length === 0) {
         return res.status(400).json({ success: false, message: `There is nothing to ${name}`, field: "lkpCSAccountID" });
@@ -267,8 +267,8 @@ const changeBalance =
     }
   };
 
-export const deleteBeginningBalance = changeBalance("D", "Delete", deleteCSBeginningBalanceService);
-export const postBeginningBalance = changeBalance("T", "Post", postCSBeginningBalanceService);
+export const deleteBeginningBalance = changeBalance("D", "Delete", deleteCustSuppBeginningBalanceService);
+export const postBeginningBalance = changeBalance("T", "Post", postCustSuppBeginningBalanceService);
 
 /* =========================================================
    PRINT and EXCEL (the Print Preview): the SAVED lines of the customer/supplier.
@@ -284,7 +284,7 @@ const reportInfoOf = (userId: string): string => {
 };
 
 type PreparedPrint =
-  | { ok: true; report: CSBeginningBalancePrint; reportInfo: string }
+  | { ok: true; report: CustSuppBeginningBalancePrint; reportInfo: string }
   | { ok: false; status: number; body: Record<string, unknown> };
 
 // the checks and the data of Print and Excel
@@ -309,7 +309,7 @@ const preparePrint = async (req: AuthenticatedRequest): Promise<PreparedPrint> =
     return stop(403, "You do not have permission to Print.", "lkpCSAccountID");
   }
 
-  const report = await getCSBeginningBalancePrintService(PstrCoID, lkpCSAccountID);
+  const report = await getCustSuppBeginningBalancePrintService(PstrCoID, lkpCSAccountID);
 
   if (report.lines.length === 0) return stop(404, "Beginning Balance not found", "lkpCSAccountID");
 
@@ -325,10 +325,10 @@ export const printBeginningBalance = async (req: AuthenticatedRequest, res: Resp
     return res.status(200).json({
       success: true,
       header: {
-        ...mapKeys(prepared.report.header, csBeginningBalancePrintHeaderKeys),
+        ...mapKeys(prepared.report.header, custSuppBeginningBalancePrintHeaderKeys),
         txtReportInfo: prepared.reportInfo,
       },
-      data: mapRows(prepared.report.lines, csBeginningBalancePrintLineKeys),
+      data: mapRows(prepared.report.lines, custSuppBeginningBalancePrintLineKeys),
     });
   } catch (error: unknown) {
     return serverError(res, "printBeginningBalance", "Failed to load the Beginning Balance print", error);
@@ -341,10 +341,10 @@ export const downloadBeginningBalanceExcel = async (req: AuthenticatedRequest, r
 
     if (!prepared.ok) return res.status(prepared.status).json(prepared.body);
 
-    const buffer = await buildCSBeginningBalanceWorkbook(prepared.report, prepared.reportInfo);
+    const buffer = await buildCustSuppBeginningBalanceWorkbook(prepared.report, prepared.reportInfo);
 
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", 'attachment; filename="CSBeginningBalance.xlsx"');
+    res.setHeader("Content-Disposition", 'attachment; filename="CustSuppBeginningBalance.xlsx"');
     res.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
 
     return res.status(200).send(buffer);
@@ -375,7 +375,7 @@ export const deleteBeginningBalanceLine = async (req: AuthenticatedRequest, res:
       }
     }
 
-    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+    const current = await getCustSuppBeginningBalanceService(PstrCoID, lkpCSAccountID);
     const slNo = Number(txtSlNo);
     const line = current.lines.find((saved) => Number(saved.fslno) === slNo);
 
@@ -394,7 +394,7 @@ export const deleteBeginningBalanceLine = async (req: AuthenticatedRequest, res:
       return noRight(res, wholeBalance ? "Delete" : "Modify");
     }
 
-    const result = await deleteCSBeginningBalanceLineService(PstrCoID, lkpCSAccountID, slNo);
+    const result = await deleteCustSuppBeginningBalanceLineService(PstrCoID, lkpCSAccountID, slNo);
 
     await audit(
       req,

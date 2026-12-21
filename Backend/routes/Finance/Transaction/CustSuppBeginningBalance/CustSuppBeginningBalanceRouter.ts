@@ -1,6 +1,6 @@
 import express from "express";
 
-import { authenticate } from "../../../middleware/authMiddleware.js";
+import { authenticate } from "../../../../middleware/authMiddleware.js";
 import {
   getBranchList,
   getAccountList,
@@ -12,7 +12,7 @@ import {
   printBeginningBalance,
   downloadBeginningBalanceExcel,
   deleteBeginningBalanceLine,
-} from "../../../controller/Finance/Transaction/CSBeginningBalanceController.js";
+} from "../../../../controller/Finance/Transaction/CustSuppBeginningBalance/CustSuppBeginningBalanceController.js";
 
 const router = express.Router();
 

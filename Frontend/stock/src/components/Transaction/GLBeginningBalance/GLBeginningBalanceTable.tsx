@@ -17,17 +17,18 @@ import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
 import {
   isEmptyRow,
   padRows,
+  toAmount,
   type AccountOption,
-  type BeginningBalanceRow,
-} from "./BeginningBalanceShared";
+  type GLBeginningBalanceRow,
+} from "./GLBeginningBalanceShared";
 
 // ============================================================
 // PROPS: the page owns the rows (and the lists); the grid edits them
 // ============================================================
 
 type Props = {
-  rows: BeginningBalanceRow[];
-  setRows: React.Dispatch<React.SetStateAction<BeginningBalanceRow[]>>;
+  rows: GLBeginningBalanceRow[];
+  setRows: React.Dispatch<React.SetStateAction<GLBeginningBalanceRow[]>>;
   accountsByID: AccountOption[];
   accountsByName: AccountOption[];
   costCenters: AccountOption[];
@@ -356,7 +357,7 @@ const numberInputClass =
 // TABLE
 // ============================================================
 
-const BeginningBalanceTable: React.FC<Props> = ({
+const GLBeginningBalanceTable: React.FC<Props> = ({
   rows,
   setRows,
   accountsByID,
@@ -435,11 +436,11 @@ const BeginningBalanceTable: React.FC<Props> = ({
   // ==========================================================
 
   const updateRow = <
-    K extends keyof BeginningBalanceRow,
+    K extends keyof GLBeginningBalanceRow,
   >(
     index: number,
     field: K,
-    value: BeginningBalanceRow[K],
+    value: GLBeginningBalanceRow[K],
   ) => {
     setRows((previousRows) =>
       padRows(
@@ -506,19 +507,23 @@ const BeginningBalanceTable: React.FC<Props> = ({
     updateRow(index, field, value);
   };
 
-  // an amount is shown with two decimals once you leave the box (1000.5 -> 1000.50)
+  // an amount is shown with two decimals once you leave the box (1000.5 -> 1000.50); the other amount of a
+  // line that has one shows 0.00, and a line with no amount at all stays blank
   const handleNumberBlur = (
     index: number,
     field: "txtDebit" | "txtCredit",
     value: string,
   ) => {
-    if (value === "") return;
-
+    const otherField = field === "txtDebit" ? "txtCredit" : "txtDebit";
+    const other = rows[index][otherField];
     const number = Number(value);
+    const typed = value === "" || value === "." || !Number.isFinite(number) ? "" : number.toFixed(2);
+    const hasAmount = toAmount(typed) !== 0 || toAmount(other) !== 0;
+    const shown = hasAmount ? typed || "0.00" : "";
+    const shownOther = hasAmount ? other || "0.00" : "";
 
-    if (Number.isFinite(number)) {
-      updateRow(index, field, number.toFixed(2));
-    }
+    if (shown !== value) updateRow(index, field, shown);
+    if (shownOther !== other) updateRow(index, otherField, shownOther);
   };
 
   // Enter: Debit goes on to Credit, Credit to the Account ID of the next row
@@ -562,6 +567,11 @@ const BeginningBalanceTable: React.FC<Props> = ({
         onFocus={(event) => {
           setActiveRow(index);
           event.currentTarget.select();
+          // the other amount of a line may be filled with 0.00 as the cursor arrives: select it again after that
+          const box = event.currentTarget;
+          requestAnimationFrame(() => {
+            if (document.activeElement === box) box.select();
+          });
         }}
         onChange={(event) => {
           handleNumberChange(
@@ -1103,4 +1113,4 @@ const BeginningBalanceTable: React.FC<Props> = ({
   );
 };
 
-export default BeginningBalanceTable;
+export default GLBeginningBalanceTable;
