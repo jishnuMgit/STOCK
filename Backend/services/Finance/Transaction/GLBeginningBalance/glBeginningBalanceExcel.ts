@@ -1,14 +1,14 @@
-// services/Finance/Transaction/beginningBalanceExcel.ts
+// services/Finance/Transaction/glBeginningBalanceExcel.ts
 // The Beginning Balance report as an Excel file (same columns as the printed report:
 // Account ID, Account Name, C.C. ID, Debit, Credit - coloured by account level, a
 // Total row at the end).
 // Needs:  npm i exceljs
 import ExcelJS from "exceljs";
-import { REPORT_FONT_SIZE, applyReportFont, font, levelFont, setPrintedFooter, thin } from "../../../utils/reportStyle.js";
+import { REPORT_FONT_SIZE, applyReportFont, font, levelFont, setPrintedFooter, thin } from "../../../../utils/reportStyle.js";
 
-import type { BeginningBalancePrintLine } from "./beginningBalanceService.js";
+import type { GLBeginningBalancePrintLine } from "./glBeginningBalanceService.js";
 
-export type BeginningBalanceExcelReport = {
+export type GLBeginningBalanceExcelReport = {
   coName: string;
   heading: string;
   branch: string;
@@ -17,7 +17,7 @@ export type BeginningBalanceExcelReport = {
   // "<user>  dd/mm/yyyy hh:mm" of the save: the page footer "Created By" (the print's own user and time when empty)
   savedBy: string;
   reportInfo: string;
-  lines: BeginningBalancePrintLine[];
+  lines: GLBeginningBalancePrintLine[];
 };
 
 // the level of the accounts the report is made for (the old strInputAccountLevel)
@@ -42,8 +42,8 @@ const levelColor = (level: number | null) =>
 const TOTAL_FORMAT = "#,##0.00;(#,##0.00);0.00";
 const AMOUNT_FORMAT = "#,##0.00";
 
-export const buildBeginningBalanceWorkbook = async (
-  report: BeginningBalanceExcelReport,
+export const buildGLBeginningBalanceWorkbook = async (
+  report: GLBeginningBalanceExcelReport,
 ): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Beginning Balance", {

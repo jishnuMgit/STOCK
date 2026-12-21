@@ -55,7 +55,7 @@ type Props = {
   onBranchesLoaded?: () => void;
 };
 
-const BeginningBalanceHeader: React.FC<Props> = ({
+const GLBeginningBalanceHeader: React.FC<Props> = ({
   lkpBranch,
   onBranchChange,
   dtpDate,
@@ -87,7 +87,7 @@ const BeginningBalanceHeader: React.FC<Props> = ({
 
         // needs the login: the branches depend on WHO is logged in
         const response = await fetch(
-          `${api}/BeginningBalance/getBranchList?PstrCoID=${PstrCoID}`,
+          `${api}/GLBeginningBalance/getBranchList?PstrCoID=${PstrCoID}`,
           { credentials: "include" },
         );
 
@@ -483,4 +483,4 @@ const BeginningBalanceHeader: React.FC<Props> = ({
   );
 };
 
-export default BeginningBalanceHeader;
+export default GLBeginningBalanceHeader;

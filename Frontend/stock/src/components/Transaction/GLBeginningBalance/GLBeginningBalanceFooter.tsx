@@ -11,7 +11,7 @@ import AuditInfoRow from "../../common/AuditInfoRow";
 const inputClass =
   "h-7.5 rounded border border-gray-300 bg-white px-2 text-[14px] text-[#344054] outline-none";
 
-// the columns of the table above (BeginningBalanceTable colgroup): the row mark | Account ID | Account Name | CC ID | Debit | Credit | the x of the row
+// the columns of the table above (GLBeginningBalanceTable colgroup): the row mark | Account ID | Account Name | CC ID | Debit | Credit | the x of the row
 const FOOTER_GRID_COLUMNS = "15px 105px 1fr 68px 130px 132px 22px";
 
 // ============================================================
@@ -45,7 +45,7 @@ type Props = {
 // FOOTER
 // ============================================================
 
-const BeginningBalanceFooter: React.FC<Props> = ({
+const GLBeginningBalanceFooter: React.FC<Props> = ({
   txtDebitTotal,
   txtCreditTotal,
   txtDifference,
@@ -181,4 +181,4 @@ const BeginningBalanceFooter: React.FC<Props> = ({
   );
 };
 
-export default BeginningBalanceFooter;
+export default GLBeginningBalanceFooter;

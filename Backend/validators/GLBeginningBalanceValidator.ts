@@ -24,7 +24,7 @@ import {
    only warned about it and saved anyway (the page shows the warning).
 ========================================================= */
 
-export interface BeginningBalanceData {
+export interface GLBeginningBalanceData {
   PstrCoID?: unknown;
   PstrYear?: unknown;
   // the logged-in user - from the session, not from the request body
@@ -125,7 +125,7 @@ async function validateYearOpen(
    right to - nothing else, so a closed year can still be looked at.
 ========================================================= */
 
-export async function validateBeginningBalanceView(data: {
+export async function validateGLBeginningBalanceView(data: {
   PstrCoID?: unknown;
   PstrUserID?: unknown;
   lkpBranch?: unknown;
@@ -145,7 +145,7 @@ export async function validateBeginningBalanceView(data: {
    exists, and is not posted, is checked by the controller.
 ========================================================= */
 
-export async function validateBeginningBalanceDelete(data: {
+export async function validateGLBeginningBalanceDelete(data: {
   PstrCoID?: unknown;
   PstrYear?: unknown;
   PstrUserID?: unknown;
@@ -174,7 +174,7 @@ export async function validateBeginningBalanceDelete(data: {
    year, inside the branch's Active Period and not after today.
 ========================================================= */
 
-async function validateBeginningBalanceDate(
+async function validateGLBeginningBalanceDate(
   PstrCoID: string,
   PstrYear: string,
   lkpBranch: string,
@@ -231,8 +231,8 @@ async function validateBeginningBalanceDate(
    Active Period and not after today.
 ========================================================= */
 
-export async function validateBeginningBalanceHeader(
-  data: BeginningBalanceData
+export async function validateGLBeginningBalanceHeader(
+  data: GLBeginningBalanceData
 ): Promise<ValidationResult> {
   // 1. the user must not be idle
   const userId = text(data.PstrUserID);
@@ -261,15 +261,15 @@ export async function validateBeginningBalanceHeader(
   }
 
   // 4. the date
-  return validateBeginningBalanceDate(PstrCoID, PstrYear, lkpBranch, dtpDate);
+  return validateGLBeginningBalanceDate(PstrCoID, PstrYear, lkpBranch, dtpDate);
 }
 
 /* =========================================================
    SAVE / MODIFY (the old ValidateMe "S" / "M" + ValidateGrid)
 ========================================================= */
 
-export async function validateBeginningBalance(
-  data: BeginningBalanceData
+export async function validateGLBeginningBalance(
+  data: GLBeginningBalanceData
 ): Promise<ValidationResult> {
   const rows = Array.isArray(data.rows)
     ? (data.rows as Record<string, unknown>[])
@@ -281,7 +281,7 @@ export async function validateBeginningBalance(
   };
 
   // 1-4. not idle, the year, the branch and the date
-  const headerCheck = await validateBeginningBalanceHeader(data);
+  const headerCheck = await validateGLBeginningBalanceHeader(data);
 
   if (!headerCheck.valid) {
     return headerCheck;
@@ -403,7 +403,7 @@ export async function validateBeginningBalance(
    balance, and that it is not posted yet, is checked by the controller.
 ========================================================= */
 
-export const validateBeginningBalancePost = validateBeginningBalanceHeader;
+export const validateGLBeginningBalancePost = validateGLBeginningBalanceHeader;
 
 /* =========================================================
    PRINT (the old ValidateMe, Case "P"): not idle, a branch the user has a right to,
@@ -412,8 +412,8 @@ export const validateBeginningBalancePost = validateBeginningBalanceHeader;
    is simply empty then - the controller says "not found").
 ========================================================= */
 
-export async function validateBeginningBalancePrint(
-  data: BeginningBalanceData
+export async function validateGLBeginningBalancePrint(
+  data: GLBeginningBalanceData
 ): Promise<ValidationResult> {
   const userId = text(data.PstrUserID);
 
@@ -430,7 +430,7 @@ export async function validateBeginningBalancePrint(
     return branchCheck;
   }
 
-  return validateBeginningBalanceDate(
+  return validateGLBeginningBalanceDate(
     PstrCoID,
     text(data.PstrYear),
     lkpBranch,

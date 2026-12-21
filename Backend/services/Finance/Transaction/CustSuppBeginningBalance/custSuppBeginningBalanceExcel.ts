@@ -1,10 +1,10 @@
-// services/Finance/Transaction/csBeginningBalanceExcel.ts
+// services/Finance/Transaction/custSuppBeginningBalanceExcel.ts
 // The Customer/Supplier Beginning Balance report as an Excel file (the same columns as the
 // printed report: Branch, Doc. No., Date, Debit, Credit, Description, and a Total row).
 import ExcelJS from "exceljs";
-import { REPORT_FONT_SIZE, applyReportFont, font, levelFont, setPrintedFooter, thin } from "../../../utils/reportStyle.js";
+import { REPORT_FONT_SIZE, applyReportFont, font, levelFont, setPrintedFooter, thin } from "../../../../utils/reportStyle.js";
 
-import type { CSBeginningBalancePrint } from "./csBeginningBalanceService.js";
+import type { CustSuppBeginningBalancePrint } from "./custSuppBeginningBalanceService.js";
 
 const HEAD_FILL = {
   type: "pattern" as const,
@@ -24,8 +24,8 @@ const showDate = (value: string | null): string => {
   return monthName ? `${day}-${monthName}-${year}` : "";
 };
 
-export const buildCSBeginningBalanceWorkbook = async (
-  { header, lines }: CSBeginningBalancePrint,
+export const buildCustSuppBeginningBalanceWorkbook = async (
+  { header, lines }: CustSuppBeginningBalancePrint,
   reportInfo: string,
 ): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();

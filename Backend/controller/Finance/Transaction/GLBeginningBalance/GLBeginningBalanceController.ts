@@ -1,42 +1,42 @@
 import { Response } from "express";
 
-import type { AuthenticatedRequest } from "../../../middleware/authMiddleware.js";
-import { hasButtonRight } from "../../../utils/buttonRights.js";
-import { UserAudit } from "../../../utils/UserAudit.js";
+import type { AuthenticatedRequest } from "../../../../middleware/authMiddleware.js";
+import { hasButtonRight } from "../../../../utils/buttonRights.js";
+import { UserAudit } from "../../../../utils/UserAudit.js";
 import {
-  validateBeginningBalance,
-  validateBeginningBalanceDelete,
-  validateBeginningBalancePost,
-  validateBeginningBalancePrint,
-  validateBeginningBalanceView,
-} from "../../../validators/BeginningBalanceValidator.js";
+  validateGLBeginningBalance,
+  validateGLBeginningBalanceDelete,
+  validateGLBeginningBalancePost,
+  validateGLBeginningBalancePrint,
+  validateGLBeginningBalanceView,
+} from "../../../../validators/GLBeginningBalanceValidator.js";
 import {
-  getBeginningBalanceBranchListService,
-  getBeginningBalanceDefaultBranchService,
-  getBeginningBalanceAccountListService,
-  getBeginningBalanceCostCenterListService,
-  getBeginningBalanceService,
-  saveBeginningBalanceService,
-  deleteBeginningBalanceService,
-  postBeginningBalanceService,
-  getBeginningBalancePrintService,
-  buildBeginningBalanceAuditNote,
-  buildBeginningBalanceDeleteAuditNote,
-  buildBeginningBalancePostAuditNote,
-  type BeginningBalanceRowPayload,
-} from "../../../services/Finance/Transaction/beginningBalanceService.js";
-import { buildBeginningBalanceWorkbook } from "../../../services/Finance/Transaction/beginningBalanceExcel.js";
+  getGLBeginningBalanceBranchListService,
+  getGLBeginningBalanceDefaultBranchService,
+  getGLBeginningBalanceAccountListService,
+  getGLBeginningBalanceCostCenterListService,
+  getGLBeginningBalanceService,
+  saveGLBeginningBalanceService,
+  deleteGLBeginningBalanceService,
+  postGLBeginningBalanceService,
+  getGLBeginningBalancePrintService,
+  buildGLBeginningBalanceAuditNote,
+  buildGLBeginningBalanceDeleteAuditNote,
+  buildGLBeginningBalancePostAuditNote,
+  type GLBeginningBalanceRowPayload,
+} from "../../../../services/Finance/Transaction/GLBeginningBalance/glBeginningBalanceService.js";
+import { buildGLBeginningBalanceWorkbook } from "../../../../services/Finance/Transaction/GLBeginningBalance/glBeginningBalanceExcel.js";
 import {
   mapRows,
   mapKeys,
   branchListKeys,
-  beginningBalanceAccountKeys,
-  beginningBalanceCostCenterKeys,
-  beginningBalanceHeaderKeys,
-  beginningBalanceLineKeys,
-  beginningBalancePrintHeaderKeys,
-  beginningBalancePrintLineKeys,
-} from "../../../utils/responseKeys.js";
+  glBeginningBalanceAccountKeys,
+  glBeginningBalanceCostCenterKeys,
+  glBeginningBalanceHeaderKeys,
+  glBeginningBalanceLineKeys,
+  glBeginningBalancePrintHeaderKeys,
+  glBeginningBalancePrintLineKeys,
+} from "../../../../utils/responseKeys.js";
 
 // dbo.tblmenu fmenuid of the Beginning Balance page
 const MENU_ID = "110113";
@@ -74,13 +74,13 @@ export const getBranchList = async (
       });
     }
 
-    const branches = await getBeginningBalanceBranchListService(
+    const branches = await getGLBeginningBalanceBranchListService(
       String(PstrCoID),
       req.user.userId
     );
 
     // the default branch counts only while the user still has a right to it
-    const defaultBranch = await getBeginningBalanceDefaultBranchService(
+    const defaultBranch = await getGLBeginningBalanceDefaultBranchService(
       String(PstrCoID),
       req.user.userId
     );
@@ -132,19 +132,19 @@ export const getAccountList = async (
       });
     }
 
-    const accounts = await getBeginningBalanceAccountListService(
+    const accounts = await getGLBeginningBalanceAccountListService(
       String(PstrCoID)
     );
 
-    const costCenters = await getBeginningBalanceCostCenterListService(
+    const costCenters = await getGLBeginningBalanceCostCenterListService(
       String(PstrCoID)
     );
 
     return res.status(200).json({
       success: true,
-      accountsByID: mapRows(accounts.byId, beginningBalanceAccountKeys),
-      accountsByName: mapRows(accounts.byName, beginningBalanceAccountKeys),
-      costCenters: mapRows(costCenters, beginningBalanceCostCenterKeys),
+      accountsByID: mapRows(accounts.byId, glBeginningBalanceAccountKeys),
+      accountsByName: mapRows(accounts.byName, glBeginningBalanceAccountKeys),
+      costCenters: mapRows(costCenters, glBeginningBalanceCostCenterKeys),
     });
   } catch (error: unknown) {
     console.error("getAccountList (beginning balance) error:", error);
@@ -164,7 +164,7 @@ export const getAccountList = async (
    branch that has no balance yet. Needs a branch the user has a right to.
 ========================================================= */
 
-export const getBeginningBalance = async (
+export const getGLBeginningBalance = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<Response> => {
@@ -199,7 +199,7 @@ export const getBeginningBalance = async (
       });
     }
 
-    const check = await validateBeginningBalanceView({
+    const check = await validateGLBeginningBalanceView({
       PstrCoID,
       PstrUserID: req.user.userId,
       lkpBranch,
@@ -213,7 +213,7 @@ export const getBeginningBalance = async (
       });
     }
 
-    const current = await getBeginningBalanceService(
+    const current = await getGLBeginningBalanceService(
       String(PstrCoID),
       String(PstrYear),
       String(lkpBranch)
@@ -224,12 +224,12 @@ export const getBeginningBalance = async (
       chkSaved: current.lines.length > 0,
       chkPosted: current.posted,
       header: current.header
-        ? mapKeys(current.header, beginningBalanceHeaderKeys)
+        ? mapKeys(current.header, glBeginningBalanceHeaderKeys)
         : null,
-      data: mapRows(current.lines, beginningBalanceLineKeys),
+      data: mapRows(current.lines, glBeginningBalanceLineKeys),
     });
   } catch (error: unknown) {
-    console.error("getBeginningBalance error:", error);
+    console.error("getGLBeginningBalance error:", error);
 
     return res.status(500).json({
       success: false,
@@ -246,7 +246,7 @@ export const getBeginningBalance = async (
    not from the request body.
 ========================================================= */
 
-export const saveBeginningBalance = async (
+export const saveGLBeginningBalance = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<Response> => {
@@ -268,7 +268,7 @@ export const saveBeginningBalance = async (
       dtpServerDate?: string;
       // fdoctypeno, built by the frontend (getDocTypeNo)
       txtDocTypeNo?: string;
-      rows: BeginningBalanceRowPayload[];
+      rows: GLBeginningBalanceRowPayload[];
     } = req.body;
 
     if (!PstrCoID) {
@@ -302,10 +302,10 @@ export const saveBeginningBalance = async (
 
     const PstrUserID = req.user.userId;
 
-    // validators/BeginningBalanceValidator.ts: idle user, year not closed, branch
+    // validators/GLBeginningBalanceValidator.ts: idle user, year not closed, branch
     // (and the right to it), date, then every line - the first rule that fails
     // stops the save
-    const check = await validateBeginningBalance({
+    const check = await validateGLBeginningBalance({
       PstrCoID,
       PstrYear,
       PstrUserID,
@@ -324,7 +324,7 @@ export const saveBeginningBalance = async (
 
     // Save (S) when the branch has no balance yet, Modify (M) when it has one -
     // each needs its own button right
-    const current = await getBeginningBalanceService(
+    const current = await getGLBeginningBalanceService(
       PstrCoID,
       PstrYear,
       lkpBranch
@@ -349,7 +349,7 @@ export const saveBeginningBalance = async (
       });
     }
 
-    const result = await saveBeginningBalanceService({
+    const result = await saveGLBeginningBalanceService({
       PstrCoID,
       PstrYear,
       lkpBranch,
@@ -366,7 +366,7 @@ export const saveBeginningBalance = async (
 
     try {
       // the note says WHAT was added, changed and removed, line by line
-      const note = buildBeginningBalanceAuditNote(lkpBranch, dtpDate, result);
+      const note = buildGLBeginningBalanceAuditNote(lkpBranch, dtpDate, result);
 
       await UserAudit(
         PstrCoID,
@@ -382,7 +382,7 @@ export const saveBeginningBalance = async (
     } catch (auditError: unknown) {
       // the balance is already saved - don't fail the request over an
       // audit-logging problem, just log it
-      console.error("UserAudit error (saveBeginningBalance):", auditError);
+      console.error("UserAudit error (saveGLBeginningBalance):", auditError);
     }
 
     return res.status(200).json({
@@ -394,7 +394,7 @@ export const saveBeginningBalance = async (
       mode: result.mode,
     });
   } catch (error: unknown) {
-    console.error("saveBeginningBalance error:", error);
+    console.error("saveGLBeginningBalance error:", error);
 
     return res.status(400).json({
       success: false,
@@ -412,7 +412,7 @@ export const saveBeginningBalance = async (
    be deleted. The logged-in user comes from the SESSION.
 ========================================================= */
 
-export const deleteBeginningBalance = async (
+export const deleteGLBeginningBalance = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<Response> => {
@@ -446,9 +446,9 @@ export const deleteBeginningBalance = async (
 
     const PstrUserID = req.user.userId;
 
-    // validators/BeginningBalanceValidator.ts: idle user, year not closed, branch
+    // validators/GLBeginningBalanceValidator.ts: idle user, year not closed, branch
     // (and the right to it) - the first rule that fails stops the delete
-    const check = await validateBeginningBalanceDelete({
+    const check = await validateGLBeginningBalanceDelete({
       PstrCoID,
       PstrYear,
       PstrUserID,
@@ -471,7 +471,7 @@ export const deleteBeginningBalance = async (
       });
     }
 
-    const current = await getBeginningBalanceService(
+    const current = await getGLBeginningBalanceService(
       PstrCoID,
       PstrYear,
       lkpBranch
@@ -494,7 +494,7 @@ export const deleteBeginningBalance = async (
       });
     }
 
-    const result = await deleteBeginningBalanceService({
+    const result = await deleteGLBeginningBalanceService({
       PstrCoID,
       PstrYear,
       lkpBranch,
@@ -515,12 +515,12 @@ export const deleteBeginningBalance = async (
         SCREEN_NAME,
         "D",
         PstrUserID,
-        buildBeginningBalanceDeleteAuditNote(lkpBranch, result.date, result.lines)
+        buildGLBeginningBalanceDeleteAuditNote(lkpBranch, result.date, result.lines)
       );
     } catch (auditError: unknown) {
       // the balance is already deleted - don't fail the request over an
       // audit-logging problem, just log it
-      console.error("UserAudit error (deleteBeginningBalance):", auditError);
+      console.error("UserAudit error (deleteGLBeginningBalance):", auditError);
     }
 
     return res.status(200).json({
@@ -528,7 +528,7 @@ export const deleteBeginningBalance = async (
       message: "Beginning Balance deleted successfully",
     });
   } catch (error: unknown) {
-    console.error("deleteBeginningBalance error:", error);
+    console.error("deleteGLBeginningBalance error:", error);
 
     return res.status(400).json({
       success: false,
@@ -542,13 +542,13 @@ export const deleteBeginningBalance = async (
 
 /* =========================================================
    POST BEGINNING BALANCE (the Post button)
-   Marks the branch's balance posted (dbo.sp_pagebeginningbalancepost). Needs the
+   Marks the branch's balance posted (dbo.sp_pageglbeginningbalancepost). Needs the
    Post right (T). Once posted, the balance is locked. As in the old form the
    totals are not compared: posting does not need debit to equal credit. The
    logged-in user comes from the SESSION.
 ========================================================= */
 
-export const postBeginningBalance = async (
+export const postGLBeginningBalance = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<Response> => {
@@ -584,9 +584,9 @@ export const postBeginningBalance = async (
 
     const PstrUserID = req.user.userId;
 
-    // validators/BeginningBalanceValidator.ts: idle user, year not closed, branch
+    // validators/GLBeginningBalanceValidator.ts: idle user, year not closed, branch
     // (and the right to it), date - the first rule that fails stops the post
-    const check = await validateBeginningBalancePost({
+    const check = await validateGLBeginningBalancePost({
       PstrCoID,
       PstrYear,
       PstrUserID,
@@ -610,7 +610,7 @@ export const postBeginningBalance = async (
       });
     }
 
-    const current = await getBeginningBalanceService(
+    const current = await getGLBeginningBalanceService(
       PstrCoID,
       PstrYear,
       lkpBranch
@@ -634,7 +634,7 @@ export const postBeginningBalance = async (
       });
     }
 
-    const result = await postBeginningBalanceService({
+    const result = await postGLBeginningBalanceService({
       PstrCoID,
       PstrYear,
       lkpBranch,
@@ -655,12 +655,12 @@ export const postBeginningBalance = async (
         SCREEN_NAME,
         "T",
         PstrUserID,
-        buildBeginningBalancePostAuditNote(lkpBranch, result.date, result.lines)
+        buildGLBeginningBalancePostAuditNote(lkpBranch, result.date, result.lines)
       );
     } catch (auditError: unknown) {
       // the balance is already posted - don't fail the request over an
       // audit-logging problem, just log it
-      console.error("UserAudit error (postBeginningBalance):", auditError);
+      console.error("UserAudit error (postGLBeginningBalance):", auditError);
     }
 
     return res.status(200).json({
@@ -668,7 +668,7 @@ export const postBeginningBalance = async (
       message: "Beginning Balance posted successfully",
     });
   } catch (error: unknown) {
-    console.error("postBeginningBalance error:", error);
+    console.error("postGLBeginningBalance error:", error);
 
     return res.status(400).json({
       success: false,
@@ -700,7 +700,7 @@ const reportInfoOf = (userId: string): string => {
 type PreparedPrint =
   | {
       ok: true;
-      report: Awaited<ReturnType<typeof getBeginningBalancePrintService>>;
+      report: Awaited<ReturnType<typeof getGLBeginningBalancePrintService>>;
       reportInfo: string;
     }
   | { ok: false; status: number; body: Record<string, unknown> };
@@ -733,9 +733,9 @@ const preparePrint = async (req: AuthenticatedRequest): Promise<PreparedPrint> =
     return stop(401, "Authentication required");
   }
 
-  // validators/BeginningBalanceValidator.ts: idle user, branch (and the right to
+  // validators/GLBeginningBalanceValidator.ts: idle user, branch (and the right to
   // it), date - the branch is checked BEFORE it goes into the report
-  const check = await validateBeginningBalancePrint({
+  const check = await validateGLBeginningBalancePrint({
     PstrCoID,
     PstrYear,
     PstrUserID: req.user.userId,
@@ -752,7 +752,7 @@ const preparePrint = async (req: AuthenticatedRequest): Promise<PreparedPrint> =
   }
 
   // the old form passed the year of the date
-  const report = await getBeginningBalancePrintService(
+  const report = await getGLBeginningBalancePrintService(
     PstrCoID,
     lkpBranch,
     Number(String(dtpDate).slice(0, 4))
@@ -765,7 +765,7 @@ const preparePrint = async (req: AuthenticatedRequest): Promise<PreparedPrint> =
   return { ok: true, report, reportInfo: reportInfoOf(req.user.userId) };
 };
 
-export const printBeginningBalance = async (
+export const printGLBeginningBalance = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<Response> => {
@@ -779,13 +779,13 @@ export const printBeginningBalance = async (
     return res.status(200).json({
       success: true,
       header: {
-        ...mapKeys(prepared.report.header, beginningBalancePrintHeaderKeys),
+        ...mapKeys(prepared.report.header, glBeginningBalancePrintHeaderKeys),
         txtReportInfo: prepared.reportInfo,
       },
-      data: mapRows(prepared.report.lines, beginningBalancePrintLineKeys),
+      data: mapRows(prepared.report.lines, glBeginningBalancePrintLineKeys),
     });
   } catch (error: unknown) {
-    console.error("printBeginningBalance error:", error);
+    console.error("printGLBeginningBalance error:", error);
 
     return res.status(500).json({
       success: false,
@@ -816,7 +816,7 @@ const excelDate = (value: unknown): string => {
   return monthName ? `${day}-${monthName}-${year}` : String(value);
 };
 
-export const downloadBeginningBalanceExcel = async (
+export const downloadGLBeginningBalanceExcel = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<Response> => {
@@ -829,7 +829,7 @@ export const downloadBeginningBalanceExcel = async (
 
     const { report, reportInfo } = prepared;
 
-    const buffer = await buildBeginningBalanceWorkbook({
+    const buffer = await buildGLBeginningBalanceWorkbook({
       coName: report.header.fconame,
       heading: "Beginning Balance",
       branch: report.header.fbrname,
@@ -843,12 +843,12 @@ export const downloadBeginningBalanceExcel = async (
       "Content-Type",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     );
-    res.setHeader("Content-Disposition", 'attachment; filename="BeginningBalance.xlsx"');
+    res.setHeader("Content-Disposition", 'attachment; filename="GLBeginningBalance.xlsx"');
     res.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
 
     return res.status(200).send(buffer);
   } catch (error: unknown) {
-    console.error("downloadBeginningBalanceExcel error:", error);
+    console.error("downloadGLBeginningBalanceExcel error:", error);
 
     return res.status(500).json({
       success: false,

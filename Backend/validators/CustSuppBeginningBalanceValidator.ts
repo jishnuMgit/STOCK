@@ -6,7 +6,7 @@ import {
   getUserStatus,
   idleUserMessage,
 } from "./common.js";
-import { toAmount } from "./BeginningBalanceValidator.js";
+import { toAmount } from "./GLBeginningBalanceValidator.js";
 
 /* =========================================================
    CUSTOMER/SUPPLIER BEGINNING BALANCE - validations (the old form's ValidateMe + ValidateGrid)

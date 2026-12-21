@@ -1,11 +1,11 @@
-import { savedByInfo } from "../../../utils/savedByInfo.js";
+import { savedByInfo } from "../../../../utils/savedByInfo.js";
 import type { PoolClient } from "pg";
-import pool from "../../../DB/db.js";
-import { resolveServerDate } from "../../common/DateTimeService.js";
-import { toAmount } from "../../../validators/BeginningBalanceValidator.js";
+import pool from "../../../../DB/db.js";
+import { resolveServerDate } from "../../../common/DateTimeService.js";
+import { toAmount } from "../../../../validators/GLBeginningBalanceValidator.js";
 
 /* =========================================================
-   FINANCE > TRANSACTION > BEGINNING BALANCE - calls dbo.sp_pagebeginningbalance
+   FINANCE > TRANSACTION > BEGINNING BALANCE - calls dbo.sp_pageglbeginningbalance
    (the port of the old SP_frmBeginningBal) and, for what the screen loads first,
    the same database functions the other screens use (the Branch box of Beginning
    Stock, the account and cost center boxes of Receipt).
@@ -17,15 +17,15 @@ import { toAmount } from "../../../validators/BeginningBalanceValidator.js";
 const strDocType = "BG";
 const DOC_NO = "BG";
 
-export type BeginningBalanceBranch = { fbrid: string; fbrname: string };
+export type GLBeginningBalanceBranch = { fbrid: string; fbrname: string };
 
-export type BeginningBalanceAccount = {
+export type GLBeginningBalanceAccount = {
   faccountid: string;
   faccountname: string | null;
   fhavecc: boolean | null;
 };
 
-export type BeginningBalanceCostCenter = {
+export type GLBeginningBalanceCostCenter = {
   fccid: string;
   fccname: string | null;
 };
@@ -35,10 +35,10 @@ export type BeginningBalanceCostCenter = {
    position order of the Branch screen
 ========================================================= */
 
-export async function getBeginningBalanceBranchListService(
+export async function getGLBeginningBalanceBranchListService(
   PstrCoID: string,
   PstrUserID: string
-): Promise<BeginningBalanceBranch[]> {
+): Promise<GLBeginningBalanceBranch[]> {
   const result = await pool.query(
     `
     SELECT fbrid, fbrname
@@ -58,7 +58,7 @@ export async function getBeginningBalanceBranchListService(
    tbldefaultbranch - the Set Default Branch screen). Empty when none is set.
 ========================================================= */
 
-export async function getBeginningBalanceDefaultBranchService(
+export async function getGLBeginningBalanceDefaultBranchService(
   PstrCoID: string,
   PstrUserID: string
 ): Promise<string> {
@@ -76,11 +76,11 @@ export async function getBeginningBalanceDefaultBranchService(
    the same rows. fhavecc says the account needs a cost center.
 ========================================================= */
 
-export async function getBeginningBalanceAccountListService(
+export async function getGLBeginningBalanceAccountListService(
   PstrCoID: string
 ): Promise<{
-  byId: BeginningBalanceAccount[];
-  byName: BeginningBalanceAccount[];
+  byId: GLBeginningBalanceAccount[];
+  byName: GLBeginningBalanceAccount[];
 }> {
   const byId = await pool.query(
     `SELECT faccountid, faccountname, fhavecc FROM dbo.filllookupbegbalaccountid($1::varchar)`,
@@ -99,9 +99,9 @@ export async function getBeginningBalanceAccountListService(
    COST CENTERS of the company (dbo.fillcostcenters)
 ========================================================= */
 
-export async function getBeginningBalanceCostCenterListService(
+export async function getGLBeginningBalanceCostCenterListService(
   PstrCoID: string
-): Promise<BeginningBalanceCostCenter[]> {
+): Promise<GLBeginningBalanceCostCenter[]> {
   const result = await pool.query(
     `SELECT fccid, fccname FROM dbo.fillcostcenters($1::varchar)`,
     [PstrCoID]
@@ -116,7 +116,7 @@ export async function getBeginningBalanceCostCenterListService(
 ========================================================= */
 
 // the dates come back as text, so no time zone can move them
-export type BeginningBalanceHeader = {
+export type GLBeginningBalanceHeader = {
   fdate: string | null;
   fcuserid: string | null;
   fcuserdate: string | null;
@@ -129,7 +129,7 @@ export type BeginningBalanceHeader = {
   fpost: boolean;
 };
 
-export type BeginningBalanceLine = {
+export type GLBeginningBalanceLine = {
   fslno: number;
   faccountid: string;
   fccid: string | null;
@@ -149,7 +149,7 @@ async function fetchCursor<T>(
 
   await client.query(
     `
-    CALL dbo.sp_pagebeginningbalance(
+    CALL dbo.sp_pageglbeginningbalance(
       p_strmode       => $1::varchar,
       p_pstrcoid      => $2::varchar,
       p_pstryear      => $3::varchar,
@@ -166,13 +166,13 @@ async function fetchCursor<T>(
   return result.rows as T[];
 }
 
-export async function getBeginningBalanceService(
+export async function getGLBeginningBalanceService(
   PstrCoID: string,
   PstrYear: string,
   lkpBranch: string
 ): Promise<{
-  header: BeginningBalanceHeader | null;
-  lines: BeginningBalanceLine[];
+  header: GLBeginningBalanceHeader | null;
+  lines: GLBeginningBalanceLine[];
   posted: boolean;
 }> {
   const client: PoolClient = await pool.connect();
@@ -180,11 +180,11 @@ export async function getBeginningBalanceService(
   try {
     await client.query("BEGIN");
 
-    const header = await fetchCursor<BeginningBalanceHeader>(
+    const header = await fetchCursor<GLBeginningBalanceHeader>(
       client, "GHD", PstrCoID, PstrYear, lkpBranch
     );
 
-    const lines = await fetchCursor<BeginningBalanceLine>(
+    const lines = await fetchCursor<GLBeginningBalanceLine>(
       client, "GTL", PstrCoID, PstrYear, lkpBranch
     );
 
@@ -197,7 +197,7 @@ export async function getBeginningBalanceService(
     };
   } catch (error: unknown) {
     await client.query("ROLLBACK");
-    console.error("getBeginningBalanceService error:", error);
+    console.error("getGLBeginningBalanceService error:", error);
     throw error;
   } finally {
     client.release();
@@ -229,7 +229,7 @@ async function callSp(
 ): Promise<void> {
   await client.query(
     `
-    CALL dbo.sp_pagebeginningbalance(
+    CALL dbo.sp_pageglbeginningbalance(
       p_strmode       => $1::varchar,
       p_pstrcoid      => $2::varchar,
       p_pstryear      => $3::varchar,
@@ -279,7 +279,7 @@ async function callSp(
    user and the time of the Modify go into the modified-by columns.
 ========================================================= */
 
-export interface BeginningBalanceRowPayload {
+export interface GLBeginningBalanceRowPayload {
   lkpAccountID: string;
   lkpCCID?: string | null;
   txtDebit?: string | number | null;
@@ -296,7 +296,7 @@ type AuditLine = {
   credit: number;
 };
 
-export type BeginningBalanceSaveResult = {
+export type GLBeginningBalanceSaveResult = {
   mode: "S" | "M";
   lines: number;
   totalDebit: number;
@@ -318,7 +318,7 @@ const label = (line: { account: string; costCenter: string }) =>
     ? `'${line.account}'`
     : `'${line.account}' (C.C. ${line.costCenter})`;
 
-export async function saveBeginningBalanceService(p: {
+export async function saveGLBeginningBalanceService(p: {
   PstrCoID: string;
   PstrYear: string;
   lkpBranch: string;
@@ -326,11 +326,11 @@ export async function saveBeginningBalanceService(p: {
   dtpDate: string;
   // fdoctypeno, built by the frontend (getDocTypeNo) and passed on unchanged
   txtDocTypeNo: string;
-  rows: BeginningBalanceRowPayload[];
+  rows: GLBeginningBalanceRowPayload[];
   PstrUserID: string;
   // the time the page got from /datetime/server-date (checked here; the server's own time when it is missing or wrong)
   dtpServerDate?: string;
-}): Promise<BeginningBalanceSaveResult> {
+}): Promise<GLBeginningBalanceSaveResult> {
   const client: PoolClient = await pool.connect();
 
   try {
@@ -343,12 +343,12 @@ export async function saveBeginningBalanceService(p: {
     // audit note)
     const header =
       (
-        await fetchCursor<BeginningBalanceHeader>(
+        await fetchCursor<GLBeginningBalanceHeader>(
           client, "GHD", p.PstrCoID, p.PstrYear, p.lkpBranch
         )
       )[0] ?? null;
 
-    const before = await fetchCursor<BeginningBalanceLine>(
+    const before = await fetchCursor<GLBeginningBalanceLine>(
       client, "GTL", p.PstrCoID, p.PstrYear, p.lkpBranch
     );
 
@@ -428,7 +428,7 @@ export async function saveBeginningBalanceService(p: {
       after.map((line) => [keyOf(line.account, line.costCenter), line])
     );
 
-    const changedLines: BeginningBalanceSaveResult["changedLines"] = [];
+    const changedLines: GLBeginningBalanceSaveResult["changedLines"] = [];
 
     for (const line of after) {
       const old = beforeByKey.get(keyOf(line.account, line.costCenter));
@@ -475,7 +475,7 @@ export async function saveBeginningBalanceService(p: {
     };
   } catch (error: unknown) {
     await client.query("ROLLBACK");
-    console.error("saveBeginningBalanceService error:", error);
+    console.error("saveGLBeginningBalanceService error:", error);
     throw error;
   } finally {
     client.release();
@@ -484,10 +484,10 @@ export async function saveBeginningBalanceService(p: {
 
 // the audit note of a save: the branch, the date, the totals - and WHAT was
 // added, changed and removed (each line with its account and amounts)
-export function buildBeginningBalanceAuditNote(
+export function buildGLBeginningBalanceAuditNote(
   lkpBranch: string,
   dtpDate: string,
-  result: BeginningBalanceSaveResult
+  result: GLBeginningBalanceSaveResult
 ): string {
   const showDate = (value: string) => value.split("-").reverse().join("/");
   const entry = (line: AuditLine) =>
@@ -530,22 +530,22 @@ export function buildBeginningBalanceAuditNote(
    transaction. The lines are read first, for the audit note.
 ========================================================= */
 
-export async function deleteBeginningBalanceService(p: {
+export async function deleteGLBeginningBalanceService(p: {
   PstrCoID: string;
   PstrYear: string;
   lkpBranch: string;
   PstrUserID: string;
-}): Promise<{ lines: BeginningBalanceLine[]; date: string | null }> {
+}): Promise<{ lines: GLBeginningBalanceLine[]; date: string | null }> {
   const client: PoolClient = await pool.connect();
 
   try {
     await client.query("BEGIN");
 
-    const header = await fetchCursor<BeginningBalanceHeader>(
+    const header = await fetchCursor<GLBeginningBalanceHeader>(
       client, "GHD", p.PstrCoID, p.PstrYear, p.lkpBranch
     );
 
-    const lines = await fetchCursor<BeginningBalanceLine>(
+    const lines = await fetchCursor<GLBeginningBalanceLine>(
       client, "GTL", p.PstrCoID, p.PstrYear, p.lkpBranch
     );
 
@@ -562,7 +562,7 @@ export async function deleteBeginningBalanceService(p: {
     return { lines, date: header[0]?.fdate ?? null };
   } catch (error: unknown) {
     await client.query("ROLLBACK");
-    console.error("deleteBeginningBalanceService error:", error);
+    console.error("deleteGLBeginningBalanceService error:", error);
     throw error;
   } finally {
     client.release();
@@ -570,10 +570,10 @@ export async function deleteBeginningBalanceService(p: {
 }
 
 // the audit note of a Delete: the branch, the date, the totals - and WHAT went
-export function buildBeginningBalanceDeleteAuditNote(
+export function buildGLBeginningBalanceDeleteAuditNote(
   lkpBranch: string,
   dtpDate: string | null,
-  lines: BeginningBalanceLine[]
+  lines: GLBeginningBalanceLine[]
 ): string {
   const showDate = (value: string) => value.split("-").reverse().join("/");
 
@@ -598,19 +598,19 @@ export function buildBeginningBalanceDeleteAuditNote(
 }
 
 /* =========================================================
-   POST (the Post button): dbo.sp_pagebeginningbalancepost - the port of the old
+   POST (the Post button): dbo.sp_pageglbeginningbalancepost - the port of the old
    SP_frmFinDocPost, Beginning Balance branch. One transaction: the unposted lines
    of the branch and year (tblfintrans and tblarap) are marked posted. The lines
    are read first, for the audit note. Posting locks the balance.
 ========================================================= */
 
-export async function postBeginningBalanceService(p: {
+export async function postGLBeginningBalanceService(p: {
   PstrCoID: string;
   PstrYear: string;
   lkpBranch: string;
   PstrUserID: string;
 }): Promise<{
-  lines: BeginningBalanceLine[];
+  lines: GLBeginningBalanceLine[];
   date: string | null;
   // the documents posted by this call (the old @@intDocPostCount)
   count: number;
@@ -620,17 +620,17 @@ export async function postBeginningBalanceService(p: {
   try {
     await client.query("BEGIN");
 
-    const header = await fetchCursor<BeginningBalanceHeader>(
+    const header = await fetchCursor<GLBeginningBalanceHeader>(
       client, "GHD", p.PstrCoID, p.PstrYear, p.lkpBranch
     );
 
-    const lines = await fetchCursor<BeginningBalanceLine>(
+    const lines = await fetchCursor<GLBeginningBalanceLine>(
       client, "GTL", p.PstrCoID, p.PstrYear, p.lkpBranch
     );
 
     const result = await client.query(
       `
-      CALL dbo.sp_pagebeginningbalancepost(
+      CALL dbo.sp_pageglbeginningbalancepost(
         p_pstrcoid        => $1::varchar,
         p_pstryear        => $2::varchar,
         p_strbrid         => $3::varchar,
@@ -651,7 +651,7 @@ export async function postBeginningBalanceService(p: {
     };
   } catch (error: unknown) {
     await client.query("ROLLBACK");
-    console.error("postBeginningBalanceService error:", error);
+    console.error("postGLBeginningBalanceService error:", error);
     throw error;
   } finally {
     client.release();
@@ -659,10 +659,10 @@ export async function postBeginningBalanceService(p: {
 }
 
 // the audit note of a Post: the branch, the date, the totals - and each line as posted
-export function buildBeginningBalancePostAuditNote(
+export function buildGLBeginningBalancePostAuditNote(
   lkpBranch: string,
   dtpDate: string | null,
-  lines: BeginningBalanceLine[]
+  lines: GLBeginningBalanceLine[]
 ): string {
   const showDate = (value: string) => value.split("-").reverse().join("/");
 
@@ -695,7 +695,7 @@ export function buildBeginningBalancePostAuditNote(
    company name from the application).
 ========================================================= */
 
-export type BeginningBalancePrintLine = {
+export type GLBeginningBalancePrintLine = {
   faccountid: string;
   faccountname: string | null;
   faccountlevel: number | null;
@@ -704,7 +704,7 @@ export type BeginningBalancePrintLine = {
   fcredit: string;
 };
 
-export async function getBeginningBalancePrintService(
+export async function getGLBeginningBalancePrintService(
   PstrCoID: string,
   lkpBranch: string,
   year: number
@@ -716,14 +716,14 @@ export async function getBeginningBalancePrintService(
     // "<user>  dd/mm/yyyy hh:mm" of the save: the "Created By" line at the bottom right of the print
     fsavedby: string;
   };
-  lines: BeginningBalancePrintLine[];
+  lines: GLBeginningBalancePrintLine[];
 }> {
   const cursorName =
     `cur_bbalprint_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
 
   const client: PoolClient = await pool.connect();
 
-  let lines: BeginningBalancePrintLine[];
+  let lines: GLBeginningBalancePrintLine[];
 
   try {
     await client.query("BEGIN");
@@ -748,10 +748,10 @@ export async function getBeginningBalancePrintService(
 
     await client.query("COMMIT");
 
-    lines = result.rows as BeginningBalancePrintLine[];
+    lines = result.rows as GLBeginningBalancePrintLine[];
   } catch (error: unknown) {
     await client.query("ROLLBACK");
-    console.error("getBeginningBalancePrintService error:", error);
+    console.error("getGLBeginningBalancePrintService error:", error);
     throw error;
   } finally {
     client.release();
@@ -768,7 +768,7 @@ export async function getBeginningBalancePrintService(
   );
 
   // the date of the balance and who created it (the saved document's header)
-  const saved = await getBeginningBalanceService(PstrCoID, String(year), lkpBranch);
+  const saved = await getGLBeginningBalanceService(PstrCoID, String(year), lkpBranch);
 
   return {
     header: {

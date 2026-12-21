@@ -3,16 +3,16 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { tryGetServerDate } from "../../../../utils/serverDate";
 import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import { buildFileName } from "../../../../utils/fileName";
-import BeginningBalanceHeader from "../../../../components/Transaction/BeginningBalance/BeginningBalanceHeader";
-import BeginningBalanceTable from "../../../../components/Transaction/BeginningBalance/BeginningBalanceTable";
-import BeginningBalanceFooter from "../../../../components/Transaction/BeginningBalance/BeginningBalanceFooter";
+import GLBeginningBalanceHeader from "../../../../components/Transaction/GLBeginningBalance/GLBeginningBalanceHeader";
+import GLBeginningBalanceTable from "../../../../components/Transaction/GLBeginningBalance/GLBeginningBalanceTable";
+import GLBeginningBalanceFooter from "../../../../components/Transaction/GLBeginningBalance/GLBeginningBalanceFooter";
 import ReportPreview from "../../../../components/common/ReportPreview";
-import { buildBeginningBalancePdf } from "../../../../components/Transaction/BeginningBalance/BeginningBalancePdf";
+import { buildGLBeginningBalancePdf } from "../../../../components/Transaction/GLBeginningBalance/GLBeginningBalancePdf";
 import {
   buildHtml,
-  printBeginningBalanceReport,
+  printGLBeginningBalanceReport,
   type PrintReport,
-} from "../../../../components/Transaction/BeginningBalance/RptBeginningBalance";
+} from "../../../../components/Transaction/GLBeginningBalance/RptGLBeginningBalance";
 import {
   MENU_ID,
   api,
@@ -20,10 +20,10 @@ import {
   formatAmount,
   padRows,
   toAmount,
-  useBeginningBalanceLookups,
-  type BeginningBalanceRow,
+  useGLBeginningBalanceLookups,
+  type GLBeginningBalanceRow,
   type Option,
-} from "../../../../components/Transaction/BeginningBalance/BeginningBalanceShared";
+} from "../../../../components/Transaction/GLBeginningBalance/GLBeginningBalanceShared";
 import { useCtrlShortcuts } from "../../../../hooks/useCtrlShortcuts";
 import { useButtonPermissions } from "../../../../hooks/useButtonPermissions";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
@@ -54,7 +54,7 @@ const SCREEN_TITLE = "GL. Beginning Balance";
 const DOC_TYPE = "BG";
 const DOC_NO = "BG";
 
-const BeginningBalance: React.FC = () => {
+const GLBeginningBalance: React.FC = () => {
   const PstrYear = localStorage.getItem("PstrYear") ?? "";
 
   const perms = useButtonPermissions(MENU_ID);
@@ -65,7 +65,7 @@ const BeginningBalance: React.FC = () => {
 
   // the head accounts and the cost centers of the grid's boxes
   const { accountsByID, accountsByName, costCenters } =
-    useBeginningBalanceLookups(notify);
+    useGLBeginningBalanceLookups(notify);
 
   const [lkpBranch, setLkpBranch] = useState<Option | null>(null);
   // the branch list and the user's default branch have been loaded (the cursor can start)
@@ -73,7 +73,7 @@ const BeginningBalance: React.FC = () => {
   const handleBranchesLoaded = useCallback(() => setBranchesLoaded(true), []);
   // yyyy-mm-dd
   const [dtpDate, setDtpDate] = useState(() => defaultDate(PstrYear));
-  const [rows, setRows] = useState<BeginningBalanceRow[]>(() => padRows([]));
+  const [rows, setRows] = useState<GLBeginningBalanceRow[]>(() => padRows([]));
   // the branch has a balance: the button says Modify, not Save
   const [chkSaved, setChkSaved] = useState(false);
   // posted: the page is locked
@@ -127,7 +127,7 @@ const BeginningBalance: React.FC = () => {
         const PstrCoID = localStorage.getItem("PstrCoID");
 
         if (!PstrCoID) {
-          notify.error("getBeginningBalance: no PstrCoID in localStorage");
+          notify.error("getGLBeginningBalance: no PstrCoID in localStorage");
           return;
         }
 
@@ -138,7 +138,7 @@ const BeginningBalance: React.FC = () => {
         });
 
         const response = await fetch(
-          `${api}/BeginningBalance/getBeginningBalance?${params.toString()}`,
+          `${api}/GLBeginningBalance/getGLBeginningBalance?${params.toString()}`,
           { credentials: "include" },
         );
 
@@ -152,7 +152,7 @@ const BeginningBalance: React.FC = () => {
           return;
         }
 
-        const lines: BeginningBalanceRow[] = (result.data || []).map(
+        const lines: GLBeginningBalanceRow[] = (result.data || []).map(
           (row: {
             lkpAccountID: string;
             lkpCCID: string | null;
@@ -161,9 +161,9 @@ const BeginningBalance: React.FC = () => {
           }) => ({
             lkpAccountID: row.lkpAccountID,
             lkpCCID: row.lkpCCID ?? "",
-            // a zero amount is left blank
-            txtDebit: toAmount(String(row.txtDebit ?? "")) === 0 ? "" : String(row.txtDebit),
-            txtCredit: toAmount(String(row.txtCredit ?? "")) === 0 ? "" : String(row.txtCredit),
+            // a saved line has an amount: the other one shows 0.00
+            txtDebit: toAmount(String(row.txtDebit ?? "")) === 0 ? "0.00" : String(row.txtDebit),
+            txtCredit: toAmount(String(row.txtCredit ?? "")) === 0 ? "0.00" : String(row.txtCredit),
           }),
         );
 
@@ -186,7 +186,7 @@ const BeginningBalance: React.FC = () => {
       } catch (error: unknown) {
         if (requestNo !== loadRequest.current) return;
 
-        console.error("getBeginningBalance error:", error);
+        console.error("getGLBeginningBalance error:", error);
         notify.error("Failed to load the Beginning Balance");
       }
     };
@@ -297,7 +297,7 @@ const BeginningBalance: React.FC = () => {
       // the time of the save: the database server's clock (the common /datetime/server-date), written on every line
       const dtpServerDate = await tryGetServerDate();
 
-      const response = await fetch(`${api}/BeginningBalance/saveBeginningBalance`, {
+      const response = await fetch(`${api}/GLBeginningBalance/saveGLBeginningBalance`, {
         method: "POST",
         credentials: "include", // the server checks the session, the user and the rights
         headers: { "Content-Type": "application/json" },
@@ -335,7 +335,7 @@ const BeginningBalance: React.FC = () => {
         setReloadKey((previous) => previous + 1);
       });
     } catch (error: unknown) {
-      console.error("saveBeginningBalance error:", error);
+      console.error("saveGLBeginningBalance error:", error);
       notify.error(chkSaved ? "Not modified, try again" : "Not saved, try again");
     } finally {
       setSaving(false);
@@ -368,7 +368,7 @@ const BeginningBalance: React.FC = () => {
     setSaving(true);
 
     try {
-      const response = await fetch(`${api}/BeginningBalance/deleteBeginningBalance`, {
+      const response = await fetch(`${api}/GLBeginningBalance/deleteGLBeginningBalance`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -391,7 +391,7 @@ const BeginningBalance: React.FC = () => {
         setReloadKey((previous) => previous + 1);
       });
     } catch (error: unknown) {
-      console.error("deleteBeginningBalance error:", error);
+      console.error("deleteGLBeginningBalance error:", error);
       notify.error("Not deleted, try again");
     } finally {
       setSaving(false);
@@ -428,7 +428,7 @@ const BeginningBalance: React.FC = () => {
     setSaving(true);
 
     try {
-      const response = await fetch(`${api}/BeginningBalance/postBeginningBalance`, {
+      const response = await fetch(`${api}/GLBeginningBalance/postGLBeginningBalance`, {
         method: "POST",
         credentials: "include", // the server checks the session, the user and the rights
         headers: { "Content-Type": "application/json" },
@@ -453,7 +453,7 @@ const BeginningBalance: React.FC = () => {
         setReloadKey((previous) => previous + 1);
       });
     } catch (error: unknown) {
-      console.error("postBeginningBalance error:", error);
+      console.error("postGLBeginningBalance error:", error);
       notify.error("Not posted, try again");
     } finally {
       setSaving(false);
@@ -497,7 +497,7 @@ const BeginningBalance: React.FC = () => {
     setSaving(true);
 
     try {
-      const response = await fetch(`${api}/BeginningBalance/printBeginningBalance`, {
+      const response = await fetch(`${api}/GLBeginningBalance/printGLBeginningBalance`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -520,7 +520,7 @@ const BeginningBalance: React.FC = () => {
         fileBase: buildFileName("BG", lkpBranch.value),
       });
     } catch (error: unknown) {
-      console.error("printBeginningBalance error:", error);
+      console.error("printGLBeginningBalance error:", error);
       notify.error("Cannot connect to Beginning Balance API.");
     } finally {
       setSaving(false);
@@ -531,7 +531,7 @@ const BeginningBalance: React.FC = () => {
   const fetchExcel = async (): Promise<Blob | null> => {
     if (!preview) return null;
 
-    const response = await fetch(`${api}/BeginningBalance/downloadBeginningBalanceExcel`, {
+    const response = await fetch(`${api}/GLBeginningBalance/downloadGLBeginningBalanceExcel`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -548,7 +548,7 @@ const BeginningBalance: React.FC = () => {
       } catch {
         message =
           response.status === 404
-            ? "Excel is not available: the downloadBeginningBalanceExcel route was not found (404)"
+            ? "Excel is not available: the downloadGLBeginningBalanceExcel route was not found (404)"
             : `Could not create the Excel file (error ${response.status})`;
       }
 
@@ -597,7 +597,7 @@ const BeginningBalance: React.FC = () => {
 
   useCtrlShortcuts(
     preview
-      ? { p: () => printBeginningBalanceReport(preview.report) }
+      ? { p: () => printGLBeginningBalanceReport(preview.report) }
       : { s: handleSave, d: handleDelete, p: handlePrint, o: handlePost }
   );
 
@@ -616,7 +616,7 @@ const BeginningBalance: React.FC = () => {
       `}</style>
       <main className="relative mx-auto h-fit lg:w-275 md:w-[55%] max-w-362.5 min-w-[950px] overflow-hidden bg-white border border-gray-400 text-[#202020]">
         <div className="flex h-full w-full flex-col">
-          <BeginningBalanceHeader
+          <GLBeginningBalanceHeader
             lkpBranch={lkpBranch}
             onBranchChange={setLkpBranch}
             dtpDate={dtpDate}
@@ -625,7 +625,7 @@ const BeginningBalance: React.FC = () => {
             onBranchesLoaded={handleBranchesLoaded}
           />
 
-          <BeginningBalanceTable
+          <GLBeginningBalanceTable
             rows={rows}
             setRows={setRows}
             accountsByID={accountsByID}
@@ -635,7 +635,7 @@ const BeginningBalance: React.FC = () => {
             onRemoveRow={handleRemoveRow}
           />
 
-          <BeginningBalanceFooter
+          <GLBeginningBalanceFooter
             txtDebitTotal={formatAmount(totalDebit)}
             txtCreditTotal={formatAmount(totalCredit)}
             txtDifference={formatAmount(difference)}
@@ -672,8 +672,8 @@ const BeginningBalance: React.FC = () => {
             '<col style="width:55%" /><col style="width:6%" />',
           )}
           fileBase={preview.fileBase}
-          onPrint={() => printBeginningBalanceReport(preview.report)}
-          buildPdf={() => buildBeginningBalancePdf(preview.report)}
+          onPrint={() => printGLBeginningBalanceReport(preview.report)}
+          buildPdf={() => buildGLBeginningBalancePdf(preview.report)}
           fetchExcel={fetchExcel}
           onClose={() => setPreview(null)}
         />
@@ -682,4 +682,4 @@ const BeginningBalance: React.FC = () => {
   );
 };
 
-export default BeginningBalance;
+export default GLBeginningBalance;

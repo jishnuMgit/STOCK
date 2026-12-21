@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { tryGetServerDate } from "../utils/serverDate";
 import { getDocTypeNo } from "../utils/docTypeNo";
-import type { PrintReport } from "../components/Transaction/CSBeginningBalance/RptCSBeginningBalance";
+import type { PrintReport } from "../components/Transaction/CustSuppBeginningBalance/RptCustSuppBeginningBalance";
 
 // the doc type of this screen's rows in tblarap / tblcsbg
 const DOC_TYPE = "BG";
@@ -86,7 +86,7 @@ const keys = () => ({
   PstrYear: localStorage.getItem("PstrYear") ?? "",
 });
 
-export function useCSBeginningBalance() {
+export function useCustSuppBeginningBalance() {
   const [loading, setLoading] = useState(false);
 
   // the buttons wait while a save, delete or post is running
