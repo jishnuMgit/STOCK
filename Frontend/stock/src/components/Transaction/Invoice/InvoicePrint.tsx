@@ -141,7 +141,7 @@ const PartyTable: React.FC<{
       <colgroup>
         <col style={{ width: "17%" }} />
         <col style={{ width: "33%" }} />
-        <col style={{ width: "33%" }} />
+        <col style={{ width: "32.5%" }} />
         <col style={{ width: "17%" }} />
       </colgroup>
       <thead style={{border:"1px solid #DEDEDE"}}>
@@ -238,10 +238,10 @@ const InvoiceTop: React.FC<{
       <div className="inv-top">
         <table className="inv-info">
           <colgroup>
-            <col style={{ width: "27%" }} />
-            <col style={{ width: "27%" }} />
-            <col style={{ width: "28%" }} />
-            <col style={{ width: "18%" }} />
+            <col style={{ width: "25%" }} />
+            <col style={{ width: "25%" }} />
+            <col style={{ width: "25%" }} />
+            <col style={{ width: "25%" }} />
           </colgroup>
           <tbody>
             {info.map((r) => (
@@ -604,6 +604,13 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
 
                               {data.bank && (
                                 <table className="inv-bank">
+                                   <colgroup>
+                                    <col style={{ width: "auto" }} />
+                                    <col style={{ width: "19%" }} />
+                                    <col style={{ width: "22%" }} />
+                                     <col style={{ width: "19%" }} />
+                                     <col style={{ width: "13%" }} />
+                                  </colgroup>
                                   <thead>
                                     <tr>
                                       <th>Beneficiary Name</th>
