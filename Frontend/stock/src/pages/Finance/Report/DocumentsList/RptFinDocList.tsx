@@ -52,6 +52,9 @@ const documentColumns = [
 ];
 
 // the Document No. boxes: the same size as the date boxes beside them (154 px, 30 px high)
+// the most a Document No. can hold: the database column (tblfintrans.fdocno) is 14 characters, e.g. JD-26000001
+const DOC_NO_MAX_LENGTH = 14;
+
 const docNoInputClass =
   "h-7.5 w-38.5 rounded-sm border border-gray-300 bg-white px-2 text-[14px] text-[#172b43] outline-none";
 
@@ -405,6 +408,7 @@ const RptFinDocList: React.FC = () => {
                       type="text"
                       aria-label="From Document No."
                       autoComplete="off"
+                      maxLength={DOC_NO_MAX_LENGTH}
                       value={txtFromDocNo}
                       onChange={(event) => setTxtFromDocNo(event.target.value.toUpperCase())}
                       onBlur={copyFromToTo}
@@ -417,6 +421,7 @@ const RptFinDocList: React.FC = () => {
                       type="text"
                       aria-label="To Document No."
                       autoComplete="off"
+                      maxLength={DOC_NO_MAX_LENGTH}
                       value={txtToDocNo}
                       onChange={(event) => setTxtToDocNo(event.target.value.toUpperCase())}
                       className={docNoInputClass}
