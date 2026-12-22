@@ -141,7 +141,7 @@ const PartyTable: React.FC<{
       <colgroup>
         <col style={{ width: "17%" }} />
         <col style={{ width: "33%" }} />
-        <col style={{ width: "33%" }} />
+        <col style={{ width: "32.5%" }} />
         <col style={{ width: "17%" }} />
       </colgroup>
       <thead style={{border:"1px solid #DEDEDE"}}>
@@ -201,6 +201,18 @@ const InvoiceTop: React.FC<{
       v: data.issueDate,
       h: data.issueDate_ar,
     },
+    {
+      en: "Reference",
+      v: data.freference ?? "",
+      h: "",
+      arabic: false,
+    },
+    {
+      en: "Payment Terms",
+      v: data.fpaymentterms ?? "",
+      h: "",
+      arabic: false,
+    },
   ];
 
   return (
@@ -227,7 +239,7 @@ const InvoiceTop: React.FC<{
       </div>
 
       {/* title bar */}
-      <div className="inv-title" style={{marginTop:"40px"}}>
+      <div className="inv-title" style={{marginTop:"40px",width: "calc(100% )"}}>
         {data.heading || "TAX INVOICE - فاتورة ضريبية"}
         <span className="inv-pageno">
           Page {page} of {totalPages}
@@ -238,22 +250,28 @@ const InvoiceTop: React.FC<{
       <div className="inv-top">
         <table className="inv-info">
           <colgroup>
-            <col style={{ width: "27%" }} />
-            <col style={{ width: "27%" }} />
-            <col style={{ width: "28%" }} />
-            <col style={{ width: "18%" }} />
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "30%" }} />
+            <col style={{ width: "30%" }} />
+            <col style={{ width: "20%" }} />
           </colgroup>
           <tbody>
             {info.map((r) => (
-              <tr key={r.en}>
+              <tr key={r.en} className={r.arabic === false ? "inv-no-arabic" : ""}>
                 <td>{r.en}<span className="inv-colon">:</span></td>
-                <td className={r.big ? "inv-docno" : ""}>{r.v}</td>
-                <td  className={`inv-right ${r.big ? "inv-docno" : ""}`}>
-                  {r.h}
-                </td>
-                <td dir="rtl" className="inv-right">
-                  <span className="inv-colon-ar">:</span>{r.ar}
-                </td>
+                {r.arabic === false ? (
+                  <td colSpan={3} className={r.big ? "inv-docno" : ""}>{r.v}</td>
+                ) : (
+                  <>
+                    <td className={r.big ? "inv-docno" : ""}>{r.v}</td>
+                    <td className={`inv-right ${r.big ? "inv-docno" : ""}`}>
+                      {r.h}
+                    </td>
+                    <td dir="rtl" className="inv-right">
+                      <span className="inv-colon-ar">:</span>{r.ar}
+                    </td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>
@@ -479,7 +497,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                           />
 
                           {pageIndex === 0 && (
-                            <div className="inv-parties" >
+                            <div className="inv-parties">
                               <PartyTable
                                 party={data.buyer}
                                 enTitle="Buyer"
@@ -579,7 +597,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
   <td className="inv-right">{formatAmount(data.taxableAmt15Per)}</td>
 </tr>
                                     <tr>
-                                      <td>Total VAT</td>
+                                      <td>Total VAT Amount</td>
                                       <td dir="rtl" className="inv-right">إجمالي مبلغ ضريبة القيمة المضافة</td>
                                       <td className="inv-right">{formatAmount(data.totalVat)}</td>
                                     </tr>
@@ -604,6 +622,13 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
 
                               {data.bank && (
                                 <table className="inv-bank">
+                                   <colgroup>
+                                    <col style={{ width: "auto" }} />
+                                    <col style={{ width: "21%" }} />
+                                    <col style={{ width: "22%" }} />
+                                     <col style={{ width: "19%" }} />
+                                     <col style={{ width: "12%" }} />
+                                  </colgroup>
                                   <thead>
                                     <tr>
                                       <th>Beneficiary Name</th>
@@ -616,7 +641,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                   </thead>
                                   <tbody>
                                     <tr>
-                                       <td>{data.bank.beneficiary}</td>
+                                       <td >{data.bank.beneficiary}</td>
                                       <td>{data.bank.bank}</td>
                                       <td>{data.bank.iban}</td>
                                       <td>{data.bank.accountNumber}</td>
@@ -697,10 +722,12 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
 
                   /* info + qr */
                   .inv-top {
-                    display: grid; grid-template-columns: 76% 24%;
-                    height: 18mm; margin-top: 1.5mm; border: 1px solid #cfcfcf;
+                    display: block;
+                    width: 100%;
+                    height: auto;
+                    margin-top: 1.5mm;
                   }
-                  .inv-info { width: 132%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+                  .inv-info { width: 100%; height: auto; border-collapse: collapse; table-layout: fixed; }
                   .inv-info td {
                     position: relative; height: 6mm; padding: 0 2mm; border: 1px solid #cfcfcf;
                     vertical-align: middle; font-size: 9pt;
