@@ -248,7 +248,7 @@ const InvoiceTop: React.FC<{
 
       {/* info + QR */}
       <div className="inv-top">
-        <table className="inv-info" style={{marginTop:"-6px"}}>
+        <table className="inv-info">
           <colgroup>
             <col style={{ width: "25%" }} />
             <col style={{ width: "25%" }} />
@@ -497,7 +497,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                           />
 
                           {pageIndex === 0 && (
-                            <div className="inv-parties" style={{marginTop:"50px"}}>
+                            <div className="inv-parties">
                               <PartyTable
                                 party={data.buyer}
                                 enTitle="Buyer"
@@ -624,10 +624,10 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                 <table className="inv-bank">
                                    <colgroup>
                                     <col style={{ width: "auto" }} />
-                                    <col style={{ width: "19%" }} />
+                                    <col style={{ width: "21%" }} />
                                     <col style={{ width: "22%" }} />
                                      <col style={{ width: "19%" }} />
-                                     <col style={{ width: "13%" }} />
+                                     <col style={{ width: "12%" }} />
                                   </colgroup>
                                   <thead>
                                     <tr>
@@ -641,7 +641,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                                   </thead>
                                   <tbody>
                                     <tr>
-                                       <td>{data.bank.beneficiary}</td>
+                                       <td >{data.bank.beneficiary}</td>
                                       <td>{data.bank.bank}</td>
                                       <td>{data.bank.iban}</td>
                                       <td>{data.bank.accountNumber}</td>
@@ -722,16 +722,15 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
 
                   /* info + qr */
                   .inv-top {
-                    display: grid; grid-template-columns: 76% 24%;
-                    height: 18mm; margin-top: 1.5mm;;
+                    display: block;
+                    width: 100%;
+                    height: auto;
+                    margin-top: 1.5mm;
                   }
-                  .inv-info { width: 132%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+                  .inv-info { width: 100%; height: auto; border-collapse: collapse; table-layout: fixed; }
                   .inv-info td {
                     position: relative; height: 6mm; padding: 0 2mm; border: 1px solid #cfcfcf;
                     vertical-align: middle; font-size: 9pt;
-                  }
-                  .inv-info tr.inv-no-arabic td:nth-child(n + 3) {
-                    border: 0;
                   }
                   .inv-docno { font-size: 14pt; font-weight: bold; }
                   .inv-qr-box { display: flex; align-items: center; justify-content: center; padding: 1mm; }
