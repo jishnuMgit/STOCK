@@ -239,7 +239,7 @@ const InvoiceTop: React.FC<{
       </div>
 
       {/* title bar */}
-      <div className="inv-title" style={{marginTop:"40px",width: "calc(100% + 2px)"}}>
+      <div className="inv-title" style={{marginTop:"40px",width: "calc(100% )"}}>
         {data.heading || "TAX INVOICE - فاتورة ضريبية"}
         <span className="inv-pageno">
           Page {page} of {totalPages}
@@ -250,10 +250,10 @@ const InvoiceTop: React.FC<{
       <div className="inv-top">
         <table className="inv-info">
           <colgroup>
-            <col style={{ width: "25%" }} />
-            <col style={{ width: "25%" }} />
-            <col style={{ width: "25%" }} />
-            <col style={{ width: "25%" }} />
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "30%" }} />
+            <col style={{ width: "30%" }} />
+            <col style={{ width: "20%" }} />
           </colgroup>
           <tbody>
             {info.map((r) => (
