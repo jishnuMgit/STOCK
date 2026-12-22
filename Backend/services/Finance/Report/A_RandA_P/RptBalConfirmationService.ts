@@ -127,6 +127,17 @@ export const getCompanyHeader = async (coId: string): Promise<CompanyHeader> => 
   };
 };
 
+// the auditor of the company (Set Auditor Info: dbo.tblcompany.fauditorname / fauditoremail); "" when not set
+export type AuditorInfo = { name: string; email: string };
+
+export const getAuditorInfo = async (coId: string): Promise<AuditorInfo> => {
+  const { rows } = await pool.query(
+    `SELECT fauditorname, fauditoremail FROM dbo.tblcompany WHERE fcoid = $1`,
+    [coId],
+  );
+  return { name: text(rows[0]?.fauditorname), email: text(rows[0]?.fauditoremail) };
+};
+
 // ------------------------------------------------------------
 // THE REPORT - dbo.sp_rptcustbalance (PROCEDURE with an INOUT refcursor)
 //   p_rdaccount: 0 = One Customer, 1 = One GL Account, 2 = All Customers
