@@ -69,6 +69,9 @@ export const getDocuments = async (PstrCoID: string): Promise<DocumentType[]> =>
 --------------------------------------------------------- */
 
 export type FinDocListLine = {
+  // Invoice: the Line No. and the VAT Slab of the line
+  txtSlNo: number;
+  txtVatSlab: string;
   txtAccountID: string;
   txtAccountName: string;
   txtDivID: string;
@@ -82,6 +85,15 @@ export type FinDocListLine = {
   // the amount of the line in the layout of the document: Receipt = credit, Payment = debit, Credit Note = credit,
   // Debit Note = debit (a Journal shows its debit and credit side by side)
   txtAmount: number;
+};
+
+// dd/mm/yyyy hh:mm:ss of a date the database sent (server time, as the Receipt print shows it)
+const ddmmyyyyhhmmss = (value: unknown): string => {
+  if (!(value instanceof Date) || Number.isNaN(value.getTime())) return "";
+
+  const p = (n: number) => String(n).padStart(2, "0");
+
+  return `${p(value.getDate())}/${p(value.getMonth() + 1)}/${value.getFullYear()} ${p(value.getHours())}:${p(value.getMinutes())}:${p(value.getSeconds())}`;
 };
 
 export type FinDocListDocument = {
@@ -98,7 +110,19 @@ export type FinDocListDocument = {
   // Invoice / Supplier Invoice: the ID of the customer / supplier (txtPartyName is then its name)
   txtPartyID: string;
   txtReference: string;
+  // Invoice: the Payment Terms
+  txtPaymentTerms: string;
+  // Supplier Invoice: the Misc. Supplier, the Sup. Invoice Date (dd-MMM-yyyy; the Sup. Invoice No. is txtReference) and the Description
+  txtMiscID: string;
+  txtMiscName: string;
+  txtSupInvoiceDate: string;
+  txtGlDescription: string;
   txtNote: string;
+  // Receipt: the Type of the Receipt screen, B (Bank Receipt) or C (Cash Receipt)
+  txtType: string;
+  // who saved the document and when (dd/mm/yyyy hh:mm:ss): Prepared By
+  txtPreparedBy: string;
+  txtPreparedDate: string;
   // Credit / Debit Note: "ID - Name"
   txtCreditAccount: string;
   txtDebitAccount: string;
@@ -213,7 +237,15 @@ export const getFinDocList = async (p: FinDocListParams): Promise<FinDocListDocu
           kind === "invoice" || kind === "supplierInvoice" ? text(r.fcsaccountname) : text(r.freceivedfrompaidto),
         txtPartyID: kind === "invoice" || kind === "supplierInvoice" ? text(r.fcsaccountid) : "",
         txtReference: text(r.freference),
+        txtPaymentTerms: text(r.fpaymentterms),
+        txtMiscID: text(r.fmisccsaccountid),
+        txtMiscName: text(r.fmisccsaccountname),
+        txtSupInvoiceDate: ddmmmyyyy(r.fsupplierinvdate),
+        txtGlDescription: text(r.fgldescription),
         txtNote: text(r.fnote),
+        txtType: p.lkpDocument === "JV" ? text(r.fjvtypename) : p.lkpDocument === "BR" || p.lkpDocument === "BP" ? "B" : p.lkpDocument === "CR" || p.lkpDocument === "CP" ? "C" : "",
+        txtPreparedBy: text(r.fcuserid),
+        txtPreparedDate: ddmmyyyyhhmmss(r.fcuserdate),
         // a Credit Note credits the account of its lines, a Debit Note debits it; the other account is on the other side
         txtCreditAccount:
           kind === "creditNote"
@@ -238,10 +270,13 @@ export const getFinDocList = async (p: FinDocListParams): Promise<FinDocListDocu
       documents.push(current);
     }
 
-    const debit = num(r.fdebit);
+    // an Invoice line has its Amt. In. VAT (the Excel sheet shows it as the Debit)
+    const debit = kind === "invoice" || kind === "supplierInvoice" ? num(r.famtinvat) : num(r.fdebit);
     const credit = num(r.fcredit);
 
     current.lines.push({
+      txtSlNo: num(r.fslno),
+      txtVatSlab: text(r.fvatslab),
       txtAccountID: text(r.faccountid),
       txtAccountName: text(r.faccountname),
       txtDivID: text(r.fdivid),

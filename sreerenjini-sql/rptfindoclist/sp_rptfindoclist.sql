@@ -15,9 +15,19 @@
 -- One result for every kind, in Document No. and line order:
 --   the document      fbrname, fdocno, fdate, fcbaccountid / fcbaccountname (the Cash/Bank account; for a Credit / Debit
 --                     Note the other account), fcbccid (the cost center of the cash/bank row), freceivedfrompaidto,
---                     freference, fnote, fcsaccountid / fcsaccountname (Invoice, Supplier Invoice: the customer / supplier)
+--                     freference, fnote, fcuserid / fcuserdate (who saved the document and when: Prepared By),
+--                     fjvtypename (Journal: the Type, e.g. Standard),
+--                     fcsaccountid / fcsaccountname (Invoice, Supplier Invoice: the customer / supplier)
 --   the line          fslno, faccountid / faccountname, fdivid, fccid, fdescription, fdebit, fcredit,
 --                     ftaxableamt, fvatper, fvatamt
+-- An Invoice (INV) is read from dbo.tblinvoice (what the Invoice screen saved: its lines with the VAT Slab, Amt. Ex. VAT, VAT Amt.,
+--   Amt. In. VAT, the Customer, the Reference, the Payment Terms and the Note), not from the posted rows of tblfintrans:
+--   fslno, fdescription, fvatslab, ftaxableamt (= Amt. Ex. VAT), fvatper, fvatamt, famtinvat, fpaymentterms. Its Post Status is
+--   that of its posted rows in tblfintrans.
+-- A Supplier Invoice (SINV) is read from dbo.tblsupplierinvoice (what the Supplier Invoice screen saved: its lines with the Account, C.C. ID,
+--   VAT Slab, Amt. Ex. VAT, VAT Amt., Amt. In. VAT, the Supplier or Misc. Supplier, Sup. Invoice No. / Date, Description and Note):
+--   freference (= Sup. Invoice No.), fsupplierinvdate, fgldescription, fmisccsaccountid / fmisccsaccountname, faccountid / faccountname, fccid,
+--   fvatslab, ftaxableamt (= Amt. Ex. VAT), fvatper, fvatamt, famtinvat. Its Post Status is that of its posted rows in tblfintrans.
 -- The cash/bank row that a Receipt or Payment keeps for itself (the origin ends with G) is not a line: it is left out.
 -- An Invoice or Supplier Invoice keeps all its rows as lines (their origin can end with G too, e.g. UIG), so nothing is left out there.
 --
@@ -89,6 +99,117 @@ BEGIN
         RAISE EXCEPTION 'Invalid selection. Use 0 (By Document No.) or 1 (By Document Date)';
     END IF;
 
+    -- Invoice: the lines the Invoice screen saved
+    IF p_strdoctype = 'INV' THEN
+        OPEN p_result FOR
+            SELECT d.fbrname,
+                   i.fdocno,
+                   i.fdate::date                    AS fdate,
+                   i.freference,
+                   i.fnote,
+                   i.fcuserid,
+                   i.fcuserdate,
+                   i.fcustomerid                    AS fcsaccountid,
+                   k.fcsaccountname,
+                   i.fpaymentterms,
+                   i.fslno,
+                   i.fdescription,
+                   i.fvatslab,
+                   COALESCE(i.famtexvat, 0)         AS ftaxableamt,
+                   COALESCE(i.fvatper, 0)           AS fvatper,
+                   COALESCE(i.fvatamt, 0)           AS fvatamt,
+                   COALESCE(i.famtinvat, 0)         AS famtinvat
+              FROM dbo.tblinvoice i
+              LEFT JOIN dbo.tblbranch d
+                ON d.fcoid = i.fcoid AND d.fbrid = i.fbrid
+              LEFT JOIN dbo.tblaccountcs k
+                ON k.fcoid = i.fcoid AND k.fcsaccountid = i.fcustomerid
+             WHERE i.fcoid    = p_pstrcoid
+               AND i.fyear    = p_pstryear
+               AND i.fbrid    = p_strbrid
+               AND i.fdoctype = 'INV'
+               AND CASE
+                       WHEN p_rdgbyidordate = 0 THEN
+                           (CASE WHEN substring(i.fdocno FROM v_prefixlen + 1) ~ '^[0-9]+$'
+                                 THEN substring(i.fdocno FROM v_prefixlen + 1)::integer
+                            END) BETWEEN v_from AND v_to
+                       ELSE
+                           i.fdate::date BETWEEN p_dtpfromdate AND p_dtptodate
+                   END
+               AND (v_status = 'ALL'
+                    OR (v_status = 'POSTED' AND EXISTS (SELECT 1 FROM dbo.tblfintrans t
+                                                         WHERE t.fcoid = i.fcoid AND t.fyear = i.fyear AND t.fbrid = i.fbrid
+                                                           AND t.fdoctype = 'INV' AND t.fdocno = i.fdocno
+                                                           AND COALESCE(t.fpost, false)))
+                    OR (v_status = 'UNPOSTED' AND NOT EXISTS (SELECT 1 FROM dbo.tblfintrans t
+                                                               WHERE t.fcoid = i.fcoid AND t.fyear = i.fyear AND t.fbrid = i.fbrid
+                                                                 AND t.fdoctype = 'INV' AND t.fdocno = i.fdocno
+                                                                 AND COALESCE(t.fpost, false))))
+             ORDER BY i.fdocno, i.fslno;
+
+        RETURN;
+    END IF;
+
+    -- Supplier Invoice: the lines the Supplier Invoice screen saved
+    IF p_strdoctype = 'SINV' THEN
+        OPEN p_result FOR
+            SELECT d.fbrname,
+                   s.fdocno,
+                   s.fdate::date                    AS fdate,
+                   s.fsupplierinvno                 AS freference,
+                   s.fsupplierinvdate::date         AS fsupplierinvdate,
+                   s.fgldescription,
+                   s.fnote,
+                   s.fcuserid,
+                   s.fcuserdate,
+                   s.fsupplierid                    AS fcsaccountid,
+                   k.fcsaccountname,
+                   CASE WHEN COALESCE(s.fmisccs, false) THEN s.fmisccsaccountid END      AS fmisccsaccountid,
+                   CASE WHEN COALESCE(s.fmisccs, false) THEN m.fmisccsaccountname END    AS fmisccsaccountname,
+                   s.fslno,
+                   s.fcreditdebitaccountid          AS faccountid,
+                   b.faccountname,
+                   s.fccid,
+                   s.fvatslab,
+                   COALESCE(s.famtexvat, 0)         AS ftaxableamt,
+                   COALESCE(s.fvatper, 0)           AS fvatper,
+                   COALESCE(s.fvatamt, 0)           AS fvatamt,
+                   COALESCE(s.famtinvat, 0)         AS famtinvat
+              FROM dbo.tblsupplierinvoice s
+              LEFT JOIN dbo.tblbranch d
+                ON d.fcoid = s.fcoid AND d.fbrid = s.fbrid
+              LEFT JOIN dbo.tblaccountcs k
+                ON k.fcoid = s.fcoid AND k.fcsaccountid = s.fsupplierid
+              LEFT JOIN dbo.tblaccountmisccs m
+                ON m.fcoid = s.fcoid AND m.fmisccsaccountid = s.fmisccsaccountid
+              LEFT JOIN dbo.tblaccount b
+                ON b.fcoid = s.fcoid AND b.faccountid = s.fcreditdebitaccountid
+             WHERE s.fcoid    = p_pstrcoid
+               AND s.fyear    = p_pstryear
+               AND s.fbrid    = p_strbrid
+               AND s.fdoctype = 'SINV'
+               AND CASE
+                       WHEN p_rdgbyidordate = 0 THEN
+                           (CASE WHEN substring(s.fdocno FROM v_prefixlen + 1) ~ '^[0-9]+$'
+                                 THEN substring(s.fdocno FROM v_prefixlen + 1)::integer
+                            END) BETWEEN v_from AND v_to
+                       ELSE
+                           s.fdate::date BETWEEN p_dtpfromdate AND p_dtptodate
+                   END
+               AND (v_status = 'ALL'
+                    OR (v_status = 'POSTED' AND EXISTS (SELECT 1 FROM dbo.tblfintrans t
+                                                         WHERE t.fcoid = s.fcoid AND t.fyear = s.fyear AND t.fbrid = s.fbrid
+                                                           AND t.fdoctype = 'SINV' AND t.fdocno = s.fdocno
+                                                           AND COALESCE(t.fpost, false)))
+                    OR (v_status = 'UNPOSTED' AND NOT EXISTS (SELECT 1 FROM dbo.tblfintrans t
+                                                               WHERE t.fcoid = s.fcoid AND t.fyear = s.fyear AND t.fbrid = s.fbrid
+                                                                 AND t.fdoctype = 'SINV' AND t.fdocno = s.fdocno
+                                                                 AND COALESCE(t.fpost, false))))
+             ORDER BY s.fdocno, s.fslno;
+
+        RETURN;
+    END IF;
+
     OPEN p_result FOR
         WITH docs AS (
             -- the documents that match: the Document No., the Document Date and the Post Status are those of the document
@@ -121,6 +242,9 @@ BEGIN
                a.freceivedfrompaidto,
                a.freference,
                a.fnote,
+               a.fcuserid,
+               a.fcuserdate,
+               jt.fpname                        AS fjvtypename,
                p.fcsaccountid,
                p.fcsaccountname,
                a.fslno,
@@ -145,6 +269,8 @@ BEGIN
             ON c.fcoid = a.fcoid AND c.faccountid = a.fcbaccountid
           LEFT JOIN dbo.tblbranch d
             ON d.fcoid = a.fcoid AND d.fbrid = a.fbrid
+          LEFT JOIN dbo.tblfinparam jt
+            ON jt.fptype = 'JVTP' AND jt.fpid = a.fjvtype
           LEFT JOIN LATERAL (
                 SELECT MAX(x.fccid) AS fcbccid
                   FROM dbo.tblfintrans x

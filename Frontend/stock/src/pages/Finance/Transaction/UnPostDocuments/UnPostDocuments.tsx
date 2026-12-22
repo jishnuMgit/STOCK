@@ -16,6 +16,8 @@ type PostMode = "ID" | "Date" | "BG";
 
 dayjs.extend(customParseFormat);
 
+// the most a Document No. can hold: the database column (tblfintrans.fdocno) is 14 characters, e.g. JD-26000001
+const DOC_NO_MAX_LENGTH = 14;
 const DATE_FORMAT = "DD-MM-YYYY";
 const TODAY = dayjs().format(DATE_FORMAT);
 
@@ -364,7 +366,7 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                   <input
                     id="txtFromDocNo"
                     type="text"
-                    maxLength={15}
+                    maxLength={DOC_NO_MAX_LENGTH}
                     placeholder="From Doc. No."
                     className={INPUT_CLS}
                     value={txtFromDocNo}
@@ -374,7 +376,7 @@ const UnPostDocuments: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                   <input
                     id="txtToDocNo"
                     type="text"
-                    maxLength={15}
+                    maxLength={DOC_NO_MAX_LENGTH}
                     placeholder="To Doc. No."
                     className={INPUT_CLS}
                     value={txtToDocNo}

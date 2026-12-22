@@ -65,6 +65,8 @@ const batchInputClass =
 
 const api = import.meta.env.VITE_API_URL;
 
+// the most a Document No. can hold: the database column (tblfintrans.fdocno) is 14 characters, e.g. JD-26000001
+const DOC_NO_MAX_LENGTH = 14;
 const DATE_FORMAT = "DD-MM-YYYY";
 
 const toIsoDate = (value: string): string => {
@@ -618,6 +620,7 @@ const RptDocumentPrintPage: React.FC = () => {
                       id="txtFromDocNo"
                       type="text"
                       aria-label="From Document No."
+                      maxLength={DOC_NO_MAX_LENGTH}
                       autoComplete="off"
                       value={txtFromDocNo}
                       onChange={(event) => setTxtFromDocNo(event.target.value.toUpperCase())}
@@ -630,6 +633,7 @@ const RptDocumentPrintPage: React.FC = () => {
                       id="txtToDocNo"
                       type="text"
                       aria-label="To Document No."
+                      maxLength={DOC_NO_MAX_LENGTH}
                       autoComplete="off"
                       value={txtToDocNo}
                       onChange={(event) => setTxtToDocNo(event.target.value.toUpperCase())}

@@ -20,7 +20,7 @@ export type AuditJournalReport = {
 // 2 decimals, a negative in brackets (the same as the other reports)
 const AMOUNT_FORMAT = "#,##0.00;(#,##0.00);0.00";
 
-const LABELS = ["Date", "Doc. No.", "Account ID", "Account Name", "Description", "Div. ID", "CC. ID", "Debit", "Credit"];
+const LABELS = ["Date", "Document No.", "Account ID", "Account Name", "Description", "Div. ID", "CC. ID", "Debit", "Credit"];
 
 // the columns that hold amounts (right aligned, 2 decimals)
 const AMOUNT_COLUMNS = [8, 9];
