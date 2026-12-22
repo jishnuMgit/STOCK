@@ -236,8 +236,7 @@ export const getJournalPrint = async (
       success: true,
       data:{
         ...data,
-        logoUrl: logoBuffer?.length
-          ? `data:image/png;base64,${logoBuffer.toString("base64")}`
+        logoUrl: logoBuffer?.length? `data:image/png;base64,${logoBuffer.toString("base64")}`
           : undefined,
       },
     });  } catch (error: unknown) {

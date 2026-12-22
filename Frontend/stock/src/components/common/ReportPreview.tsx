@@ -299,16 +299,16 @@ const ReportPreview: React.FC<Props> = ({
             )}
           </div>
 
-          {/* File Format: what Download saves */}
-          <div
-            id="rdgReportFile"
-            className="relative flex items-center gap-3 border border-[#e0e5ea] bg-white px-3 py-2.5 md:absolute md:right-(--file-box-right) md:top-1/2 md:-translate-y-1/2"
-            style={{ "--file-box-right": `${fileBoxRight}px` } as React.CSSProperties}
-          >
-            <span className="absolute -top-2.5 left-2.5 bg-white px-1 text-[13px] text-[#405066]">
-              File Format
-            </span>
-            {showExcel && (
+          {/* File Format: what Download saves (a report with no Excel file has only the PDF: no box, Download saves the PDF) */}
+          {showExcel && (
+            <div
+              id="rdgReportFile"
+              className="relative flex items-center gap-3 border border-[#e0e5ea] bg-white px-3 py-2.5 md:absolute md:right-(--file-box-right) md:top-1/2 md:-translate-y-1/2"
+              style={{ "--file-box-right": `${fileBoxRight}px` } as React.CSSProperties}
+            >
+              <span className="absolute -top-2.5 left-2.5 bg-white px-1 text-[13px] text-[#405066]">
+                File Format
+              </span>
               <CustomRadio
                 name="rdgReportFile"
                 value="Excel"
@@ -316,15 +316,15 @@ const ReportPreview: React.FC<Props> = ({
                 checked={rdgReportFile === "Excel"}
                 onChange={() => setRdgReportFile("Excel")}
               />
-            )}
-            <CustomRadio
-              name="rdgReportFile"
-              value="PDF"
-              label="PDF"
-              checked={rdgReportFile === "PDF"}
-              onChange={() => setRdgReportFile("PDF")}
-            />
-          </div>
+              <CustomRadio
+                name="rdgReportFile"
+                value="PDF"
+                label="PDF"
+                checked={rdgReportFile === "PDF"}
+                onChange={() => setRdgReportFile("PDF")}
+              />
+            </div>
+          )}
         </footer>
       </div>
     </div>

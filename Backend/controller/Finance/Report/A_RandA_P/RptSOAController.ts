@@ -133,6 +133,8 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
     throw new ApiError(400, "No data found for the selected criteria");
   }
 
+  // console.log("data",data)
+
   // the session may not carry the name, so the database is the fallback
   const coName = sessionCoName || (await getCompanyName(coId));
 
