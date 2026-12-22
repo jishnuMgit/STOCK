@@ -51,9 +51,11 @@ const boxClass =
   "h-7 border border-[#B7C7D7] rounded-[4px] bg-white px-2 text-[14px] text-[#344054] outline-none " +
   "focus:outline-2 focus:-outline-offset-1 focus:outline-[#9fdfbc]";
 
+// the Document column is as wide as the box above it (250 px): the divider stays under the right edge of the box on every
+// screen (a width taken from the scrollbar moved it, the scrollbar is the browser's and differs from screen to screen)
 const DOCUMENT_COLUMNS = [
-  { key: "label", label: "Document ", width: "1fr" },
-  { key: "value", label: " ID", width: "70px", align: "right" as const },
+  { key: "label", label: "Document ", width: "249px" },
+  { key: "value", label: " ID", width: "1fr", align: "right" as const },
 ];
 
 const filterDocument = (
