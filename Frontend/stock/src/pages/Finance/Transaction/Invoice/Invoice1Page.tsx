@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { X } from "lucide-react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -99,7 +100,7 @@ const labelCls =
   "text-black md:pr-1 md:text-right text-[14px] whitespace-nowrap ";
 
 /* line grid: Line # | Description | VAT Slab | Excl. | VAT Amt | Incl. (VAT % column hidden) */
-const COLS = "grid-cols-[44px_minmax(0,1fr)_70px_130px_105px_130px]";
+const COLS = "grid-cols-[44px_minmax(0,1fr)_70px_130px_105px_130px_28px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const numInputCls =
   "h-full w-full bg-transparent px-2 text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
@@ -549,6 +550,11 @@ const Invoice1Page: React.FC = () => {
     [vatSlabs, handleRowChange],
   );
 
+  /* clear only this line's data; the row stays available (totals follow rows) */
+  const handleClearRow = useCallback((index: number) => {
+    setRows((prev) => prev.map((row, i) => (i === index ? emptyRow() : row)));
+  }, []);
+
   /* keep a blank row at the bottom so the user can always keep typing */
   const handleAddRowIfLast = useCallback((index: number) => {
     setRows((prev) =>
@@ -984,9 +990,10 @@ const Invoice1Page: React.FC = () => {
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-right">
                     VAT Amt.
                   </div>
-                  <div className="text-right px-1 py-2 leading-tight">
+                  <div className="border-r border-[#B7ECD0] text-right px-1 py-2 leading-tight">
                     Amt. In. VAT
                   </div>
+                  <div />
                 </div>
 
                 <div className="bg-white">
@@ -1080,7 +1087,7 @@ const Invoice1Page: React.FC = () => {
                         {moneyStr(row.vatAmt)}
                       </div>
 
-                      <div className={`${cellCls} border-r-0`}>
+                      <div className={cellCls}>
                         <input
                           id={`txtAmountInclVat-${i}`}
                           inputMode="decimal"
@@ -1099,6 +1106,24 @@ const Invoice1Page: React.FC = () => {
                             handleAddRowIfLast(i);
                           }}
                         />
+                      </div>
+
+                      {/* separate right-end action column (28px, as in Receipt); X shows only on row hover/focus */}
+                      <div
+                        className={`${cellCls} flex items-center justify-center border-r-0`}
+                      >
+                        {isEntered(row) || num(row.amountInclVat) !== 0 ? (
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            aria-label={`Clear line ${i + 1}`}
+                            title="Clear line"
+                            onClick={() => handleClearRow(i)}
+                            className="invisible inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-sm text-slate-500 hover:bg-red-100 hover:text-red-600 focus:visible group-focus-within:visible group-hover:visible"
+                          >
+                            <X size={14} />
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                   ))}
@@ -1155,6 +1180,7 @@ const Invoice1Page: React.FC = () => {
                     {money(totals.amountInclVat)}
                   </div>
                 </div>
+                <div />
               </div>
             </div>
           </div>
