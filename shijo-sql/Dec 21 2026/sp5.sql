@@ -12,6 +12,7 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pagecompany(
 	IN p_piexpenseaccountgroup character varying DEFAULT NULL::character varying,
 	IN p_bg2arap character varying DEFAULT NULL::character varying,
 	IN p_ycmethod character varying DEFAULT NULL::character varying,
+	IN p_fzatcafilepath character varying DEFAULT NULL::character varying,
 	IN p_original_coid character varying DEFAULT NULL::character varying,
 	IN p_userid character varying DEFAULT NULL::character varying,
 	IN p_cologo bytea DEFAULT NULL::bytea,
@@ -33,7 +34,7 @@ BEGIN
             SELECT c.fcoid, c.fconame, c.fconame_ar, c.fconame_short, c.fconame_qr,
                    c.fcovatno, c.fcovatno_ar, c.fpiexpenseaccountgroup,
                    CASE c.fbg2arap WHEN true THEN 'Yes' WHEN false THEN 'No' ELSE 'Yes/No' END AS fbg2arap,
-                   c.fycmethod, c.fcostatus
+                   c.fycmethod, c.fzatcafilepath, c.fcostatus
             FROM dbo.tblcompany c
             WHERE p_mode = 'G' OR c.fcoid = p_coid
             ORDER BY c.fpositionno, c.fcoid;
@@ -44,12 +45,12 @@ BEGIN
     IF p_mode = 'S' THEN
         INSERT INTO dbo.tblcompany (fcoid, fconame, fconame_ar, fconame_short, fconame_qr,
                                     fcovatno, fcovatno_ar, fpiexpenseaccountgroup,
-                                    fbg2arap, fycmethod, fcostatus,
+                                    fbg2arap, fycmethod, fzatcafilepath, fcostatus,
                                     fcologo, fcostamp, fcosignature,
                                     fcuserid, fcuserdate)
         VALUES (p_coid, p_coname, p_coname_ar, p_coname_short, p_coname_qr,
                 p_covatno, p_covatno_ar, p_piexpenseaccountgroup,
-                v_bg2arap, p_ycmethod, 'A',
+                v_bg2arap, p_ycmethod, p_fzatcafilepath, 'A',
                 p_coLogo, p_costamp, p_cosignature,
                 p_userid, now());
         RETURN;
@@ -68,6 +69,7 @@ BEGIN
             fpiexpenseaccountgroup = p_piexpenseaccountgroup,
             fbg2arap = v_bg2arap,
             fycmethod = p_ycmethod,
+            fzatcafilepath = COALESCE(p_fzatcafilepath, fzatcafilepath),
             fcologo = p_coLogo,
             fcostamp = p_costamp,
             fcosignature = p_cosignature,
@@ -90,5 +92,5 @@ BEGIN
     END IF;
 END;
 $BODY$;
-ALTER PROCEDURE dbo.sp_pagecompany(character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, bytea, bytea, bytea, refcursor)
+ALTER PROCEDURE dbo.sp_pagecompany(character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, bytea, bytea, bytea, refcursor)
     OWNER TO postgres;
