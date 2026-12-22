@@ -201,6 +201,18 @@ const InvoiceTop: React.FC<{
       v: data.issueDate,
       h: data.issueDate_ar,
     },
+    {
+      en: "Reference",
+      v: data.freference ?? "",
+      h: "",
+      arabic: false,
+    },
+    {
+      en: "Payment Terms",
+      v: data.fpaymentterms ?? "",
+      h: "",
+      arabic: false,
+    },
   ];
 
   return (
@@ -227,7 +239,7 @@ const InvoiceTop: React.FC<{
       </div>
 
       {/* title bar */}
-      <div className="inv-title" style={{marginTop:"40px"}}>
+      <div className="inv-title" style={{marginTop:"40px",width: "calc(100% + 2px)"}}>
         {data.heading || "TAX INVOICE - فاتورة ضريبية"}
         <span className="inv-pageno">
           Page {page} of {totalPages}
@@ -236,7 +248,7 @@ const InvoiceTop: React.FC<{
 
       {/* info + QR */}
       <div className="inv-top">
-        <table className="inv-info">
+        <table className="inv-info" style={{marginTop:"-6px"}}>
           <colgroup>
             <col style={{ width: "25%" }} />
             <col style={{ width: "25%" }} />
@@ -245,15 +257,21 @@ const InvoiceTop: React.FC<{
           </colgroup>
           <tbody>
             {info.map((r) => (
-              <tr key={r.en}>
+              <tr key={r.en} className={r.arabic === false ? "inv-no-arabic" : ""}>
                 <td>{r.en}<span className="inv-colon">:</span></td>
-                <td className={r.big ? "inv-docno" : ""}>{r.v}</td>
-                <td  className={`inv-right ${r.big ? "inv-docno" : ""}`}>
-                  {r.h}
-                </td>
-                <td dir="rtl" className="inv-right">
-                  <span className="inv-colon-ar">:</span>{r.ar}
-                </td>
+                {r.arabic === false ? (
+                  <td colSpan={3} className={r.big ? "inv-docno" : ""}>{r.v}</td>
+                ) : (
+                  <>
+                    <td className={r.big ? "inv-docno" : ""}>{r.v}</td>
+                    <td className={`inv-right ${r.big ? "inv-docno" : ""}`}>
+                      {r.h}
+                    </td>
+                    <td dir="rtl" className="inv-right">
+                      <span className="inv-colon-ar">:</span>{r.ar}
+                    </td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>
@@ -479,7 +497,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                           />
 
                           {pageIndex === 0 && (
-                            <div className="inv-parties" >
+                            <div className="inv-parties" style={{marginTop:"50px"}}>
                               <PartyTable
                                 party={data.buyer}
                                 enTitle="Buyer"
@@ -579,7 +597,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
   <td className="inv-right">{formatAmount(data.taxableAmt15Per)}</td>
 </tr>
                                     <tr>
-                                      <td>Total VAT</td>
+                                      <td>Total VAT Amount</td>
                                       <td dir="rtl" className="inv-right">إجمالي مبلغ ضريبة القيمة المضافة</td>
                                       <td className="inv-right">{formatAmount(data.totalVat)}</td>
                                     </tr>
@@ -705,12 +723,15 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                   /* info + qr */
                   .inv-top {
                     display: grid; grid-template-columns: 76% 24%;
-                    height: 18mm; margin-top: 1.5mm; border: 1px solid #cfcfcf;
+                    height: 18mm; margin-top: 1.5mm;;
                   }
                   .inv-info { width: 132%; height: 100%; border-collapse: collapse; table-layout: fixed; }
                   .inv-info td {
                     position: relative; height: 6mm; padding: 0 2mm; border: 1px solid #cfcfcf;
                     vertical-align: middle; font-size: 9pt;
+                  }
+                  .inv-info tr.inv-no-arabic td:nth-child(n + 3) {
+                    border: 0;
                   }
                   .inv-docno { font-size: 14pt; font-weight: bold; }
                   .inv-qr-box { display: flex; align-items: center; justify-content: center; padding: 1mm; }
