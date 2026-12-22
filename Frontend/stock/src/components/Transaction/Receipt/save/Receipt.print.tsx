@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import logo from "./global-network.png";
 import { saveFile } from "../../../../pages/Finance/Report/ChartOfAccount/saveFile";
 
 import type {

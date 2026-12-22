@@ -96,7 +96,7 @@ const RptFinDocList: React.FC = () => {
   const [dtpToDate, setDtpToDate] = useState("");
 
   // "Posted" to begin with, as the old form
-  const [lkpPostStatus, setLkpPostStatus] = useState<Option | null>(postStatusOptions[1]);
+  const [lkpPostStatus, setLkpPostStatus] = useState<Option | null>(postStatusOptions[0]);
 
   // the Print Preview (after Print) and the Print button while the server makes the report
   const [printing, setPrinting] = useState(false);
