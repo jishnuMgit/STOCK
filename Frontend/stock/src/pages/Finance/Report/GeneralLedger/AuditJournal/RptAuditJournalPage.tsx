@@ -47,6 +47,9 @@ const toIsoDate = (value: string): string =>
   dayjs(value, DATE_FORMAT, true).isValid() ? dayjs(value, DATE_FORMAT).format("YYYY-MM-DD") : "";
 
 // the look of the From / To document number boxes (green outline on focus, like the other report forms)
+// the most a Document No. can hold: the database column (tblfintrans.fdocno) is 14 characters, e.g. JD-26000001
+const DOC_NO_MAX_LENGTH = 14;
+
 const boxClass =
   "h-7 border border-[#B7C7D7] rounded-[4px] bg-white px-2 text-[14px] text-[#344054] outline-none " +
   "focus:outline-2 focus:-outline-offset-1 focus:outline-[#9fdfbc]";
@@ -455,6 +458,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
                     id="txtFromNo"
                     type="text"
                     aria-label="From Document No."
+                    maxLength={DOC_NO_MAX_LENGTH}
                     className={`${boxClass} w-38.5`}
                     value={fromNo}
                     onChange={(e) => setFromNo(e.target.value)}
@@ -464,6 +468,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
                     id="txtToNo"
                     type="text"
                     aria-label="To Document No."
+                    maxLength={DOC_NO_MAX_LENGTH}
                     className={`${boxClass} w-38.5`}
                     value={toNo}
                     onChange={(e) => setToNo(e.target.value)}
@@ -482,11 +487,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
             </div>
           </FilterRow>
 
-          <ReportPrintRow onPrint={() => void handlePrint()}>
-            <button type="button" onClick={handleClose} className="btn-style">
-              Close
-            </button>
-          </ReportPrintRow>
+          <ReportPrintRow onPrint={() => void handlePrint()} />
         </ReportForm>
       </div>
     </div>

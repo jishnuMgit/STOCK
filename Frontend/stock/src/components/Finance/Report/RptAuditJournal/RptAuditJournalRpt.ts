@@ -1,6 +1,6 @@
 // RptAuditJournalRpt.ts
 // The printed Audit Journal (the old rptAuditJournalRpt), A4 landscape: the company, the heading, "Page x of y" and the Branch
-// line (when one branch is chosen) at the top of every page, then Date | Doc. No. | Account ID | Account Name |
+// line (when one branch is chosen) at the top of every page, then Date | Document No. | Account ID | Account Name |
 // Description | Div. ID | CC. ID | Debit | Credit, and a Total row at the end. "Printed By : ..." at the bottom right of every
 // page (the stock look, common/reportStyle.ts, STOCK_REPORT_CSS).
 // Printed through components/common/printHtml (a hidden iframe).
@@ -51,7 +51,7 @@ const ID_MM = 19.8;
 // the columns of the table: label, the share of the page width and the side the text is on (the old report's widths)
 export const COLUMNS: { label: string; weight: number; align?: "right" }[] = [
   { label: "Date", weight: 0.09 },
-  { label: "Doc. No.", weight: 0.12 },
+  { label: "Document No.", weight: 0.12 },
   { label: "Account ID", weight: ACCOUNT_ID_MM / PAGE_MM },
   { label: "Account Name", weight: 0.245 },
   { label: "Description", weight: 0.15 },
