@@ -146,6 +146,9 @@ const ItemPage = lazy(() => import("../pages/Purchase/Setup/ItemPage"));
 const SetCompanyInfo = lazy(
   () => import("../pages/Settings/SetCompanyInfoPage"),
 );
+const SetAuditorInfo = lazy(
+  () => import("../pages/Settings/SetAuditorInfoPage"),
+);
 
 // Finance - Reports
 const RptSOAPage = lazy(
@@ -521,6 +524,7 @@ element={<RptAuditJournalPage/>}
           {/* ================= SETTINGS ================= */}
 
           <Route path="/Settings/SetCompanyInfo" element={<SetCompanyInfo />} />
+          <Route path="/Settings/SetAuditorInfo" element={<SetAuditorInfo />} />
           <Route path="/Settings/SetBranchInfo" element={<SetBranchInfo />} />
           <Route
             path="/Settings/SetChartOfAccount"

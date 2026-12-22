@@ -3,7 +3,9 @@ import type { Response } from "express";
 import type { AuthenticatedRequest } from "../../../../middleware/authMiddleware.js";
 import {
   customerExists,
+  getAuditorInfo,
   getBalConfirmation,
+  getCompanyHeader,
   getGlGroupId,
   loadHeaderLogo,
   type BalConfirmationMode,
@@ -117,9 +119,11 @@ export const getPrintData = async (req: AuthenticatedRequest, res: Response) => 
 
     if (rows.length === 0) throw new ApiError(404, "No records found");
 
-    const [coName, logo] = await Promise.all([
+    const [coName, logo, company, auditor] = await Promise.all([
       sessionCoName ? Promise.resolve(sessionCoName) : getCompanyName(coId),
       loadHeaderLogo(coId),
+      getCompanyHeader(coId),
+      getAuditorInfo(coId),
     ]);
 
     const d = new Date();
@@ -129,6 +133,8 @@ export const getPrintData = async (req: AuthenticatedRequest, res: Response) => 
       success: true,
       report: {
         coName,
+        auditor, // { name, email } from Set Auditor Info ("" when not set)
+        company, // letterhead: { nameEn, nameAr, addressEn[], addressAr[] }
         logo, // data: URI of Header_<CoID>.jpg ("" when the file is missing)
         asOnDate: `${pad(asOn.d)}-${MONTHS[asOn.mo - 1]}-${asOn.y}`, // dd-MMM-yyyy, as the VB prints it
         currency: "SAR", // as the VB letter

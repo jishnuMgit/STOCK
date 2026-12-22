@@ -648,7 +648,7 @@ const PurchaseForm: React.FC<Props> = ({
 
       <MiscListModal
         open={miscListOpen}
-        title="Misc. Supplier List"
+        title="Misc. Customer/Supplier List"
         idLabel="Supplier ID"
         nameLabel="Supplier Name"
         fetchList={fetchCashSuppliers}
