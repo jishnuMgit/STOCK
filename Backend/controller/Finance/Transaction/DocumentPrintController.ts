@@ -192,14 +192,16 @@ export const printDocuments = async (req: AuthenticatedRequest, res: Response): 
       });
     }
 
-    return res.status(200).json({
+  const logoUrl = logoBuffer?.length
+  ? `data:image/png;base64,${logoBuffer.toString("base64")}`
+  : undefined;
+
+return res.json({
   success: true,
-  data: {
-    ...(data[0] as Record<string, unknown>),
-    logoUrl: logoBuffer?.length
-      ? `data:image/png;base64,${logoBuffer.toString("base64")}`
-      : undefined,
-  },
+  data: (data as unknown as Record<string, unknown>[]).map((invoice) => ({
+    ...invoice,
+    logoUrl,
+  })),
   txtBatchFrom: batch.from,
   txtBatchTo: Math.min(batch.to, docNos.length),
   txtBatchTotal: docNos.length,
