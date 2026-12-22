@@ -793,7 +793,7 @@ const SalesInvoiceHeader: React.FC<SalesInvoiceHeaderProps> = ({
 
       <MiscListModal
         open={miscListOpen}
-        title="Misc. Customer List"
+        title="Misc. Customer/Supplier List"
         idLabel="Customer ID"
         nameLabel="Customer Name"
         fetchList={fetchCashCustomers}

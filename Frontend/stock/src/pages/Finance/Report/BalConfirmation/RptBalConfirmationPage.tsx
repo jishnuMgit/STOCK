@@ -108,7 +108,7 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
   const handleEnterAsTab = useEnterAsTab();
 
   const [mode, setMode] = useState<Mode>("One Customer");
-
+ 
   // lookups: { value: id, firstLabel: id, secondLabel: name }
   const [customerOptions, setCustomerOptions] = useState<PairSelectOption[]>([]);
   const [glOptions, setGlOptions] = useState<PairSelectOption[]>([]);
@@ -304,8 +304,11 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
                 nameOptions={customerNameOptions} value={customerId} onChange={setCustomerId} />
             )}
             {isGl && (
-              <PairBoxes kind="GL Account" idPrefix="GLAccount" options={glOptions}
-                nameOptions={glNameOptions} value={glAccountId} onChange={setGlAccountId} />
+              // level with the "One GL Account" radio (the third row of the panel)
+              <div className="mt-[67px]">
+                <PairBoxes kind="GL Account" idPrefix="GLAccount" options={glOptions}
+                  nameOptions={glNameOptions} value={glAccountId} onChange={setGlAccountId} />
+              </div>
             )}
           </FilterRow>
 
