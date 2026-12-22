@@ -831,7 +831,7 @@ export const downloadGLBeginningBalanceExcel = async (
 
     const buffer = await buildGLBeginningBalanceWorkbook({
       coName: report.header.fconame,
-      heading: "Beginning Balance",
+      heading: "GL. Beginning Balance",
       branch: report.header.fbrname,
       date: excelDate(report.header.fdate),
       savedBy: report.header.fsavedby,

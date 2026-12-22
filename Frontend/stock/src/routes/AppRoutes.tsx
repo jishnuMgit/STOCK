@@ -117,7 +117,7 @@ import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentU
 import SupplierInvoicePage from "../pages/Finance/SupplierInvoicePage";
 import CSBeginningBalancePage from "../pages/Finance/Transaction/CSBeginningBalance/CSBeginningBalancePage";
 import RptBalConfirmationPage from "../pages/Finance/Report/BalConfirmation/RptBalConfirmationPage";
-import RptAuditJournalPage from "../pages/Finance/Report/AuditJournal/RptAuditJournalPage";
+import RptAuditJournalPage from "../pages/Finance/Report/GeneralLedger/AuditJournal/RptAuditJournalPage";
 
 const Login = lazy(() => import("../pages/Auth/LoginPage"));
 const ReceiptPage = lazy(

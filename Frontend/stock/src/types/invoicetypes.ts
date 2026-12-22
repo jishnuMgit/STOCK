@@ -45,6 +45,8 @@ export interface InvoiceCompany {
 export interface InvoicePrintData {
   fcuserid: ReactNode;
   fnote: ReactNode;
+  freference?: string | null;
+  fpaymentterms?: string | null;
   logoUrl: string;
   taxableAmt0Per: number;
   taxableAmt15Per: number;

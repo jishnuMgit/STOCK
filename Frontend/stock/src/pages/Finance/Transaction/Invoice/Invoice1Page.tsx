@@ -843,7 +843,7 @@ const Invoice1Page: React.FC = () => {
       <div className="pt-5">
         <main
           onKeyDown={handleEnterAsTab}
-          className="mx-auto flex h-fit w-full max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+          className="mx-auto flex h-fit w-full max-w-300 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
         >
           {messageDialog}
 
@@ -855,7 +855,7 @@ const Invoice1Page: React.FC = () => {
             column lines in all three rows.
               cols: label | left field | label | field | label | field
           */}
-          <section className="grid grid-cols-1 items-center gap-x-2 gap-y-2 bg-white px-5 py-3 md:grid-cols-[84px_574px_96px_minmax(160px,1fr)_80px_165px]">
+          <section className="grid grid-cols-1 items-center gap-x-2 gap-y-2 bg-white px-5 py-3 md:grid-cols-[84px_574px_96px_minmax(120px,1fr)_80px_165px]">
             {/* row 1 */}
             <label htmlFor="cmbBranch" className={labelCls}>
               Branch :
@@ -874,10 +874,10 @@ const Invoice1Page: React.FC = () => {
               />
             </div>
 
-            <label htmlFor="txtDocNo" className={labelCls}>
+            <label htmlFor="txtDocNo" className={`${labelCls} md:-translate-x-40`}>
               Invoice No. :
             </label>
-            <div className="w-40">
+            <div className="w-40 md:-translate-x-40">
               <input
                 id="txtDocNo"
                 maxLength={docNoLen > 0 ? docNoLen : undefined}

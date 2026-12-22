@@ -56,9 +56,9 @@ import CustomerDivisionRouter from "./Finance/Setup/CustomerDivisionRouter.js";
 import CurrencyRouter from "./Purchase/Setup/CurrencyRouter.js";
 import SupplierRouter from "./Finance/Setup/Supplier/SupplierRoute.js";
 import SuppliersRouter from "./common/SupplierRouter.js";
-import RptCOARouter from "./Finance/Report/RptChartOfAccountRouter.js";
-import RptCustomerListRouter from "./Finance/Report/RptCustomerListRouter.js";
-import RptSupplierListRouter from "./Finance/Report/RptSupplierListRouter.js";
+import RptCOARouter from "./Finance/Report/ChartOfAccount/RptChartOfAccountRouter.js";
+import RptCustomerListRouter from "./Finance/Report/CustomerList/RptCustomerListRouter.js";
+import RptSupplierListRouter from "./Finance/Report/SupplierList/RptSupplierListRouter.js";
 import RptItemHistoryRouter from "./Purchase/Report/RptItemHistoryRouter.js";
 import RptItemListRouter from "./Purchase/Report/RptItemListRouter.js";
 import RptTBRouter from "./Finance/Report/FinalAccounts/RptTBRouter.js";
@@ -74,10 +74,11 @@ import RptItemMovementRouter from "./Purchase/Report/RptItemMovementRouter.js";
 import RptSupplierPurchaseRouter from "./Purchase/Report/RptSupplierPurchaseRouter.js";
 import RptCustomerSalesRouter from "./Sales/Report/RptCustomerSalesRouter.js";
 import RptItemPurchaseRouter from "./Purchase/Report/RptItemPurchaseRouter.js";
-import RptIncomeSumRouter from "./Finance/Report/RptIncomeSumRouter.js";
-import RptExpenseSumRouter from "./Finance/Report/RptExpenseSumRouter.js";
-import RptRVPVSumRouter from "./Finance/Report/RptRVPVSumRouter.js";
+import RptIncomeSumRouter from "./Finance/Report/IncomeSummary/RptIncomeSumRouter.js";
+import RptExpenseSumRouter from "./Finance/Report/ExpenseSummary/RptExpenseSumRouter.js";
+import RptRVPVSumRouter from "./Finance/Report/RVPVSum/RptRVPVSumRouter.js";
 import RptFinDocListRouter from "./Finance/Report/DocumentList/RptFinDocListRouter.js";
+import RptAuditJournalRouter from "./Finance/Report/GeneralLedger/RptAuditJournalRouter.js";
 import RptReceivablesRouter from "./Finance/Report/A_RandA_P/RptReceivablesRouter.js";
 import RptBalConfirmationRouter from "./Finance/Report/A_RandA_P/RptBalConfirmationRouter.js";
 import TransactionDeleteRouter from "./TransactionDeleteRouter.js";
@@ -174,6 +175,7 @@ router.use("/RptIncomeSum", RptIncomeSumRouter); // Income Summary report
 router.use("/RptExpenseSum", RptExpenseSumRouter); // Expense Summary report
 router.use("/RptRVPVSum", RptRVPVSumRouter); // Receipt / Payment Summary report
 router.use("/RptFinDocList", RptFinDocListRouter); // Document List report
+router.use("/RptAuditJournal", RptAuditJournalRouter); // Audit Journal report
 router.use("/CustomerDivision", CustomerDivisionRouter); // Customer Division (Finance > Setup)
 router.use("/RptReceivables", RptReceivablesRouter);
 router.use("/RptBalConfirmation", RptBalConfirmationRouter);
