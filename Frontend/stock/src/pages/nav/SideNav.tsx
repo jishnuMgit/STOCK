@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, X, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, X } from "lucide-react";
 
 import "./SideNav.css";
 import type { MenuNode } from "../../types/menu";
@@ -26,7 +26,7 @@ export default function SideNav({
   onNavigate,
   onClose,
 }: SideNavProps) {
-  const [searchText, setSearchText] = useState("");
+  const [searchText] = useState("");
   const [manuallyOpened, setManuallyOpened] = useState<Set<string>>(
     () => new Set(),
   );
