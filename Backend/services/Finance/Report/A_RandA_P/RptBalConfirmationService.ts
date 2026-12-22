@@ -94,6 +94,39 @@ export const loadHeaderLogo = async (coId: string): Promise<string> => {
   }
 };
 
+// the letterhead (as the Receipt E-Print header): company names from tblcompany, the address lines of the company's first
+// branch from tblbranch (the report has no branch of its own). Same columns / line order as the invoice and receipt prints.
+export type CompanyHeader = {
+  nameEn: string;
+  nameAr: string;
+  addressEn: string[];
+  addressAr: string[];
+};
+
+export const getCompanyHeader = async (coId: string): Promise<CompanyHeader> => {
+  const { rows } = await pool.query(
+    `SELECT e.fconame, e.fconame_ar,
+            c.fbraddress1, c.fbraddress2, c.fbraddress3, c.fbraddress4,
+            c.fbraddress1_ar, c.fbraddress2_ar, c.fbraddress3_ar, c.fbraddress4_ar
+       FROM dbo.tblcompany e
+       LEFT JOIN LATERAL (
+              SELECT b.* FROM dbo.tblbranch b WHERE b.fcoid = e.fcoid ORDER BY b.fbrid LIMIT 1
+            ) c ON TRUE
+      WHERE e.fcoid = $1`,
+    [coId],
+  );
+  const r: DbRow = rows[0] ?? {};
+  const lines = (...v: unknown[]) => v.map(text).filter((x) => x !== "");
+
+  // the same address lines as the Statement of Account header; the VB header lists address 1, 2, 4, 3
+  return {
+    nameEn: text(r.fconame),
+    nameAr: text(r.fconame_ar),
+    addressEn: lines(r.fbraddress1, r.fbraddress2, r.fbraddress4, r.fbraddress3),
+    addressAr: lines(r.fbraddress1_ar, r.fbraddress2_ar, r.fbraddress4_ar, r.fbraddress3_ar),
+  };
+};
+
 // ------------------------------------------------------------
 // THE REPORT - dbo.sp_rptcustbalance (PROCEDURE with an INOUT refcursor)
 //   p_rdaccount: 0 = One Customer, 1 = One GL Account, 2 = All Customers

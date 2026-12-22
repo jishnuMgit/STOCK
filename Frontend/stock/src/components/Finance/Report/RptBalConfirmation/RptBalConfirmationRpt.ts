@@ -14,8 +14,17 @@ export type BalConfirmationLetter = {
   balance: number; // debit - credit: positive = Dr, negative = Cr
 };
 
+// the letterhead (as the Receipt E-Print header): English / Arabic name + address lines
+export type CompanyHeader = {
+  nameEn: string;
+  nameAr: string;
+  addressEn: string[];
+  addressAr: string[];
+};
+
 export type PrintReport = {
   coName: string;
+  company?: CompanyHeader;
   logo: string; // data: URI, "" = none
   asOnDate: string; // dd-MMM-yyyy
   currency: string; // "SAR"
@@ -34,16 +43,30 @@ export const LINE = "_".repeat(82);
 
 // positions of the VB report, in its units (1/100 inch)
 export const HEADER_H = 225; // the page header band: logo + Date / Messrs / P.O. Box
-export const BODY_H = 684.375; // the letter body (detail band)
-export const WIDTH = 700;
-export const LOGO = { y: 15, w: 222, h: 100 };
+export const BODY_H = 724.375; // the letter body (detail band): 40 units taller than the VB report, for the signature / date rows moved down
+export const WIDTH = 731; // the whole printable width (A4 8.27in - 0.75in left - 0.2in right margin): the letter, its rows and the letterhead all use it
+export const LOGO = { y: 15, w: 154, h: 100 }; // centred (39 mm wide, as the Receipt E-Print logo)
+export const HEADER_W = WIDTH; // the letterhead uses the same full width
+export const SIGN_SHIFT = 40; // the bottom Date / Signature / Name of client rows, moved down for the physical signature
 export const ADDRESS_TOP = 125; // the Date / Messrs / P.O. Box table, in the header band
 export const ROW = 25;
 
 const u = (n: number) => `${(n / 100).toFixed(3)}in`;
 
-const row = (top: number, html: string, extra = "") =>
-  `<div class="r" style="top:${u(top)};${extra}">${html}</div>`;
+const row = (top: number, html: string, extra = "", cls = "") =>
+  `<div class="r ${cls}" style="top:${u(top)};${extra}">${html}</div>`;
+
+// English (left, LTR) | logo (centre) | Arabic (right, RTL), as the Receipt E-Print header: the side columns are equal (1fr), so the logo stays centred
+const headerHtml = (r: PrintReport) => {
+  const c = r.company;
+  const side = (cls: string, name: string, lines: string[]) =>
+    `<div class="${cls}"><div class="hn">${esc(name)}</div>${lines.map((x) => `<div>${esc(x)}</div>`).join("")}</div>`;
+  return `<div class="hdr" style="top:${u(LOGO.y)};height:${u(LOGO.h + 10)}">
+    ${side("hdr-en", c?.nameEn ?? "", c?.addressEn ?? [])}
+    <div class="hdr-logo">${r.logo ? `<img src="${r.logo}" />` : ""}</div>
+    ${side("hdr-ar", c?.nameAr ?? "", c?.addressAr ?? [])}
+  </div>`;
+};
 
 const letterHtml = (r: PrintReport, l: BalConfirmationLetter) => {
   const bal = esc(balanceText(l.balance));
@@ -52,7 +75,7 @@ const letterHtml = (r: PrintReport, l: BalConfirmationLetter) => {
   const b = HEADER_H; // the body starts under the header band
 
   return `<section class="letter">
-  ${r.logo ? `<img class="logo" src="${r.logo}" style="top:${u(LOGO.y)};width:${u(LOGO.w)};height:${u(LOGO.h)}" />` : ""}
+  ${headerHtml(r)}
 
   <div class="addr" style="top:${u(ADDRESS_TOP)}">
     <div class="ar"><span class="k">Date</span><span class="c">:</span><span class="v">${date}</span></div>
@@ -81,8 +104,8 @@ const letterHtml = (r: PrintReport, l: BalConfirmationLetter) => {
   ${row(b + 584.375, LINE)}
   ${row(b + 609.375, LINE)}
 
-  ${row(b + 634.375, `<span style="display:inline-block;width:${u(WIDTH / 4)}">Date :_______________</span><span style="display:inline-block;width:${u(WIDTH / 4)}"></span><span style="display:inline-block;width:${u(WIDTH / 4)};text-align:right">Signature : </span><span>__________________</span>`)}
-  ${row(b + 659.375, `<span style="display:inline-block;width:${u(WIDTH / 2)}"></span><span style="display:inline-block;width:${u(WIDTH / 4)};text-align:right">Name of client : </span><span>__________________</span>`)}
+  ${row(b + 634.375 + SIGN_SHIFT, `<span>Date :_______________</span><span><span>Signature : </span><span>__________________</span></span>`, "width:100%;display:flex;justify-content:space-between", "full")}
+  ${row(b + 659.375 + SIGN_SHIFT, `<span></span><span><span>Name of client : </span><span>__________________</span></span>`, "width:100%;display:flex;justify-content:space-between", "full")}
 </section>`;
 };
 
@@ -96,9 +119,17 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
   * { box-sizing: border-box; }
   body { margin: 0; font: 12pt 'Times New Roman', Times, serif; color: #000;
          -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .letter { position: relative; width: ${u(WIDTH)}; height: ${u(HEADER_H + BODY_H)}; page-break-after: always; overflow: hidden; }
+  .letter { position: relative; width: 100%; height: ${u(HEADER_H + BODY_H)}; page-break-after: always; overflow: hidden; }
   .letter:last-child { page-break-after: auto; }
-  .logo { position: absolute; left: 0; object-fit: contain; object-position: left top; }
+  .hdr { position: absolute; left: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 2mm;
+         font: 8.75pt/1.45 'Segoe UI', Tahoma, Arial, sans-serif; white-space: nowrap; }
+  /* the preview pads the body 40px left / 20px right: take 20px off the right so both gaps are 40px (print has no such padding) */
+  @media screen { .hdr, .r.full { width: calc(100% - 20px) !important; } }
+  .hdr-ar { direction: rtl; text-align: right; }
+  .hdr-en { direction: ltr; text-align: left; }
+  .hdr .hn { font-size: 12.5pt; line-height: 1.3; white-space: normal; }
+  .hdr-logo { display: flex; justify-content: center; align-items: flex-start; }
+  .hdr-logo img { width: ${u(LOGO.w)}; height: ${u(LOGO.h)}; object-fit: contain; }
   .r { position: absolute; left: 0; width: ${u(WIDTH)}; height: ${u(ROW)}; line-height: ${u(ROW)}; white-space: nowrap; }
   .addr { position: absolute; left: 0; width: ${u(WIDTH)}; font-size: 9.75pt; }
   .ar { display: flex; height: ${u(ROW)}; line-height: ${u(ROW)}; white-space: nowrap; }

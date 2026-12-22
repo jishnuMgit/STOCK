@@ -241,6 +241,7 @@ Sales-REPORT
   mnuSetDefaultBranch: "/Setting/SetDefaultBranch",
   mnuSetDrAgeingPeriod: "/Setting/SetDrAgeingPeriod",
   mnuSetDatabaseBackupPath: "/Setting/SetDatabaseBackupPath",
+  mnuSetAuditorInfo: "/Settings/SetAuditorInfo",
   mnuChangeLoginYear: "/Setting/ChangeLoginYear",
 
   /* =========================================================

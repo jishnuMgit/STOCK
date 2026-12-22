@@ -11,7 +11,9 @@ import {
   HEADER_H,
   LINE,
   LOGO,
+  HEADER_W,
   ROW,
+  SIGN_SHIFT,
   WIDTH,
   balanceText,
   type PrintReport,
@@ -22,6 +24,63 @@ const LEFT = 0.75 * 25.4; // the page's left margin, as the VB report (0.75 in)
 const TOP = 0.3 * 25.4;
 
 type Style = "normal" | "bold";
+
+const loadImage = (src: string) =>
+  new Promise<HTMLImageElement | null>((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+
+// the letterhead drawn on a canvas (jsPDF's own fonts have no Arabic): English (left) | logo (centre) | Arabic (right, RTL)
+const headerCanvas = async (report: PrintReport): Promise<HTMLCanvasElement | null> => {
+  const SCALE = 4; // pixels per VB unit
+  const w = HEADER_W * SCALE;
+  const h = (LOGO.h + 10) * SCALE;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const pt = (n: number) => (n * 100 * SCALE) / 72; // font size (pt) -> canvas pixels (1 unit = 0.01 in = SCALE px)
+  const logoW = LOGO.w * SCALE;
+  const sideW = (w - logoW) / 2;
+  const gap = 2 * (100 / 25.4) * SCALE; // 2 mm column gap
+
+  const c = report.company;
+  ctx.fillStyle = "#000";
+  ctx.textBaseline = "top";
+
+  const side = (name: string, lines: string[], rtl: boolean) => {
+    const x = rtl ? w : 0;
+    ctx.direction = rtl ? "rtl" : "ltr";
+    ctx.textAlign = rtl ? "right" : "left";
+    let y = 0;
+    ctx.font = `${pt(12.5)}px "Segoe UI", Tahoma, Arial, sans-serif`;
+    ctx.fillText(name, x, y, sideW - gap);
+    y += pt(12.5) * 1.5;
+    ctx.font = `${pt(8.75)}px "Segoe UI", Tahoma, Arial, sans-serif`;
+    for (const line of lines) {
+      ctx.fillText(line, x, y, sideW - gap);
+      y += pt(8.75) * 1.45;
+    }
+  };
+  if (c) {
+    side(c.nameAr, c.addressAr, true);
+    side(c.nameEn, c.addressEn, false);
+  }
+
+  if (report.logo) {
+    const img = await loadImage(report.logo);
+    if (img) {
+      const s = Math.min(logoW / img.width, (LOGO.h * SCALE) / img.height);
+      ctx.drawImage(img, sideW + (logoW - img.width * s) / 2, 0, img.width * s, img.height * s);
+    }
+  }
+  return canvas;
+};
 
 export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -51,6 +110,7 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
   };
 
   const date = report.asOnDate;
+  const header = await headerCanvas(report);
 
   report.letters.forEach((l, i) => {
     if (i > 0) doc.addPage();
@@ -58,15 +118,7 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
     const b = HEADER_H;
 
     // ---- page header: logo, Date / Messrs / P.O. Box ----
-    if (report.logo) {
-      try {
-        const p = doc.getImageProperties(report.logo);
-        const s = Math.min(LOGO.w / p.width, LOGO.h / p.height);
-        doc.addImage(report.logo, "JPEG", x(0), y(LOGO.y), p.width * s * MM, p.height * s * MM);
-      } catch {
-        /* an unreadable logo: the letter prints without it */
-      }
-    }
+    if (header) doc.addImage(header.toDataURL("image/jpeg", 0.95), "JPEG", x(0), y(LOGO.y), HEADER_W * MM, (header.height / header.width) * HEADER_W * MM);
     const kx = 52.5; // the colon / the value columns, as the printed page
     const vx = kx + 17.7;
     [
@@ -128,13 +180,15 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
     run(b + 584.375, [{ t: LINE }]);
     run(b + 609.375, [{ t: LINE }]);
 
-    const q = WIDTH / 4;
-    run(b + 634.375, [{ t: "Date :_______________" }]);
+    // Date at the left edge; Signature / Name of client end at the right edge (the full width, as the printed page)
     font("normal", 12);
-    doc.text("Signature : ", x(q * 3), baseline(b + 634.375, 12), { align: "right" });
-    run(b + 634.375, [{ t: "__________________" }], 12, q * 3);
-    doc.text("Name of client : ", x(q * 3), baseline(b + 659.375, 12), { align: "right" });
-    run(b + 659.375, [{ t: "__________________" }], 12, q * 3);
+    const lineW = doc.getTextWidth("__________________");
+    const lx = x(WIDTH) - lineW; // where the underline starts
+    run(b + 634.375 + SIGN_SHIFT, [{ t: "Date :_______________" }]);
+    doc.text("Signature : ", lx, baseline(b + 634.375 + SIGN_SHIFT, 12), { align: "right" });
+    doc.text("__________________", lx, baseline(b + 634.375 + SIGN_SHIFT, 12));
+    doc.text("Name of client : ", lx, baseline(b + 659.375 + SIGN_SHIFT, 12), { align: "right" });
+    doc.text("__________________", lx, baseline(b + 659.375 + SIGN_SHIFT, 12));
   });
 
   return doc.output("blob");
