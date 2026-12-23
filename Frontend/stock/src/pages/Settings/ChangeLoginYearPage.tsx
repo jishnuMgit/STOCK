@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Select from "react-select";
 import Header from "../../components/common/Header";
 import selectComponents from "../../components/sharecomponents/selectComponents";
+import { useMessageModal } from "../../hooks/useMessageModal";
 
 type Option = { value: string; label: string };
 
@@ -11,12 +12,6 @@ type Company = { id: string; name: string };
 
 /* Replace these with data from your API */
 const companies: Company[] = [{ id: "1", name: "GREEN SPECTRA" }];
-
-const currentYear = new Date().getFullYear();
-const yearOptions: Option[] = Array.from({ length: 2 }, (_, index) => {
-  const value = String(currentYear - index);
-  return { value, label: value };
-});
 
 const selectClassNames = {
   control: ({
@@ -78,19 +73,81 @@ type ChangeLoginYearProps = {
 const ChangeLoginYear: React.FC<ChangeLoginYearProps> = ({
   onSelect,
 }) => {
+  const { notify } = useMessageModal("Change Login Year");
+  const [yearOptions, setYearOptions] = useState<Option[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [selectedId] = useState<string | null>(
     companies[0]?.id ?? null,
   );
-  const [year, setYear] = useState<Option | null>(
-    yearOptions.find((o) => o.value === String(currentYear)) ?? yearOptions[0],
-  ); // lkpYear
+  const [year, setYear] = useState<Option | null>(null);
 
   const selectedCompany = companies.find((c) => c.id === selectedId) ?? null;
   //   const emptyCount = Math.max(0, MIN_ROWS - companies.length);
 
+  useEffect(() => {
+    let active = true;
+
+    const loadYears = async () => {
+      const companyId = localStorage.getItem("PstrCoID")?.trim();
+      if (!companyId) {
+        setError("Company ID is missing. Please sign in again.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/ChangeLoginYear/years/${encodeURIComponent(companyId)}`,
+          { credentials: "include" },
+        );
+        const result: {
+          years?: (string | number)[];
+          selectedYear?: string | number | null;
+          error?: string;
+        } = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "Unable to load years.");
+        }
+
+        const options = (result.years ?? []).map((value) => ({
+          value: String(value),
+          label: String(value),
+        }));
+        const storedYear = localStorage.getItem("PstrYear");
+        const initialYear = options.find((option) => option.value === storedYear)
+          ?? options.find((option) => option.value === String(result.selectedYear))
+          ?? options[0]
+          ?? null;
+
+        if (active) {
+          setYearOptions(options);
+          setYear(initialYear);
+          if (options.length === 0) setError("No years are available for this company.");
+        }
+      } catch (loadError) {
+        if (active) {
+          setError(loadError instanceof Error ? loadError.message : "Unable to load years.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadYears();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleOk = () => {
     if (!selectedCompany || !year) return;
-    console.log({ company: selectedCompany, year: year.value });
+    const previousYear = localStorage.getItem("PstrYear");
+    localStorage.setItem("PstrYear", year.value);
+    if (previousYear !== year.value) {
+      notify.success("Year changed successfully");
+    }
     onSelect?.(selectedCompany, year.value);
   };
 
@@ -163,17 +220,21 @@ const ChangeLoginYear: React.FC<ChangeLoginYearProps> = ({
                     components={selectComponents}
                     value={year}
                     onChange={setYear}
+                    isLoading={loading}
+                    isDisabled={loading || yearOptions.length === 0}
                     {...selectProps}
                   />
                 </div>
               </div>
+
+              {error && <p className="text-[12px] text-red-600">{error}</p>}
 
               <div className="flex gap-3">
                 <button
                   id="btnOK"
                   type="button"
                   onClick={handleOk}
-                  disabled={!selectedCompany}
+                  disabled={loading || !selectedCompany || !year}
                   className="btn-style disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <u>O</u>K
