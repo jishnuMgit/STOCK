@@ -103,6 +103,8 @@ export type CompanyHeader = {
   addressAr: string[];
 };
 
+// The letterhead always shows the HEAD OFFICE address: the branch with tblbranch.fho = true (if none is flagged, the first
+// branch in the branch-list order: fpositionno, fbrid).
 export const getCompanyHeader = async (coId: string): Promise<CompanyHeader> => {
   const { rows } = await pool.query(
     `SELECT e.fconame, e.fconame_ar,
@@ -110,7 +112,9 @@ export const getCompanyHeader = async (coId: string): Promise<CompanyHeader> => 
             c.fbraddress1_ar, c.fbraddress2_ar, c.fbraddress3_ar, c.fbraddress4_ar
        FROM dbo.tblcompany e
        LEFT JOIN LATERAL (
-              SELECT b.* FROM dbo.tblbranch b WHERE b.fcoid = e.fcoid ORDER BY b.fbrid LIMIT 1
+              SELECT b.* FROM dbo.tblbranch b WHERE b.fcoid = e.fcoid
+               ORDER BY COALESCE(b.fho, false) DESC, b.fpositionno, b.fbrid
+               LIMIT 1
             ) c ON TRUE
       WHERE e.fcoid = $1`,
     [coId],
