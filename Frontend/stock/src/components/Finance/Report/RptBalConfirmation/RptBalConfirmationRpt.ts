@@ -47,7 +47,7 @@ export const LINE = "_".repeat(82);
 
 // positions of the VB report, in its units (1/100 inch)
 export const HEADER_H = 225; // the page header band: logo + Date / Messrs / P.O. Box
-export const BODY_H = 724.375; // the letter body (detail band): 40 units taller than the VB report, for the signature / date rows moved down
+export const BODY_H = 560.375; // the letter body (detail band): 40 units taller than the VB report, for the signature / date rows moved down
 export const WIDTH = 731; // the whole printable width (A4 8.27in - 0.75in left - 0.2in right margin): the letter, its rows and the letterhead all use it
 export const LOGO = { y: 15, w: 154, h: 100 }; // centred (39 mm wide, as the Receipt E-Print logo)
 export const HEADER_W = WIDTH; // the letterhead uses the same full width
@@ -100,19 +100,19 @@ const letterHtml = (r: PrintReport, l: BalConfirmationLetter, last: boolean) => 
 
   ${para(b + 80, `In connection with the regular annual examination of our accounts, please confirm directly to our auditors,${aud.name ? ` <b>${esc(aud.name)} ,</b>` : ""} ${aud.email ? `<b>Email:- ${esc(aud.email)}</b> ` : ""}the correctness of the balance of your account with us <b>${cur}</b> <span class="amt"><b>${bal}</b></span> as at ${date} .`)}
 
-  ${para(b + 195, `This is not a request for payment, but we would be grateful if you could reply as soon as possible as the information is needed for audit purposes.`)}
+  ${para(b + 155, `This is not a request for payment, but we would be grateful if you could reply as soon as possible as the information is needed for audit purposes.`)}
 
-  ${row(b + 309.375, `(Signed)`, `width:${u(110.4167)};text-align:center`)}
-  ${rule(b + 359.375)}
-  ${aud.name ? row(b + 409.375, `<b>To :   ${esc(aud.name)}</b>`) : ""}
-  ${aud.email ? row(b + 434.375, `<b>Email:- ${esc(aud.email)}</b>`) : ""}
+  ${row(b + 225.375, `(Signed)`, `width:${u(110.4167)};text-align:center`)}
+  ${rule(b + 265.375)}
+  ${aud.name ? row(b + 300.375, `<b>To :   ${esc(aud.name)}</b>`) : ""}
+  ${aud.email ? row(b + 325.375, `<b>Email:- ${esc(aud.email)}</b>`) : ""}
 
-  ${para(b + 534.375, `The balance of <b>${cur}</b> <span class="amt"><b>${bal}</b></span> shown as owed by us as on ${date} is correct, with the following exceptions:`)}
-  ${rule(b + 584.375)}
-  ${rule(b + 609.375)}
+  ${para(b + 375.375, `The balance of <b>${cur}</b> <span class="amt"><b>${bal}</b></span> shown as owed by us as on ${date} is correct, with the following exceptions:`)}
+  ${rule(b + 420.375)}
+  ${rule(b + 445.375)}
 
-  ${row(b + 634.375 + SIGN_SHIFT, `<span>Date :_______________</span><span><span>Signature : </span><span>__________________</span></span>`, "display:flex;justify-content:space-between", "full")}
-  ${row(b + 659.375 + SIGN_SHIFT, `<span></span><span><span>Name of client : </span><span>__________________</span></span>`, "display:flex;justify-content:space-between", "full")}
+  ${row(b + 470.375 + SIGN_SHIFT, `<span>Date :_______________</span><span><span>Signature : </span><span>__________________</span></span>`, "display:flex;justify-content:space-between", "full")}
+  ${row(b + 495.375 + SIGN_SHIFT, `<span></span><span><span>Name of client : </span><span>__________________</span></span>`, "display:flex;justify-content:space-between", "full")}
 </section>`;
 };
 
@@ -128,6 +128,9 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
   body { font: 12pt 'Times New Roman', Times, serif; color: #000;
          -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .letter { position: relative; width: ${u(WIDTH)}; height: ${u(HEADER_H + BODY_H)}; page-break-after: always; overflow: hidden; }
+  /* between two customers the PREVIEW shows a band (as the Statement of Account's preview: it has no page breaks); a print / PDF page-breaks instead */
+  .stmt-band { display: none; }
+  @media screen { .stmt-band { display: block; margin: 14px -20px 14px -40px; padding: 6px 40px; background: #eef1f6; border-top: 1px dashed #8a97b0; border-bottom: 1px dashed #8a97b0; color: #44506a; font: 600 11px Inter, Arial, sans-serif; } }
   /* the letterhead: an in-flow table (as the Statement of Account's), white background, black text */
   .hdr { width: ${u(WIDTH)}; margin: ${u(HDR_TOP)} 0 0; border-collapse: collapse; table-layout: fixed; background: #fff; color: #000; }
   .hdr td { padding: 0; vertical-align: top; background: #fff; color: #000; font: 8.75pt/1.3 'Segoe UI', Tahoma, Arial, sans-serif; }
@@ -152,7 +155,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
 </style>
 </head>
 <body>
-${r.letters.map((l, i) => letterHtml(r, l, i === r.letters.length - 1)).join("\n")}
+${r.letters.map((l, i) => (i > 0 ? `<div class="stmt-band">Customer ${i + 1} of ${r.letters.length} : ${esc(l.accountId)} ${esc(l.accountName)}</div>` : "") + letterHtml(r, l, i === r.letters.length - 1)).join("\n")}
 </body>
 </html>`;
 
