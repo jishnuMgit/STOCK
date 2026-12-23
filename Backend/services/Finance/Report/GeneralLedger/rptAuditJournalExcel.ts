@@ -37,7 +37,8 @@ export const buildAuditJournalWorkbook = async (report: AuditJournalReport): Pro
     },
   });
 
-  ws.columns = [11, 20, 16, 44, 36, 8, 9, 15, 15].map((width) => ({ width }));
+  // Debit and Credit are 12% of the sheet each (22.7 of 189.4 characters), the same share as in the preview and the PDF (COLUMN_MM in RptAuditJournalRpt.ts)
+  ws.columns = [11, 20, 16, 44, 36, 8, 9, 22.7, 22.7].map((width) => ({ width }));
 
   // ---- company / heading / branch (rows 1-3) ----
   addReportTitle(ws, report, report.txtBranch, LABELS.length, 4, undefined, false);
@@ -71,7 +72,12 @@ export const buildAuditJournalWorkbook = async (report: AuditJournalReport): Pro
 
     row.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.border = thin;
-      cell.alignment = { horizontal: AMOUNT_COLUMNS.includes(col) ? "right" : "left" };
+      // every cell starts at the top of the row; a long Description wraps to more lines
+      cell.alignment = {
+        horizontal: AMOUNT_COLUMNS.includes(col) ? "right" : "left",
+        vertical: "top",
+        wrapText: col === 5,
+      };
       if (AMOUNT_COLUMNS.includes(col)) cell.numFmt = AMOUNT_FORMAT;
     });
   }

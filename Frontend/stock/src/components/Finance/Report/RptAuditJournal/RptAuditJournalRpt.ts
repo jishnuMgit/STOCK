@@ -42,24 +42,35 @@ export const formatAmount = (value: number) => {
   return value < 0 ? `(${text})` : text;
 };
 
-// Account ID, Div. ID and CC. ID are as wide as in the Document List (its 185 mm table: Account ID 27.75 mm, Div. ID and CC. ID 19.8 mm each);
-// this table is 275 mm (A4 landscape, 12 mm left and 10 mm right margin)
-const PAGE_MM = 275;
-const ACCOUNT_ID_MM = 27.75;
-const ID_MM = 19.8;
-
-// the columns of the table: label, the share of the page width and the side the text is on (the old report's widths)
-export const COLUMNS: { label: string; weight: number; align?: "right" }[] = [
-  { label: "Date", weight: 0.09 },
-  { label: "Document No.", weight: 0.12 },
-  { label: "Account ID", weight: ACCOUNT_ID_MM / PAGE_MM },
-  { label: "Account Name", weight: 0.245 },
-  { label: "Description", weight: 0.15 },
-  { label: "Div. ID", weight: ID_MM / PAGE_MM },
-  { label: "CC. ID", weight: ID_MM / PAGE_MM },
-  { label: "Debit", weight: 0.075, align: "right" },
-  { label: "Credit", weight: 0.075, align: "right" },
+// the columns of the table: label, the width in mm and the side the text is on. To make a column wider or narrower change ONLY its mm:
+// the other columns keep their width, and the print and the PDF shrink the table to fit the paper (PRINT_SCALE below).
+// Account ID, Div. ID and CC. ID are as wide as in the Document List.
+const COLUMN_MM: { label: string; mm: number; align?: "right" }[] = [
+  { label: "Date", mm: 19.25 },
+  { label: "Document No.", mm: 33 },
+  { label: "Account ID", mm: 27.75 },
+  { label: "Account Name", mm: 67.4 },
+  { label: "Description", mm: 41.25 },
+  { label: "Div. ID", mm: 19.8 },
+  { label: "CC. ID", mm: 19.8 },
+  { label: "Debit", mm: 36, align: "right" },
+  { label: "Credit", mm: 36, align: "right" },
 ];
+
+// the room for the table on the paper: A4 landscape (297 mm) with the 12 mm left and 10 mm right margin of the reports
+const PAGE_MM = 275;
+const TABLE_MM = COLUMN_MM.reduce((sum, c) => sum + c.mm, 0);
+
+// the table is wider than the paper: on paper its text and spaces are this much smaller (0.92 = 8% smaller), so everything fits as it does
+// in the preview (the Print Preview window of this report is the wide one, and the table fills it).
+export const PRINT_SCALE = Math.min(1, PAGE_MM / TABLE_MM);
+
+// weight: the share of the table width
+export const COLUMNS: { label: string; weight: number; align?: "right" }[] = COLUMN_MM.map(({ label, mm, align }) => ({
+  label,
+  weight: mm / TABLE_MM,
+  align,
+}));
 
 const lineHtml = (l: AuditJournalLine) => `<tr>
       <td style="white-space:nowrap">${esc(l.txtDate)}</td>
@@ -89,12 +100,18 @@ export const buildHtml = (r: PrintReport) => {
     marginLeft: "12mm",
     groupSelector: "td.group",
   })}
+  /* a line with a long Description: every cell starts at the top (not in the middle) */
+  tbody td { vertical-align: top; }
+  /* on paper: the labels and the lines a little smaller, so the wider table fits */
+  @media print {
+    tr.labels th, tbody td { font-size: ${(11 * PRINT_SCALE).toFixed(2)}px; padding: 0 ${(4 * PRINT_SCALE).toFixed(2)}px; }
+  }
 </style>
 </head>
 <body>
 <table>
   <colgroup>
-    ${COLUMNS.map((c) => `<col style="width:${(c.weight * 100).toFixed(1)}%" />`).join("")}
+    ${COLUMNS.map((c) => `<col style="width:${(c.weight * 100).toFixed(2)}%" />`).join("")}
   </colgroup>
   <thead>
     <tr><td colspan="${columns}" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
