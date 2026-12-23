@@ -157,7 +157,10 @@ export const getSuppliers = async (ctx: Ctx) => {
   const { coId } = requireAuth(ctx);
   const r = await pool.query(
     `SELECT fcsaccountid AS id, fcsaccountname AS name
-       FROM dbo.filllookupsupplierid($1::varchar)`,
+       FROM dbo.tblaccountcs
+      WHERE fcoid = $1
+        AND dbo.issupplier($1::varchar, fcsaccountid) = true
+      ORDER BY fcsaccountid`,
     [coId],
   );
   return r.rows.map((x) => ({ id: str(x.id), name: str(x.name) }));
@@ -469,7 +472,8 @@ export const saveSupplierInvoice = async (ctx: Ctx, input: SaveInput) => {
   /* supplier / misc. supplier must exist */
   if (v.supplierId) {
     const s = await pool.query(
-      `SELECT 1 FROM dbo.filllookupsupplierid($1::varchar) WHERE fcsaccountid = $2`,
+      `SELECT 1 FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2
+          AND dbo.issupplier($1::varchar, fcsaccountid) = true`,
       [coId, v.supplierId],
     );
     if (s.rows.length === 0) throw new ServiceError(400, "Supplier not found");
