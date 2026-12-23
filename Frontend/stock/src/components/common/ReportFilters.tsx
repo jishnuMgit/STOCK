@@ -407,8 +407,8 @@ export const PairFilter: React.FC<{
             secondOptions={nameOptions}
             firstValue={value || null}
             secondValue={value || null}
-            firstHeader={`${headingName ==="Cost Center"?"CC":headingName } ID`}
-            secondHeader={`${headingName ==="Cost Center"?"CC":headingName } Name`}
+            firstHeader={headingName === "Cost Center" ? "ID" : `${headingName} ID`}
+            secondHeader={headingName === "Cost Center" ? "Cost Center" : `${headingName} Name`}
             firstWidth={firstWidth}
             secondWidth={secondWidth}
             gap={FILTER_GAP}

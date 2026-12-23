@@ -129,3 +129,18 @@ export const postSupplierInvoice = async (
     return fail(res, e, "postSupplierInvoice", "Document is not posted, try again");
   }
 };
+
+export const deleteSupplierInvoiceLine = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const { message, data } = await svc.deleteSupplierInvoiceLine(
+      ctxOf(req),
+      req.query as Record<string, string>,
+    );
+    return res.status(200).json({ success: true, message, data });
+  } catch (e) {
+    return fail(res, e, "deleteSupplierInvoiceLine", "Line not deleted, try again");
+  }
+};
