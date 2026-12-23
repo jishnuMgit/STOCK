@@ -197,37 +197,37 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
       { t: ` as at ${date} .` },
     ]);
 
-    flow(b + 195, [
+    flow(b + 155, [
       { t: "This is not a request for payment, but we would be grateful if you could reply as soon as possible as the information is needed for audit purposes." },
     ]);
 
     // (Signed), centred in a 110-unit box
     font("normal", 12);
-    doc.text("(Signed)", x(110.4167 / 2), baseline(b + 309.375, 12), { align: "center" });
-    rule(b + 359.375);
-    if (aud.name) run(b + 409.375, [{ t: `To :   ${aud.name}`, s: "bold" }]);
-    if (aud.email) run(b + 434.375, [{ t: `Email:- ${aud.email}`, s: "bold" }]);
+    doc.text("(Signed)", x(110.4167 / 2), baseline(b + 225.375, 12), { align: "center" });
+    rule(b + 265.375);
+    if (aud.name) run(b + 300.375, [{ t: `To :   ${aud.name}`, s: "bold" }]);
+    if (aud.email) run(b + 325.375, [{ t: `Email:- ${aud.email}`, s: "bold" }]);
 
     // ---- the reply slip ----
-    flow(b + 534.375, [
+    flow(b + 375.375, [
       { t: "The balance of " },
       { t: report.currency, s: "bold" },
       { t: " " },
       { box: bal },
       { t: ` shown as owed by us as on ${date} is correct, with the following exceptions:` },
     ]);
-    rule(b + 584.375);
-    rule(b + 609.375);
+    rule(b + 420.375);
+    rule(b + 445.375);
 
     // Date at the left edge; Signature / Name of client end at the right edge (the full width, as the printed page)
     font("normal", 12);
     const lineW = doc.getTextWidth("__________________");
     const lx = x(WIDTH) - lineW; // where the underline starts
-    run(b + 634.375 + SIGN_SHIFT, [{ t: "Date :_______________" }]);
-    doc.text("Signature : ", lx, baseline(b + 634.375 + SIGN_SHIFT, 12), { align: "right" });
-    doc.text("__________________", lx, baseline(b + 634.375 + SIGN_SHIFT, 12));
-    doc.text("Name of client : ", lx, baseline(b + 659.375 + SIGN_SHIFT, 12), { align: "right" });
-    doc.text("__________________", lx, baseline(b + 659.375 + SIGN_SHIFT, 12));
+    run(b + 470.375 + SIGN_SHIFT, [{ t: "Date :_______________" }]);
+    doc.text("Signature : ", lx, baseline(b + 470.375 + SIGN_SHIFT, 12), { align: "right" });
+    doc.text("__________________", lx, baseline(b + 470.375 + SIGN_SHIFT, 12));
+    doc.text("Name of client : ", lx, baseline(b + 495.375 + SIGN_SHIFT, 12), { align: "right" });
+    doc.text("__________________", lx, baseline(b + 495.375 + SIGN_SHIFT, 12));
   });
 
   return doc.output("blob");
