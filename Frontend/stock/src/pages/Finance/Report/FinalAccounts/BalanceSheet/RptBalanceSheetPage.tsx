@@ -18,6 +18,7 @@ import {
   ReportPrintRow,
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
 
 // Balance Sheet - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every other
@@ -38,7 +39,7 @@ type BSRequest = {
 };
 
 const DATE_FORMAT = "DD-MM-YYYY";
-const TODAY = dayjs().format(DATE_FORMAT);
+const TODAY = getLoginYearDate("-");
 
 const API = `${import.meta.env.VITE_API_URL}/RptBS`;
 

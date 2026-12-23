@@ -26,6 +26,7 @@ import Select, {
 } from "react-select";
 
 import dayjs from "dayjs";
+import { getLoginYearDateLimits } from "../../../utils/loginYearDate";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -923,6 +924,8 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
                     <LocalizationProvider dateAdapter={AdapterDayjs}>
                         <DatePicker
                             value={dtpDate ? dayjs(dtpDate, "DD-MM-YYYY") : null}
+                            minDate={dayjs(getLoginYearDateLimits().minDate)}
+                            maxDate={dayjs(getLoginYearDateLimits().maxDate)}
                             onChange={(newValue) => {
                                 if (newValue?.isValid()) {
                                     setDtpDate(newValue.format("DD-MM-YYYY"));

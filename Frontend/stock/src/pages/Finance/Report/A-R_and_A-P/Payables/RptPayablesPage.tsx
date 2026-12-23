@@ -18,6 +18,7 @@ import {
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
 import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 
 // Payables - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every other
 // report page. The Print Preview, the lookups and the request sent to the server are as they were.
@@ -27,7 +28,7 @@ dayjs.extend(customParseFormat);
 type Option = { value: string; label: string };
 
 const DATE_FORMAT = "DD-MM-YYYY";
-const TODAY = dayjs().format(DATE_FORMAT);
+const TODAY = getLoginYearDate("-");
 
 const API = `${import.meta.env.VITE_API_URL}/RptPayables`;
 

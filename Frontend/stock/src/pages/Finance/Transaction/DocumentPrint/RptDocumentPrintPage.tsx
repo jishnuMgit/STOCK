@@ -4,6 +4,7 @@ import { useCtrlShortcuts } from "../../../../hooks/useCtrlShortcuts";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import React, { useRef, useEffect, useState } from "react";
+import { getLoginYearDate } from "../../../../utils/loginYearDate";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { CustomRadio, RadioPanel, useReportCellFocus } from "../../../../components/common/ReportFormParts";
@@ -247,8 +248,9 @@ const RptDocumentPrintPage: React.FC = () => {
     setRdgFilter(next);
     setTxtFromDocNo(next === "ID" ? txtPrefix : "");
     setTxtToDocNo(next === "ID" ? txtPrefix : "");
-    setDtpFromDate("");
-    setDtpToDate("");
+    const date = next === "Date" ? getLoginYearDate("-") : "";
+    setDtpFromDate(date);
+    setDtpToDate(date);
   };
 
   // picking "By Document No." or "By Document Date" puts the cursor in its From box (after the prefix / on the day)

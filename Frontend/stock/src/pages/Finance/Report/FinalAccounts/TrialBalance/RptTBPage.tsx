@@ -22,6 +22,7 @@ import {
   ReportPrintRow,
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 
 // Trial Balance - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every
 // other report page. The Print Preview, the lookups and the request sent to the server are as they were.
@@ -66,7 +67,7 @@ const yesNoOptions: Option[] = [
 const POST_STATUS: Record<string, number> = { ALL: 2, POSTED: 1, UNPOSTED: 0 };
 const TRANS_TYPE: Record<string, number> = { All: 2, Generated: 1, Manual: 0 };
 
-const today = () => dayjs().format(DATE_FORMAT);
+const today = () => getLoginYearDate("-");
 
 const toServerDate = (value: string) => value.replace(/-/g, "/"); // DD-MM-YYYY -> DD/MM/YYYY
 

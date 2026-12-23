@@ -3,6 +3,7 @@ import React, { useState, type Ref } from "react";
 import { type SelectInstance } from "react-select";
 
 import dayjs from "dayjs";
+import { getLoginYearDateLimits } from "../../../utils/loginYearDate";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -401,6 +402,8 @@ const JournalForm: React.FC<JournalFormProps> = ({
               value={
                 journalDate ? dayjs(journalDate, "DD-MM-YYYY") : null
               }
+              minDate={dayjs(getLoginYearDateLimits().minDate)}
+              maxDate={dayjs(getLoginYearDateLimits().maxDate)}
               onChange={(newValue) => {
                 if (newValue?.isValid()) {
                   setJournalDate(newValue.format("DD-MM-YYYY"));

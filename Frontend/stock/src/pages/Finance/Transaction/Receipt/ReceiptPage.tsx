@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { getLoginYearDate } from "../../../../utils/loginYearDate";
 import type { SelectInstance } from "react-select";
 import type { TableSelectOption } from "../../../../components/common/CommonTableSelect";
 
@@ -174,11 +175,7 @@ const formatReceiptDate = (value?: string) => {
 ========================================================= */
 
 const getTodayDate = () => {
-  const today = new Date();
-  const day = String(today.getDate()).padStart(2, "0");
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const year = today.getFullYear();
-  return `${day}/${month}/${year}`;
+  return getLoginYearDate("/");
 };
 
 const isPostedFlag = (value: unknown) =>
@@ -214,6 +211,24 @@ const ReceiptPage: React.FC = () => {
 
   const [focusReceiptNoAfterClear, setFocusReceiptNoAfterClear] = useState(0);
   const [dtpDate, setDtpDate] = useState(getTodayDate);
+
+  useEffect(() => {
+    const applyLoginYearDate = () => {
+      setDtpDate(getTodayDate());
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === "PstrYear") applyLoginYearDate();
+    };
+
+    window.addEventListener("pstr-year-changed", applyLoginYearDate);
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener("pstr-year-changed", applyLoginYearDate);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
 
   /* =======================================================
      NOTE

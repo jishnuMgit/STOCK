@@ -20,6 +20,7 @@ import {
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
 import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 
 // General Ledger - Group - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every
 // other report page. Print shows the Print Preview (Print = printer, Download = PDF / Excel file).
@@ -40,7 +41,7 @@ type GLGroupRequest = {
 };
 
 const DATE_FORMAT = "DD-MM-YYYY";
-const TODAY = dayjs().format(DATE_FORMAT);
+const TODAY = getLoginYearDate("-");
 
 const API = `${import.meta.env.VITE_API_URL}/RptGLGroup`;
 

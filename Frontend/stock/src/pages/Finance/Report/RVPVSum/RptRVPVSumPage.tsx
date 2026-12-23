@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { getLoginYearDate } from "../../../../utils/loginYearDate";
 import type { PairSelectOption } from "../../../../components/common/CustomLinkedPairSelect";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
@@ -142,8 +143,8 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
     [accountRows],
   );
 
-  const [dtpFromDate, setDtpFromDate] = useState(dayjs().format(DATE_FORMAT)); // dtpFromDate
-  const [dtpToDate, setDtpToDate] = useState(dayjs().format(DATE_FORMAT)); // dtpToDate
+  const [dtpFromDate, setDtpFromDate] = useState(getLoginYearDate("-")); // dtpFromDate
+  const [dtpToDate, setDtpToDate] = useState(getLoginYearDate("-")); // dtpToDate
   const [lkpPostStatus, setLkpPostStatus] = useState<Option | null>(
     postStatusOptions[1],
   ); // lkpPostStatus
@@ -283,8 +284,8 @@ const RptRVPVSumPage: React.FC<RptRVPVSumPageProps> = ({
     setLkpDocument(null);
     setRdgAccount("All Accounts");
     setLkpAccountID("");
-    setDtpFromDate(dayjs().format(DATE_FORMAT));
-    setDtpToDate(dayjs().format(DATE_FORMAT));
+    setDtpFromDate(getLoginYearDate("-"));
+    setDtpToDate(getLoginYearDate("-"));
     setLkpPostStatus(postStatusOptions[1]);
     onClose?.();
   };

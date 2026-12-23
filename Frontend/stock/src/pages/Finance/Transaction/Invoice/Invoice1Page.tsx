@@ -8,6 +8,7 @@ import React, {
 import { X } from "lucide-react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import { getLoginYearDateLimits } from "../../../../utils/loginYearDate";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -183,6 +184,8 @@ const DateField: React.FC<DateFieldProps> = ({ id, value, onChange }) => (
   <LocalizationProvider dateAdapter={AdapterDayjs}>
     <DatePicker
       value={value ? dayjs(value, DATE_FORMAT) : null}
+      minDate={dayjs(getLoginYearDateLimits().minDate)}
+      maxDate={dayjs(getLoginYearDateLimits().maxDate)}
       onChange={(newValue) =>
         onChange(newValue?.isValid() ? newValue.format(DATE_FORMAT) : "")
       }

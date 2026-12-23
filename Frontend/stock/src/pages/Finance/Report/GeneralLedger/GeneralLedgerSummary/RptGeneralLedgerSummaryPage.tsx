@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 import type { SelectInstance } from "react-select";
 import type { TableSelectOption } from "../../../../../components/common/CommonTableSelect";
 import type { PairSelectOption } from "../../../../../components/common/CustomLinkedPairSelect";
@@ -52,8 +53,8 @@ const RptGeneralLedgerSummaryPage: React.FC = () => {
 
   const [accountId, setAccountId] = useState(accountPairOptions[0].value); // lkpAccountID / lkpAccountName
   const [costCenter, setCostCenter] = useState(ALL_CC); // lkpCostCenter / lkpCostCenterName
-  const [fromDate, setFromDate] = useState(""); // dtpFromDate
-  const [toDate, setToDate] = useState(""); // dtpToDate
+  const [fromDate, setFromDate] = useState(getLoginYearDate("-")); // dtpFromDate
+  const [toDate, setToDate] = useState(getLoginYearDate("-")); // dtpToDate
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
 
   useEffect(() => {

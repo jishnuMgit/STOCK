@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { getLoginYearDate } from "../../../../utils/loginYearDate";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { useAltShortcuts } from "../../../../hooks/useAltShortcuts";
@@ -95,8 +96,8 @@ const RptFinDocList: React.FC = () => {
   const [txtPrefix, setTxtPrefix] = useState("");
   const [txtFromDocNo, setTxtFromDocNo] = useState("");
   const [txtToDocNo, setTxtToDocNo] = useState("");
-  const [dtpFromDate, setDtpFromDate] = useState("");
-  const [dtpToDate, setDtpToDate] = useState("");
+  const [dtpFromDate, setDtpFromDate] = useState(getLoginYearDate("-"));
+  const [dtpToDate, setDtpToDate] = useState(getLoginYearDate("-"));
 
   // "Posted" to begin with, as the old form
   const [lkpPostStatus, setLkpPostStatus] = useState<Option | null>(postStatusOptions[0]);
@@ -186,8 +187,9 @@ const RptFinDocList: React.FC = () => {
     setRdgFilter(next);
     setTxtFromDocNo(next === "ID" ? txtPrefix : "");
     setTxtToDocNo(next === "ID" ? txtPrefix : "");
-    setDtpFromDate("");
-    setDtpToDate("");
+    const date = next === "Date" ? getLoginYearDate("-") : "";
+    setDtpFromDate(date);
+    setDtpToDate(date);
   };
 
   // picking "By Document No." or "By Document Date" puts the cursor in its From box (after the prefix / on the day)

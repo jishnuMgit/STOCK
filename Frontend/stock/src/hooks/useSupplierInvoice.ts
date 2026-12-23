@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { apiFetch } from "../utils/session";
 import { getDocTypeNo } from "../utils/docTypeNo";
+import { getLoginYearDate } from "../utils/loginYearDate";
 
 /* document type of the Supplier Invoice (same as the backend DOC_TYPE) */
 const SUPPLIER_INVOICE_DOC_TYPE = "SINV";
@@ -68,7 +69,7 @@ const API_DATE_FORMAT = "YYYY-MM-DD";
 export const emptyHeader = (): SupplierInvoiceHeader => ({
   brId: "",
   docNo: "",
-  date: dayjs().format(UI_DATE_FORMAT),
+  date: getLoginYearDate("-"),
   supplierId: "",
   miscSupplierId: "",
   supInvNo: "",
