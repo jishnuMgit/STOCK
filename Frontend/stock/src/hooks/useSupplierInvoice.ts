@@ -24,6 +24,8 @@ export type SupplierInvoiceHeader = {
 };
 
 export type SupplierInvoiceRow = {
+  /** line no. of a saved line (its database key); absent on a row that is not saved yet */
+  slNo?: number;
   accountId: string;
   accountName: string;
   ccId: string;
@@ -105,6 +107,7 @@ type InvoiceApi = {
     note: string;
   };
   rows: {
+    slNo?: number | string;
     accountId: string;
     accountName: string;
     ccId: string;
@@ -230,6 +233,7 @@ const fetchInvoice = async (
       note: s(d.header.note),
     },
     rows: d.rows.map((r) => ({
+      slNo: Number(r.slNo) || undefined,
       accountId: s(r.accountId),
       accountName: s(r.accountName),
       ccId: s(r.ccId),
@@ -286,6 +290,17 @@ const deleteInvoice = async (
   await apiRequest("DELETE", `${BASE}?${params}`);
 };
 
+/* deletes ONE saved line (by its slno); the server renumbers the later lines, recalculates the totals and re-posts the entries */
+const deleteInvoiceLine = async (
+  year: string,
+  brId: string,
+  docNo: string,
+  slNo: number,
+): Promise<void> => {
+  const params = new URLSearchParams({ year, brId, docNo, slNo: String(slNo) });
+  await apiRequest("DELETE", `${BASE}/line?${params}`);
+};
+
 /* VB cmdPost_Click -> FinDocPost.Apply; returns the number of documents posted */
 const postInvoice = async (
   year: string,
@@ -331,6 +346,12 @@ export const useSupplierInvoice = () => {
     [wrap],
   );
 
+  const removeLine = useCallback(
+    (year: string, brId: string, docNo: string, slNo: number) =>
+      wrap(() => deleteInvoiceLine(year, brId, docNo, slNo)),
+    [wrap],
+  );
+
   const post = useCallback(
     (year: string, brId: string, docNo: string) =>
       wrap(() => postInvoice(year, brId, docNo)),
@@ -350,10 +371,11 @@ export const useSupplierInvoice = () => {
       fetchInvoice,
       saveInvoice: save,
       deleteInvoice: remove,
+      deleteInvoiceLine: removeLine,
       postInvoice: post,
       loading,
       error,
     }),
-    [save, remove, loading, error],
+    [save, remove, removeLine, loading, error],
   );
 };
