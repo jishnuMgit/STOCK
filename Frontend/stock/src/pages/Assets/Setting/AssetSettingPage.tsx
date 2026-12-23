@@ -126,10 +126,10 @@ const AppDatePicker: React.FC<{
           borderColor: "#B7C7D7 !important",
         },
         "& .MuiPickersInputBase-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline":
-          {
-            borderColor: "#91a7bb !important",
-            borderWidth: "1px",
-          },
+        {
+          borderColor: "#91a7bb !important",
+          borderWidth: "1px",
+        },
       }}
     />
   </LocalizationProvider>
@@ -196,7 +196,7 @@ const AssetSettingPage: React.FC = () => {
   };
 
   // Add another row
-    //@ts-ignore
+  //@ts-ignore
   const handleAddRow = () => {
     setRows((prev) => [
       ...prev,
@@ -301,7 +301,7 @@ const AssetSettingPage: React.FC = () => {
                             ? document.body
                             : undefined
                         }
-                        
+
                         isSearchable
                         placeholder=""
                       />
@@ -330,7 +330,7 @@ const AssetSettingPage: React.FC = () => {
                             ? document.body
                             : undefined
                         }
-                        
+
                         isSearchable
                         placeholder=""
                       />
@@ -359,7 +359,7 @@ const AssetSettingPage: React.FC = () => {
                             ? document.body
                             : undefined
                         }
-                        
+
                         isSearchable
                         placeholder=""
                       />
@@ -407,11 +407,14 @@ const AssetSettingPage: React.FC = () => {
                 Depreciation Start Date :
               </label>
 
-              <AppDatePicker
-                id="depreciationStartDate"
-                value={depreciationStartDate}
-                onChange={setDepreciationStartDate}
-              />
+              {/* shifted right with relative/left (not margin) so the box keeps its 140px width */}
+              <div className="relative left-2">
+                <AppDatePicker
+                  id="depreciationStartDate"
+                  value={depreciationStartDate}
+                  onChange={setDepreciationStartDate}
+                />
+              </div>
 
             </div>
 
@@ -443,7 +446,7 @@ const AssetSettingPage: React.FC = () => {
               Save
             </ActionButton>
 
-            
+
 
           </div>
 

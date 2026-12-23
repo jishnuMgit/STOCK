@@ -342,7 +342,7 @@ const ccComponents = {
   DropdownIndicator: AccountListIndicator,
   Option: (props: OptionProps<AccountOption, false>) => <AccountListOption {...props} displayMode="id" />,
   MenuList: (props: MenuListProps<AccountOption, false>) => (
-    <AccountListMenuList {...props} displayMode="id" idHeader="C.C. ID" nameHeader="C.C. Name" />
+    <AccountListMenuList {...props} displayMode="id" idHeader="ID" nameHeader="Cost Center" />
   ),
 };
 

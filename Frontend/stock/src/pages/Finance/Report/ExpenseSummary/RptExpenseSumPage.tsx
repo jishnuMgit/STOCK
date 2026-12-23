@@ -356,8 +356,6 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
 
       <PairFilter
         name="Cost Center"
-        firstHeader="ID"
-        secondHeader="Cost Center"
         mode={rdgCostCenter}
         onModeChange={(mode) => {
           setRdgCostCenter(mode);

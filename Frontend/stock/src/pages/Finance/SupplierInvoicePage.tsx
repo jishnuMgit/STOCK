@@ -285,7 +285,7 @@ const MISC_NAME_COLUMNS = [
 
 const CC_COLUMNS = [
   { key: "value", label: "ID", width: "90px" },
-  { key: "name", label: "Cost Centre" },
+  { key: "name", label: "Cost Center" },
 ];
 
 type DropdownProps = {

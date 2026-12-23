@@ -356,8 +356,6 @@ const RptIncomeSumPage: React.FC<RptIncomeSumPageProps> = ({
 
           <PairFilter
             name="Cost Center"
-            firstHeader="ID"
-            secondHeader="Cost Center"
             mode={rdgCostCenter}
             onModeChange={(mode) => {
               setRdgCostCenter(mode);
