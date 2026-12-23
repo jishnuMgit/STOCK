@@ -136,7 +136,8 @@ export const getCustomers = async (ctx: Ctx) => {
             a.faccountname AS "name"
        FROM dbo.tblaccount a
       WHERE a.fcoid = $1
-        AND dbo.isar($1::varchar, a.faccountid) = true
+        AND (dbo.isar($1::varchar, a.faccountid) = true
+             OR dbo.iscustomer($1::varchar, a.faccountid) = true)
         AND dbo.isaccounthead($1::varchar, a.faccountid) = true
       ORDER BY a.faccountid`,
     [coId],
