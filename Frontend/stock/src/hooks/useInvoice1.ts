@@ -27,6 +27,8 @@ export type InvoiceHeader = {
 };
 
 export type InvoiceRow = {
+  /** line no. of a saved line (its database key); absent on a row that is not saved yet */
+  slNo?: number;
   description: string;
   vatSlab: string;
   amountExclVat: string;
@@ -103,6 +105,7 @@ type InvoiceApi = {
     note: string;
   };
   rows: {
+    slNo?: number | string;
     description: string;
     vatSlab: string;
     amountExclVat: string;
@@ -243,6 +246,7 @@ export const useInvoice1 = () => {
           note: s(d.header.note),
         },
         rows: d.rows.map((r) => ({
+          slNo: Number(r.slNo) || undefined,
           description: s(r.description),
           vatSlab: s(r.vatSlab),
           amountExclVat: s(r.amountExclVat),
@@ -301,6 +305,16 @@ export const useInvoice1 = () => {
     [wrap],
   );
 
+  /* deletes ONE saved line (by its slno) from the database; the server renumbers the later lines and re-posts the invoice */
+  const deleteInvoiceLine = useCallback(
+    (year: string, brId: string, docNo: string, slNo: number) =>
+      wrap(async () => {
+        const params = new URLSearchParams({ year, brId, docNo, slNo: String(slNo) });
+        await apiRequest("DELETE", `${BASE}/line?${params}`);
+      }),
+    [wrap],
+  );
+
   return {
     fetchBranches,
     fetchDefaultBranch,
@@ -310,6 +324,7 @@ export const useInvoice1 = () => {
     fetchInvoice,
     saveInvoice,
     deleteInvoice,
+    deleteInvoiceLine,
     loading,
     error,
   };
