@@ -108,7 +108,7 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
   const handleEnterAsTab = useEnterAsTab();
 
   const [mode, setMode] = useState<Mode>("One Customer");
- 
+
   // lookups: { value: id, firstLabel: id, secondLabel: name }
   const [customerOptions, setCustomerOptions] = useState<PairSelectOption[]>([]);
   const [glOptions, setGlOptions] = useState<PairSelectOption[]>([]);
@@ -315,9 +315,7 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
           <DateFilter label="As on Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />
 
           <ReportPrintRow onPrint={() => void handlePrint()} disabled={printing}>
-            <button type="button" onClick={handleClose} className="btn-style">
-              Close
-            </button>
+
           </ReportPrintRow>
         </ReportForm>
       </div>

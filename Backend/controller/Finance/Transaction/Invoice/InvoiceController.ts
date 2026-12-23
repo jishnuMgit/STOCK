@@ -100,6 +100,21 @@ export const deleteInvoice = async (
 
 
 
+export const deleteInvoiceLine = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const { message, data } = await svc.deleteInvoiceLine(
+      ctxOf(req),
+      req.query as Record<string, string>,
+    );
+    return res.status(200).json({ success: true, message, data });
+  } catch (e) {
+    return fail(res, e, "deleteInvoiceLine", "Line not deleted, try again");
+  }
+};
+
 export const getRptTaxInvPrint = async (req: Request, res: Response) => {
   try {
     const user = res.locals?.user as
