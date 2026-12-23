@@ -128,17 +128,27 @@ const keyOf = (coId: string, i: DocKeyInput) => ({
    Lookups
 ========================================================= */
 
-/* customers = receivable account heads (same list the Sales Invoice uses) */
+/* customers = every account of tblaccountcs flagged as customer (fcsdet 1xx: 100 / 110, dbo.iscustomer), plus the
+   receivable account heads of tblaccount that have no tblaccountcs row (the list the Sales Invoice used). One row per account. */
 export const getCustomers = async (ctx: Ctx) => {
   const { coId } = requireAuth(ctx);
   const r = await pool.query(
-    `SELECT a.faccountid   AS "id",
-            a.faccountname AS "name"
-       FROM dbo.tblaccount a
-      WHERE a.fcoid = $1
-        AND dbo.isar($1::varchar, a.faccountid) = true
-        AND dbo.isaccounthead($1::varchar, a.faccountid) = true
-      ORDER BY a.faccountid`,
+    `SELECT x.id AS "id", x.name AS "name"
+       FROM (
+             SELECT cs.fcsaccountid AS id, cs.fcsaccountname AS name
+               FROM dbo.tblaccountcs cs
+              WHERE cs.fcoid = $1
+                AND dbo.iscustomer($1::varchar, cs.fcsaccountid) = true
+             UNION ALL
+             SELECT a.faccountid, a.faccountname
+               FROM dbo.tblaccount a
+              WHERE a.fcoid = $1
+                AND dbo.isar($1::varchar, a.faccountid) = true
+                AND dbo.isaccounthead($1::varchar, a.faccountid) = true
+                AND NOT EXISTS (SELECT 1 FROM dbo.tblaccountcs c
+                                 WHERE c.fcoid = a.fcoid AND c.fcsaccountid = a.faccountid)
+            ) x
+      ORDER BY x.id`,
     [coId],
   );
   return r.rows.map((x) => ({ id: str(x.id), name: str(x.name) }));

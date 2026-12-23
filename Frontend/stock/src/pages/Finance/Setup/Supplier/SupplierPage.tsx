@@ -225,8 +225,8 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         setTxtEMail(d.email ?? "");
         setTxtPhone(d.phone ?? "");
 
-        // fcsdet (2 chars): 10 = customer, 01 = supplier, 11 = both
-        const det = d.csAccountTypeDet ?? "01";
+        // fcsdet: char 1 = customer, char 2 = supplier, char 3 = untouched here
+        const det = d.csAccountTypeDet ?? "010";
         setChkCustomer(det[0] === "1");
         setChkSupplier(det[1] === "1");
         setChkInterCompany(!!d.interCompany);
@@ -280,10 +280,11 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     // SAVE (POST for new, PUT for existing)
     // ============================================================
 
-    // fcsdet (2 chars): 1st = customer, 2nd = supplier.
+    // fcsdet: 1st char = customer, 2nd = supplier, 3rd kept as stored.
     // (the backend always forces fcs = 'S' for this module)
     const deriveCsAccountTypeDet = () => {
-        return `${chkCustomer ? "1" : "0"}${chkSupplier ? "1" : "0"}`;
+        const third = (preserved.csAccountTypeDet ?? "000")[2] ?? "0";
+        return `${chkCustomer ? "1" : "0"}${chkSupplier ? "1" : "0"}${third}`;
     };
 
     // Auto = generated ID (locked). Manual = user types the ID.

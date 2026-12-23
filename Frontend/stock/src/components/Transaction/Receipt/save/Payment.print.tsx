@@ -196,7 +196,7 @@ const PageHeader: React.FC<{
     </div>
 
     <div className="receipt-title">
-     <span className="" style={{marginTop:'25px'}}>
+     <span className="" style={{marginTop:'-50px'}}>
        {data.heading}
      </span>
      {totalPages > 0 && (
@@ -390,16 +390,39 @@ const PaymentPrint: React.FC<ReceiptPrintProps> = ({
     };
   }, []);
 
-  const handlePrint = async () => {
-    const frameWindow = frameRef.current?.contentWindow;
+const handlePrint = async () => {
+  if (busy) return;
+  setBusy(true);
 
-    if (!frameWindow) return;
-
+  try {
     await waitForPreviewImages();
+    const root = frameRef.current?.contentDocument
+      ?.querySelector<HTMLElement>(".receipt-preview-root");
+    if (!root) throw new Error("The payment preview is not ready.");
 
-    frameWindow.focus();
-    frameWindow.print();
-  };
+    const url = URL.createObjectURL(await buildPdf(root));
+    const pdfFrame = document.createElement("iframe");
+    pdfFrame.style.cssText =
+      "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    pdfFrame.onload = () => {
+      pdfFrame.contentWindow?.focus();
+      pdfFrame.contentWindow?.print();
+    };
+    pdfFrame.src = url;
+    document.body.appendChild(pdfFrame);
+
+    // clean up later, after the user has had time to print
+    window.setTimeout(() => {
+      pdfFrame.remove();
+      URL.revokeObjectURL(url);
+    }, 5 * 60 * 1000);
+  } catch (error) {
+    console.error("Payment print error:", error);
+    notify.error("Could not print the payment.");
+  } finally {
+    setBusy(false);
+  }
+};
 
   const waitForPreviewImages = async () => {
     const frameDoc = frameRef.current?.contentDocument;
@@ -687,6 +710,10 @@ const PaymentPrint: React.FC<ReceiptPrintProps> = ({
                     <div style={{marginTop:"70px"}}>
                       Approved By :
                     </div>
+
+                    <div style={{marginTop:"70px"}}>
+                      Received By :
+                    </div>
                   </div>
                 )}
 
@@ -849,6 +876,7 @@ line-height: 2;
           justify-content: center;
           align-items: flex-start;
           padding-top: 6mm;
+          margin-top: -6mm;
         }
 
         .receipt-logo {
@@ -889,6 +917,7 @@ line-height: 2;
           padding: 1.5mm 2mm;
           border: 0.25pt solid #000000;
           border-bottom: 0;
+          margin-top: -5.5mm;
         }
 
         .receipt-info-top {
@@ -1055,7 +1084,7 @@ line-height: 2;
 
        .receipt-signoff {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   align-content: start;      /* keeps the text at the top of the taller box */
 
   min-height: 40mm;          /* was 27.3mm, change this number to taste */
@@ -1089,7 +1118,11 @@ line-height: 2;
         /* =================================================
            PRINT SAFETY
         ================================================= */
-
+@media screen {
+  .receipt-preview-root {
+    zoom: min(1, calc((100vw - 32px) / 793.7px));
+  }
+}
         @media print {
           html,
           body {
@@ -1100,6 +1133,9 @@ line-height: 2;
             background: #ffffff;
             overflow: visible;
           }
+            body {
+  display: block;
+}
 
           .receipt-preview-root {
             width: 190.5mm;
