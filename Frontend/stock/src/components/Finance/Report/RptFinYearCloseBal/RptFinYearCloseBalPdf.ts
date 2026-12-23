@@ -7,30 +7,14 @@ import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
 
 import {
-  PDF_BLACK,
   STOCK_DOCUMENT_PDF,
   addStockDocumentPageNumbers,
   registerReportPdfFont,
   stockDocumentTable,
-  type RGB,
 } from "../../../common/reportPdf";
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { formatAmount, formatTotal, type PrintReport } from "./RptFinYearCloseBalRpt";
-
-// the old Detail_BeforePrint: level 1 red, 2 green, 3 blue, the accounts black
-const levelColor = (level: number): RGB => {
-  switch (Number(level)) {
-    case 1:
-      return [255, 0, 0];
-    case 2:
-      return [0, 128, 0];
-    case 3:
-      return [0, 0, 255];
-    default:
-      return PDF_BLACK;
-  }
-};
+import { formatAmount, formatTotal, levelBold, levelColor, type PrintReport } from "./RptFinYearCloseBalRpt";
 
 const PAGE_W = 210; // A4 portrait, mm
 const MARGIN = { top: 12, right: 10, bottom: 14, left: 12 };
@@ -61,15 +45,17 @@ export const buildYearCloseBalPdf = async (report: PrintReport): Promise<Blob> =
 
   const body: CellDef[][] = report.lines.map((r) => {
     const color = levelColor(r.txtAccountLevel);
+    const fontStyle = levelBold(r.txtAccountLevel) ? ("bold" as const) : ("normal" as const);
+    const base = { textColor: color, fontStyle };
     const name = r.txtAccountName;
     const lead = /^ */.exec(name)?.[0].length ?? 0;
 
     return [
-      { content: r.lkpAccountID, styles: { textColor: color } },
+      { content: r.lkpAccountID, styles: base },
       {
         content: name.trimStart(),
         styles: {
-          textColor: color,
+          ...base,
           cellPadding: {
             top: PAD,
             bottom: PAD,
@@ -78,9 +64,9 @@ export const buildYearCloseBalPdf = async (report: PrintReport): Promise<Blob> =
           },
         },
       },
-      { content: r.lkpCCID, styles: { textColor: color } },
-      { content: formatAmount(r.txtDebit), styles: { textColor: color, halign: "right" as const } },
-      { content: formatAmount(r.txtCredit), styles: { textColor: color, halign: "right" as const } },
+      { content: r.lkpCCID, styles: base },
+      { content: formatAmount(r.txtDebit), styles: { ...base, halign: "right" as const } },
+      { content: formatAmount(r.txtCredit), styles: { ...base, halign: "right" as const } },
     ];
   });
 

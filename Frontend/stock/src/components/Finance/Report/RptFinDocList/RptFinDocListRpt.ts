@@ -162,9 +162,23 @@ const cashBankBlock = (d: FinDocListDocument, kind: "receipt" | "payment"): Bloc
   ),
   { type: "total", cells: [{ text: "Total :", span: 4, align: "right", bold: true }, { ...amount(d.txtTotal), bold: true }] },
   ...noteRow(d, 5),
-  // as the Receipt print: Prepared By (the user, and the date and time under it) | Checked By | Approved By
-  // (the three start at equal distances: one cell of the whole width, split in three)
-  { type: "note", cells: [{ text: "", span: 5, parts: [`Prepared By : ${d.txtPreparedBy}`, "Checked By :", "Approved By :"] }] },
+  // as the Receipt / Payment screen print: Prepared By (the user, and the date and time under it) | Checked By | Approved By, and on a
+  // payment also Received By (they start at equal distances: one cell of the whole width, split in equal parts)
+  {
+    type: "note",
+    cells: [
+      {
+        text: "",
+        span: 5,
+        parts: [
+          `Prepared By : ${d.txtPreparedBy}`,
+          "Checked By :",
+          "Approved By :",
+          ...(kind === "payment" ? ["Received By :"] : []),
+        ],
+      },
+    ],
+  },
   { type: "note", cells: [{ text: d.txtPreparedDate, span: 2 }, { text: "", span: 3 }] },
   gap(5),
 ];
