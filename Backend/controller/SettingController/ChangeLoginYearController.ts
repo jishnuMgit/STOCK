@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
-import pg from "pg";
+import pool from "../../DB/db.js";
 
-const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+
 
 // GET /api/ChangeLoginYear/years/:companyId
 export async function getYears(req: Request, res: Response) {
