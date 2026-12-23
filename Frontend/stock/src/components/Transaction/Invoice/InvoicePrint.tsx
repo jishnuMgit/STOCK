@@ -15,7 +15,7 @@ import {
 
 /* ---------- pagination (counted in text lines) ---------- */
 /* Estimates for the new header layout. Tune these if rows overflow a page. */
-const CHARS_PER_LINE = 85;
+const CHARS_PER_LINE = 95; // the Description column is 50% of the table
 const FIRST_PAGE_LINES = 18; // first page when more pages follow
 const NEXT_PAGE_LINES = 28;
 const FIRST_LAST_LINES = 7; // first page that also holds totals/note/bank/sign
@@ -510,12 +510,12 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
 
                           <table className="inv-lines">
                             <colgroup>
-                              <col style={{ width: "6%" }} />
-                              <col style={{ width: "44%" }} />
-                              <col style={{ width: "14%" }} />
-                              <col style={{ width: "10%" }} />
+                              <col style={{ width: "5%" }} />
+                              <col style={{ width: "50%" }} />
+                              <col style={{ width: "13%" }} />
+                              <col style={{ width: "8%" }} />
                               <col style={{ width: "12%" }} />
-                              <col style={{ width: "14%" }} />
+                              <col style={{ width: "12%" }} />
                             </colgroup>
                             <thead style={{border:"1px solid #DEDEDE"}}>
                               <tr>
@@ -549,7 +549,7 @@ const InvoicePrint: React.FC<InvoicePrintProps> = ({
                               {pageRows.map((row, i) => (
                                 <tr
                                   key={`${row.lineNo}-${i}`}
-                                  style={{ height: `${rowLines(row) * LINE_MM}mm` }}
+                                  style={{ height: `${LINE_MM}mm` }} /* a minimum: a long description makes the row as tall as its text, no taller */
                                 >
                                   <td style={{border: "1px solid #DEDEDE"}} >{row.lineNo}</td>
                                   <td style={{border: "1px solid #DEDEDE"}} className="inv-pre">{row.description}</td>
