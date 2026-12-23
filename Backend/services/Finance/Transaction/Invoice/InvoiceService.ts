@@ -390,7 +390,10 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
 
   const customerId = input.customerId.trim();
   const customer = await pool.query(
-    `SELECT 1 FROM dbo.tblaccount WHERE fcoid = $1 AND faccountid = $2`,
+    `SELECT 1 FROM dbo.tblaccount WHERE fcoid = $1 AND faccountid = $2
+     UNION ALL
+     SELECT 1 FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2
+        AND dbo.iscustomer($1::varchar, fcsaccountid) = true`,
     [coId, customerId],
   );
   if (customer.rows.length === 0)
