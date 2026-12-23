@@ -225,9 +225,9 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     setTxtPhone(d.phone ?? "");
     setChkMisc(!!d.misc || miscOnly);
 
-    // fcsdet (2 chars): 10 = customer, 01 = supplier, 11 = customer + supplier
-    // char 1 = customer, char 2 = supplier
-    const det = d.csAccountTypeDet ?? "00";
+    // fcsdet: 100 = customer, 110 = customer + supplier, 010 = supplier
+    // char 1 = customer, char 2 = supplier, char 3 = untouched here
+    const det = d.csAccountTypeDet ?? "000";
     setChkCustomer(det[0] === "1");
     setChkSupplier(det[1] === "1");
     setChkInterCompany(!!d.interCompany);
@@ -280,9 +280,11 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   // SAVE (POST for new, PUT for existing)
   // ============================================================
 
-  // fcsdet (2 chars): 1st = customer, 2nd = supplier.
-  const deriveCsAccountTypeDet = () =>
-    `${chkCustomer ? "1" : "0"}${chkSupplier ? "1" : "0"}`;
+  // fcsdet: 1st char = customer, 2nd = supplier, 3rd kept as stored.
+  const deriveCsAccountTypeDet = () => {
+    const third = (preserved.csAccountTypeDet ?? "000")[2] ?? "0";
+    return `${chkCustomer ? "1" : "0"}${chkSupplier ? "1" : "0"}${third}`;
+  };
 
   // ASSUMPTION: fcs on a NEW record is 'C' (customer) or 'S' (supplier-only).
   // Confirm with: SELECT DISTINCT fcs FROM dbo.tblaccountcs;
