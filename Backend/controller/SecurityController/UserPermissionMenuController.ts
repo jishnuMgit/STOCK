@@ -132,9 +132,10 @@ export const getUserIdList = async (
     }
 
     // dbo.filluserid: the User ID, with the name of the User Type and of the Status (the lookup of the
-    // User Permission Menu and Branch screens)
+    // User Permission Menu and Branch screens). Admin users (User Type AU) are left out: they have every menu and every
+    // branch already (MenuController, utils/buttonRights.ts, dbo.userbranches), so there is nothing to set for them
     const result = await pool.query(
-      `SELECT * FROM dbo.filluserid($1)`,
+      `SELECT * FROM dbo.filluserid($1) WHERE dbo.getusertype($1, fuserid) IS DISTINCT FROM 'AU'`,
       [PstrCoID]
     );
 

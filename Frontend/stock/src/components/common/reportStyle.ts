@@ -35,7 +35,7 @@ export const REPORT_STYLE = {
   // print / Print Preview, in pixels
   html: {
     rowHeight: 27,
-    companyHeight: 36, // the company row: its text is at the top, the rest is the gap before the heading
+    companyHeight: 30, // the company row: its text is at the top, the rest is the gap before the heading
     headingHeight: 26,
     subHeight: 24,
     groupHeight: 30,
@@ -53,9 +53,9 @@ export const REPORT_STYLE = {
     minCellHeight: 7,
     margin: { top: 12.7, right: 10, bottom: 12.7 },
     // the gap between the company name and the heading (the heading, the branch line and the table move down by it)
-    titleGap: 2.5,
+    titleGap: 0.9,
     // the table starts below the company, the heading and the branch line
-    headerHeight: 29.5,
+    headerHeight: 27.9,
   },
 } as const;
 

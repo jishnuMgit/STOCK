@@ -178,7 +178,7 @@ export async function validateDeleteAdministrationYear(data: {
     FROM dbo.tblyear
     WHERE fcoid = $1
       AND fbrid = $2
-      AND fyear = $3::int
+      AND fyear = $3::varchar
     `,
     [PstrCoID, branch, year]
   );

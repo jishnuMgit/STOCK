@@ -9,8 +9,8 @@ import { documentPrintCss } from "../../../common/reportStyle";
 import {
   formatAmount,
   formatTotal,
-  levelColor,
 } from "../../../Transaction/GLBeginningBalance/RptGLBeginningBalance";
+import { LEVEL_COLOR } from "../RptTB/RptTBRpt";
 
 // one row of the report (names = the server's response keys)
 export type PrintRow = {
@@ -38,9 +38,13 @@ export type PrintReport = {
   totals: { txtDebit: number; txtCredit: number };
 };
 
-export { formatAmount, formatTotal, levelColor };
+export { formatAmount, formatTotal };
 
-const rowHtml = (row: PrintRow) => `<tr style="color:${levelColor(row.txtAccountLevel)}">
+// the account level colours of the Trial Balance: 1 green, 2 blue, 3 magenta, the accounts dark slate; levels 1-3 are bold
+export const levelColor = (level: number) => LEVEL_COLOR[level] ?? "#314158";
+export const levelBold = (level: number) => level >= 1 && level <= 3;
+
+const rowHtml = (row: PrintRow) => `<tr style="color:${levelColor(row.txtAccountLevel)};${levelBold(row.txtAccountLevel) ? "font-weight:bold" : ""}">
       <td>${esc(row.lkpAccountID)}</td>
       <td class="name">${esc(row.txtAccountName)}</td>
       <td>${esc(row.lkpCCID)}</td>
