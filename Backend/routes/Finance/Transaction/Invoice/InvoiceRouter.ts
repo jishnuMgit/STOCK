@@ -3,6 +3,7 @@ import express from "express";
 import { authenticate } from "../../../../middleware/authMiddleware.js";
 import {
   deleteInvoice,
+  deleteInvoiceLine,
   getInvoice,
   getInvoiceCustomers,
   getInvoiceNextDocNo,
@@ -23,6 +24,7 @@ router.get("/next-doc-no", getInvoiceNextDocNo);
 router.get("/", getInvoice);
 router.post("/", saveInvoice);
 router.delete("/", deleteInvoice);
+router.delete("/line", deleteInvoiceLine);
 router.get('/print',getRptTaxInvPrint)
 
 export default router;
