@@ -447,7 +447,7 @@ export const buildHtml = (r: PrintReport) => {
     orientation: "portrait",
     marginLeft: "15mm",
     groupSelector: "td.group",
-    extra: `td, th { overflow-wrap: anywhere; } /* a long value without a space wraps inside its cell */ tr.info td { padding-bottom: 4px; } tr.gap td { height: 18px; border-bottom: 1px dotted #888; } tr.space, tr.space td { height: 10px; padding: 0; } tr.line td { padding-top: 10px; padding-bottom: 10px; vertical-align: middle; } tr.line .d { display: block; margin-top: 6px; } tr.line:has(.d) td { padding-top: 8px; padding-bottom: 8px; } tbody.keep + tbody.keep tr:first-child { height: 39px; } tbody.keep + tbody.keep tr:first-child td { padding-top: 14px; } /* space under the dotted line before the next document */ .d { font-size: 10px; color: #333; } tr.info td.c { text-align: center; }`,
+    extra: `td, th { overflow-wrap: anywhere; } /* a long value without a space wraps inside its cell */ tr.info td { padding-bottom: 4px; } tr.gap td { height: 18px; border-bottom: 1px dotted #888; } tr.space, tr.space td { height: 10px; padding: 0; } tr.line td { padding-top: 10px; padding-bottom: 10px; vertical-align: top; } tr.line .d { display: block; margin-top: 6px; } tr.line:has(.d) td { padding-top: 8px; padding-bottom: 8px; } tbody.keep + tbody.keep tr:first-child { height: 39px; } tbody.keep + tbody.keep tr:first-child td { padding-top: 14px; } /* space under the dotted line before the next document */ .d { font-size: 10px; color: #333; } tr.info td.c { text-align: center; }`,
   })}
 </style>
 </head>

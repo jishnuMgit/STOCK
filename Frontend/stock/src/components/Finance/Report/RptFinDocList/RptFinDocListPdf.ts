@@ -56,7 +56,7 @@ export const buildFinDocListPdf = async (report: PrintReport): Promise<Blob> => 
       } else if (row.type === "line") {
         // room round the account name and its description (a line with a description is taller)
         styles.minCellHeight = row.cells.some((c) => c.sub) ? 12 : 9; // as the print (49px / 35px)
-        styles.valign = "middle";
+        styles.valign = "top"; // every cell starts on the line of the Account Name
       } else if (row.type === "labels") {
         // the column labels have all four sides
         styles.lineWidth = lineWidth;
