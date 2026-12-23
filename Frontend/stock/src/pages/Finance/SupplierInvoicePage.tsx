@@ -185,14 +185,14 @@ const dateSx = {
     borderColor: `${BORDER} !important`,
   },
   "& .MuiPickersInputBase-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline":
-    {
-      borderColor: `${BORDER} !important`,
-      borderWidth: "1px",
-    },
+  {
+    borderColor: `${BORDER} !important`,
+    borderWidth: "1px",
+  },
   "& .MuiPickersInputBase-root.Mui-error .MuiPickersOutlinedInput-notchedOutline":
-    {
-      borderColor: `${BORDER} !important`,
-    },
+  {
+    borderColor: `${BORDER} !important`,
+  },
 };
 
 type DateFieldProps = {
@@ -319,10 +319,10 @@ const Dropdown: React.FC<DropdownProps> = ({
     menuWidth={menuWidth}
     {...(cellLook
       ? {
-          listLook: "receipt" as const,
-          borderColor: "transparent",
-          hoverBorderColor: "transparent",
-        }
+        listLook: "receipt" as const,
+        borderColor: "transparent",
+        hoverBorderColor: "transparent",
+      }
       : {})}
     controlHeight={30}
     controlFontSize="14px"
@@ -1070,7 +1070,7 @@ const SupplierInvoicePage: React.FC = () => {
       <div className="pt-5">
         <main
           onKeyDown={handleEnterAsTab}
-          className="mx-auto flex h-fit w-full max-w-322 min-w-289 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+          className="isolate mx-auto flex h-fit w-full max-w-322 min-w-289 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
         >
           {messageDialog}
 
@@ -1157,17 +1157,17 @@ const SupplierInvoicePage: React.FC = () => {
                   clearable
                 />
               </div>
-             <div className="ml-4 flex gap-2 w-[200px] justify-center items-center text-[14px]">
-              <label className="whitespace-nowrap" htmlFor="">Misc. Supplier :</label>
-               <input
-                 type="checkbox"
-                 className=" accent-green-600"
-                 checked={isMiscSupplier}
-                 readOnly
-                 tabIndex={-1}
-                 onClick={(e) => e.preventDefault()}
-               />
-             </div>
+              <div className="ml-4 flex gap-2 w-[200px] justify-center items-center text-[14px]">
+                <label className="whitespace-nowrap" htmlFor="">Misc. Supplier :</label>
+                <input
+                  type="checkbox"
+                  className=" accent-green-600"
+                  checked={isMiscSupplier}
+                  readOnly
+                  tabIndex={-1}
+                  onClick={(e) => e.preventDefault()}
+                />
+              </div>
             </div>
 
             {/* row 3 : Misc Supplier + Add */}
@@ -1175,7 +1175,7 @@ const SupplierInvoicePage: React.FC = () => {
               htmlFor="lkpMiscSupplierID"
               className={`${labelCls} w-25 md:col-start-1 md:row-start-3 ml-5`}
             >
-               Misc. Sup. :
+              Misc. Sup. :
             </label>
             <div className="flex min-w-0 gap-1 md:col-start-2 md:col-span-4 md:row-start-3 ">
               <div ref={miscIdBoxRef} className="w-[142px] shrink-0">
@@ -1222,7 +1222,7 @@ const SupplierInvoicePage: React.FC = () => {
 
             <MiscListModal
               open={miscListOpen}
-              title="Misc. Supplier List"
+              title="Misc. Customer/Supplier List"
               idLabel="Supplier ID"
               nameLabel="Supplier Name"
               fetchList={fetchCashSuppliers}
@@ -1289,8 +1289,8 @@ const SupplierInvoicePage: React.FC = () => {
                   className={`grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-semibold text-slate-700`}
                 >
                   <div className="border-r border-[#B7ECD0] px-[2px] py-2 text-center">
-                    
-                    
+
+
 
 
 
@@ -1474,7 +1474,7 @@ const SupplierInvoicePage: React.FC = () => {
                 }
               />
             </div>
-            
+
 
             <label
               htmlFor="txtNote"
@@ -1485,26 +1485,26 @@ const SupplierInvoicePage: React.FC = () => {
             <div className="min-w-0 md:col-start-2 md:row-start-2 -mt-3.5">
               <input
                 id="txtNote"
-                
+
                 className={inputCls}
-                style={{width:"958px"}}
+                style={{ width: "958px" }}
                 value={header.note}
                 onChange={(e) => handleHeaderChange("note", e.target.value)}
               />
             </div>
-           
-           
 
- <div className="mt-0 absolute right-3 top-0 z-1000">
-                <ActionButton
+
+
+            <div className="mt-0 absolute right-3 top-0 z-1000">
+              <ActionButton
                 id="btnAttach"
                 label="Attach"
                 underlineIndex={0}
                 onClick={handleAttach}
               />
-              </div>
+            </div>
             {/* only the red Invoice Amt. (Total Amt. and VAT Amt. removed) */}
-          
+
           </section>
 
           {/* actions */}
@@ -1530,7 +1530,7 @@ const SupplierInvoicePage: React.FC = () => {
                 onClick={handleSearch}
               />
               <ActionButton
-                id="btnDelete" 
+                id="btnDelete"
                 label="Delete"
                 underlineIndex={0}
                 disabled={loading || mode !== "M"}
@@ -1550,7 +1550,7 @@ const SupplierInvoicePage: React.FC = () => {
                 disabled={mode !== "M"}
                 onClick={handlePrintJv}
               />
-             
+
               <ActionButton
                 id="btnPost"
                 label="Post"

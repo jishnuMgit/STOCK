@@ -171,7 +171,7 @@ const emptyFormData: CompanyFormData = {
 };
 
 // dbo.tblmenu fmenuid for the Set Company Info page.
-const MENU_ID = "9199";
+const MENU_ID = "9116";
 
 const SetCompanyInfo = () => {
   const handleEnterAsTab = useEnterAsTab();

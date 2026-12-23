@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import Header from "./Header";
 
 // ============================================================
 // Popup that lists the existing Misc. Customers / Misc. Suppliers
-// (same look as the Customer List / Supplier List pages).
+// (same look as the Misc. Customer/Supplier List page: green title bar, Search + Add, ID / Name / VAT Number list).
 // Picking a row returns it to the invoice; "Add" opens the add form.
 // ============================================================
 
@@ -17,8 +17,8 @@ export interface MiscListItem {
 interface Props {
   open: boolean;
   title: string; // e.g. "Misc. Customer List"
-  idLabel: string; // e.g. "Customer ID"
-  nameLabel: string; // e.g. "Customer Name"
+  idLabel?: string; // not shown any more (the columns are the same as the Misc. Customer/Supplier List page)
+  nameLabel?: string;
   fetchList: () => Promise<MiscListItem[]>;
   /* change this value (e.g. after saving a new record) to reload the list */
   refreshKey?: number;
@@ -35,8 +35,6 @@ const TD =
 const MiscListModal: React.FC<Props> = ({
   open,
   title,
-  idLabel,
-  nameLabel,
   fetchList,
   refreshKey = 0,
   onSelect,
@@ -100,27 +98,10 @@ const MiscListModal: React.FC<Props> = ({
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="miscListTitle"
-        className="w-225 max-w-full border border-slate-400 bg-white text-[12px] text-slate-800 shadow-xl"
+        className="w-[697px] max-w-full border border-slate-300 bg-white text-[12px] text-slate-800 shadow-xl"
       >
-        {/* TITLE */}
-        <div className="relative flex h-7.5 w-full items-center border-b border-slate-300 bg-[#78d4a4]">
-          <h1
-            id="miscListTitle"
-            className="ml-2.5 text-[17px] font-semibold text-slate-700"
-          >
-            {title}
-          </h1>
-          <button
-            type="button"
-            title="Close"
-            aria-label="Close"
-            onClick={onClose}
-            className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white text-slate-500 shadow hover:bg-slate-100 hover:text-red-500 focus:outline-none"
-          >
-            <X size={15} strokeWidth={2} />
-          </button>
-        </div>
+        {/* TITLE: the same green title bar as the list page; its X closes the popup */}
+        <Header Name={title} onClose={onClose} />
 
         {/* SEARCH + ADD */}
         <div className="flex items-center gap-3 px-2.5 py-3">
@@ -135,7 +116,7 @@ const MiscListModal: React.FC<Props> = ({
               autoComplete="off"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Search by ${idLabel}, ${nameLabel}`}
+              placeholder="Search by ID, Name, or VAT Number"
               className="h-8.5 w-full rounded-[5px] border border-slate-400 bg-white pl-10 pr-4 text-[12px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#8daac5] focus:ring-0"
             />
           </div>
@@ -155,13 +136,13 @@ const MiscListModal: React.FC<Props> = ({
 
         {/* TABLE */}
         <div className="mx-2.5 mb-2.5 overflow-hidden border border-slate-400">
-          <div className="max-h-72 overflow-y-auto">
+          <div className="customer-table-scroll max-h-72 overflow-x-hidden overflow-y-auto">
             <table className="w-full table-fixed border-collapse">
               <thead className="sticky top-0 z-10">
                 <tr className="h-8 bg-[#f4f8fb]">
-                  <th className={`${TH} w-24 border-r text-left`}>Cust/Supp ID</th>
-                  <th className={`${TH} border-r text-left`}>Cust/Supp Name</th>
-                  <th className={`${TH} w-36 !px-1.5 text-left`}>VAT No.</th>
+                  <th className={`${TH} w-[95px] border-r text-left`}>Cust./Sup. ID</th>
+                  <th className={`${TH} w-[450px] border-r text-left`}>Cust./Sup. Name</th>
+                  <th className={`${TH} text-left`}>VAT Number</th>
                 </tr>
               </thead>
               <tbody>
@@ -213,7 +194,9 @@ const MiscListModal: React.FC<Props> = ({
                       <td title={x.name} className={`${TD} border-r`}>
                         {x.name}
                       </td>
-                      <td className={`${TD} !px-1.5`}>{x.vatNo}</td>
+                      <td title={x.vatNo} className={TD}>
+                        {x.vatNo}
+                      </td>
                     </tr>
                   ))}
               </tbody>
