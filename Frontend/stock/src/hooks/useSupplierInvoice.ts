@@ -38,7 +38,8 @@ export type SupplierInvoiceRow = {
 
 export type BranchLookup = { id: string; name: string };
 export type PartyLookup = { id: string; name: string };
-export type AccountLookup = { id: string; name: string };
+/* haveCc = the account takes a cost centre (fhavecc), as in Receipt / Payment */
+export type AccountLookup = { id: string; name: string; haveCc: boolean };
 export type CostCenterLookup = { id: string; name: string };
 export type VatSlabLookup = {
   id: string;
@@ -194,7 +195,10 @@ const fetchMiscSuppliers = async (_coId?: string): Promise<PartyLookup[]> =>
   (await getList<PartyLookup>(`${BASE}/misc-suppliers`)).map(toParty);
 
 const fetchAccounts = async (_coId?: string): Promise<AccountLookup[]> =>
-  (await getList<AccountLookup>(`${BASE}/accounts`)).map(toParty);
+  (await getList<AccountLookup>(`${BASE}/accounts`)).map((a) => ({
+    ...toParty(a),
+    haveCc: a.haveCc === true,
+  }));
 
 const fetchCostCenters = async (_coId?: string): Promise<CostCenterLookup[]> =>
   (await getList<CostCenterLookup>(`${BASE}/cost-centers`)).map(toParty);

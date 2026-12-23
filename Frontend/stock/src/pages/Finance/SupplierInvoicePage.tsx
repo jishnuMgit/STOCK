@@ -284,7 +284,7 @@ const MISC_NAME_COLUMNS = [
 ];
 
 const CC_COLUMNS = [
-  { key: "value", label: "C.C. ID", width: "90px" },
+  { key: "value", label: "ID", width: "90px" },
   { key: "name", label: "Cost Centre" },
 ];
 
@@ -666,7 +666,7 @@ const SupplierInvoicePage: React.FC = () => {
     accountId: a.id,
     accountName: a.name,
     fgcs: "",
-    haveCc: false,
+    haveCc: a.haveCc,
   });
   const accountOptions: AccountOption[] = useMemo(
     () => accounts.map((a) => toAccountOption(a, a.id)),
@@ -685,6 +685,13 @@ const SupplierInvoicePage: React.FC = () => {
     () =>
       costCenters.map((c) => ({ value: c.id, label: c.id, name: c.name })),
     [costCenters],
+  );
+
+  /* as Receipt / Payment: the Cost Centre cell of a line works only when the
+     line's account has fhavecc and the cost centre list is not empty */
+  const haveCcByAccount = useMemo(
+    () => new Set(accounts.filter((a) => a.haveCc).map((a) => a.id)),
+    [accounts],
   );
 
   /* the Entry No. length, as the server generates it (same as Invoice): the box takes no more characters */
@@ -794,6 +801,8 @@ const SupplierInvoicePage: React.FC = () => {
       handleRowChange(index, {
         accountId,
         accountName: acc?.name ?? "",
+        /* a new (or cleared) account drops the cost centre of the old one, as Receipt / Payment */
+        ccId: "",
       });
     },
     [accounts, handleRowChange],
@@ -1425,6 +1434,10 @@ const SupplierInvoicePage: React.FC = () => {
                           inputId={`lkpCcID-${i}`}
                           value={row.ccId}
                           options={ccOptions}
+                          isDisabled={
+                            !haveCcByAccount.has(row.accountId) ||
+                            ccOptions.length === 0
+                          }
                           onChange={(v) => handleRowChange(i, { ccId: v })}
                           columns={CC_COLUMNS}
                           width="100%"

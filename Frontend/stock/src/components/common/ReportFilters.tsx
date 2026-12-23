@@ -348,10 +348,13 @@ export const PairFilter: React.FC<{
   required?: boolean;
   // the word of the list headings ("<heading> ID" / "<heading> Name"), when it is not the word of the radios
   headingName?: string;
+  // explicit headings for the two list columns; they replace the "<heading> ID" / "<heading> Name" wording
+  firstHeader?: string;
+  secondHeader?: string;
   // One <name>: this box instead of the ID and Name boxes (Customer Sales: the Customer Name text box when Cash is ticked)
   oneContent?: React.ReactNode;
   firstSelectRef?: React.Ref<SelectInstance<PairSelectOption, false>>;
-}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, oneContent, nameOptions, firstSelectRef, }) => {
+}> = ({ name, mode, onModeChange, options, value, onChange, firstWidth = 120, range, disabled = false, ids, secondWidth = 450, aside, required = false, headingName = name, firstHeader, secondHeader, oneContent, nameOptions, firstSelectRef, }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
@@ -406,8 +409,8 @@ export const PairFilter: React.FC<{
             secondOptions={nameOptions}
             firstValue={value || null}
             secondValue={value || null}
-            firstHeader={`${headingName ==="Cost Center"?"CC":headingName } ID`}
-            secondHeader={`${headingName ==="Cost Center"?"CC":headingName } Name`}
+            firstHeader={firstHeader ?? `${headingName ==="Cost Center"?"CC":headingName } ID`}
+            secondHeader={secondHeader ?? `${headingName ==="Cost Center"?"CC":headingName } Name`}
             firstWidth={firstWidth}
             secondWidth={secondWidth}
             gap={FILTER_GAP}
