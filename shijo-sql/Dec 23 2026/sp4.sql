@@ -36,8 +36,8 @@ BEGIN
     WHERE fCoID = pstrcoid
       AND fYear = stryear
       AND (
-          dbo.IsIncome(pstrcoid, fAccountID) = 1
-          OR dbo.IsExpense(pstrcoid, fAccountID) = 1
+          dbo.IsIncome(pstrcoid, fAccountID) = true
+          OR dbo.IsExpense(pstrcoid, fAccountID) = true
       );
 
     -- Calculate Next Year
@@ -82,8 +82,8 @@ BEGIN
     WHERE fCoID = pstrcoid
       AND fYear = stryear
       AND (
-          dbo.IsAsset(pstrcoid, fAccountID) = 1
-          OR dbo.IsLiability(pstrcoid, fAccountID) = 1
+          dbo.IsAsset(pstrcoid, fAccountID) = true
+          OR dbo.IsLiability(pstrcoid, fAccountID) = true
       )
     GROUP BY fCoID, fAccountID
     HAVING SUM(COALESCE(fDebit, 0) - COALESCE(fCredit, 0)) <> 0;
@@ -174,8 +174,7 @@ BEGIN
         fYear,
         fBrID,
         fDocType,
-        fDocNo,
-        fIntDocNo,
+        fDocNo,     
         fSlNo,
         fDate,
         fAccountID,
@@ -186,16 +185,15 @@ BEGIN
         fPost,
         fYearClose,
         fOrigin,
-        fUserID,
-        fUserDate
+        fcUserID,
+        fcUserDate
     )
     SELECT
         fCoID,
         fYear,
         fBrID,
         'OP',
-        'OP',
-        0,
+        'OP',     
         fSlNo,
         fDate,
         fAccountID,
@@ -203,8 +201,8 @@ BEGIN
         'Opening Balance',
         fDebit,
         fCredit,
-        1,
-        0,
+        true,
+        false,
         'GS',
         gstruserid,
         CURRENT_TIMESTAMP
@@ -234,10 +232,10 @@ BEGIN
 
     -- Mark Transactions as Year Closed
     UPDATE dbo.tblFinTrans
-    SET fYearClose = 1
+    SET fYearClose = true
     WHERE fCoID = pstrcoid
       AND fYear = stryear
-      AND fPost = 1;
+      AND fPost = true;
 
     RAISE NOTICE 'Year Closed';
 
