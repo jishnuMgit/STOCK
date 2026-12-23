@@ -111,7 +111,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
 
   // radios
   const [branchMode, setBranchMode] = useState<BranchMode>("One Branch");
-  const [documentMode, setDocumentMode] = useState<DocumentMode>("One Document");
+  const [documentMode, setDocumentMode] = useState<DocumentMode>("All Documents");
   const [byMode, setByMode] = useState<ByMode>("By Document Date");
 
   // lookups (the user's branches and the documents, from the server)
@@ -366,6 +366,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
             preview && (
               <ReportPreview
                 showClose={false}
+                width="1280" // the wide preview window: the whole table shows without a scrollbar
                 html={buildHtml(preview.report)}
                 fileBase={preview.fileBase}
                 onPrint={() => printAuditJournalReport(preview.report)}

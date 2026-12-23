@@ -17,7 +17,7 @@ import {
 } from "../../../common/reportPdf";
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { COLUMNS, formatAmount, type PrintReport } from "./RptAuditJournalRpt";
+import { COLUMNS, PRINT_SCALE, formatAmount, type PrintReport } from "./RptAuditJournalRpt";
 
 export const buildAuditJournalPdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
@@ -28,11 +28,16 @@ export const buildAuditJournalPdf = async (report: PrintReport): Promise<Blob> =
   const usable = pageW - margin.left - margin.right;
   const tableTop = stockReportTableTop(margin);
 
+  // the table is wider than the paper (COLUMN_MM in RptAuditJournalRpt.ts): its text and spaces are a little smaller, so it fits
+  const tableLook = { ...look, size: { ...look.size, pdfBody: look.size.pdfBody * PRINT_SCALE } };
+  const cellPaddingX = STOCK_DOCUMENT_PDF.cellPaddingX * PRINT_SCALE;
+
   const columnStyles = Object.fromEntries(
     COLUMNS.map((c, i) => [i, { cellWidth: c.weight * usable, ...(c.align ? { halign: c.align } : {}) }])
   );
 
-  const cell = (content: string): CellDef => ({ content });
+  // every cell starts at the top of the row (a long Description wraps to more lines)
+  const cell = (content: string): CellDef => ({ content, styles: { valign: "top" } });
 
   const body: CellDef[][] = report.lines.map((l): CellDef[] =>
     [
@@ -67,7 +72,7 @@ export const buildAuditJournalPdf = async (report: PrintReport): Promise<Blob> =
     rowPageBreak: "avoid",
     showHead: "everyPage",
     // the stock look (common/reportPdf.ts, STOCK_DOCUMENT_PDF): the cell space, the thin light lines drawn once
-    ...stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX),
+    ...stockDocumentTable(tableLook, cellPaddingX, cellPaddingX),
     columnStyles,
     head: [
       COLUMNS.map((c): CellDef => ({ content: c.label, styles: { halign: c.align ?? "left" } })),
