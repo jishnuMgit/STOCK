@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 
+import type { ReceiptContext } from "../../middleware/receiptContext.js";
 import {
   getAuditorInfoService,
   updateAuditorInfoService,
@@ -10,7 +11,9 @@ const EMAIL_MAX = 50; // dbo.tblcompany.fauditoremail varchar(50)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /* =========================================================
-   GET AUDITOR INFO of the selected company (prefill the form)
+   GET AUDITOR INFO of the logged-in company (prefill the form)
+   The company always comes from the session (x-co-id header via
+   requireReceiptContext), never from the request body.
 ========================================================= */
 
 export const getAuditorInfo = async (
@@ -18,15 +21,7 @@ export const getAuditorInfo = async (
   res: Response
 ): Promise<Response> => {
   try {
-    const coId = String(req.body?.lkpCoName ?? "").trim();
-
-    if (!coId) {
-      return res.status(400).json({
-        success: false,
-        message: "Please select a 'Company'",
-        field: "lkpCoName",
-      });
-    }
+    const coId = (res.locals.ctx as ReceiptContext).pstrCoID;
 
     const data = await getAuditorInfoService(coId);
 
@@ -49,7 +44,7 @@ export const getAuditorInfo = async (
 };
 
 /* =========================================================
-   SAVE AUDITOR INFO of the selected company
+   SAVE AUDITOR INFO of the logged-in company only
 ========================================================= */
 
 export const saveAuditorInfo = async (
@@ -57,14 +52,13 @@ export const saveAuditorInfo = async (
   res: Response
 ): Promise<Response> => {
   try {
-    const coId = String(req.body?.lkpCoName ?? "").trim();
+    const coId = (res.locals.ctx as ReceiptContext).pstrCoID;
     const auditorName = String(req.body?.txtAuditorName ?? "").trim();
     const auditorEmail = String(req.body?.txtAuditorEmail ?? "").trim();
 
     const fail = (status: number, message: string, field?: string) =>
       res.status(status).json({ success: false, message, field });
 
-    if (!coId) return fail(400, "Please select a 'Company'", "lkpCoName");
     if (auditorName.length > NAME_MAX)
       return fail(400, `'Auditor Name' can be at most ${NAME_MAX} characters`, "txtAuditorName");
     if (auditorEmail.length > EMAIL_MAX)

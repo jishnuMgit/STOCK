@@ -1,7 +1,7 @@
 import express from "express";
 import ReceiptRouter from "./ReceiptRouter.js";
 import PaymentRouter from "./Finance/Transaction/Payment/PaymentRouter.js";
-import JournalRouter from "./Finance/Transaction/Journal/JournalRouter.js"
+import JournalRouter from "./Finance/Transaction/Journal/JournalRouter.js";
 import MatchRouter from "./Finance/Transaction/MatchRouter.js";
 import MatchReversalRouter from "./Finance/Transaction/MatchReversalRouter.js";
 import MatchEnquiryRouter from "./Finance/Transaction/MatchEnquiryRouter.js";
@@ -17,6 +17,7 @@ import SetChartOfAccountRouter from "./SettingRoutes/SetChartOfAccountRouter.js"
 import SetDefaultBranchRouter from "./SettingRoutes/SetDefaultBranchRouter.js";
 import SetActivePeriodRouter from "./SettingRoutes/SetActivePeriodRouter.js";
 import SetReceivableAgeingPeriodRouter from "./SettingRoutes/SetReceivableAgeingPeriodRouter.js";
+import ChangeLoginYearRouter from "./SettingRoutes/ChangeLoginYearRouter.js";
 import customerRouter from "./CustomerRoute.js";
 import miscAccountRouter from "./MiscAccountRoute.js";
 import menuRoutes from "./MenuRoute.js";
@@ -94,14 +95,14 @@ import ZATCADocumentPathRouter from "./ZATCA/Setup/ZATCADocumentPathRouter.js";
 import DateTimeRouter from "./common/DateTimeRouter.js";
 import YearClosRouter from "./Tools/YearCloseRouter.js";
 import YearCloseStatusRouter from "./Tools/YearCloseStatusRouter.js";
-import RptAgeingReceivablesRouter from "./Finance/Report/RptAgeingReceivablesRouter.js"
+import RptAgeingReceivablesRouter from "./Finance/Report/RptAgeingReceivablesRouter.js";
 
 const router = express.Router();
 
 router.use("/RptStockValuation", RptStockValuationRouter);
 router.use("/Receipt", ReceiptRouter);
-router.use("/payment", PaymentRouter)
-router.use("/journal", JournalRouter)
+router.use("/payment", PaymentRouter);
+router.use("/journal", JournalRouter);
 router.use("/Match", MatchRouter);
 router.use("/MatchReversal", MatchReversalRouter);
 router.use("/MatchEnquiry", MatchEnquiryRouter);
@@ -117,6 +118,7 @@ router.use("/SetChartOfAccount", SetChartOfAccountRouter);
 router.use("/DefaultBranch", SetDefaultBranchRouter);
 router.use("/ActivePeriod", SetActivePeriodRouter);
 router.use("/SetReceivableAgeingPeriod", SetReceivableAgeingPeriodRouter);
+router.use("/ChangeLoginYear", ChangeLoginYearRouter);
 router.use("/menu", menuRoutes);
 router.use("/Item", ItemRouter);
 router.use("/ItemGroup", ItemGroupRouter);
@@ -190,8 +192,8 @@ router.use("/zatca-document-status", ZATCADocumentStatusRouter);
 router.use("/zatca-pdfa3-pending", ZATCAPDFA3PendingRouter);
 router.use("/zatca-file-path", ZATCADocumentPathRouter);
 router.use("/datetime", DateTimeRouter);
-router.use("/year-close", YearClosRouter)
+router.use("/year-close", YearClosRouter);
 router.use("/year-close-status", YearCloseStatusRouter);
-router.use("/RptAgeingReceivables",RptAgeingReceivablesRouter)
+router.use("/RptAgeingReceivables", RptAgeingReceivablesRouter);
 
 export default router;
