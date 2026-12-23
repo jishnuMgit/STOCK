@@ -4,6 +4,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
+import { getLoginYearDateLimits } from "../../utils/loginYearDate";
 
 import { useAdvanceAfterSelect } from "../../hooks/useAdvanceAfterSelect";
 import CommonTableSelect, { type TableSelectOption } from "./CommonTableSelect";
@@ -527,12 +528,14 @@ export const ReportDatePicker: React.FC<{
   monthOnly?: boolean;
 }> = ({ id, label, value, onChange, monthOnly = false }) => {
   const cellFocus = useReportCellFocus();
+  const { minDate, maxDate } = getLoginYearDateLimits();
 
   return (
   <div className={`rounded-[4px] ${cellFocus}`}>
   <LocalizationProvider dateAdapter={AdapterDayjs}>
     <DatePicker
       value={value ? dayjs(value, monthOnly ? "MM-YYYY" : DATE_FORMAT) : null}
+      {...(!monthOnly ? { minDate: dayjs(minDate), maxDate: dayjs(maxDate) } : {})}
       onChange={(newValue) =>
         onChange(newValue?.isValid() ? newValue.format(monthOnly ? "MM-YYYY" : DATE_FORMAT) : "")
       }

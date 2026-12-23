@@ -10,6 +10,7 @@ import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useAltShortcuts } from "../../../../hooks/useAltShortcuts";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
+import { getLoginYearDate } from "../../../../utils/loginYearDate";
 
 type Option = TableSelectOption;
 // rdgPost: how the documents are picked (the same values go to the server)
@@ -20,7 +21,7 @@ dayjs.extend(customParseFormat);
 // the most a Document No. can hold: the database column (tblfintrans.fdocno) is 14 characters, e.g. JD-26000001
 const DOC_NO_MAX_LENGTH = 14;
 const DATE_FORMAT = "DD-MM-YYYY";
-const TODAY = dayjs().format(DATE_FORMAT);
+const TODAY = getLoginYearDate("-");
 
 const api = import.meta.env.VITE_API_URL;
 

@@ -30,7 +30,7 @@ export const buildGLPdf = async (report: PrintReport): Promise<Blob> => {
   const ACCOUNT_LINE = 7;
   // smaller gaps (mm): LIFT under the company name (heading, page line, branch, account, table all move up),
   // and BRANCH_GAP between the branch line and the account line (the account line and the table move up)
-  const LIFT = 2;
+  const LIFT = 0.4;
   const BRANCH_GAP = 2;
   const tableTop = stockReportTableTop(margin) + ACCOUNT_LINE - LIFT - BRANCH_GAP;
 

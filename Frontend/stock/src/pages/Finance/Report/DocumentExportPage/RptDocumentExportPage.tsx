@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { getLoginYearDate, getLoginYearDateLimits } from "../../../../utils/loginYearDate";
 import Header from "../../../../components/common/Header";
 import {
   LocalizationProvider,
@@ -41,6 +42,16 @@ const AppDatePicker: React.FC<AppDatePickerProps> = ({
   <LocalizationProvider dateAdapter={AdapterDayjs}>
     <DatePicker
       value={value ? dayjs(value, DATE_FORMAT, true) : null}
+      minDate={
+        minDate
+          ? dayjs(minDate, DATE_FORMAT, true)
+          : dayjs(getLoginYearDateLimits().minDate)
+      }
+      maxDate={
+        maxDate
+          ? dayjs(maxDate, DATE_FORMAT, true)
+          : dayjs(getLoginYearDateLimits().maxDate)
+      }
       onChange={(newValue) => {
         onChange(
           newValue?.isValid()
@@ -49,16 +60,6 @@ const AppDatePicker: React.FC<AppDatePickerProps> = ({
         );
       }}
       format={DATE_FORMAT}
-      minDate={
-        minDate
-          ? dayjs(minDate, DATE_FORMAT, true)
-          : undefined
-      }
-      maxDate={
-        maxDate
-          ? dayjs(maxDate, DATE_FORMAT, true)
-          : undefined
-      }
       slotProps={{
         textField: {
           id,
@@ -186,8 +187,8 @@ const RptDocumentExportPage: React.FC = () => {
   const [directoryHandle, setDirectoryHandle] =
     useState<DirectoryHandle | null>(null);
 
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const [fromDate, setFromDate] = useState(getLoginYearDate("-"));
+  const [toDate, setToDate] = useState(getLoginYearDate("-"));
   const [message, setMessage] = useState("");
 
   const inputClass =

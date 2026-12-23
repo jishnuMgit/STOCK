@@ -23,8 +23,9 @@ export type YearCloseBalReport = {
 // the old report: #,#.00 with the negative in brackets
 const AMOUNT_FORMAT = "#,##0.00;(#,##0.00);0.00";
 
-// account level colours: 1 red, 2 green, 3 blue, the accounts black (as the print)
-const LEVEL_COLOR: Record<number, string> = { 1: "FFFF0000", 2: "FF008000", 3: "FF0000FF" };
+// account level colours as the print (and the Trial Balance): 1 green, 2 blue, 3 magenta, the accounts dark slate; levels 1-3 bold
+const LEVEL_COLOR: Record<number, string> = { 1: "FF00A63E", 2: "FF155DFC", 3: "FFC800DE" };
+const DETAIL_COLOR = "FF314158";
 
 export const buildYearCloseBalWorkbook = async (report: YearCloseBalReport): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();
@@ -64,12 +65,13 @@ export const buildYearCloseBalWorkbook = async (report: YearCloseBalReport): Pro
   // ---- one row per account (the name keeps its indent) ----
   for (const line of report.lines) {
     const row = ws.addRow([line.lkpAccountID, line.txtAccountName, line.lkpCCID, line.txtDebit, line.txtCredit]);
-    const color = LEVEL_COLOR[line.txtAccountLevel];
+    const color = LEVEL_COLOR[line.txtAccountLevel] ?? DETAIL_COLOR;
+    const bold = line.txtAccountLevel >= 1 && line.txtAccountLevel <= 3;
 
     row.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.border = thin;
       cell.alignment = { horizontal: col >= 4 ? "right" : "left" };
-      if (color) cell.font = { color: { argb: color } };
+      cell.font = { color: { argb: color }, bold };
       if (col >= 4) cell.numFmt = AMOUNT_FORMAT;
     });
 

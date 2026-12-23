@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 import type { SelectInstance } from "react-select";
 import type { TableSelectOption } from "../../../../../components/common/CommonTableSelect";
 import type { PairSelectOption } from "../../../../../components/common/CustomLinkedPairSelect";
@@ -56,7 +57,7 @@ const RptAgeingOfPayablesPage: React.FC = () => {
   const focusTargetRef = useRef<"branch" | "parent" | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
 
-  const [asOnDate, setAsOnDate] = useState(""); // dtpAsOnDate
+  const [asOnDate, setAsOnDate] = useState(getLoginYearDate("-")); // dtpAsOnDate
   const [ageingMode, setAgeingMode] = useState<Option | null>(ageingModeOptions[0]); // lkpAgeingMode
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
   const [printZeroBalance, setPrintZeroBalance] = useState<Option | null>(yesNoOptions[1]); // lkpPrint0Balance

@@ -288,7 +288,8 @@ const RptFinYearCloseBalPage: React.FC = () => {
             }
           >
             {rdgBalance === "Year Close Balance" && (
-              <div className="w-27.5">
+              // the Year box is level with the "Year Close Balance" radio (the second one of the panel)
+              <div className="mt-8.75 w-27.5">
                 <CommonTableSelect
                   optionRowHeight={28}
                   selectRef={yearSelectRef}

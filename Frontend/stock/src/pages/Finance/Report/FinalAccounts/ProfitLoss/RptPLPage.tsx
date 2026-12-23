@@ -23,6 +23,7 @@ import {
   ReportPrintRow,
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
+import { getLoginYearDate, getLoginYearMonth } from "../../../../../utils/loginYearDate";
 import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
 
 // Profit & Loss - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every other
@@ -49,8 +50,8 @@ type PLRequest = {
 
 const DATE_FORMAT = "DD-MM-YYYY";
 const MONTH_FORMAT = "MM-YYYY";
-const TODAY = dayjs().format(DATE_FORMAT);
-const THIS_MONTH = dayjs().format(MONTH_FORMAT);
+const TODAY = getLoginYearDate("-");
+const THIS_MONTH = getLoginYearMonth("-");
 
 const API = `${import.meta.env.VITE_API_URL}/RptPL`;
 

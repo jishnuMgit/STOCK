@@ -262,6 +262,7 @@ export const getInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
         docNo,
         date: ymd(h.fdate),
         customerId: str(h.fcustomerid),
+        businessType: str(h.fbussinesstype).trim(),
         refNo: str(h.freference),
         poNo: "",
         proformaNo: "",
@@ -399,6 +400,14 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
   if (customer.rows.length === 0)
     throw new ServiceError(400, "Customer not found");
 
+  /* the customer's Business Type (B2B / B2C) is saved with the invoice; null when the customer has none */
+  const bt = await pool.query(
+    `SELECT fbussinesstype FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2`,
+    [coId, customerId],
+  );
+  const bType = str(bt.rows[0]?.fbussinesstype).trim().toUpperCase();
+  const businessType = bType === "B2B" || bType === "B2C" ? bType : null;
+
   for (const slab of new Set(lines.map((l) => l.vatSlab))) {
     const found = await pool.query(
       `SELECT 1 FROM dbo.tblvatslab WHERE fcoid = $1 AND fvatslab = $2`,
@@ -472,6 +481,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
       numnetdocamtwovat: totals.excl,
       numvatamt: totals.vat,
       numnetamt: totals.incl,
+      strbusinesstype: businessType,
     };
 
     const insertLine = (l: (typeof lines)[number]) =>

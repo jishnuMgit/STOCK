@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import React, { useEffect, useMemo, useState } from "react";
+import { getLoginYearDate } from "../../../../utils/loginYearDate";
 import CustomLinkedPairSelect, { type PairSelectOption } from "../../../../components/common/CustomLinkedPairSelect";
 import ReportPreview from "../../../../components/common/ReportPreview";
 import { buildBalConfirmationPdf } from "../../../../components/Finance/Report/RptBalConfirmation/RptBalConfirmationPdf";
@@ -116,7 +117,7 @@ const RptBalConfirmationPage: React.FC<RptBalConfirmationPageProps> = ({ onClose
   // selections (only the one of the chosen mode is kept)
   const [customerId, setCustomerId] = useState("");
   const [glAccountId, setGlAccountId] = useState("");
-  const [asOnDate, setAsOnDate] = useState(""); // DD-MM-YYYY
+  const [asOnDate, setAsOnDate] = useState(getLoginYearDate("-")); // DD-MM-YYYY
 
   const [printing, setPrinting] = useState(false);
   // print preview: shown after Print

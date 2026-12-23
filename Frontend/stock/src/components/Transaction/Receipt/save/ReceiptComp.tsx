@@ -256,6 +256,13 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
   const keepCbAccountFocus = useRef(false);
 
   const docNoAtFocusRef = useRef("");
+  const loginYear = localStorage.getItem("PstrYear")?.trim();
+  const dateLimits = /^\d{4}$/.test(loginYear ?? "")
+    ? {
+        minDate: dayjs(`${loginYear}-01-01`, "YYYY-MM-DD"),
+        maxDate: dayjs(`${loginYear}-12-31`, "YYYY-MM-DD"),
+      }
+    : {};
 
   const [accountsLoading, setAccountsLoading] = useState(false);
 
@@ -928,15 +935,16 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
 
           <LocalizationProvider dateAdapter={AdapterDayjs}>
             <DatePicker
-              value={dtpDate ? dayjs(dtpDate, "DD-MM-YYYY") : null}
+              value={dtpDate ? dayjs(dtpDate, ["DD/MM/YYYY", "DD-MM-YYYY"]) : null}
+              {...dateLimits}
               onChange={(newValue) => {
                 if (newValue?.isValid()) {
-                  setDtpDate(newValue.format("DD-MM-YYYY"));
+                  setDtpDate(newValue.format("DD/MM/YYYY"));
                 } else {
                   setDtpDate("");
                 }
               }}
-              format="DD-MM-YYYY"
+              format="DD/MM/YYYY"
               inputRef={dateRef}
               slotProps={{
                 textField: {

@@ -146,7 +146,14 @@ const ChangeLoginYear: React.FC<ChangeLoginYearProps> = ({
     const previousYear = localStorage.getItem("PstrYear");
     localStorage.setItem("PstrYear", year.value);
     if (previousYear !== year.value) {
-      notify.success("Year changed successfully");
+      window.dispatchEvent(
+        new CustomEvent("pstr-year-changed", {
+          detail: { year: year.value },
+        }),
+      );
+      notify.success("Year changed successfully", () => {
+        window.location.reload();
+      });
     }
     onSelect?.(selectedCompany, year.value);
   };
