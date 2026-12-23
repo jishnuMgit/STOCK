@@ -33,7 +33,7 @@ import AuditInfo from "../../components/common/AuditInfo";
 import Header from "../../components/common/Header";
 import { useEnterAsTab } from "../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../hooks/useInitialFocus";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import Select from "react-select";
 import selectComponents from "../../components/common/selectComponents";
 import { accountDropdownStyles } from "../../components/Transaction/Receipt/save/ReactSelectStyles";
@@ -124,7 +124,7 @@ const labelCls =
 
 /* line grid: Sl | Account ID | Account Name | C.C. ID | VAT Slab | Amt. Ex. VAT | VAT Amt. | Amt. In. VAT */
 const COLS =
-  "grid-cols-[44px_105px_minmax(300px,1fr)_90px_90px_130px_105px_130px]";
+  "grid-cols-[44px_105px_minmax(300px,1fr)_90px_80px_115px_95px_115px_28px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const numInputCls =
   "h-full w-full bg-transparent px-[2px] text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
@@ -248,11 +248,21 @@ const BRANCH_COLUMNS = [
   { key: "value", label: "ID", width: "50px" },
 ];
 
+/* The lookup draws each divider as the LEFT border of the next column, while the line grid draws it as the RIGHT border
+   (last pixel) of its cell: the ID column is the VAT Slab cell width (80px, see COLS) minus 1px, so the divider is on the grid's
+   pixel. The menu is also pulled 1px left (menuMarginLeft) to cancel the list's own 1px border: x=0 is the cell's left edge. */
+const VAT_SLAB_COL_W = "80px";
+const AMT_EX_VAT_COL_W = "115px";
+const VAT_SLAB_ID_W = `calc(${VAT_SLAB_COL_W} - 1px)`;
+/* ID = the VAT Slab cell; Description ends at the right border of the Amt. Ex. VAT cell (ID 79 + 115 = 194 = 80 + 115 - 1);
+   VAT % is as wide as ID */
 const VAT_SLAB_COLUMNS = [
-  { key: "value", label: "ID", width: "90px" },
-  { key: "name", label: "Description", width: "1fr" },
-  { key: "vatPer", label: "VAT %", width: "70px" },
+  { key: "value", label: "ID", width: VAT_SLAB_ID_W },
+  { key: "name", label: "Description", width: AMT_EX_VAT_COL_W },
+  { key: "vatPer", label: "VAT %", width: VAT_SLAB_ID_W },
 ];
+/* the three columns (79 + 115 + 79) + the list's two 1px borders */
+const VAT_SLAB_MENU_W = `calc(${VAT_SLAB_COL_W} + ${AMT_EX_VAT_COL_W} + ${VAT_SLAB_COL_W})`;
 
 const PARTY_ID_COLUMNS = [
   // 142px ID box + 4px gap: the divider lines up with where the Name box starts
@@ -277,8 +287,8 @@ const MISC_NAME_COLUMNS = [
 ];
 
 const CC_COLUMNS = [
-  { key: "value", label: "C.C. ID", width: "90px" },
-  { key: "name", label: "Cost Centre" },
+  { key: "value", label: "ID", width: "90px" },
+  { key: "name", label: "Cost Center" },
 ];
 
 type DropdownProps = {
@@ -291,6 +301,7 @@ type DropdownProps = {
   placeholder?: string;
   clearable?: boolean;
   menuWidth?: string;
+  menuMarginLeft?: string;
   noOptionsText?: string;
   /* grid-cell look: no "Select" text, no box border, Receipt list colours */
   cellLook?: boolean;
@@ -307,6 +318,7 @@ const Dropdown: React.FC<DropdownProps> = ({
   width,
   placeholder = "Select",
   menuWidth = "310px",
+  menuMarginLeft,
   noOptionsText = "No match",
   cellLook,
 }) => (
@@ -320,6 +332,7 @@ const Dropdown: React.FC<DropdownProps> = ({
     placeholder={cellLook ? "" : placeholder}
     width={width}
     menuWidth={menuWidth}
+    menuMarginLeft={menuMarginLeft}
     {...(cellLook
       ? {
         listLook: "receipt" as const,
@@ -454,6 +467,7 @@ const SupplierInvoicePage: React.FC = () => {
     fetchInvoice,
     saveInvoice,
     deleteInvoice,
+    deleteInvoiceLine,
     postInvoice,
     loading,
   } = useSupplierInvoice();
@@ -655,7 +669,7 @@ const SupplierInvoicePage: React.FC = () => {
     accountId: a.id,
     accountName: a.name,
     fgcs: "",
-    haveCc: false,
+    haveCc: a.haveCc,
   });
   const accountOptions: AccountOption[] = useMemo(
     () => accounts.map((a) => toAccountOption(a, a.id)),
@@ -674,6 +688,13 @@ const SupplierInvoicePage: React.FC = () => {
     () =>
       costCenters.map((c) => ({ value: c.id, label: c.id, name: c.name })),
     [costCenters],
+  );
+
+  /* as Receipt / Payment: the Cost Centre cell of a line works only when the
+     line's account has fhavecc and the cost centre list is not empty */
+  const haveCcByAccount = useMemo(
+    () => new Set(accounts.filter((a) => a.haveCc).map((a) => a.id)),
+    [accounts],
   );
 
   /* the Entry No. length, as the server generates it (same as Invoice): the box takes no more characters */
@@ -783,6 +804,8 @@ const SupplierInvoicePage: React.FC = () => {
       handleRowChange(index, {
         accountId,
         accountName: acc?.name ?? "",
+        /* a new (or cleared) account drops the cost centre of the old one, as Receipt / Payment */
+        ccId: "",
       });
     },
     [accounts, handleRowChange],
@@ -809,6 +832,47 @@ const SupplierInvoicePage: React.FC = () => {
     );
   }, []);
 
+
+  /* X button: after "Yes" the line is removed (totals follow rows).
+     A saved line (it has its database line no.) is deleted from the database first; the row leaves the grid only when that
+     succeeded. A line not saved yet is only removed from the grid. */
+  const handleDeleteRow = useCallback(
+    async (index: number) => {
+      const row = rows[index];
+      if (!row) return;
+
+      const ok = await confirm({
+        title: "Supplier Invoice",
+        message: `Do you want to delete line ${index + 1}?`,
+        confirmLabel: "Yes",
+        cancelLabel: "No",
+      });
+      if (!ok) return;
+
+      const savedSlNo = mode === "M" ? row.slNo : undefined;
+      if (savedSlNo) {
+        try {
+          await deleteInvoiceLine(getYear(), header.brId, header.docNo, savedSlNo);
+        } catch (err) {
+          notify.error(
+            err instanceof Error ? err.message : "Line not deleted, try again",
+          );
+          return;
+        }
+      }
+
+      /* the later saved lines moved up one place in the database: keep their line nos in step */
+      setRows((prev) => {
+        const next = prev
+          .filter((_, i) => i !== index)
+          .map((r) =>
+            savedSlNo && r.slNo && r.slNo > savedSlNo ? { ...r, slNo: r.slNo - 1 } : r,
+          );
+        return [...next, emptyRow()];
+      });
+    },
+    [rows, mode, confirm, deleteInvoiceLine, header.brId, header.docNo, notify],
+  );
 
   const handleClear = useCallback(async () => {
     setHeader(emptyHeader());
@@ -936,8 +1000,10 @@ const SupplierInvoicePage: React.FC = () => {
       });
       if (saved.docNoChanged)
         notify.warning(`Entry No. is changed to ${saved.docNo}`);
-      notify.success(mode === "S" ? "Saved" : "Modified");
-      handleClear();
+      // the form is cleared (and the next entry no. fetched) only after the user clicks OK on the message
+      notify.success(mode === "S" ? "Saved" : "Modified", () => {
+        void handleClear();
+      });
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Not saved, try again");
     }
@@ -1073,7 +1139,7 @@ const SupplierInvoicePage: React.FC = () => {
       <div className="pt-5">
         <main
           onKeyDown={handleEnterAsTab}
-          className="isolate mx-auto flex h-fit w-full max-w-322 min-w-289 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+          className="isolate mx-auto flex h-fit w-full max-w-[1238px] min-w-[1106px] flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
         >
           {messageDialog}
 
@@ -1210,7 +1276,7 @@ const SupplierInvoicePage: React.FC = () => {
                 />
               </div>
             </div>
-            <div className="flex h-[30px] absolute right-110 top-22">
+            <div className="flex h-[30px] absolute right-100 top-22">
               <button
                 type="button"
                 id="btnAddMiscSupplier"
@@ -1318,9 +1384,10 @@ const SupplierInvoicePage: React.FC = () => {
                   <div className="border-r border-[#B7ECD0] px-[2px] py-2 text-right">
                     VAT Amt.
                   </div>
-                  <div className="px-[2px] py-2 text-right leading-tight">
+                  <div className="border-r border-[#B7ECD0] px-[2px] py-2 text-right leading-tight">
                     Amt. In. VAT
                   </div>
+                  <div />
                 </div>
 
                 <div className="bg-white">
@@ -1370,6 +1437,10 @@ const SupplierInvoicePage: React.FC = () => {
                           inputId={`lkpCcID-${i}`}
                           value={row.ccId}
                           options={ccOptions}
+                          isDisabled={
+                            !haveCcByAccount.has(row.accountId) ||
+                            ccOptions.length === 0
+                          }
                           onChange={(v) => handleRowChange(i, { ccId: v })}
                           columns={CC_COLUMNS}
                           width="100%"
@@ -1391,7 +1462,8 @@ const SupplierInvoicePage: React.FC = () => {
                           onChange={(v) => handleVatSlabChange(i, v)}
                           columns={VAT_SLAB_COLUMNS}
                           width="100%"
-                          menuWidth="320px"
+                          menuWidth={VAT_SLAB_MENU_W}
+                          menuMarginLeft="-1px"
                           noOptionsText="No VAT Slab Found"
                           cellLook
                         />
@@ -1422,9 +1494,27 @@ const SupplierInvoicePage: React.FC = () => {
 
                       {/* amt. in. vat */}
                       <div
-                        className={`${cellCls} flex items-center justify-end border-r-0 px-[2px] text-slate-700`}
+                        className={`${cellCls} flex items-center justify-end px-[2px] text-slate-700`}
                       >
                         {moneyStr(row.amountInclVat)}
+                      </div>
+
+                      {/* separate right-end action column (28px, as in Invoice); X shows only on row hover/focus */}
+                      <div
+                        className={`${cellCls} flex items-center justify-center border-r-0`}
+                      >
+                        {isEntered(row) || num(row.amountInclVat) !== 0 ? (
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            aria-label={`Delete line ${i + 1}`}
+                            title="Delete line"
+                            onClick={() => void handleDeleteRow(i)}
+                            className="invisible inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-sm text-slate-500 hover:bg-red-100 hover:text-red-600 focus:visible group-focus-within:visible group-hover:visible"
+                          >
+                            <X size={14} />
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                   ))}
@@ -1571,8 +1661,10 @@ const SupplierInvoicePage: React.FC = () => {
             </div>
           </footer>
 
-          {dialog}
         </main>
+
+        {/* outside the isolated <main>: inside it this overlay could never rise above the top nav menu (z-30) */}
+        {dialog}
       </div>
     </div>
   );
