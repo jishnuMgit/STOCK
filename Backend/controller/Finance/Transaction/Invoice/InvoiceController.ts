@@ -100,6 +100,21 @@ export const deleteInvoice = async (
 
 
 
+export const deleteInvoiceLine = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const { message, data } = await svc.deleteInvoiceLine(
+      ctxOf(req),
+      req.query as Record<string, string>,
+    );
+    return res.status(200).json({ success: true, message, data });
+  } catch (e) {
+    return fail(res, e, "deleteInvoiceLine", "Line not deleted, try again");
+  }
+};
+
 export const getRptTaxInvPrint = async (req: Request, res: Response) => {
   try {
     const user = res.locals?.user as
@@ -130,10 +145,26 @@ export const getRptTaxInvPrint = async (req: Request, res: Response) => {
       preparedBy: user?.userId,
     });
 
+    /* the heading follows the Business Type saved with the invoice (B2B: TAX INVOICE, B2C: SIMPLIFIED TAX INVOICE);
+       no / unknown type: the default heading of the print is kept */
+    const bt = await pool.query(
+      `SELECT fbussinesstype FROM dbo.tblinvoice
+        WHERE fcoid = $1 AND fbrid = $2 AND fdoctype = $3 AND fdocno = $4 LIMIT 1`,
+      [fCoID, String(req.query.brId ?? ""), String(req.query.docType ?? ""), String(req.query.docNo ?? "").trim().toUpperCase()],
+    );
+    const businessType = String(bt.rows[0]?.fbussinesstype ?? "").trim().toUpperCase();
+    const heading =
+      businessType === "B2C"
+        ? "SIMPLIFIED TAX INVOICE - فاتورة ضريبية مبسطة"
+        : businessType === "B2B"
+          ? "TAX INVOICE - فاتورة ضريبية"
+          : undefined;
+
     return res.json({
       success: true,
       data: {
         ...data,
+        ...(heading ? { heading } : {}),
         logoUrl: logoBuffer?.length
           ? `data:image/png;base64,${logoBuffer.toString("base64")}`
           : undefined,

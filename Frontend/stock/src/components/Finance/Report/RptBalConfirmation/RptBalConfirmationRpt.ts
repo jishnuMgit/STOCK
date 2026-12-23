@@ -133,7 +133,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
   @media screen { .stmt-band { display: block; margin: 14px -20px 14px -40px; padding: 6px 40px; background: #eef1f6; border-top: 1px dashed #8a97b0; border-bottom: 1px dashed #8a97b0; color: #44506a; font: 600 11px Inter, Arial, sans-serif; } }
   /* the letterhead: an in-flow table (as the Statement of Account's), white background, black text */
   .hdr { width: ${u(WIDTH)}; margin: ${u(HDR_TOP)} 0 0; border-collapse: collapse; table-layout: fixed; background: #fff; color: #000; }
-  .hdr td { padding: 0; vertical-align: top; background: #fff; color: #000; font: 8.75pt/1.3 'Segoe UI', Tahoma, Arial, sans-serif; }
+  .hdr td { padding: 0; vertical-align: top; background: #fff; color: #000; font: 8.75pt/1.6 'Segoe UI', Tahoma, Arial, sans-serif; }
   .hdr-en { width: 38%; text-align: left; }
   .hdr-logo { width: 24%; text-align: center; }
   .hdr-ar { width: 38%; text-align: right; }

@@ -262,6 +262,7 @@ export const getInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
         docNo,
         date: ymd(h.fdate),
         customerId: str(h.fcustomerid),
+        businessType: str(h.fbussinesstype).trim(),
         refNo: str(h.freference),
         poNo: "",
         proformaNo: "",
@@ -390,11 +391,22 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
 
   const customerId = input.customerId.trim();
   const customer = await pool.query(
-    `SELECT 1 FROM dbo.tblaccount WHERE fcoid = $1 AND faccountid = $2`,
+    `SELECT 1 FROM dbo.tblaccount WHERE fcoid = $1 AND faccountid = $2
+     UNION ALL
+     SELECT 1 FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2
+        AND dbo.iscustomer($1::varchar, fcsaccountid) = true`,
     [coId, customerId],
   );
   if (customer.rows.length === 0)
     throw new ServiceError(400, "Customer not found");
+
+  /* the customer's Business Type (B2B / B2C) is saved with the invoice; null when the customer has none */
+  const bt = await pool.query(
+    `SELECT fbussinesstype FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2`,
+    [coId, customerId],
+  );
+  const bType = str(bt.rows[0]?.fbussinesstype).trim().toUpperCase();
+  const businessType = bType === "B2B" || bType === "B2C" ? bType : null;
 
   for (const slab of new Set(lines.map((l) => l.vatSlab))) {
     const found = await pool.query(
@@ -469,6 +481,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
       numnetdocamtwovat: totals.excl,
       numvatamt: totals.vat,
       numnetamt: totals.incl,
+      strbusinesstype: businessType,
     };
 
     const insertLine = (l: (typeof lines)[number]) =>
@@ -604,4 +617,111 @@ export const deleteInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
   }
 
   return { message: "Deleted successfully" };
+};
+
+/* =========================================================
+   Delete ONE line of a saved invoice (the X button of the grid)
+   The line is found by its real key (slno); the lines after it are renumbered (as a Modify does),
+   the totals of the header are recalculated and the financial posting is redone.
+========================================================= */
+export const deleteInvoiceLine = async (
+  ctx: Ctx,
+  q: Partial<DocKeyInput> & { slNo?: unknown },
+) => {
+  const { coId, userId } = requireAuth(ctx);
+  const year = str(q.year).trim();
+  const brId = str(q.brId).trim();
+  const docNo = normDocNo(q.docNo);
+  const slNo = Number(q.slNo);
+  if (!year || !brId || !docNo || !Number.isInteger(slNo) || slNo < 1)
+    throw new ServiceError(400, "year, brId, docNo and slNo are required");
+
+  const base = {
+    pstrcoid: coId,
+    pstryear: year,
+    strbrid: brId,
+    strdoctype: DOC_TYPE,
+    strinvno: docNo,
+    pstruserid: userId,
+    strmenuname: SCREEN_NAME,
+  };
+
+  const totals = await withTransaction(async (client) => {
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+      `INV-${coId}-${year}-${brId}`,
+    ]);
+
+    const found = await client.query(
+      `SELECT fslno, fdescription, fvatslab, fvatper, fvatamt, famtexvat, famtinvat,
+              fdate, fcustomerid, freference, fpaymentterms, fnote, fdoctypeno
+         FROM dbo.tblinvoice
+        WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5
+        ORDER BY fslno
+        FOR UPDATE`,
+      [coId, year, brId, DOC_TYPE, docNo],
+    );
+    const all = found.rows;
+    if (all.length === 0) throw new ServiceError(404, "Invoice not found");
+    if (!all.some((r) => Number(r.fslno) === slNo))
+      throw new ServiceError(404, `Line ${slNo} not found`);
+    if (all.length === 1)
+      throw new ServiceError(400, "An invoice must have at least one line; delete the invoice instead");
+
+    const rest = all.filter((r) => Number(r.fslno) !== slNo);
+    const sum = (k: string) => round2(rest.reduce((s, r) => s + num(r[k]), 0));
+    const totals = { excl: sum("famtexvat"), vat: sum("fvatamt"), incl: sum("famtinvat") };
+
+    /* the line itself, then the later lines move up one place (the freed slno is always the next one) */
+    await callInvoice(client, { strmode: "D1", ...base, original_fslno: slNo });
+    for (const r of rest) {
+      const old = Number(r.fslno);
+      if (old > slNo)
+        await callInvoice(client, {
+          strmode: "M1",
+          ...base,
+          intslno: old - 1,
+          original_fslno: old,
+          stritemdescription: str(r.fdescription),
+          strvatslab: str(r.fvatslab),
+          numitemvatper: num(r.fvatper),
+          numitemvatamt: num(r.fvatamt),
+          numinvamtexclvat: num(r.famtexvat),
+          numinvamtinclvat: num(r.famtinvat),
+        });
+    }
+
+    const h = rest[0];
+    const prefixDigits = docNo.match(/(\d{1,9})$/);
+    const header = {
+      intinvno: prefixDigits ? parseInt(prefixDigits[1], 10) : 0,
+      dtpdate: h.fdate,
+      strcustomerid: str(h.fcustomerid),
+      strrefno: str(h.freference),
+      strpaymentterms: str(h.fpaymentterms),
+      strnote: str(h.fnote),
+      numnetdocamtwovat: totals.excl,
+      numvatamt: totals.vat,
+      numnetamt: totals.incl,
+    };
+    await callInvoice(client, { strmode: "M", ...base, ...header });
+    await callInvoice(client, {
+      strmode: "SF",
+      ...base,
+      ...header,
+      /* the stored value, else the standard "<doc type>/<doc no>" (the lines of an older invoice may have none) */
+      strdoctypeno: str(h.fdoctypeno).trim() || `${DOC_TYPE}/${docNo}`,
+    });
+    return totals;
+  });
+
+  try {
+    await UserAudit(
+      coId, year, brId, DOC_TYPE, docNo, SCREEN_NAME, "M", userId,
+      `Invoice No. : ${docNo}; Line ${slNo} deleted; Excl. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
+    );
+  } catch (e) {
+    console.error("Invoice audit error:", e);
+  }
+
+  return { message: "Line deleted", data: { totals } };
 };

@@ -322,6 +322,7 @@ const Invoice1Page: React.FC = () => {
     fetchInvoice,
     saveInvoice,
     deleteInvoice,
+    deleteInvoiceLine,
     loading,
   } = useInvoice1();
 
@@ -550,10 +551,46 @@ const Invoice1Page: React.FC = () => {
     [vatSlabs, handleRowChange],
   );
 
-  /* clear only this line's data; the row stays available (totals follow rows) */
-  const handleClearRow = useCallback((index: number) => {
-    setRows((prev) => prev.map((row, i) => (i === index ? emptyRow() : row)));
-  }, []);
+  /* X button: after "Yes" the line is removed (totals follow rows).
+     A saved line (it has its database line no.) is deleted from the database first; the row leaves the grid only when that
+     succeeded. A line not saved yet is only removed from the grid. */
+  const handleDeleteRow = useCallback(
+    async (index: number) => {
+      const row = rows[index];
+      if (!row) return;
+
+      const ok = await confirm({
+        title: "Invoice",
+        message: `Do you want to delete line ${index + 1}?`,
+        confirmLabel: "Yes",
+        cancelLabel: "No",
+      });
+      if (!ok) return;
+
+      const savedSlNo = mode === "M" ? row.slNo : undefined;
+      if (savedSlNo) {
+        try {
+          await deleteInvoiceLine(getYear(), header.brId, header.docNo, savedSlNo);
+        } catch (err) {
+          notify.error(
+            err instanceof Error ? err.message : "Line not deleted, try again",
+          );
+          return;
+        }
+      }
+
+      /* the later saved lines moved up one place in the database: keep their line nos in step */
+      setRows((prev) => {
+        const next = prev
+          .filter((_, i) => i !== index)
+          .map((r) =>
+            savedSlNo && r.slNo && r.slNo > savedSlNo ? { ...r, slNo: r.slNo - 1 } : r,
+          );
+        return [...next, emptyRow()];
+      });
+    },
+    [rows, mode, confirm, deleteInvoiceLine, header.brId, header.docNo, notify],
+  );
 
   /* keep a blank row at the bottom so the user can always keep typing */
   const handleAddRowIfLast = useCallback((index: number) => {
@@ -1116,9 +1153,9 @@ const Invoice1Page: React.FC = () => {
                           <button
                             type="button"
                             tabIndex={-1}
-                            aria-label={`Clear line ${i + 1}`}
-                            title="Clear line"
-                            onClick={() => handleClearRow(i)}
+                            aria-label={`Delete line ${i + 1}`}
+                            title="Delete line"
+                            onClick={() => void handleDeleteRow(i)}
                             className="invisible inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-sm text-slate-500 hover:bg-red-100 hover:text-red-600 focus:visible group-focus-within:visible group-hover:visible"
                           >
                             <X size={14} />
