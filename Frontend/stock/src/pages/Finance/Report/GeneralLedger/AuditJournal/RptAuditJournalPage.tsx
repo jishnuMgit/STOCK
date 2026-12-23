@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import React, { useEffect, useState } from "react";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 import CommonTableSelect, { type TableSelectOption } from "../../../../../components/common/CommonTableSelect";
 import { CustomRadio, RadioPanel, useReportCellFocus } from "../../../../../components/common/ReportFormParts";
 import {
@@ -124,8 +125,8 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
   const [document, setDocument] = useState<TableSelectOption | null>(null);
   const [fromNo, setFromNo] = useState("");
   const [toNo, setToNo] = useState("");
-  const [fromDate, setFromDate] = useState(""); // DD-MM-YYYY
-  const [toDate, setToDate] = useState("");
+  const [fromDate, setFromDate] = useState(getLoginYearDate("-")); // DD-MM-YYYY
+  const [toDate, setToDate] = useState(getLoginYearDate("-"));
   // the prefix of the Document Nos. of the branch and document chosen (the From / To Document No. boxes start with it)
   const [txtPrefix, setTxtPrefix] = useState("");
 
@@ -342,8 +343,9 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
     setByMode(m);
     setFromNo(m === "By Document No." ? txtPrefix : "");
     setToNo(m === "By Document No." ? txtPrefix : "");
-    setFromDate("");
-    setToDate("");
+    const date = m === "By Document Date" ? getLoginYearDate("-") : "";
+    setFromDate(date);
+    setToDate(date);
     window.setTimeout(() => {
       const from = window.document.getElementById(m === "By Document No." ? "txtFromNo" : "dtpFromDate");
       const spinbutton = from?.parentElement?.querySelector('[role="spinbutton"]') as HTMLElement | null;

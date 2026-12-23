@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { getLoginYearDate } from "../../../../utils/loginYearDate";
 
 import type { SelectInstance } from "react-select";
 
@@ -66,12 +67,7 @@ const createRows = (): JournalRow[] =>
   }));
 
 const todayDDMMYYYY = (): string => {
-  const today = new Date();
-
-  const day = String(today.getDate()).padStart(2, "0");
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-
-  return `${day}-${month}-${today.getFullYear()}`;
+  return getLoginYearDate("-");
 };
 
 /* DD-MM-YYYY -> YYYY-MM-DD (what useJournal / the API expects) */
