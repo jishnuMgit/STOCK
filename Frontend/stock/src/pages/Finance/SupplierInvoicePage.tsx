@@ -34,7 +34,7 @@ import Header from "../../components/common/Header";
 import { useEnterAsTab } from "../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../hooks/useInitialFocus";
 import { Plus, X } from "lucide-react";
-import Select from "react-select";
+import Select, { type SelectInstance } from "react-select";
 import selectComponents from "../../components/common/selectComponents";
 import { accountDropdownStyles } from "../../components/Transaction/Receipt/save/ReactSelectStyles";
 import "../../components/Transaction/Receipt/save/commanReceipt.css";
@@ -74,7 +74,7 @@ dayjs.extend(customParseFormat);
 
 const DATE_FORMAT = "DD-MM-YYYY";
 
-const ROW_COUNT = 10;
+const ROW_COUNT = 9;
 const createRows = () => Array.from({ length: ROW_COUNT }, emptyRow);
 
 const getYear = () =>
@@ -399,6 +399,15 @@ const AccountCellSelect: React.FC<{
   onChange: (accountId: string) => void;
 }> = ({ inputId, mode, value, options, onChange }) => {
   const selected = options.find((o) => o.value === value) ?? null;
+  /* Backspace fix (same idea as Receipt / Payment): with a value selected the typed text is empty, so react-select's own
+     Backspace does nothing (the account is not clearable). The search text is controlled instead: the first Backspace
+     seeds it with the shown label minus its last character and every further Backspace trims one character. Emptying
+     it and leaving the cell clears the account; Esc / picking an option from the list keep their normal behaviour. */
+  const selectRef = useRef<SelectInstance<AccountOption, false> | null>(null);
+  const [searchText, setSearchText] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+  const pickedRef = useRef(false);
+  const cancelRef = useRef(false);
   const [size, setSize] = useState({ w: 663, idW: 105 });
   const styles = useMemo(
     () => accountStylesFor(size.w, size.idW),
@@ -416,13 +425,62 @@ const AccountCellSelect: React.FC<{
   };
   return (
     <Select<AccountOption, false>
+      ref={selectRef}
       inputId={inputId}
-      value={selected}
+      value={isEditing ? null : selected}
+      inputValue={searchText}
+      onInputChange={(text, meta) => {
+        if (meta.action === "input-change") {
+          setSearchText(text);
+          setIsEditing(true);
+        }
+        return text;
+      }}
+      backspaceRemovesValue={false}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          cancelRef.current = true;
+          return;
+        }
+        if (event.key !== "Backspace") return;
+        event.preventDefault();
+        event.stopPropagation();
+        setIsEditing(true);
+        setSearchText(
+          searchText !== ""
+            ? searchText.slice(0, -1)
+            : (selected?.label ?? "").slice(0, -1),
+        );
+        requestAnimationFrame(() => selectRef.current?.openMenu("first"));
+      }}
       options={options}
-      onChange={(o) => onChange(o?.value ?? "")}
+      onChange={(o) => {
+        pickedRef.current = true;
+        setIsEditing(false);
+        setSearchText("");
+        onChange(o?.value ?? "");
+      }}
       placeholder=""
       styles={styles}
-      onMenuOpen={measure}
+      onMenuOpen={() => {
+        pickedRef.current = false;
+        cancelRef.current = false;
+        measure();
+      }}
+      onMenuClose={() => {
+        /* the text was deleted down to nothing and no option was picked: the account is cleared */
+        if (
+          isEditing &&
+          searchText === "" &&
+          !pickedRef.current &&
+          !cancelRef.current &&
+          value !== ""
+        ) {
+          onChange("");
+        }
+        setIsEditing(false);
+        setSearchText("");
+      }}
       menuPlacement="auto"
       maxMenuHeight={30 + ACCOUNT_LIST_ROWS * 30}
       components={{
@@ -1526,9 +1584,9 @@ const SupplierInvoicePage: React.FC = () => {
           {/* line totals: sit under their columns */}
           <div className="mx-3 ml-2.5 overflow-x-hidden">
             <div className="min-w-250">
-              <div className={`grid ${COLS} items-center bg-white py-2 ml-1.5`}>
+              <div className={`grid ${COLS} min-h-[58px] items-center bg-white py-2 ml-1.5`}>
                 <div className="col-span-4 " />
-                <label htmlFor="" className="z-[1000] ml-10 text-[14px]">Total :</label>
+                <label htmlFor="" className="z-[1000] ml-8 whitespace-nowrap text-[14px]">Total :</label>
 
                 <div className="px-[3px]">
                   <div className={totalCellCls}>
@@ -1553,14 +1611,19 @@ const SupplierInvoicePage: React.FC = () => {
           <section className="grid grid-cols-1 relative  items-center gap-x-2 gap-y-2 bg-white px-5 py-2 md:grid-cols-[157px_minmax(0,1fr)_120px_313px] ">
             <label
               htmlFor="txtDescription"
-              className={`${labelCls} md:col-start-1 md:row-start-1 -mt-15`}
+              className={`${labelCls} md:col-start-1 md:row-start-1 -mt-15 relative -top-1.75`}
             >
               Description :
             </label>
-            <div className="min-w-0 md:col-start-2 md:row-start-1 -mt-15 ">
+            {/* spans the Description..Attach columns like Note; the width then stops at the right border of the C.C. ID column:
+                the line grid's right edge is 13px in from the page (mx-3 + border) and the columns right of C.C. ID take
+                433px (VAT Slab 80 + Amt. Ex. VAT 115 + VAT Amt. 95 + Amt. In. VAT 115 + action 28), so
+                433 + 13 - 20 (section px-5) = 426px */}
+            <div className="min-w-0 md:col-span-3 md:col-start-2 md:row-start-1 -mt-15 relative -top-1.75">
               <input
                 id="txtDescription"
                 className={inputCls}
+                style={{ width: "calc(100% - 426px)" }}
                 value={header.glDescription}
                 onChange={(e) =>
                   handleHeaderChange("glDescription", e.target.value)
@@ -1575,12 +1638,16 @@ const SupplierInvoicePage: React.FC = () => {
             >
               Note :
             </label>
-            <div className="min-w-0 md:col-start-2 md:row-start-2 -mt-3.5">
+            {/* spans the Description..Attach columns (ends at the section's right padding); the width then stops at the right
+                border of the VAT Slab column: the line grid's right edge is 13px (mx-3 + border) in from the page, and the
+                columns right of VAT Slab (Amt. Ex. VAT 115 + VAT Amt. 95 + Amt. In. VAT 115 + action 28 = 353px) sit past it,
+                so 353 + 13 - 20 (section px-5) = 346px */}
+            <div className="min-w-0 md:col-span-3 md:col-start-2 md:row-start-2 -mt-3.5">
               <input
                 id="txtNote"
 
                 className={inputCls}
-                style={{ width: "958px" }}
+                style={{ width: "calc(100% - 346px)" }}
                 value={header.note}
                 onChange={(e) => handleHeaderChange("note", e.target.value)}
               />
