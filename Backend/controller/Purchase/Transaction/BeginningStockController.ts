@@ -674,7 +674,7 @@ export const deleteBeginningStockLine = async (
         "BS",
         "BS",
         "Beginning Stock",
-        result.documentDeleted ? "D" : "M",
+        "D", // one line deleted, or the last line and with it the document
         PstrUserID,
         result.documentDeleted
           ? buildBeginningStockDeleteAuditNote(lkpBranch, result.date, result.lines)

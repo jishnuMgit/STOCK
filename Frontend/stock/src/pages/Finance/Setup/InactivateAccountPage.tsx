@@ -370,6 +370,7 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
     try {
       const res = await fetch(API, {
         method: "POST",
+        credentials: "include", // the server checks the session
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           coId,

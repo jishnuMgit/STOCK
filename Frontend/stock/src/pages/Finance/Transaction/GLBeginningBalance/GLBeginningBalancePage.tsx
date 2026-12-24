@@ -586,8 +586,11 @@ const GLBeginningBalance: React.FC = () => {
 
     setRows((previous) => padRows(previous.filter((_, rowIndex) => rowIndex !== index)));
 
-    // after the grid has been drawn again
-    setTimeout(() => document.getElementById(`lkpAccountID-${index}`)?.focus(), 0);
+    // the common message of a delete; after its OK the cursor goes back into the grid
+    notify.success(deleteSuccessMessage(SCREEN_TITLE), () => {
+      // after the grid has been drawn again
+      setTimeout(() => document.getElementById(`lkpAccountID-${index}`)?.focus(), 0);
+    });
   };
 
   // The keys of the Payment screen: Ctrl+S Save (nothing saved yet) or Modify (saved), Ctrl+D Delete, Ctrl+P Print.

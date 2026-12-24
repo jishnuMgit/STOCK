@@ -100,11 +100,13 @@ export const buildHtml = (r: PrintReport) => {
     marginLeft: "12mm",
     groupSelector: "td.group",
   })}
-  /* a line with a long Description: every cell starts at the top (not in the middle) */
-  tbody td { vertical-align: top; }
+  /* a line with a long Description: every cell starts at the top (not in the middle). The space above and below puts a
+     one-line row in the middle of its 27 px, as on the General Ledger */
+  tbody td { vertical-align: top; padding-top: 6px; padding-bottom: 6px; }
   /* on paper: the labels and the lines a little smaller, so the wider table fits */
   @media print {
-    tr.labels th, tbody td { font-size: ${(11 * PRINT_SCALE).toFixed(2)}px; padding: 0 ${(4 * PRINT_SCALE).toFixed(2)}px; }
+    tr.labels th, tbody td { font-size: ${(11 * PRINT_SCALE).toFixed(2)}px; padding: 6px ${(4 * PRINT_SCALE).toFixed(2)}px; }
+    tr.labels th { padding-top: 0; padding-bottom: 0; }
   }
 </style>
 </head>

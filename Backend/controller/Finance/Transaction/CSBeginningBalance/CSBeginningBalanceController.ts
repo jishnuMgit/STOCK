@@ -52,29 +52,55 @@ const serverError = (res: Response, name: string, message: string, error: unknow
 const noRight = (res: Response, action: string): Response =>
   res.status(403).json({ success: false, message: `You do not have permission to ${action}.`, field: "lkpCSAccountID" });
 
-// User Audit: the Document No. is the customer/supplier; the branch only when every line is of one branch
-const audit = (
+// a document's lines, to tell whether a save changed them
+const signature = (lines: CSBeginningBalanceLine[]) =>
+  JSON.stringify(
+    lines
+      .map((line) => [line.fbrid, String(line.fdate ?? ""), Number(line.fdebit), Number(line.fcredit), line.fdescription ?? ""].join("|"))
+      .sort()
+  );
+
+// User Audit: one row for each Document No. of the balance, saved as BG/<Document No.> (the fdoctypeno of its lines);
+// the note names the customer/supplier. A Save / Modify writes only the documents that were added, changed or removed.
+// The branch is filled when all the document's lines are of one branch.
+const audit = async (
   req: AuthenticatedRequest,
   PstrCoID: string,
   PstrYear: string,
   account: string,
   action: "S" | "M" | "D" | "T",
   before: CSBeginningBalanceLine[],
-  after: CSBeginningBalanceLine[]
+  after: CSBeginningBalanceLine[],
+  // something shared by all the lines changed (the division)
+  allChanged = false
 ) => {
-  const branches = new Set((action === "D" ? before : after).map((line) => line.fbrid));
+  for (const docNo of new Set([...before, ...after].map((line) => line.fdocno))) {
+    const was = before.filter((line) => line.fdocno === docNo);
+    const now = after.filter((line) => line.fdocno === docNo);
+    let done = action;
 
-  return UserAudit(
-    PstrCoID,
-    PstrYear || null,
-    branches.size === 1 ? [...branches][0] : null,
-    "BG",
-    account,
-    SCREEN_NAME,
-    action,
-    req.user!.userId,
-    buildCSBeginningBalanceAuditNote(account, action, before, after)
-  );
+    if (action === "S" || action === "M") {
+      if (was.length === 0) done = "S";
+      else if (now.length < was.length) done = "D"; // one of its lines, or all of them, deleted
+      else if (allChanged || signature(was) !== signature(now)) done = "M";
+      else continue;
+    }
+
+    const branches = new Set((done === "D" ? was : now).map((line) => line.fbrid));
+
+    await UserAudit(
+      PstrCoID,
+      PstrYear || null,
+      branches.size === 1 ? [...branches][0] : null,
+      "BG",
+      docNo,
+      SCREEN_NAME,
+      done,
+      req.user!.userId,
+      // with lines still left, the note is the one that names the removed line(s)
+      buildCSBeginningBalanceAuditNote(account, done === "D" && now.length > 0 ? "M" : done, was, now)
+    );
+  }
 };
 
 /* =========================================================
@@ -214,7 +240,12 @@ export const saveBeginningBalance = async (req: AuthenticatedRequest, res: Respo
       dtpServerDate,
     });
 
-    await audit(req, PstrCoID, String(PstrYear), lkpCSAccountID, result.mode, result.before, result.after);
+    // the division is one for all the lines: when it changes, every document was changed
+    const divisionChanged =
+      result.before.length > 0 &&
+      String(result.before[0].fdivid ?? "").trim() !== String(lkpDivID ?? "").trim();
+
+    await audit(req, PstrCoID, String(PstrYear), lkpCSAccountID, result.mode, result.before, result.after, divisionChanged);
 
     return res.status(200).json({ success: true, message: result.mode === "M" ? "Modified" : "Saved" });
   } catch (error: unknown) {

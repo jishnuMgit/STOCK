@@ -21,6 +21,9 @@ const SCREEN_NAME = "Document Un-Post";
 
 const text = (value: unknown): string => String(value ?? "").trim();
 
+// a long audit note ends with "..."
+const cut = (note: string): string => (note.length > 2000 ? `${note.slice(0, 1997)}...` : note);
+
 const sendError = (res: Response, error: unknown, what: string) => {
   console.error(`documentUnPost ${what} error:`, error);
 
@@ -117,6 +120,7 @@ export const unPostDocuments = async (
 
     let txtUnPostedCount: number;
     let txtSkippedCount = 0;
+    let unPostedDocuments: string[] = [];
 
     try {
       const done = await unPostDocumentsService({
@@ -132,6 +136,7 @@ export const unPostDocuments = async (
       });
       txtUnPostedCount = done.unPosted;
       txtSkippedCount = done.skipped;
+      unPostedDocuments = done.documents;
     } catch (error: unknown) {
       // the database's own message (e.g. "Invalid Document No.") is shown as it is
       console.error("documentUnPost unpost error:", error);
@@ -153,16 +158,23 @@ export const unPostDocuments = async (
               ? `Date ${dtpFromDate} to ${dtpToDate}`
               : "";
 
+        // one document un-posted: its type and number (saved as <type>/<Document No.>); more than one: the type only
+        const [docType, docNo] =
+          unPostedDocuments.length === 1
+            ? [unPostedDocuments[0].slice(0, unPostedDocuments[0].indexOf("/")), unPostedDocuments[0].slice(unPostedDocuments[0].indexOf("/") + 1)]
+            : [lkpDocument === "" ? "ALL" : lkpDocument, null];
+
         await UserAudit(
           PstrCoID,
           PstrYear,
           lkpBranch,
-          lkpDocument === "" ? "ALL" : lkpDocument,
-          rdgPost === "ID" ? txtFromDocNo : null,
+          docType,
+          docNo,
           SCREEN_NAME,
           "T",
           PstrUserID,
-          `${txtUnPostedCount} ${txtDocumentName} document(s) un-posted ${range}`.trim()
+          // then which documents were un-posted (fnote holds 2000)
+          cut(`${`${txtUnPostedCount} ${txtDocumentName} document(s) un-posted ${range}`.trim()}\nDocuments : ${unPostedDocuments.join(", ")}`)
         );
       } catch (auditError: unknown) {
         // the documents are posted already - don't fail the request over an audit-logging problem

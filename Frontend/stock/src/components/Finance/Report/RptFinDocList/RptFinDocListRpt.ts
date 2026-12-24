@@ -121,8 +121,11 @@ const note = (text: string, span: number): Row => ({ type: "note", cells: [{ tex
 // a small empty space (above the Note)
 const space = (span: number): Row => ({ type: "space", cells: [{ text: "", span }] });
 
+// one empty line under the Note, to write in
+const blankLine = (span: number): Row => note("\u00a0", span);
+
 // the Note of a document: some space above it, and the "Note :" label is printed also when there is no note
-const noteRow = (d: FinDocListDocument, span: number): Row[] => [space(span), note(`Note : ${d.txtNote}`, span)];
+const noteRow = (d: FinDocListDocument, span: number): Row[] => [space(span), note(`Note : ${d.txtNote}`, span), blankLine(span)];
 
 // the space after a block
 const gap = (span: number): Row => ({ type: "gap", cells: [{ text: "", span }] });
@@ -328,6 +331,7 @@ const supplierInvoiceBlock = (d: FinDocListDocument): Block => [
   space(8),
   note(`Description : ${d.txtGlDescription}`, 8),
   note(`Note : ${d.txtNote}`, 8),
+  blankLine(8),
   // Prepared By (the user, and the date and time under it) | Checked By | Approved By, at equal distances
   { type: "note", cells: [{ text: "", span: 8, parts: [`Prepared By : ${d.txtPreparedBy}`, "Checked By :", "Approved By :"] }] },
   { type: "note", cells: [{ text: d.txtPreparedDate, span: 3 }, { text: "", span: 5 }] },

@@ -141,11 +141,19 @@ const ChangeLoginYear: React.FC<ChangeLoginYearProps> = ({
     };
   }, []);
 
-  const handleOk = () => {
+  const handleOk = async () => {
     if (!selectedCompany || !year) return;
     const previousYear = localStorage.getItem("PstrYear");
     localStorage.setItem("PstrYear", year.value);
     if (previousYear !== year.value) {
+      // user audit: sent before the message, as its OK reloads the page. A failed audit does not stop the change.
+      await fetch(`${import.meta.env.VITE_API_URL}/ChangeLoginYear/audit`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ PstrYear: previousYear, lkpYear: year.value }),
+      }).catch(() => {});
+
       window.dispatchEvent(
         new CustomEvent("pstr-year-changed", {
           detail: { year: year.value },

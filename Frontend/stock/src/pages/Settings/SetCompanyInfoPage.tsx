@@ -375,9 +375,11 @@ const SetCompanyInfo = () => {
         `${import.meta.env.VITE_API_URL}/CompanyInfo/saveCompanyDetails`,
         {
           method: "POST",
+          credentials: "include", // the server checks the session
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             lkpCoName,
+            PstrYear: localStorage.getItem("PstrYear"), // for the user audit
             PstrUserID,
             dtpServerDate,
             ...formData,
