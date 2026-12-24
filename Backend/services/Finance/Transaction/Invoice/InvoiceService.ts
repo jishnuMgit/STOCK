@@ -16,7 +16,7 @@ const SCREEN_NAME = "Invoice";
 const SP_PAGE_INVOICE = "dbo.sp_pageinvoice";
 
 /* column sizes of dbo.tblinvoice */
-const LEN = { docNo: 14, ref: 40, terms: 100, note: 300, desc: 500 };
+const LEN = { docNo: 14, divId: 4, ref: 40, terms: 100, note: 300, desc: 500 };
 const DOC_NO_RE = /^[A-Za-z0-9/-]+$/;
 
 export interface Ctx {
@@ -43,6 +43,8 @@ export interface SaveInput extends DocKeyInput {
   docTypeNo?: string;
   date: string; // yyyy-mm-dd
   customerId: string;
+  /** fdivid of the customer's division (optional, varchar(4)) */
+  divId?: string;
   refNo?: string;
   poNo?: string;
   proformaNo?: string;
@@ -154,6 +156,18 @@ export const getCustomers = async (ctx: Ctx) => {
   return r.rows.map((x) => ({ id: str(x.id), name: str(x.name) }));
 };
 
+/* divisions of one customer (dbo.fillcustomerdivisions): none when the customer has no divisions */
+export const getDivisions = async (ctx: Ctx, q: { customerId?: unknown }) => {
+  const { coId } = requireAuth(ctx);
+  const customerId = str(q.customerId).trim();
+  if (!customerId) return [];
+  const r = await pool.query(
+    `SELECT fdivid, fdivname FROM dbo.fillcustomerdivisions($1::varchar, $2::varchar)`,
+    [coId, customerId],
+  );
+  return r.rows.map((x) => ({ id: str(x.fdivid).trim(), name: str(x.fdivname) }));
+};
+
 /* VAT slabs of the company (S / Z / NT ...) with their percentage */
 export const getVatSlabs = async (ctx: Ctx) => {
   const { coId } = requireAuth(ctx);
@@ -262,6 +276,7 @@ export const getInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
         docNo,
         date: ymd(h.fdate),
         customerId: str(h.fcustomerid),
+        divId: str(h.fdivid).trim(),
         businessType: str(h.fbussinesstype).trim(),
         refNo: str(h.freference),
         poNo: "",
@@ -305,6 +320,7 @@ const validateAndTotal = (input: SaveInput) => {
     throw new ServiceError(400, "Please select 'Customer ID'");
 
   const checks: [string, string, number][] = [
+    ["Div. ID", str(input.divId), LEN.divId],
     ["Reference", str(input.refNo), LEN.ref],
     ["Payment Terms", str(input.paymentTerms), LEN.terms],
     ["Note", str(input.note), LEN.note],
@@ -408,6 +424,17 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
   const bType = str(bt.rows[0]?.fbussinesstype).trim().toUpperCase();
   const businessType = bType === "B2B" || bType === "B2C" ? bType : null;
 
+  /* the Div. ID (optional) must be a division of the selected customer */
+  const divId = str(input.divId).trim();
+  if (divId) {
+    const div = await pool.query(
+      `SELECT 1 FROM dbo.fillcustomerdivisions($1::varchar, $2::varchar) WHERE fdivid = $3`,
+      [coId, customerId, divId],
+    );
+    if (div.rows.length === 0)
+      throw new ServiceError(400, "Div. ID not found for the selected customer");
+  }
+
   for (const slab of new Set(lines.map((l) => l.vatSlab))) {
     const found = await pool.query(
       `SELECT 1 FROM dbo.tblvatslab WHERE fcoid = $1 AND fvatslab = $2`,
@@ -475,6 +502,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
       intinvno: prefixDigits ? parseInt(prefixDigits[1], 10) : 0,
       dtpdate: input.date,
       strcustomerid: customerId,
+      strdivid: divId,
       strrefno: str(input.refNo),
       strpaymentterms: str(input.paymentTerms),
       strnote: str(input.note),
