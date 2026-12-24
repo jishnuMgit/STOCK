@@ -1,8 +1,8 @@
 // RptUserAuditRpt.ts
 // The printed User Audit report (the old rptUserAuditRpt): A4 landscape, company name, "User Audit
 // For The Period dd-MMM-yyyy To dd-MMM-yyyy", then by user: "User ID : X" and that
-// user's rows - Line / Year / Br. ID / Doc. Type / Doc. No. / Screen / Action / Audit
-// Note / Audit Date (the Line number restarts for each user).
+// user's rows - Line / Year / Document No. / Screen / Action / Date / Note
+// (the Line number restarts for each user).
 // The stock look (common/reportStyle.ts, STOCK_REPORT_CSS): the same design as the stock documents (Stock Transfer ...) - "Page x of y"
 // on a line of its own under the heading, the 11 px text, the light thin lines, "Printed By : ..." at the bottom right (9 px). The
 // company and the heading repeat at the top of every page (this report has no branch line).
@@ -64,19 +64,17 @@ export const groupByUser = (rows: AuditLine[]): AuditGroup[] => {
 const lineHtml = (row: AuditLine, slNo: number) => `<tr${slNo === 1 ? ' class="first"' : ""}>
       <td class="c">${slNo}</td>
       <td>${esc(row.txtYear)}</td>
-      <td>${esc(row.txtBranchID)}</td>
-      <td>${esc(row.txtDocType)}</td>
       <td>${esc(row.txtDocNo)}</td>
       <td>${esc(row.txtScreenName)}</td>
       <td>${esc(row.txtAction)}</td>
-      <td class="note">${esc(row.txtAuditNote)}</td>
       <td>${esc(row.txtAuditDate)}</td>
+      <td class="note">${esc(row.txtAuditNote)}</td>
     </tr>`;
 
 export const buildHtml = (r: PrintReport) => {
   const body = groupByUser(r.rows)
     .map(
-      (group) => `<tr><td colspan="9" class="user">User ID&nbsp; : &nbsp;<b>${esc(group.txtUserID)}</b></td></tr>
+      (group) => `<tr><td colspan="7" class="user">User ID&nbsp; : &nbsp;<b>${esc(group.txtUserID)}</b></td></tr>
     ${group.items.map((row, index) => lineHtml(row, index + 1)).join("\n    ")}`
     )
     .join("\n    ");
@@ -97,17 +95,17 @@ export const buildHtml = (r: PrintReport) => {
 <body>
 <table>
   <colgroup>
-    <col style="width:4%" /><col style="width:5%" /><col style="width:5%" />
-    <col style="width:7%" /><col style="width:11%" /><col style="width:15%" />
-    <col style="width:6%" /><col style="width:32%" /><col style="width:15%" />
+    <col style="width:4%" /><col style="width:5%" /><col style="width:11%" />
+    <col style="width:15%" /><col style="width:6%" /><col style="width:15%" />
+    <col style="width:44%" />
   </colgroup>
   <thead>
-    <tr><td colspan="9" class="co"   style="border:0">${esc(r.txtCompanyName)}</td></tr>
-    <tr><td colspan="9" class="head" style="border:0">${esc(periodHeading(r))}</td></tr>
-    <tr><td colspan="9" class="pagerow" style="border:0"></td></tr>
+    <tr><td colspan="7" class="co"   style="border:0">${esc(r.txtCompanyName)}</td></tr>
+    <tr><td colspan="7" class="head" style="border:0">${esc(periodHeading(r))}</td></tr>
+    <tr><td colspan="7" class="pagerow" style="border:0"></td></tr>
     <tr>
-      <th class="c">Line</th><th>Year</th><th>Br. ID</th><th>Doc. Type</th><th>Doc. No.</th>
-      <th>Screen</th><th>Action</th><th>Audit Note</th><th>Audit Date</th>
+      <th class="c">Line</th><th>Year</th><th>Document No.</th>
+      <th>Screen</th><th>Action</th><th>Date</th><th>Note</th>
     </tr>
   </thead>
   <tbody>

@@ -11,6 +11,7 @@ import { useMessageModal } from "../../hooks/useMessageModal";
 import TransactionActions from "../../components/common/TransactionActions";
 import SearchPopup from "../../components/common/SearchPopup";
 import ImageUploadBox from "../../components/common/ImageUploadBox";
+import { apiFetch } from "../../utils/session";
 type Option = {
   value: string;
   label: string;
@@ -311,7 +312,7 @@ const [signImg, setSignImg] = useState<string | null>(null);
 
     setSaving(true);
     try {
-      const res = await fetch(API, {
+      const res = await apiFetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -473,7 +474,7 @@ const [signImg, setSignImg] = useState<string | null>(null);
     if (!shouldDelete) return;
 
     try {
-      const res = await fetch(`${API}/${encodeURIComponent(originalCoID)}`, {
+      const res = await apiFetch(`${API}/${encodeURIComponent(originalCoID)}`, {
         method: "DELETE",
       });
       const data = await res.json();

@@ -1,7 +1,7 @@
 // RptUserAuditPdf.ts
 // The User Audit report as a PDF (returned as a Blob; saveFile.ts saves it): the same layout as the printed report
 // (RptUserAuditRpt.ts) - A4 landscape, company name, the period heading, then by user "User ID : X" and that user's rows
-// (Line / Year / Br. ID / Doc. Type / Doc. No. / Screen / Action / Audit Note / Audit Date). Column labels repeat on every page;
+// (Line / Year / Document No. / Screen / Action / Date / Note). Column labels repeat on every page;
 // "Page x of y" on a line of its own under the heading; "Printed By : ..." at the bottom right (the stock look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
@@ -31,9 +31,9 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
   // this report has no branch line: the table starts higher
   const tableTop = stockReportTableTop(margin) - 4;
 
-  // Line | Year | Br. ID | Doc. Type | Doc. No. | Screen | Action | Audit Note (the rest) | Audit Date
-  const widths = [10, 14, 14, 20, 30, 40, 16, 0, 38];
-  widths[7] = usable - widths.reduce((sum, width) => sum + width, 0);
+  // Line | Year | Document No. | Screen | Action | Date | Note (the rest)
+  const widths = [10, 14, 30, 40, 16, 38, 0];
+  widths[6] = usable - widths.reduce((sum, width) => sum + width, 0);
 
   const columnStyles = Object.fromEntries(
     widths.map((width, index) => [index, { cellWidth: width, ...(index === 0 ? { halign: "center" as const } : {}) }])
@@ -53,7 +53,7 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
     body.push([
       {
         content: `User ID : ${group.txtUserID}`,
-        colSpan: 9,
+        colSpan: 7,
         styles: { ...pdfGroupStyles(look), fontSize: look.size.pdfBody, lineWidth: 0, minCellHeight: 9, valign: "bottom" as const },
       },
     ]);
@@ -63,13 +63,11 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
       body.push([
         { content: String(index + 1), styles: { halign: "center" as const, ...top(true) } },
         { content: row.txtYear ?? "", styles: top(false) },
-        { content: row.txtBranchID ?? "", styles: top(false) },
-        { content: row.txtDocType ?? "", styles: top(false) },
         { content: row.txtDocNo ?? "", styles: top(false) },
         { content: row.txtScreenName ?? "", styles: top(false) },
         { content: row.txtAction ?? "", styles: top(false) },
-        { content: row.txtAuditNote ?? "", styles: top(false) },
         { content: row.txtAuditDate ?? "", styles: top(false) },
+        { content: row.txtAuditNote ?? "", styles: top(false) },
       ]);
     });
   }
@@ -88,7 +86,7 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
     styles: { ...table.styles, overflow: "linebreak" as const, valign: "top" as const },
     columnStyles,
     head: [
-      ["Line", "Year", "Br. ID", "Doc. Type", "Doc. No.", "Screen", "Action", "Audit Note", "Audit Date"].map((content, index) => ({
+      ["Line", "Year", "Document No.", "Screen", "Action", "Date", "Note"].map((content, index) => ({
         content,
         styles: { halign: index === 0 ? ("center" as const) : ("left" as const) },
       })),
