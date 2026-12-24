@@ -11,7 +11,7 @@ import {
   type DocumentNoRowPayload,
 } from "../../services/SettingServices/setdocumentnoService.js";
 import { UserAudit } from "../../utils/UserAudit.js";
-import { mapRows, yearListKeys, branchListKeys, moduleListKeys, documentListKeys, documentNoGridKeys } from "../../utils/responseKeys.js";
+import { mapRows, yearListKeys, branchListKeys, moduleListKeys, documentListKeys, documentNoGridKeys, mapKeys } from "../../utils/responseKeys.js";
 
 /* =========================================================
    GET YEAR LIST (lkpYear dropdown)
@@ -262,6 +262,75 @@ export const getDocumentNoList = async (
 
 // dbo.tblmenu fmenuid of the Set Document No screen
 const MENU_ID = "9102";
+// User Audit screen name
+const SCREEN_NAME = "Set Document No";
+
+// the boxes of a grid row, as the audit note names them
+const NUMBERING_LABELS: Record<string, string> = {
+  txtDocPrefix: "Prefix",
+  txtStartSeqNo: "Start Seq. No.",
+  chkStrictSerial: "Strict Serial",
+  lkpMode: "+ Mode",
+  lkpResetNo: "Reset Mode",
+  chkPrintAfterSave: "Print After Save",
+};
+
+// a tick box is Yes / No (stored as true / false or 1 / 0), an empty box is ""
+const boxText = (key: string, value: unknown) =>
+  key.startsWith("chk") ? (Number(value) === 1 || value === true ? "Yes" : "No") : String(value ?? "").trim();
+
+/* User Audit of a save: one row for each document whose numbering was added or changed. The numbering is already
+   saved - an audit problem is only logged. */
+const auditSave = async (
+  PstrCoID: string,
+  lkpYear: string,
+  lkpBranch: string,
+  PstrUserID: string,
+  savedNumbering: any[],
+  rows: DocumentNoRowPayload[]
+) => {
+  try {
+    const stored = new Map(
+      savedNumbering.map((r) => [String(r.fdoctype).trim(), mapKeys(r, documentNoGridKeys) as Record<string, unknown>])
+    );
+    const names = await pool.query(`SELECT fdoctype, fdocname FROM dbo.tbldocument WHERE fcoid = $1`, [PstrCoID]);
+    const docName = new Map(names.rows.map((r) => [String(r.fdoctype).trim(), String(r.fdocname ?? "").trim()]));
+    const branch = await pool.query(`SELECT fbrname FROM dbo.tblbranch WHERE fcoid = $1 AND fbrid = $2`, [PstrCoID, lkpBranch]);
+    const branchName = branch.rows[0]?.fbrname || lkpBranch;
+
+    for (const row of rows) {
+      const docType = String(row.lkpDocument).trim();
+      const before = stored.get(docType);
+      const after = row as unknown as Record<string, unknown>;
+
+      const parts = Object.entries(NUMBERING_LABELS)
+        .map(([key, label]) => {
+          const to = boxText(key, after[key]);
+          if (!before) return `${label} ${to || "(none)"}`;
+
+          const from = boxText(key, before[key]);
+          return from === to ? "" : `${label}: ${from || "(none)"} -> ${to || "(none)"}`;
+        })
+        .filter(Boolean);
+
+      if (parts.length === 0) continue;
+
+      await UserAudit(
+        PstrCoID,
+        lkpYear,
+        lkpBranch,
+        docType,
+        null,
+        SCREEN_NAME,
+        before ? "M" : "S",
+        PstrUserID,
+        `${before ? "Modified" : "Added"} document numbering for '${docName.get(docType) || docType}' (Branch: ${branchName}): ${parts.join("; ")}`.slice(0, 2000)
+      );
+    }
+  } catch (auditError: unknown) {
+    console.error("UserAudit error (saveDocumentNo):", auditError);
+  }
+};
 
 export const saveDocumentNo = async (
   req: AuthenticatedRequest,
@@ -367,6 +436,8 @@ export const saveDocumentNo = async (
       dtpServerDate
     );
 
+    await auditSave(PstrCoID, lkpYear, lkpBranch, req.user.userId, savedNumbering, rows);
+
     return res.status(200).json({
       success: true,
       // always "saved successfully" (never "modified"), the same on every screen
@@ -463,6 +534,11 @@ export const deleteDocumentNoRow = async (
       });
     }
 
+    // was anything saved for this document? Deleting an empty row removes nothing, and is not audited
+    const wasSaved = (await getDocumentNoListService(PstrCoID, lkpYear, lkpBranch, lkpModule)).some(
+      (r) => String(r.fdoctype).trim() === String(lkpDocument).trim()
+    );
+
     await deleteDocumentNoRowService(
       PstrCoID,
       lkpYear,
@@ -476,7 +552,7 @@ export const deleteDocumentNoRow = async (
     // =====================================================
 
     try {
-      await UserAudit(
+      if (wasSaved) await UserAudit(
         PstrCoID,
         lkpYear,
         lkpBranch,

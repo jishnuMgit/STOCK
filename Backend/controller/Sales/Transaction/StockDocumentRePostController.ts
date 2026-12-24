@@ -177,10 +177,10 @@ export const rePost = async (
     try {
       await UserAudit(
         PstrCoID,
+        PstrYear, // the login year
         null,
         null,
-        null,
-        `${txtFromTxnNo}-${txtToTxnNo}`,
+        null, // no document type or number: the note shows the Txn. No. range
         SCREEN_NAME,
         "T",
         PstrUserID,

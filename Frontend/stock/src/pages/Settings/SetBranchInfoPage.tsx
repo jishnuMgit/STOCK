@@ -640,9 +640,11 @@ const SetBranchInfo: React.FC = () => {
         `${import.meta.env.VITE_API_URL}/BranchInfo/saveBranchInfo`,
         {
           method: "POST",
+          credentials: "include", // the server checks the session
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             PstrCoID,
+            PstrYear: localStorage.getItem("PstrYear"), // for the user audit
             PstrUserID,
             dtpServerDate,
             lkpBranch,

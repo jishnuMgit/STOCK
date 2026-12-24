@@ -93,7 +93,7 @@ export const saveCountries = async (
   req: AuthenticatedRequest,
   res: Response,
 ): Promise<Response> => {
-  const { coId, userId } = getParams(req);
+  const { coId, year, userId } = getParams(req);
   if (!coId) return noCompany(res);
 
   try {
@@ -101,6 +101,7 @@ export const saveCountries = async (
 
     await saveCountriesData({
       coId,
+      year, // the login year, for the user audit
       userId,
       inserted: body.inserted,
       updated: body.updated,

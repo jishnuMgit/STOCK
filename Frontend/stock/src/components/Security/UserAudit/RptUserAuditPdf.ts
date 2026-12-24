@@ -74,6 +74,12 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
 
   const table = stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX);
 
+  // space above and below the text of the rows: a one-line row has it in the middle of the row (as on the General Ledger),
+  // though its cells start at the top
+  const lineHeight = (look.size.pdfBody * doc.getLineHeightFactor() * 25.4) / 72;
+  const padY = Math.max(REPORT_STYLE.pdf.cellPadding, (REPORT_STYLE.pdf.minCellHeight - lineHeight) / 2);
+  const padX = STOCK_DOCUMENT_PDF.cellPaddingX;
+
   autoTable(doc, {
     theme: "plain",
     startY: tableTop,
@@ -82,6 +88,13 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
     rowPageBreak: "avoid",
     showHead: "everyPage",
     ...table,
+    didParseCell: (hook) => {
+      table.didParseCell(hook);
+      // not the "User ID : X" line (one cell across the table)
+      if (hook.section === "body" && hook.cell.colSpan === 1) {
+        hook.cell.styles.cellPadding = { top: padY, bottom: padY, left: padX, right: padX };
+      }
+    },
     // a long audit note goes on to the next lines; the text starts at the top of a cell
     styles: { ...table.styles, overflow: "linebreak" as const, valign: "top" as const },
     columnStyles,

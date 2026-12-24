@@ -88,6 +88,8 @@ export const buildHtml = (r: PrintReport) => {
   extra: `
   td.user { font-size: 11px; height: 24px; padding-top: 6px; } /* the user line is 11 px too, as the rows */
   td { vertical-align: top; }
+  /* the space above and below puts a one-line row in the middle of its 27 px, as on the General Ledger */
+  tbody td:not(.user) { padding-top: 6px; padding-bottom: 6px; }
   td.note { white-space: pre-wrap; }
   .head { height: 32px; vertical-align: top; }` })}
 </style>
