@@ -25,6 +25,44 @@ import { getPaymentPrintData } from "../../../../services/Finance/Transaction/Pa
 const getCtx = (res: Response): ReceiptContext =>
     res.locals.ctx as ReceiptContext;
 
+/* the caption of the menu (the audit trail names the screen) */
+const SCREEN_NAME = "Payment";
+
+/* the audit note of a Payment: the same lines for Save, Modify and Delete */
+const buildPaymentAuditNote = (data: any): string =>
+    `Date : ${data?.header?.dtpDate ?? ""}\n` +
+    `Cash/Bank Account Name: ${data?.header?.cbAccountName ?? ""}\n` +
+    `Paid To : ${data?.header?.paidTo ?? ""}\n` +
+    `Amount : ${Number(data?.total ?? 0)}`;
+
+/* USER AUDIT: called only after the operation has actually succeeded. The payment is already saved / modified / deleted,
+   so an audit-logging problem is only logged - it never fails the request (as GL Beginning Balance).
+   (Posting goes through applyReceiptPost, which audits it under the Payment screen for BP / CP.) */
+const auditPayment = async (
+    ctx: ReceiptContext,
+    lkpBranch: string,
+    docType: string,
+    txtDocNo: string,
+    action: "S" | "M" | "D",
+    note: string,
+) => {
+    try {
+        await UserAudit(
+            ctx.pstrCoID,
+            ctx.pstrYear,
+            lkpBranch,
+            docType,
+            txtDocNo,
+            SCREEN_NAME,
+            action,
+            ctx.pstrUserID,
+            note,
+        );
+    } catch (auditError: unknown) {
+        console.error(`UserAudit error (payment ${action}):`, auditError);
+    }
+};
+
 /* =========================================================
    GET PAYMENT INITIAL DATA
 ========================================================= */
@@ -249,6 +287,25 @@ export const savePayment = async (
 
         const result = await savePaymentService(payload, ctx);
 
+        // USER AUDIT (only after the save has actually succeeded)
+        const savedDocNo = String(result.data?.txtDocNo ?? txtDocNo);
+        await auditPayment(
+            ctx,
+            String(lkpBranch),
+            docType,
+            savedDocNo,
+            "S",
+            buildPaymentAuditNote(
+                await GetPaymentData({
+                    pstrCoID: ctx.pstrCoID,
+                    pstrYear: ctx.pstrYear,
+                    lkpBranch: String(lkpBranch),
+                    lkpType: docType,
+                    txtDocNo: savedDocNo,
+                }).catch(() => null),
+            ),
+        );
+
         return res.status(200).json({
             success: true,
             message: result.message,
@@ -295,6 +352,26 @@ export const modifyPayment = async (
         }
 
         const result = await updatePaymentService(payload, ctx);
+
+        // USER AUDIT (only after the modify has actually succeeded)
+        const modType = GetPaymentDocType(req.body.lkpType);
+        const modDocNo = String(req.body.txtDocNo ?? "");
+        await auditPayment(
+            ctx,
+            String(req.body.lkpBranch),
+            modType,
+            modDocNo,
+            "M",
+            buildPaymentAuditNote(
+                await GetPaymentData({
+                    pstrCoID: ctx.pstrCoID,
+                    pstrYear: ctx.pstrYear,
+                    lkpBranch: String(req.body.lkpBranch),
+                    lkpType: modType,
+                    txtDocNo: modDocNo,
+                }).catch(() => null),
+            ),
+        );
 
         return res.status(200).json({
             success: true,
@@ -426,39 +503,20 @@ export const DeletePayment = async (
             txtDocNo,
         });
 
-        const dtpDate = paymentData?.header?.dtpDate ?? "";
-        const cbAccountName = paymentData?.header?.cbAccountName ?? "";
-        const paidTo = paymentData?.header?.paidTo ?? "";
-        const totalDebit = Number(paymentData?.total ?? 0);
-
-        const gstrUserAuditNote =
-            `Date : ${dtpDate}\n` +
-            `Cash/Bank Account Name: ${cbAccountName}\n` +
-            `Paid To : ${paidTo}\n` +
-            `Amount : ${totalDebit}`;
-
-        const auditResult = await UserAudit(
-            ctx.pstrCoID,
-            ctx.pstrYear,
-            lkpBranch,
-            docType,
-            txtDocNo,
-            "Payment",
-            "D",
-            ctx.pstrUserID,
-            gstrUserAuditNote,
-        );
+        const gstrUserAuditNote = buildPaymentAuditNote(paymentData);
 
         const result = await deletePaymentService(
             { lkpBranch, lkpType: docType, txtDocNo },
             ctx,
         );
 
+        // USER AUDIT (only after the delete has actually succeeded)
+        await auditPayment(ctx, lkpBranch, docType, txtDocNo, "D", gstrUserAuditNote);
+
         return res.status(200).json({
             success: true,
             message: result.message,
             data: result.data,
-            audit: auditResult,
         });
     } catch (error: unknown) {
         console.error("DeletePayment error:", error);

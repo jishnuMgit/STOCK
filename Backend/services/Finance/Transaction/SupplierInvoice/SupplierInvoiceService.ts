@@ -16,7 +16,7 @@ import { applyDocumentPosting } from "../../../../utils/ApplyDocumentPosting.js"
 ========================================================= */
 
 export const DOC_TYPE = "SINV";
-const SCREEN_NAME = "SupplierInvoice";
+const SCREEN_NAME = "Supplier Invoice"; // the caption of the menu (the audit trail names the screen)
 const SP = "dbo.sp_pagesupplierinvoice";
 
 /* SP / table sizes */
@@ -713,6 +713,24 @@ export const postSupplierInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => 
     `${date.slice(8, 10)}-${date.slice(5, 7)}-${date.slice(0, 4)}`,
     userId,
   );
+
+  // USER AUDIT (only after the post has actually succeeded), as the GL Beginning Balance Post
+  try {
+    await UserAudit(
+      coId,
+      key.year,
+      key.brId,
+      DOC_TYPE,
+      key.docNo,
+      SCREEN_NAME,
+      "T",
+      userId,
+      `Supplier Invoice No. : ${key.docNo} posted`,
+    );
+  } catch (e) {
+    /* already posted: do not fail the request over the audit */
+    console.error("Supplier Invoice audit error:", e);
+  }
 
   return {
     message: "Document posted",

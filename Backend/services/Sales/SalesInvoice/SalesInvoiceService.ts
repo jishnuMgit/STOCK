@@ -1,8 +1,11 @@
 import type { PoolClient } from "pg";
 import pool from "../../../DB/db.js";
 import { getServerDate } from "../../common/DateTimeService.js";
+import { UserAudit } from "../../../utils/UserAudit.js";
 
 export const DOC_TYPE = "SI";
+/* the caption of the menu (the audit trail names the screen) */
+const SCREEN_NAME = "Sales Invoice";
 const INVOICE_TYPE = "R";
 
 const SP_PAGE_SI = "dbo.sp_pagesi";
@@ -608,7 +611,7 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
     customerId,
   });
 
-  return withTransaction(async (client) => {
+  const saved = await withTransaction(async (client) => {
     // finvdatetime is written by sp_pagesi; on modify the original is read
     // here and passed back so it is preserved
     let origInvDateTime: string | null = null;
@@ -829,13 +832,33 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
       },
     };
   });
+
+  // USER AUDIT (only after the save has actually succeeded)
+  try {
+    await UserAudit(
+      coId,
+      String(year),
+      brId,
+      DOC_TYPE,
+      docNo,
+      SCREEN_NAME,
+      mode,
+      userId,
+      `Invoice No. : ${docNo}; Date : ${String(date).slice(0, 10)}; Customer : ${customerId}; Lines : ${validLines.length}; Excl. VAT : ${t.netDocAmtWoVAT.toFixed(2)}; VAT : ${t.vatAmt.toFixed(2)}; Total : ${t.netDocAmt.toFixed(2)}`,
+    );
+  } catch (e) {
+    // already saved: do not fail the request over the audit
+    console.error("Sales Invoice audit error:", e);
+  }
+
+  return saved;
 };
 
 /* =========================================================
    DELETE
    ========================================================= */
 export const deleteSalesInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
-  const { coId } = requireAuth(ctx);
+  const { coId, userId } = requireAuth(ctx);
   const { year, brId, docNo } = q;
   if (!year || !brId || !docNo)
     throw new ServiceError(400, "year, brId and docNo are required");
@@ -860,6 +883,24 @@ export const deleteSalesInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
       strdocno: docNo,
     });
   });
+
+  // USER AUDIT (only after the delete has actually succeeded)
+  try {
+    await UserAudit(
+      coId,
+      String(year),
+      brId,
+      DOC_TYPE,
+      docNo,
+      SCREEN_NAME,
+      "D",
+      userId,
+      `Invoice No. : ${docNo}`,
+    );
+  } catch (e) {
+    // already deleted: do not fail the request over the audit
+    console.error("Sales Invoice audit error:", e);
+  }
 
   return { message: "Deleted successfully" };
 };
@@ -986,6 +1027,24 @@ export const postSalesInvoice = async (ctx: Ctx, input: Partial<PostInput>) => {
       dtpuserdate: userDate,
     });
   });
+
+  // USER AUDIT (only after the post has actually succeeded)
+  try {
+    await UserAudit(
+      coId,
+      String(year),
+      brId,
+      DOC_TYPE,
+      docNo,
+      SCREEN_NAME,
+      "T",
+      userId,
+      `Invoice No. : ${docNo} posted`,
+    );
+  } catch (e) {
+    // already posted: do not fail the request over the audit
+    console.error("Sales Invoice audit error:", e);
+  }
 
   return { message: "Posted" };
 };

@@ -25,6 +25,46 @@ import { applyDocumentPosting } from "../utils/ApplyDocumentPosting.js";
 const getCtx = (res: Response): ReceiptContext =>
   res.locals.ctx as ReceiptContext;
 
+/* the caption of the menu (the audit trail names the screen) */
+const SCREEN_NAME = "Receipt";
+
+/* the audit note of a Receipt: the same lines for Save, Modify and Delete */
+const buildReceiptAuditNote = (data: any): string =>
+  `Date : ${data?.header?.dtpDate ?? ""}\n` +
+  `Cash/Bank Account Name: ${data?.header?.cbAccountName ?? ""}\n` +
+  `Received From : ${data?.header?.receivedFrom ?? ""}\n` +
+  `Amount : ${Number(data?.total ?? 0)}`;
+
+/* USER AUDIT: called only after the operation has actually succeeded. The receipt is already saved / deleted / posted,
+   so an audit-logging problem is only logged - it never fails the request (as GL Beginning Balance). */
+const auditReceipt = async (
+  coId: string,
+  year: string,
+  userId: string,
+  lkpBranch: string,
+  docType: string,
+  txtDocNo: string,
+  action: "S" | "M" | "D" | "T",
+  note: string,
+  screenName: string = SCREEN_NAME,
+) => {
+  try {
+    await UserAudit(
+      coId,
+      year,
+      lkpBranch,
+      docType,
+      txtDocNo,
+      screenName,
+      action,
+      userId,
+      note,
+    );
+  } catch (auditError: unknown) {
+    console.error(`UserAudit error (receipt ${action}):`, auditError);
+  }
+};
+
 /* =========================================================
    GET RECEIPT INITIAL DATA
 ========================================================= */
@@ -484,6 +524,27 @@ export const saveReceipt = async (
 
     const result = await saveReceiptService(payload, ctx);
 
+    // USER AUDIT (only after the save has actually succeeded)
+    const savedDocNo = String(result.data?.txtDocNo ?? txtDocNo);
+    await auditReceipt(
+      ctx.pstrCoID,
+      ctx.pstrYear,
+      ctx.pstrUserID,
+      String(lkpBranch),
+      docType,
+      savedDocNo,
+      "S",
+      buildReceiptAuditNote(
+        await GetData({
+          pstrCoID: ctx.pstrCoID,
+          pstrYear: ctx.pstrYear,
+          lkpBranch: String(lkpBranch),
+          lkpType: docType,
+          txtDocNo: savedDocNo,
+        }).catch(() => null),
+      ),
+    );
+
     return res.status(200).json({
       success: true,
       message: result.message,
@@ -530,6 +591,28 @@ export const modifyReceipt = async (
     }
 
     const result = await updateReceiptService(payload, ctx);
+
+    // USER AUDIT (only after the modify has actually succeeded)
+    const modType = GetStrDocType(req.body.lkpType);
+    const modDocNo = String(req.body.txtDocNo ?? "");
+    await auditReceipt(
+      ctx.pstrCoID,
+      ctx.pstrYear,
+      ctx.pstrUserID,
+      String(req.body.lkpBranch),
+      modType,
+      modDocNo,
+      "M",
+      buildReceiptAuditNote(
+        await GetData({
+          pstrCoID: ctx.pstrCoID,
+          pstrYear: ctx.pstrYear,
+          lkpBranch: String(req.body.lkpBranch),
+          lkpType: modType,
+          txtDocNo: modDocNo,
+        }).catch(() => null),
+      ),
+    );
 
     return res.status(200).json({
       success: true,
@@ -676,40 +759,30 @@ export const DeleteReceipt = async (
       txtDocNo,
     });
 
-    // DATA REQUIRED FOR AUDIT
-    const dtpDate = receiptData?.header?.dtpDate ?? "";
-    const cbAccountName = receiptData?.header?.cbAccountName ?? "";
-    const receivedFrom = receiptData?.header?.receivedFrom ?? "";
-    const totalCredit = Number(receiptData?.total ?? 0);
-
-    const gstrUserAuditNote =
-      `Date : ${dtpDate}\n` +
-      `Cash/Bank Account Name: ${cbAccountName}\n` +
-      `Received From : ${receivedFrom}\n` +
-      `Amount : ${totalCredit}`;
-
-    const auditResult = await UserAudit(
-      ctx.pstrCoID,
-      ctx.pstrYear,
-      lkpBranch,
-      docType,
-      txtDocNo,
-      "Receipt",
-      "D",
-      ctx.pstrUserID,
-      gstrUserAuditNote,
-    );
+    // DATA REQUIRED FOR AUDIT (read first: the receipt is gone after the delete)
+    const gstrUserAuditNote = buildReceiptAuditNote(receiptData);
 
     const result = await deleteReceiptService(
       { lkpBranch, lkpType: docType, txtDocNo },
       ctx,
     );
 
+    // USER AUDIT (only after the delete has actually succeeded)
+    await auditReceipt(
+      ctx.pstrCoID,
+      ctx.pstrYear,
+      ctx.pstrUserID,
+      lkpBranch,
+      docType,
+      txtDocNo,
+      "D",
+      gstrUserAuditNote,
+    );
+
     return res.status(200).json({
       success: true,
       message: result.message,
       data: result.data,
-      audit: auditResult,
     });
   } catch (error: unknown) {
     console.error("DeleteReceipt error:", error);
@@ -1082,6 +1155,21 @@ export const applyReceiptPost = async (
       dtpDate,
       PstrUserID
 
+    );
+
+    // USER AUDIT (only after the post has actually succeeded). Payment posts through this handler too
+    // (lkpDocType BP / CP), so the screen is named from the document type.
+    const postType = String(lkpDocType ?? "").toUpperCase();
+    await auditReceipt(
+      PstrCoID,
+      String(PstrYear),
+      PstrUserID,
+      lkpBranch,
+      postType,
+      txtDocNo,
+      "T",
+      `Document No. : ${txtDocNo} posted`,
+      postType === "BP" || postType === "CP" ? "Payment" : SCREEN_NAME,
     );
 
     res.status(200).json({
