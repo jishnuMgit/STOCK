@@ -67,13 +67,13 @@ const lineHtml = (row: AuditLine, slNo: number) => `<tr${slNo === 1 ? ' class="f
       <td>${esc(row.txtDocNo)}</td>
       <td>${esc(row.txtScreenName)}</td>
       <td>${esc(row.txtAction)}</td>
-      <td>${esc(row.txtAuditDate)}</td>
+      <td class="date">${esc(row.txtAuditDate)}</td>
       <td class="note">${esc(row.txtAuditNote)}</td>
     </tr>`;
 
 // the width of each column in mm: Line | Year | Document No. | Screen | Action | Date | Note. To make a column wider or narrower
 // change ONLY its mm: the others keep theirs, and the print and the PDF shrink the table to fit the paper (PRINT_SCALE).
-export const COLUMN_MM = [10, 14, 30, 55, 11, 30, 142];
+export const COLUMN_MM = [10, 14, 30, 55, 11, 34, 138];
 
 // the room for the table on the paper: A4 landscape (297 mm) with the 15 mm left and 10 mm right margin of this report
 const PAGE_MM = 272;
@@ -101,6 +101,8 @@ export const buildHtml = (r: PrintReport) => {
   tbody td:not(.user) { padding-top: 6px; padding-bottom: 6px; }
   td.note { white-space: pre-wrap; }
   .head { height: 32px; vertical-align: top; }
+  /* the narrow Action and Date columns: one line each. The space at the left is the same as in the other columns */
+  th.narrow, td.date { padding-right: 2px; white-space: nowrap; }
   /* on paper: the labels and the lines a little smaller, so the wider table fits */
   @media print {
     tbody td { font-size: ${(11 * PRINT_SCALE).toFixed(2)}px; }
@@ -119,7 +121,7 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="7" class="pagerow" style="border:0"></td></tr>
     <tr>
       <th class="c">Line</th><th>Year</th><th>Document No.</th>
-      <th>Screen</th><th>Action</th><th>Date</th><th>Note</th>
+      <th>Screen</th><th class="narrow">Action</th><th class="narrow">Date</th><th>Note</th>
     </tr>
   </thead>
   <tbody>

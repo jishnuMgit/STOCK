@@ -95,6 +95,13 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
       if (hook.section === "body" && hook.cell.colSpan === 1) {
         hook.cell.styles.cellPadding = { top: padY, bottom: padY, left: padX, right: padX };
       }
+      // the narrow Action (4) and Date (5) columns: one line each, with less space at the right. The left space and the
+      // text size are those of the other columns
+      const column = hook.column.index;
+      if (hook.cell.colSpan === 1 && (column === 4 || column === 5)) {
+        const top = hook.section === "body" ? padY : REPORT_STYLE.pdf.cellPadding;
+        hook.cell.styles.cellPadding = { top, bottom: top, left: padX, right: 0.5 };
+      }
     },
     // a long audit note goes on to the next lines; the text starts at the top of a cell
     styles: { ...table.styles, overflow: "linebreak" as const, valign: "top" as const },
