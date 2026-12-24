@@ -139,7 +139,7 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
 
   const [txtAccountLevel, setTxtAccountLevel] = useState("4"); // txtAccountLevel
   const [lkpPostStatus, setLkpPostStatus] = useState<Option | null>(
-    postStatusOptions[1],
+    postStatusOptions[0],
   ); // lkpPostStatus
   const [lkpPrint0Balance, setLkpPrint0Balance] = useState<Option | null>(
     yesNoOptions[1],
@@ -307,7 +307,7 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
     setDtpFromDate(getLoginYearDate("-"));
     setDtpToDate(getLoginYearDate("-"));
     setTxtAccountLevel("4");
-    setLkpPostStatus(postStatusOptions[1]);
+    setLkpPostStatus(postStatusOptions[0]);
     setLkpPrint0Balance(yesNoOptions[1]);
     setLkpPrintACGroup(yesNoOptions[0]);
     onClose?.();
@@ -326,7 +326,7 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
 
   return (
      <div className="w-full min-h-full bg-white flex justify-center items-start">
-<div className="w-214">
+<div className="w-170">
     <ReportForm
       title="Expense Summary"
       onKeyDown={handleEnterAsTab}

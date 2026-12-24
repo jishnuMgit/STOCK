@@ -2,6 +2,7 @@
 // Data access + business rules for the Company page
 // (port of frmCompany / clsCompany / SP_frmCompany -> dbo.sp_pagecompany).
 import pool from "../DB/db.js";
+import { validateZATCAFilePath } from "../validators/ZATCADocumentPathValidator.js";
 
 // An error with an HTTP status the controller can send back as it is.
 export class ApiError extends Error {
@@ -37,6 +38,7 @@ export type Company = {
   fCoLogo: string | null;
   fCoStamp: string | null;
   fCoSignature: string | null;
+  fZATCAFilePath: string | null;
 };
 
 // a lookup entry (used by the Year Closing Method dropdown)
@@ -57,6 +59,7 @@ export type SavePayload = {
   coLogo?: unknown;
   coStamp?: unknown;
   coSignature?: unknown;
+  zatcaFilePath?: unknown;
 };
 
 // ------------------------------------------------------------
@@ -106,7 +109,11 @@ export const getCompany = async (id: string): Promise<Company | null> => {
     const r = rows[0];
     if (!r) return null;
     const images = imageResult.rows[0] as
-      | { fCoLogo: string | null; fCoStamp: string | null; fCoSignature: string | null }
+      | {
+          fCoLogo: string | null;
+          fCoStamp: string | null;
+          fCoSignature: string | null;
+        }
       | undefined;
 
     return {
@@ -123,6 +130,7 @@ export const getCompany = async (id: string): Promise<Company | null> => {
       fCoLogo: images?.fCoLogo?.replace(/\s/g, "") ?? null,
       fCoStamp: images?.fCoStamp?.replace(/\s/g, "") ?? null,
       fCoSignature: images?.fCoSignature?.replace(/\s/g, "") ?? null,
+      fZATCAFilePath: r.fzatcafilepath ?? null,
     };
   } catch (error) {
     try {
@@ -177,6 +185,11 @@ export const saveCompany = async (p: SavePayload): Promise<"S" | "M"> => {
   if (!String(p.coNameShort ?? "").trim()) {
     throw new ApiError(400, "Short Company Name is required");
   }
+  const zatcaFilePath = String(p.zatcaFilePath ?? "").trim();
+  if (p.zatcaFilePath !== undefined) {
+    const invalidPath = validateZATCAFilePath(zatcaFilePath);
+    if (invalidPath) throw new ApiError(400, invalidPath);
+  }
 
   const mode = original ? "M" : "S";
 
@@ -194,9 +207,9 @@ export const saveCompany = async (p: SavePayload): Promise<"S" | "M"> => {
       `CALL dbo.sp_pagecompany(
          p_mode => $1, p_coid => $2, p_coname => $3, p_coname_ar => $4,
          p_coname_short => $5, p_coname_qr => $6, p_covatno => $7, p_covatno_ar => $8,
-         p_bg2arap => $9, p_ycmethod => $10,
-         p_original_coid => $11, p_userid => $12,
-         p_cologo => $13::bytea, p_costamp => $14::bytea, p_cosignature => $15::bytea)`,
+         p_bg2arap => $9, p_ycmethod => $10, p_fzatcafilepath => $11,
+         p_original_coid => $12, p_userid => $13,
+         p_cologo => $14::bytea, p_costamp => $15::bytea, p_cosignature => $16::bytea)`,
       [
         mode,
         coID,
@@ -208,6 +221,7 @@ export const saveCompany = async (p: SavePayload): Promise<"S" | "M"> => {
         p.coVatNoAR,
         p.bg2ARAP,
         p.yearClosingMethod,
+        p.zatcaFilePath === undefined ? null : zatcaFilePath,
         original || null,
         p.userId,
         logo,

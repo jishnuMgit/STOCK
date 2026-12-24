@@ -719,3 +719,129 @@ export const postSupplierInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => 
     data: { intDocPostCount: result.intDocPostCount },
   };
 };
+
+/* =========================================================
+   Delete ONE line of a saved Supplier Invoice (the X button of the grid)
+   The line is found by its real key (slno). The invoice is then re-written exactly as a Modify does it
+   (D1 -> S per line -> SF per line -> SFG) with the remaining lines renumbered and the totals recalculated.
+========================================================= */
+export const removeSupplierInvoiceLine = async (
+  client: PoolClient,
+  coId: string,
+  userId: string,
+  key: DocKeyInput,
+  slNo: number,
+) => {
+  const { year, brId, docNo } = key;
+  const spKey = keyOf(coId, key);
+
+  await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+    `${DOC_TYPE}-${coId}-${year}-${brId}`,
+  ]);
+
+  const hd = await readCursor(client, { pstrmode: "GetHD", ...spKey });
+  if (hd.length === 0) throw new ServiceError(404, "Supplier Invoice not found");
+  if (await isPosted(client, coId, year, brId, docNo))
+    throw new ServiceError(409, "Posted document cannot be modified");
+  const h = hd[0];
+
+  const tl = await readCursor(client, { pstrmode: "GetTL", ...spKey });
+  if (!tl.some((r) => Number(r.fslno) === slNo))
+    throw new ServiceError(404, `Line ${slNo} not found`);
+  if (tl.length === 1)
+    throw new ServiceError(400, "An invoice must have at least one line; delete the invoice instead");
+
+  /* the remaining lines, renumbered 1..n */
+  const rest = tl
+    .filter((r) => Number(r.fslno) !== slNo)
+    .sort((a, b) => Number(a.fslno) - Number(b.fslno))
+    .map((r, i) => {
+      const excl = round2(num(r.famountexclvat));
+      const vatAmt = round2(num(r.fvatamt));
+      return {
+        slNo: i + 1,
+        accountId: str(r.fdebitaccountid),
+        ccId: str(r.fccid),
+        vatSlab: str(r.fvatslab),
+        vatPer: round2(num(r.fvatper)),
+        excl,
+        vatAmt,
+        incl: round2(num(r.famountinclvat)),
+      };
+    });
+  const totals = {
+    excl: round2(rest.reduce((t, r) => t + r.excl, 0)),
+    vat: round2(rest.reduce((t, r) => t + r.vatAmt, 0)),
+    incl: round2(rest.reduce((t, r) => t + r.incl, 0)),
+  };
+
+  const dt = await client.query(
+    `SELECT fdoctypeno FROM dbo.tblsupplierinvoice
+      WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5 LIMIT 1`,
+    [coId, year, brId, DOC_TYPE, docNo],
+  );
+  const docTypeNo = str(dt.rows[0]?.fdoctypeno).trim() || `${DOC_TYPE}/${docNo}`;
+
+  const digits = docNo.match(/(\d{1,9})$/);
+  const base = {
+    ...spKey,
+    pintdocno: digits ? parseInt(digits[1], 10) : 0,
+    pdtpdate: ymd(h.fdate),
+    pstraccountid: str(h.fsupplierid) || null,
+    pstrcashsupplierid: str(h.fcashsupplierid) || null,
+    pstrsupplierinvno: str(h.fsupplierinvno),
+    pdtpsupplierdate: h.fsupplierdate ? ymd(h.fsupplierdate) : null,
+    pstrgldescription: str(h.fgldescription),
+    pstrinvdescription: str(h.finvdescription),
+    pnumnetdocamtwovat: totals.excl,
+    pnumnetvatamt: totals.vat,
+    pnumnetdocamt: totals.incl,
+    pstruserid: userId,
+    pstrdoctypeno: docTypeNo,
+    pstrcreateduserid: str(h.fsuserid) || null,
+    pdtpcreateduserdate: ts(h.fsuserdate),
+  };
+
+  await callSp(client, { pstrmode: "D1", ...spKey });
+  const lineArgs = (l: (typeof rest)[number]) => ({
+    pintmslno: l.slNo,
+    pstrdebitaccountid: l.accountId,
+    pstrccid: l.ccId,
+    pstrvatslab: l.vatSlab || null,
+    pnumamountexclvat: l.excl,
+    pnumvatper: l.vatPer,
+    pnumvatamount: l.vatAmt,
+    pnumamountinclvat: l.incl,
+  });
+  for (const l of rest) await callSp(client, { pstrmode: "S", ...base, ...lineArgs(l) });
+  for (const l of rest) await callSp(client, { pstrmode: "SF", ...base, ...lineArgs(l) });
+  await callSp(client, { pstrmode: "SFG", ...base });
+
+  return totals;
+};
+
+export const deleteSupplierInvoiceLine = async (
+  ctx: Ctx,
+  q: Partial<DocKeyInput> & { slNo?: unknown },
+) => {
+  const { coId, userId } = requireAuth(ctx);
+  const key = parseKey(q);
+  const slNo = Number(q.slNo);
+  if (!Number.isInteger(slNo) || slNo < 1)
+    throw new ServiceError(400, "slNo is required");
+
+  const totals = await withTransaction((client) =>
+    removeSupplierInvoiceLine(client, coId, userId, key, slNo),
+  );
+
+  try {
+    await UserAudit(
+      coId, key.year, key.brId, DOC_TYPE, key.docNo, SCREEN_NAME, "M", userId,
+      `Entry No. : ${key.docNo}; Line ${slNo} deleted; Total Amt. : ${totals.excl.toFixed(2)}; VAT Amount : ${totals.vat.toFixed(2)}; Net Supplier Amt. : ${totals.incl.toFixed(2)}`,
+    );
+  } catch (e) {
+    console.error("Supplier Invoice audit error:", e);
+  }
+
+  return { message: "Line deleted", data: { totals } };
+};

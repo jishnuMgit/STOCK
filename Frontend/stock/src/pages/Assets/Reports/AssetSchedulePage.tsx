@@ -461,8 +461,8 @@ const AssetSchedulePage: React.FC = () => {
                     options={costCenterPairOptions}
                     firstValue={costCenterId?.value ?? null}
                     secondValue={costCenterName?.value ?? null}
-                    firstHeader="CC ID"
-                    secondHeader="CC Name"
+                    firstHeader="ID"
+                    secondHeader="Cost Center"
                     firstWidth={100}
         secondWidth={336}
                     gap={5}

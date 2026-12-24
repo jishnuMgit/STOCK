@@ -25,6 +25,8 @@ export type SupplierInvoiceHeader = {
 };
 
 export type SupplierInvoiceRow = {
+  /** line no. of a saved line (its database key); absent on a row that is not saved yet */
+  slNo?: number;
   accountId: string;
   accountName: string;
   ccId: string;
@@ -37,7 +39,8 @@ export type SupplierInvoiceRow = {
 
 export type BranchLookup = { id: string; name: string };
 export type PartyLookup = { id: string; name: string };
-export type AccountLookup = { id: string; name: string };
+/* haveCc = the account takes a cost centre (fhavecc), as in Receipt / Payment */
+export type AccountLookup = { id: string; name: string; haveCc: boolean };
 export type CostCenterLookup = { id: string; name: string };
 export type VatSlabLookup = {
   id: string;
@@ -106,6 +109,7 @@ type InvoiceApi = {
     note: string;
   };
   rows: {
+    slNo?: number | string;
     accountId: string;
     accountName: string;
     ccId: string;
@@ -192,7 +196,10 @@ const fetchMiscSuppliers = async (_coId?: string): Promise<PartyLookup[]> =>
   (await getList<PartyLookup>(`${BASE}/misc-suppliers`)).map(toParty);
 
 const fetchAccounts = async (_coId?: string): Promise<AccountLookup[]> =>
-  (await getList<AccountLookup>(`${BASE}/accounts`)).map(toParty);
+  (await getList<AccountLookup>(`${BASE}/accounts`)).map((a) => ({
+    ...toParty(a),
+    haveCc: a.haveCc === true,
+  }));
 
 const fetchCostCenters = async (_coId?: string): Promise<CostCenterLookup[]> =>
   (await getList<CostCenterLookup>(`${BASE}/cost-centers`)).map(toParty);
@@ -231,6 +238,7 @@ const fetchInvoice = async (
       note: s(d.header.note),
     },
     rows: d.rows.map((r) => ({
+      slNo: Number(r.slNo) || undefined,
       accountId: s(r.accountId),
       accountName: s(r.accountName),
       ccId: s(r.ccId),
@@ -287,6 +295,17 @@ const deleteInvoice = async (
   await apiRequest("DELETE", `${BASE}?${params}`);
 };
 
+/* deletes ONE saved line (by its slno); the server renumbers the later lines, recalculates the totals and re-posts the entries */
+const deleteInvoiceLine = async (
+  year: string,
+  brId: string,
+  docNo: string,
+  slNo: number,
+): Promise<void> => {
+  const params = new URLSearchParams({ year, brId, docNo, slNo: String(slNo) });
+  await apiRequest("DELETE", `${BASE}/line?${params}`);
+};
+
 /* VB cmdPost_Click -> FinDocPost.Apply; returns the number of documents posted */
 const postInvoice = async (
   year: string,
@@ -332,6 +351,12 @@ export const useSupplierInvoice = () => {
     [wrap],
   );
 
+  const removeLine = useCallback(
+    (year: string, brId: string, docNo: string, slNo: number) =>
+      wrap(() => deleteInvoiceLine(year, brId, docNo, slNo)),
+    [wrap],
+  );
+
   const post = useCallback(
     (year: string, brId: string, docNo: string) =>
       wrap(() => postInvoice(year, brId, docNo)),
@@ -351,10 +376,11 @@ export const useSupplierInvoice = () => {
       fetchInvoice,
       saveInvoice: save,
       deleteInvoice: remove,
+      deleteInvoiceLine: removeLine,
       postInvoice: post,
       loading,
       error,
     }),
-    [save, remove, loading, error],
+    [save, remove, removeLine, loading, error],
   );
 };
