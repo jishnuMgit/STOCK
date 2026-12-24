@@ -6,6 +6,7 @@ import {
   deleteInvoiceLine,
   getInvoice,
   getInvoiceCustomers,
+  getInvoiceDivisions,
   getInvoiceNextDocNo,
   getInvoiceVatSlabs,
   getRptTaxInvPrint,
@@ -17,6 +18,7 @@ const router = express.Router();
 router.use(authenticate);
 
 router.get("/customers", getInvoiceCustomers);
+router.get("/divisions", getInvoiceDivisions);
 router.get("/vat-slabs", getInvoiceVatSlabs);
 router.get("/next-doc-no", getInvoiceNextDocNo);
 

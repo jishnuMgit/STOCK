@@ -19,6 +19,7 @@ import {
   type InvoiceHeader,
   type InvoiceRow,
   type CustomerLookup,
+  type DivisionLookup,
   type VatSlabLookup,
 } from "../../../../hooks/useInvoice1";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
@@ -249,6 +250,26 @@ const CUSTOMER_ID_COLUMNS = [
 
 const CUSTOMER_ID_COL_W = 120;
 
+/* same columns as the Sales Invoice Division lookup */
+const DIVISION_COLUMNS = [
+  { key: "divName", label: "Div. Name", width: "260px" },
+  { key: "value", label: "Div. ID", width: "1fr" },
+];
+
+const divisionFilter = (
+  option: { data: TableSelectOption },
+  input: string,
+) => {
+  const text = input.trim().toLowerCase();
+  if (!text) return true;
+  return (
+    String(option.data.value ?? "").toLowerCase().includes(text) ||
+    String(option.data.divName ?? option.data.label ?? "")
+      .toLowerCase()
+      .includes(text)
+  );
+};
+
 type DropdownProps = {
   inputId: string;
   value: string;
@@ -321,6 +342,7 @@ const Invoice1Page: React.FC = () => {
     fetchDefaultBranch,
     fetchNextDocNo,
     fetchCustomers,
+    fetchDivisions,
     fetchVatSlabs,
     fetchInvoice,
     saveInvoice,
@@ -372,6 +394,7 @@ const Invoice1Page: React.FC = () => {
   /* Enter moves to the next field (not in a textarea: Tab does that) */
   const handleEnterAsTab = useEnterAsTab();
   const [vatSlabs, setVatSlabs] = useState<VatSlabLookup[]>([]);
+  const [divisions, setDivisions] = useState<DivisionLookup[]>([]);
 
   const totals = useMemo(
     () => ({
@@ -424,6 +447,44 @@ const Invoice1Page: React.FC = () => {
       cancelled = true;
     };
   }, [fetchVatSlabs]);
+
+  /* divisions of the selected customer (also when a saved invoice is loaded) */
+  useEffect(() => {
+    if (!header.customerId) {
+      setDivisions([]);
+      return;
+    }
+    let cancelled = false;
+    fetchDivisions(header.customerId)
+      .then((list) => {
+        if (!cancelled) setDivisions(list);
+      })
+      .catch(() => {
+        if (!cancelled) setDivisions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [header.customerId, fetchDivisions]);
+
+  const divisionOptions: TableSelectOption[] = useMemo(
+    () =>
+      divisions.map((d) => ({
+        value: d.id,
+        label: d.id,
+        divName: d.name || d.id,
+      })),
+    [divisions],
+  );
+
+  /* a saved Div. ID shows (by its id) even before its list has loaded */
+  const divisionValue: TableSelectOption | null = header.divId
+    ? (divisionOptions.find((o) => o.value === header.divId) ?? {
+        value: header.divId,
+        label: header.divId,
+        divName: header.divId,
+      })
+    : null;
 
   const vatSlabOptions: Option[] = useMemo(
     () =>
@@ -513,6 +574,15 @@ const Invoice1Page: React.FC = () => {
     },
     [mode, fetchNextDocNo],
   );
+
+  /* a different customer has its own divisions: the chosen Div. ID is dropped */
+  const handleCustomerChange = useCallback((customerId: string) => {
+    setHeader((prev) =>
+      prev.customerId === customerId
+        ? prev
+        : { ...prev, customerId, divId: "" },
+    );
+  }, []);
 
   const handleRowChange = useCallback(
     (index: number, patch: Partial<InvoiceRow>) => {
@@ -956,7 +1026,7 @@ const Invoice1Page: React.FC = () => {
                   inputId="lkpCustomerID"
                   value={header.customerId}
                   options={customerIdOptions}
-                  onChange={(v) => handleHeaderChange("customerId", v)}
+                  onChange={handleCustomerChange}
                   columns={CUSTOMER_ID_COLUMNS}
                   width="100%"
                   menuWidth="575px"
@@ -968,7 +1038,7 @@ const Invoice1Page: React.FC = () => {
                   inputId="lkpCustomerName"
                   value={header.customerId}
                   options={customerNameOptions}
-                  onChange={(v) => handleHeaderChange("customerId", v)}
+                  onChange={handleCustomerChange}
                   columns={customerNameColumns}
                   width="100%"
                   menuWidth={custNameBoxW ? `${custNameBoxW + CUSTOMER_ID_COL_W + 1}px` : "620px"}
@@ -977,29 +1047,61 @@ const Invoice1Page: React.FC = () => {
               </div>
             </div>
 
-            <label htmlFor="txtReference" className={`${labelCls} md:col-start-3 md:row-start-2`}>
-              Reference :
+            <label htmlFor="lkpDivID" className={`${labelCls} md:col-start-3 md:row-start-2 md:justify-self-end`}>
+              Div. ID :
             </label>
             <div className="min-w-0 md:col-span-3 md:col-start-4 md:row-start-2">
-              <input
-                maxLength={40}
-                id="txtReference"
-                className={inputCls}
-                value={header.refNo}
-                onChange={(e) => handleHeaderChange("refNo", e.target.value)}
+              {/* same lookup as the Sales Invoice Division (SalesInvoiceHeader) */}
+              <CommonTableSelect
+                inputId="lkpDivID"
+                options={divisionOptions}
+                value={divisionValue}
+                onChange={(o) => handleHeaderChange("divId", o?.value ?? "")}
+                columns={DIVISION_COLUMNS}
+                valueKey="divName"
+                width="360px"
+                menuWidth="360px"
+                headerFontSize="12px"
+                isClearable={false}
+                isSearchable
+                filterOption={divisionFilter}
+                isDisabled={!header.customerId || divisions.length === 0}
+                placeholder={
+                  !header.customerId ? "Select customer first" : "Select division"
+                }
+                noOptionsMessage={() => "No Division Found"}
+                menuPortalTarget={
+                  typeof document !== "undefined" ? document.body : undefined
+                }
               />
             </div>
 
-            <label htmlFor="txtPaymentTerms" className={`${labelCls} md:col-start-1 md:row-start-3`}>
-              Payment Terms :
-            </label>
-            <div className="ml-7 min-w-0 md:col-span-5 md:col-start-2 md:row-start-3">
-              <input
-                id="txtPaymentTerms"
-                className={inputCls}
-                value={header.paymentTerms}
-                onChange={(e) => handleHeaderChange("paymentTerms", e.target.value)}
-              />
+            {/* row 3: its own two equal columns - Reference (left 50%) | Payment Terms (right 50%) */}
+            <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-2 md:col-span-6 md:row-start-3 md:grid-cols-2">
+              <div className="grid min-w-0 grid-cols-[84px_minmax(0,1fr)] items-center gap-x-2">
+                <label htmlFor="txtReference" className={labelCls}>
+                  Reference :
+                </label>
+                <input
+                  maxLength={40}
+                  id="txtReference"
+                  className={inputCls}
+                  value={header.refNo}
+                  onChange={(e) => handleHeaderChange("refNo", e.target.value)}
+                />
+              </div>
+
+              <div className="grid min-w-0 grid-cols-[112px_minmax(0,1fr)] items-center gap-x-2">
+                <label htmlFor="txtPaymentTerms" className={labelCls}>
+                  Payment Terms :
+                </label>
+                <input
+                  id="txtPaymentTerms"
+                  className={inputCls}
+                  value={header.paymentTerms}
+                  onChange={(e) => handleHeaderChange("paymentTerms", e.target.value)}
+                />
+              </div>
             </div>
           </section>
 

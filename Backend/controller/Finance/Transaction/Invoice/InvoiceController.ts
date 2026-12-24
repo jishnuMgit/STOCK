@@ -38,6 +38,18 @@ export const getInvoiceCustomers = async (
   }
 };
 
+export const getInvoiceDivisions = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const data = await svc.getDivisions(ctxOf(req), req.query);
+    return res.status(200).json({ success: true, data });
+  } catch (e) {
+    return fail(res, e, "getInvoiceDivisions", "Failed to fetch divisions");
+  }
+};
+
 export const getInvoiceVatSlabs = async (
   req: AuthenticatedRequest,
   res: Response,
