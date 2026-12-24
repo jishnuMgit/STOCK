@@ -647,6 +647,7 @@ const UserAudit: React.FC = () => {
     {preview && (
       <ReportPreview
         showClose={false}
+        width="1280" // the wide preview window, as the Audit Journal
         html={buildHtml(preview.report)}
         fileBase={preview.fileBase}
         onPrint={() => printUserAuditReport(preview.report)}
