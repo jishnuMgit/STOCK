@@ -172,7 +172,7 @@ const SetAuditorInfo = () => {
         {/* Form */}
         <div className="p-3">
 
-          <div className="grid grid-cols-[195px_1fr] items-center mb-[8px]">
+          <div className="grid grid-cols-[123px_1fr] items-center mb-[8px]">
             <label
               htmlFor="txtAuditorName"
               className="relative pr-3 text-right text-[14px] text-gray-600"
@@ -199,7 +199,7 @@ const SetAuditorInfo = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-[195px_1fr] items-center mb-[8px]">
+          <div className="grid grid-cols-[123px_1fr] items-center mb-[8px]">
             <label
               htmlFor="txtAuditorEmail"
               className="relative pr-3 text-right text-[14px] text-gray-600"
