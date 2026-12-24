@@ -1,6 +1,6 @@
 // services/SecurityServices/userAuditExcel.ts
 // The User Audit report as an Excel file (same columns as the printed report: Sl.#,
-// Year, Br. ID, Doc. Type, Doc. No., Screen, Action, Audit Note, Audit Date - by user,
+// Year, Document No., Screen, Action, Date, Note - by user,
 // "User ID : X" then that user's rows, Sl.# restarting for each user).
 import ExcelJS from "exceljs";
 import { REPORT_FONT_SIZE, applyReportFont, font, thin } from "../../utils/reportStyle.js";
@@ -36,7 +36,7 @@ const dmmy = (value: string): string => {
   return monthName ? `${day}-${monthName}-${year}` : String(value);
 };
 
-const LAST_COLUMN = "I";
+const LAST_COLUMN = "G";
 
 export const buildUserAuditWorkbook = async ({
   companyName,
@@ -59,13 +59,11 @@ export const buildUserAuditWorkbook = async ({
   ws.columns = [
     { width: 7 }, // Sl.#
     { width: 8 }, // Year
-    { width: 9 }, // Br. ID
-    { width: 12 }, // Doc. Type
-    { width: 18 }, // Doc. No.
+    { width: 18 }, // Document No.
     { width: 26 }, // Screen
     { width: 10 }, // Action
-    { width: 50 }, // Audit Note
     { width: 22 }, // Audit Date
+    { width: 71 }, // Audit Note
   ];
 
   // ---- company / heading / info (rows 1-3) ----
@@ -90,13 +88,11 @@ export const buildUserAuditWorkbook = async ({
   head.values = [
     "Sl.#",
     "Year",
-    "Br. ID",
-    "Doc. Type",
-    "Doc. No.",
+    "Document No.",
     "Screen",
     "Action",
-    "Audit Note",
-    "Audit Date",
+    "Date",
+    "Note",
   ];
   head.eachCell((cell) => {
     cell.font = { bold: true };
@@ -117,7 +113,7 @@ export const buildUserAuditWorkbook = async ({
       slNo = 0;
 
       const userRow = ws.addRow([`User ID : ${row.txtUserID}`]);
-      ws.mergeCells(userRow.number, 1, userRow.number, 9);
+      ws.mergeCells(userRow.number, 1, userRow.number, 7);
       userRow.getCell(1).font = { bold: true };
       userRow.getCell(1).alignment = { horizontal: "left" };
     }
@@ -127,13 +123,11 @@ export const buildUserAuditWorkbook = async ({
     const line = ws.addRow([
       slNo,
       row.txtYear ?? "",
-      row.txtBranchID ?? "",
-      row.txtDocType ?? "",
       row.txtDocNo ?? "",
       row.txtScreenName ?? "",
       row.txtAction ?? "",
-      row.txtAuditNote ?? "",
       row.txtAuditDate ?? "",
+      row.txtAuditNote ?? "",
     ]);
 
     line.eachCell({ includeEmpty: true }, (cell) => {

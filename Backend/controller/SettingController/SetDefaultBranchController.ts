@@ -331,23 +331,12 @@ export const saveDefaultBranch = async (
         ),
       ];
 
-      // the screen key (tbluseraudit.fscreenkey, 40 characters) is the user(s)
-      // whose default branch changed - as User Login keys its rows by user
-      const screenKey = [
-        ...result.inserted,
-        ...result.changed,
-        ...result.deleted,
-      ]
-        .map((row) => row.txtUserID)
-        .join(",")
-        .slice(0, 40);
-
       await UserAudit(
         PstrCoID,
         PstrYear,
         null,
         null,
-        screenKey,
+        null,
         "Set Default Branch",
         // only new: S - only removals: D - anything else: M
         result.changed.length === 0 && result.deleted.length === 0
