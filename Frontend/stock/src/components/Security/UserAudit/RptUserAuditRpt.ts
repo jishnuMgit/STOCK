@@ -73,7 +73,7 @@ const lineHtml = (row: AuditLine, slNo: number) => `<tr${slNo === 1 ? ' class="f
 
 // the width of each column in mm: Line | Year | Document No. | Screen | Action | Date | Note. To make a column wider or narrower
 // change ONLY its mm: the others keep theirs, and the print and the PDF shrink the table to fit the paper (PRINT_SCALE).
-export const COLUMN_MM = [10, 14, 35, 55, 16, 38, 124];
+export const COLUMN_MM = [10, 14, 30, 55, 11, 30, 142];
 
 // the room for the table on the paper: A4 landscape (297 mm) with the 15 mm left and 10 mm right margin of this report
 const PAGE_MM = 272;
