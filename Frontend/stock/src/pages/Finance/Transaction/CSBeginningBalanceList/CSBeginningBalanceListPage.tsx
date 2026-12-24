@@ -14,7 +14,6 @@ import CommonTableSelect, {
   type TableSelectOption,
 } from "../../../../components/common/CommonTableSelect";
 import ActionButton from "../../../../components/common/ActionButton";
-import Header from "../../../../components/common/Header";
 import { CustomRadio } from "../../../../components/common/ReportFormParts";
 import ReportPreview from "../../../../components/common/ReportPreview";
 import {
@@ -77,7 +76,7 @@ const Dropdown: React.FC<DropdownProps> = ({ value, options, onChange, ...props 
     options={options}
     value={options.find((o) => o.value === value) ?? null}
     onChange={(o) => onChange(o?.value ?? "")}
-    placeholder="Select"
+    placeholder="All" // nothing chosen = Print lists all of them
     width="100%"
     controlHeight={30}
     menuMaxHeight={LIST_MAX_HEIGHT}
@@ -171,7 +170,12 @@ const CSBeginningBalanceListPage: React.FC = () => {
         className="mx-auto w-fit border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
       >
         {messageDialog}
-        <Header Name={PAGE_TITLE} />
+        {/* the title bar of components/common/Header, without its close button */}
+        <header className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] pr-2">
+          <h1 data-message-title className="ml-2.5 text-[17px] font-semibold">
+            {PAGE_TITLE}
+          </h1>
+        </header>
 
         {/* the box is as wide as this row: the same margin at the left and at the right */}
         <section className="grid grid-cols-[78px_142px_500px_auto] items-center gap-1 px-3 py-3">
