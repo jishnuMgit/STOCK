@@ -18,7 +18,7 @@ import {
 } from "../../common/reportPdf";
 import { REPORT_STYLE } from "../../common/reportStyle";
 
-import { groupByUser, periodHeading, type PrintReport } from "./RptUserAuditRpt";
+import { COLUMN_MM, PRINT_SCALE, TABLE_MM, groupByUser, periodHeading, type PrintReport } from "./RptUserAuditRpt";
 
 const PAGE_W = 297; // A4 landscape, mm
 
@@ -31,9 +31,9 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
   // this report has no branch line: the table starts higher
   const tableTop = stockReportTableTop(margin) - 4;
 
-  // Line | Year | Document No. | Screen | Action | Date | Note (the rest)
-  const widths = [10, 14, 30, 40, 16, 38, 0];
-  widths[6] = usable - widths.reduce((sum, width) => sum + width, 0);
+  // the table is wider than the paper (COLUMN_MM in RptUserAuditRpt.ts): its text and spaces are a little smaller, so it fits
+  const tableLook = { ...look, size: { ...look.size, pdfBody: look.size.pdfBody * PRINT_SCALE } };
+  const widths = COLUMN_MM.map((mm) => (mm / TABLE_MM) * usable);
 
   const columnStyles = Object.fromEntries(
     widths.map((width, index) => [index, { cellWidth: width, ...(index === 0 ? { halign: "center" as const } : {}) }])
@@ -54,7 +54,7 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
       {
         content: `User ID : ${group.txtUserID}`,
         colSpan: 7,
-        styles: { ...pdfGroupStyles(look), fontSize: look.size.pdfBody, lineWidth: 0, minCellHeight: 9, valign: "bottom" as const },
+        styles: { ...pdfGroupStyles(look), fontSize: tableLook.size.pdfBody, lineWidth: 0, minCellHeight: 9, valign: "bottom" as const },
       },
     ]);
 
@@ -72,13 +72,13 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
     });
   }
 
-  const table = stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX);
+  const padX = STOCK_DOCUMENT_PDF.cellPaddingX * PRINT_SCALE;
+  const table = stockDocumentTable(tableLook, padX, padX);
 
   // space above and below the text of the rows: a one-line row has it in the middle of the row (as on the General Ledger),
   // though its cells start at the top
-  const lineHeight = (look.size.pdfBody * doc.getLineHeightFactor() * 25.4) / 72;
+  const lineHeight = (tableLook.size.pdfBody * doc.getLineHeightFactor() * 25.4) / 72;
   const padY = Math.max(REPORT_STYLE.pdf.cellPadding, (REPORT_STYLE.pdf.minCellHeight - lineHeight) / 2);
-  const padX = STOCK_DOCUMENT_PDF.cellPaddingX;
 
   autoTable(doc, {
     theme: "plain",

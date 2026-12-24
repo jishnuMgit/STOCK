@@ -71,6 +71,15 @@ const lineHtml = (row: AuditLine, slNo: number) => `<tr${slNo === 1 ? ' class="f
       <td class="note">${esc(row.txtAuditNote)}</td>
     </tr>`;
 
+// the width of each column in mm: Line | Year | Document No. | Screen | Action | Date | Note. To make a column wider or narrower
+// change ONLY its mm: the others keep theirs, and the print and the PDF shrink the table to fit the paper (PRINT_SCALE).
+export const COLUMN_MM = [10, 14, 35, 55, 16, 38, 124];
+
+// the room for the table on the paper: A4 landscape (297 mm) with the 15 mm left and 10 mm right margin of this report
+const PAGE_MM = 272;
+export const TABLE_MM = COLUMN_MM.reduce((sum, mm) => sum + mm, 0);
+export const PRINT_SCALE = Math.min(1, PAGE_MM / TABLE_MM);
+
 export const buildHtml = (r: PrintReport) => {
   const body = groupByUser(r.rows)
     .map(
@@ -91,15 +100,18 @@ export const buildHtml = (r: PrintReport) => {
   /* the space above and below puts a one-line row in the middle of its 27 px, as on the General Ledger */
   tbody td:not(.user) { padding-top: 6px; padding-bottom: 6px; }
   td.note { white-space: pre-wrap; }
-  .head { height: 32px; vertical-align: top; }` })}
+  .head { height: 32px; vertical-align: top; }
+  /* on paper: the labels and the lines a little smaller, so the wider table fits */
+  @media print {
+    tbody td { font-size: ${(11 * PRINT_SCALE).toFixed(2)}px; }
+    th { font-size: ${(11 * PRINT_SCALE).toFixed(2)}px; }
+  }` })}
 </style>
 </head>
 <body>
 <table>
   <colgroup>
-    <col style="width:4%" /><col style="width:5%" /><col style="width:11%" />
-    <col style="width:15%" /><col style="width:6%" /><col style="width:15%" />
-    <col style="width:44%" />
+    ${COLUMN_MM.map((mm) => `<col style="width:${((mm / TABLE_MM) * 100).toFixed(2)}%" />`).join("")}
   </colgroup>
   <thead>
     <tr><td colspan="7" class="co"   style="border:0">${esc(r.txtCompanyName)}</td></tr>
