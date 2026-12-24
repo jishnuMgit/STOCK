@@ -662,3 +662,17 @@ export const csBeginningBalancePrintLineKeys: KeyMap = {
   fcredit: "txtCredit",
   fdescription: "txtDescription",
 };
+
+/* ---------- Finance / C/S Beginning Balance List (print) ---------- */
+
+export const csBeginningBalanceListHeaderKeys: KeyMap = {
+  fconame: "txtCoName",
+  fcs: "rdgCS",
+};
+
+export const csBeginningBalanceListLineKeys: KeyMap = {
+  fcsaccountid: "lkpCSAccountID",
+  fcsaccountname: "lkpCSAccountName",
+  fdivid: "lkpDivID",
+  fbalance: "txtBalance",
+};
