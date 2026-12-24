@@ -347,7 +347,7 @@ export const saveChartOfAccount = async (
         "Set Chart Of Account",
         updated.length === 0 ? "S" : "M",
         PstrUserID,
-        `Chart of account setting: ${parts.join("; ")}`
+        `Chart of account setting: ${parts.join("; ")}`.slice(0, 2000) // fnote holds 2000
       );
     } catch (auditError: unknown) {
       // the settings are already saved - don't fail the request

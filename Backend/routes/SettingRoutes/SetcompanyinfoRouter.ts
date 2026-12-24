@@ -1,4 +1,5 @@
 import express from "express";
+import { authenticate } from "../../middleware/authMiddleware.js";
 
 import {
   getCompanyList,
@@ -10,6 +11,7 @@ const router = express.Router();
 
 router.get("/getCompanyList", getCompanyList);
 router.post("/getCompanyDetails", getCompanyDetails);
-router.post("/saveCompanyDetails", saveCompanyDetails);
+// save needs a login: the user audit says who did it
+router.post("/saveCompanyDetails", authenticate, saveCompanyDetails);
 
 export default router;

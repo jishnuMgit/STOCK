@@ -1,5 +1,9 @@
 import { Request, Response } from 'express';
 import * as yearCloseService from "../../services/Tools/YearCloseService.js"
+import { UserAudit } from "../../utils/UserAudit.js";
+
+// User Audit screen name: the menu caption
+const SCREEN_NAME = "Finance Year Close";
 
 const ctx = (req: Request) => {
     const u = (req as any).user ?? {};
@@ -104,6 +108,24 @@ export const apply = async (req: Request, res: Response) => {
 
         if (!ok)
             return res.status(500).json({ success: false, message: 'Year not closed,try again' });
+
+        // User Audit: only after the year is closed. There is no document, so no type or number; the user is the
+        // logged-in one. The year is already closed - an audit problem is only logged.
+        try {
+            await UserAudit(
+                coId,
+                String(loginYear),
+                String(brId),
+                null,
+                null,
+                SCREEN_NAME,
+                'S',
+                (req as any).user.userId,
+                `Year ${loginYear} of branch '${brId}' : ${statusText}`
+            );
+        } catch (auditError: unknown) {
+            console.error('UserAudit error (year close):', auditError);
+        }
 
         // refresh ycMethod / status id (VB: GetYCMethod + GetYearCloseStatusID)
         const newYcMethod = await yearCloseService.getYCMethod(coId);

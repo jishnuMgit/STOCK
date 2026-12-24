@@ -3,7 +3,7 @@
 import type { PoolClient } from "pg";
 import pool from "../../../DB/db.js";
 
-const SCREEN_NAME = "pageCustSupCountry";
+const SCREEN_NAME = "Customer/Supplier Country"; // the menu caption (the User Audit's screen name)
 const MENU_NAME = "Customer/Supplier Country";
 const MODULE_ID = "FIN";
 
@@ -33,6 +33,7 @@ export type ChangedRow = NewRow & { originalCountryID: string };
 
 export type SavePayload = {
   coId: string;
+  year?: string; // the login year, for the user audit
   userId: string;
   inserted?: unknown[];
   updated?: unknown[];
@@ -135,7 +136,7 @@ const cleanRow = (row: any): NewRow => {
 
 const callProc = (
   db: Db,
-  p: { coId: string; userId: string },
+  p: { coId: string; year?: string; userId: string },
   mode: "S" | "M" | "D",
   countryID: string | null,
   countryName: string | null,
@@ -157,7 +158,8 @@ const callProc = (
        p_pstruserid             => $10::varchar,
        p_strmenuname            => $11::varchar,
        p_strscreenname          => $12::varchar,
-       p_strmoduleid            => $13::varchar)`,
+       p_strmoduleid            => $13::varchar,
+       p_pstryear               => $14::varchar)`,
     [
       mode,
       p.coId,
@@ -172,6 +174,7 @@ const callProc = (
       MENU_NAME,
       SCREEN_NAME,
       MODULE_ID,
+      /^\d{4}$/.test(p.year ?? "") ? p.year : "",
     ],
   );
 

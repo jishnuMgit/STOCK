@@ -61,6 +61,12 @@ export const buildAuditJournalPdf = async (report: PrintReport): Promise<Blob> =
     { content: formatAmount(report.txtTotalCredit), styles: totalStyles },
   ]);
 
+  // the stock look, plus space above and below the text of the rows: a one-line row has it in the middle of the row
+  // (as on the General Ledger), though its cells start at the top
+  const table = stockDocumentTable(tableLook, cellPaddingX, cellPaddingX);
+  const lineHeight = (tableLook.size.pdfBody * doc.getLineHeightFactor() * 25.4) / 72;
+  const padY = Math.max(REPORT_STYLE.pdf.cellPadding, (REPORT_STYLE.pdf.minCellHeight - lineHeight) / 2);
+
   // company / heading / Branch line - drawn on every page
   const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, report.txtBranch, look, false);
 
@@ -72,7 +78,13 @@ export const buildAuditJournalPdf = async (report: PrintReport): Promise<Blob> =
     rowPageBreak: "avoid",
     showHead: "everyPage",
     // the stock look (common/reportPdf.ts, STOCK_DOCUMENT_PDF): the cell space, the thin light lines drawn once
-    ...stockDocumentTable(tableLook, cellPaddingX, cellPaddingX),
+    ...table,
+    didParseCell: (hook) => {
+      table.didParseCell(hook);
+      if (hook.section === "body") {
+        hook.cell.styles.cellPadding = { top: padY, bottom: padY, left: cellPaddingX, right: cellPaddingX };
+      }
+    },
     columnStyles,
     head: [
       COLUMNS.map((c): CellDef => ({ content: c.label, styles: { halign: c.align ?? "left" } })),

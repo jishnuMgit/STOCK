@@ -145,6 +145,8 @@ export const saveCustomerDivisions = async (
     const payload = {
       PstrCoID: user.CoID,
       PstrUserID: user.userId,
+      // the login year, for the user audit (the page sends it in the x-year header)
+      PstrYear: String(req.headers["x-year"] ?? "").trim(),
       lkpCsAccountID: String(req.body?.lkpCsAccountID ?? "").trim(),
       dtpServerDate: req.body?.dtpServerDate,
       inserted: req.body?.inserted,

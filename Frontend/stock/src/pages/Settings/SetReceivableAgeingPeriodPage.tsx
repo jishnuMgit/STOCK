@@ -381,6 +381,7 @@ const SetReceivableAgeingPeriod: React.FC = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           PstrCoID,
+          PstrYear: localStorage.getItem("PstrYear"), // for the user audit
           lkpModule,
           lkpAgeingMode,
           PstrUserID,

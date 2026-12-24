@@ -28,6 +28,9 @@ const SCREEN_NAME = "Document Post";
 
 const text = (value: unknown): string => String(value ?? "").trim();
 
+// a long audit note ends with "..."
+const cut = (note: string): string => (note.length > 2000 ? `${note.slice(0, 1997)}...` : note);
+
 const sendError = (res: Response, error: unknown, what: string) => {
   console.error(`documentPost ${what} error:`, error);
 
@@ -187,6 +190,7 @@ export const postDocuments = async (
 
     let txtPostedCount: number;
     let txtSkippedCount = 0;
+    let postedDocuments: string[] = [];
 
     try {
       const done = await postDocumentsService({
@@ -202,6 +206,7 @@ export const postDocuments = async (
       });
       txtPostedCount = done.posted;
       txtSkippedCount = done.skipped;
+      postedDocuments = done.documents;
     } catch (error: unknown) {
       // the database's own message (e.g. "Invalid Document No.") is shown as it is
       console.error("documentPost post error:", error);
@@ -223,16 +228,23 @@ export const postDocuments = async (
               ? `Date ${dtpFromDate} to ${dtpToDate}`
               : "";
 
+        // one document posted: its type and number (saved as <type>/<Document No.>); more than one: the type only
+        const [docType, docNo] =
+          postedDocuments.length === 1
+            ? [postedDocuments[0].slice(0, postedDocuments[0].indexOf("/")), postedDocuments[0].slice(postedDocuments[0].indexOf("/") + 1)]
+            : [lkpDocument === "" ? "ALL" : lkpDocument, null];
+
         await UserAudit(
           PstrCoID,
           PstrYear,
           lkpBranch,
-          lkpDocument === "" ? "ALL" : lkpDocument,
-          rdgPost === "ID" ? txtFromDocNo : null,
+          docType,
+          docNo,
           SCREEN_NAME,
           "T",
           PstrUserID,
-          `${txtPostedCount} ${txtDocumentName} document(s) posted ${range}`.trim()
+          // then which documents were posted (fnote holds 2000)
+          cut(`${`${txtPostedCount} ${txtDocumentName} document(s) posted ${range}`.trim()}\nDocuments : ${postedDocuments.join(", ")}`)
         );
       } catch (auditError: unknown) {
         // the documents are posted already - don't fail the request over an audit-logging problem

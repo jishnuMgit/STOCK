@@ -8,6 +8,25 @@ import {
 } from "../../services/SettingServices/setBranchInfoService.js";
 import { mapKeys, mapRows, branchListKeys, branchInfoKeys } from "../../utils/responseKeys.js";
 import { validateSetBranchInfo } from "../../validators/SetBranchInfoValidator.js";
+import type { AuthenticatedRequest } from "../../middleware/authMiddleware.js";
+import { UserAudit } from "../../utils/UserAudit.js";
+
+// User Audit screen name: the menu caption
+const SCREEN_NAME = "Set Branch Info";
+
+// txtBrName_AR -> "Branch Name (Arabic)"
+const fieldLabel = (key: string) =>
+  key === "chkHo"
+    ? "Head Office"
+    : key
+        .replace(/^(txt|chk)/, "")
+        .replace(/_AR$/, " (Arabic)")
+        .replace(/^Br(?=[A-Z])/, "Branch ")
+        .replace(/^CR/, "CR ")
+        .replace(/([a-z])([A-Z0-9])/g, "$1 $2");
+
+const fieldText = (value: unknown) =>
+  typeof value === "boolean" ? (value ? "Yes" : "No") : String(value ?? "").trim();
 
 /* =========================================================
    GET BRANCH LIST (lkpBranch dropdown, filtered by
@@ -173,18 +192,20 @@ export const getBranchInfo = async (
 ========================================================= */
 
 export const saveBranchInfo = async (
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response
 ): Promise<Response> => {
   try {
     const {
       PstrCoID,
+      PstrYear,
       PstrUserID,
       lkpBranch,
       dtpServerDate,
       ...payload
     }: {
       PstrCoID: string;
+      PstrYear?: string | null;
       PstrUserID: string;
       lkpBranch: string;
       // the time the page got from /datetime/server-date (the service checks it)
@@ -233,6 +254,9 @@ export const saveBranchInfo = async (
       });
     }
 
+    // what is saved now, for the audit note
+    const stored = await getBranchInfoService(PstrCoID, lkpBranch).catch(() => null);
+
     await saveBranchInfoService(
       PstrCoID,
       lkpBranch,
@@ -240,6 +264,32 @@ export const saveBranchInfo = async (
       PstrUserID,
       dtpServerDate
     );
+
+    // USER AUDIT (only after the save has actually succeeded): one row with the boxes that changed. There is no
+    // document, so no type or number; the user is the logged-in one.
+    try {
+      const before: Record<string, unknown> = stored ? mapKeys(stored, branchInfoKeys) : {};
+      const changes = Object.entries(payload)
+        .filter(([key, value]) => fieldText(before[key]) !== fieldText(value))
+        .map(([key, value]) => `${fieldLabel(key)}: ${fieldText(before[key]) || "(none)"} -> ${fieldText(value) || "(none)"}`);
+
+      if (changes.length > 0) {
+        await UserAudit(
+          PstrCoID,
+          /^\d{4}$/.test(String(PstrYear)) ? String(PstrYear) : null,
+          lkpBranch,
+          null,
+          null,
+          SCREEN_NAME,
+          "M",
+          req.user!.userId,
+          `Branch Info of branch '${lkpBranch}': ${changes.join("; ")}`.slice(0, 2000)
+        );
+      }
+    } catch (auditError: unknown) {
+      // the branch is already saved - don't fail the request over an audit-logging problem, just log it
+      console.error("UserAudit error (saveBranchInfo):", auditError);
+    }
 
     return res.status(200).json({
       success: true,

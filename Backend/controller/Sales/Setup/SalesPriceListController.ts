@@ -292,7 +292,7 @@ export const modifySalesPriceList = async (
           PstrYear,
           result.mode === "MTLA" ? null : String(lkpBranch).trim(),
           null,
-          row.lkpItemID,
+          null, // no document, so no number (the note names the item)
           SCREEN_NAME,
           "M",
           PstrUserID,

@@ -3,8 +3,9 @@
 // (port of frmCostCenter / clsCostCenter / SP_frmCostCenter).
 import type { PoolClient } from "pg";
 import pool from "../../../DB/db.js";
+import { UserAudit } from "../../../utils/UserAudit.js";
 
-const SCREEN_NAME = "pageCostCenter";
+const SCREEN_NAME = "Cost Center"; // the menu caption (the User Audit's screen name)
 const MENU_NAME = "Cost Center";
 const MODULE_ID = "FIN";
 
@@ -157,6 +158,9 @@ export const saveCostCenters = async (p: SavePayload): Promise<void> => {
 
   const client = await pool.connect();
 
+  // User Audit of the new and changed rows (dbo.sp_pagecostcenter writes the one of a delete itself)
+  const audits: { action: "S" | "M"; note: string }[] = [];
+
   try {
     await client.query("BEGIN");
 
@@ -182,6 +186,23 @@ export const saveCostCenters = async (p: SavePayload): Promise<void> => {
           `You can't Modify. Some transactions already entered with this 'Cost Center' (${row.originalCCID})`,
         );
       }
+      const before = (
+        await client.query(
+          `SELECT fccname, fpositionno FROM dbo.tblcostcenter WHERE fcoid = $1 AND fccid = $2`,
+          [p.coId, row.originalCCID],
+        )
+      ).rows[0];
+      if (before) {
+        const changes = [
+          row.ccID !== row.originalCCID ? `ID: ${row.originalCCID} -> ${row.ccID}` : "",
+          row.ccName !== String(before.fccname ?? "").trim() ? `Name: ${before.fccname} -> ${row.ccName}` : "",
+          row.positionNo !== Number(before.fpositionno ?? 0) ? `Position No.: ${before.fpositionno ?? 0} -> ${row.positionNo}` : "",
+        ].filter(Boolean);
+        if (changes.length > 0) {
+          audits.push({ action: "M", note: `Cost Center '${row.originalCCID}' modified : ${changes.join("; ")}` });
+        }
+      }
+
       await callProc(
         client,
         p,
@@ -196,6 +217,7 @@ export const saveCostCenters = async (p: SavePayload): Promise<void> => {
     // 3) new rows
     for (const row of inserted) {
       await callProc(client, p, "S", row.ccID, row.ccName, row.positionNo, null);
+      audits.push({ action: "S", note: `Cost Center '${row.ccID}' added : Name ${row.ccName}, Position No. ${row.positionNo}` });
     }
 
     // the same name twice in the company is not allowed
@@ -216,6 +238,15 @@ export const saveCostCenters = async (p: SavePayload): Promise<void> => {
     }
 
     await client.query("COMMIT");
+
+    // only after the save has succeeded; no document, so no type or number. An audit problem is only logged.
+    for (const audit of audits) {
+      try {
+        await UserAudit(p.coId, p.year || null, null, null, null, SCREEN_NAME, audit.action, p.userId, audit.note.slice(0, 2000));
+      } catch (auditError: unknown) {
+        console.error("UserAudit error (saveCostCenters):", auditError);
+      }
+    }
   } catch (error) {
     try {
       await client.query("ROLLBACK");

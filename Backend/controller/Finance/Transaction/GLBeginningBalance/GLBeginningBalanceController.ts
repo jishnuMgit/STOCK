@@ -375,7 +375,7 @@ export const saveGLBeginningBalance = async (
         "BG",
         "BG",
         SCREEN_NAME,
-        result.mode,
+        result.removedLines.length > 0 ? "D" : result.mode, // D when the save deleted a line
         PstrUserID,
         note
       );

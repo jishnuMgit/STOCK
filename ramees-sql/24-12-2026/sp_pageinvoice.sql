@@ -7,6 +7,8 @@
 -- 'SF' : the tblarap row now also gets fcsaccountid (= the customer) and fdivid (= the Div. ID), read from the saved
 --        invoice lines. SF deletes and re-inserts tblarap on every save / modify, so a changed Div. ID follows.
 --        and fgaccountid = dbo.getparentcsaccountid(coid, customer) - the parent account of the CUSTOMER (not the division).
+--        Every tblfintrans row of the invoice (customer, Sales VAT, sales) gets the same three values (fcsaccountid,
+--        fdivid, fgaccountid), all taken from the selected customer.
 -- Based on 23-12-2026/sp_pageinvoice.sql (Business Type, doctypeno, getsalesvataccountid fix all kept).
 
 DROP PROCEDURE IF EXISTS dbo.sp_pageinvoice(character varying, character varying, character varying, character varying, character varying, character varying, integer, timestamp without time zone, character varying, character varying, character varying, character varying, character varying, character varying, smallint, character varying, character varying, character varying, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, smallint, character varying, character varying, character varying, character varying, refcursor, character varying, character varying);
@@ -284,14 +286,17 @@ BEGIN
                 (
                     fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno,
                     fdate, faccountid, fdescription,
-                    fslno, fdebit, fcredit, forigin, fcuserid, fcuserdate
+                    fslno, fdebit, fcredit, forigin, fcuserid, fcuserdate,
+                    fcsaccountid, fdivid, fgaccountid
                 )
                 VALUES
                 (
                     p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype,
                     p_strinvno, p_strdoctypeno, p_dtpdate, v_straccountid,
                     v_description, v_intslno, p_numnetamt, 0,
-                    v_origin, p_pstruserid, CURRENT_TIMESTAMP
+                    v_origin, p_pstruserid, CURRENT_TIMESTAMP,
+                    v_straccountid, v_strdivid,
+                    dbo.getparentcsaccountid(p_pstrcoid, v_straccountid)
                 );
 
                 -- AR/AP: the customer debit also goes to tblarap when the
@@ -330,7 +335,8 @@ BEGIN
                     (
                         fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno,
                         fdate, faccountid, fdescription,
-                        fslno, fdebit, fcredit, forigin, fcuserid, fcuserdate
+                        fslno, fdebit, fcredit, forigin, fcuserid, fcuserdate,
+                        fcsaccountid, fdivid, fgaccountid
                     )
                     VALUES
                     (
@@ -338,7 +344,9 @@ BEGIN
                         p_strdoctype, p_strinvno, p_strdoctypeno, p_dtpdate,
                         v_strsalesvataccountid,
                         'Sales VAT', v_intslno, 0, p_numvatamt,
-                        v_origin, p_pstruserid, CURRENT_TIMESTAMP
+                        v_origin, p_pstruserid, CURRENT_TIMESTAMP,
+                        v_straccountid, v_strdivid,
+                        dbo.getparentcsaccountid(p_pstrcoid, v_straccountid)
                     );
 
                 END IF;
@@ -351,7 +359,8 @@ BEGIN
                 (
                     fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno,
                     fdate, faccountid, fdescription,
-                    fslno, fdebit, fcredit, forigin, fcuserid, fcuserdate
+                    fslno, fdebit, fcredit, forigin, fcuserid, fcuserdate,
+                    fcsaccountid, fdivid, fgaccountid
                 )
                 VALUES
                 (
@@ -360,7 +369,9 @@ BEGIN
                     v_strsiaccountid,
                     'Cust: ' || COALESCE(v_accountname, ''),
                     v_intslno, 0, p_numnetdocamtwovat,
-                    v_origin, p_pstruserid, CURRENT_TIMESTAMP
+                    v_origin, p_pstruserid, CURRENT_TIMESTAMP,
+                    v_straccountid, v_strdivid,
+                    dbo.getparentcsaccountid(p_pstrcoid, v_straccountid)
                 );
 
             END IF;

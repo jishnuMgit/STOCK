@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import type { AuthenticatedRequest } from "../../middleware/authMiddleware.js";
 import { hasButtonRight } from "../../utils/buttonRights.js";
+import { UserAudit } from "../../utils/UserAudit.js";
 import {
   AGEING_MODES,
   validateSetReceivableAgeingPeriod,
@@ -16,6 +17,8 @@ import { mapRows, moduleListKeys, ageingPeriodGridKeys } from "../../utils/respo
 
 // dbo.tblmenu fmenuid of the Set Receivable Ageing Period screen
 const MENU_ID = "9104";
+// User Audit screen name: the menu caption
+const SCREEN_NAME = "Set Receivable Ageing Period";
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -106,6 +109,7 @@ export const saveAgeingPeriodList = async (
   try {
     const {
       PstrCoID,
+      PstrYear,
       lkpModule,
       lkpAgeingMode,
       PstrUserID,
@@ -113,6 +117,7 @@ export const saveAgeingPeriodList = async (
       rows,
     }: {
       PstrCoID: string;
+      PstrYear?: string | null;
       lkpModule: string;
       lkpAgeingMode: string;
       PstrUserID: string;
@@ -179,6 +184,42 @@ export const saveAgeingPeriodList = async (
       rows,
       dtpServerDate
     );
+
+    // =====================================================
+    // USER AUDIT (only after the save has actually succeeded): one row per save, with what changed. There is no
+    // document, so no type or number; the user is the logged-in one.
+    // =====================================================
+
+    const period = (from: unknown, to: unknown) => `${Number(from)}-${Number(to)}`;
+    const before = new Map(saved.map((s) => [Number(s.frptcolumnid), period(s.ffrom, s.fto)]));
+    const after = new Map(rows.map((r) => [r.txtRptColumnID, period(r.txtFrom, r.txtTo)]));
+
+    const added = [...after].filter(([id]) => !before.has(id)).map(([id, p]) => `Added ${id}) ${p}`);
+    const changed = [...after]
+      .filter(([id, p]) => before.has(id) && before.get(id) !== p)
+      .map(([id, p]) => `Changed ${id}) ${before.get(id)} -> ${p}`);
+    const removed = [...before].filter(([id]) => !after.has(id)).map(([id, p]) => `Removed ${id}) ${p}`);
+    const parts = [...added, ...changed, ...removed];
+
+    if (parts.length > 0) {
+      try {
+        await UserAudit(
+          PstrCoID,
+          /^\d{4}$/.test(String(PstrYear)) ? String(PstrYear) : null,
+          null,
+          null,
+          null,
+          SCREEN_NAME,
+          // only new: S - only removals: D - anything else: M
+          changed.length === 0 && removed.length === 0 ? "S" : added.length === 0 && changed.length === 0 ? "D" : "M",
+          req.user.userId,
+          `Ageing Period (Module ${lkpModule}, ${lkpAgeingMode}): ${parts.join("; ")}`.slice(0, 2000)
+        );
+      } catch (auditError: unknown) {
+        // the periods are already saved - don't fail the request over an audit-logging problem, just log it
+        console.error("UserAudit error (saveAgeingPeriodList):", auditError);
+      }
+    }
 
     return res.status(200).json({
       success: true,
