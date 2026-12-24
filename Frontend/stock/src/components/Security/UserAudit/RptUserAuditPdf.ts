@@ -54,7 +54,7 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
       {
         content: `User ID : ${group.txtUserID}`,
         colSpan: 7,
-        styles: { ...pdfGroupStyles(look), fontSize: tableLook.size.pdfBody, lineWidth: 0, minCellHeight: 9, valign: "bottom" as const },
+        styles: { ...pdfGroupStyles(look), fontSize: tableLook.size.pdfBody, lineWidth: 0, minCellHeight: 9, valign: "bottom" as const, halign: "left" as const },
       },
     ]);
 
@@ -90,6 +90,7 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
     ...table,
     didParseCell: (hook) => {
       table.didParseCell(hook);
+      if (hook.section === "head") hook.cell.styles.valign = "middle";
       // not the "User ID : X" line (one cell across the table)
       if (hook.section === "body" && hook.cell.colSpan === 1) {
         hook.cell.styles.cellPadding = { top: padY, bottom: padY, left: padX, right: padX };
