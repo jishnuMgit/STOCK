@@ -1584,7 +1584,7 @@ const SupplierInvoicePage: React.FC = () => {
           {/* line totals: sit under their columns */}
           <div className="mx-3 ml-2.5 overflow-x-hidden">
             <div className="min-w-250">
-              <div className={`grid ${COLS} min-h-[58px] items-center bg-white py-2 ml-1.5`}>
+              <div className={`grid ${COLS} min-h-[45px] items-center bg-white pt-[7px] pb-2 ml-1.5`}>
                 <div className="col-span-4 " />
                 <label htmlFor="" className="z-[1000] ml-8 whitespace-nowrap text-[14px]">Total :</label>
 
@@ -1611,7 +1611,7 @@ const SupplierInvoicePage: React.FC = () => {
           <section className="grid grid-cols-1 relative  items-center gap-x-2 gap-y-2 bg-white px-5 py-2 md:grid-cols-[157px_minmax(0,1fr)_120px_313px] ">
             <label
               htmlFor="txtDescription"
-              className={`${labelCls} md:col-start-1 md:row-start-1 -mt-15 relative -top-1.75`}
+              className={`${labelCls} md:col-start-1 md:row-start-1 -mt-15 relative -top-px`}
             >
               Description :
             </label>
@@ -1619,7 +1619,7 @@ const SupplierInvoicePage: React.FC = () => {
                 the line grid's right edge is 13px in from the page (mx-3 + border) and the columns right of C.C. ID take
                 433px (VAT Slab 80 + Amt. Ex. VAT 115 + VAT Amt. 95 + Amt. In. VAT 115 + action 28), so
                 433 + 13 - 20 (section px-5) = 426px */}
-            <div className="min-w-0 md:col-span-3 md:col-start-2 md:row-start-1 -mt-15 relative -top-1.75">
+            <div className="min-w-0 md:col-span-3 md:col-start-2 md:row-start-1 -mt-15 relative -top-px">
               <input
                 id="txtDescription"
                 className={inputCls}
@@ -1634,7 +1634,7 @@ const SupplierInvoicePage: React.FC = () => {
 
             <label
               htmlFor="txtNote"
-              className={`${labelCls} md:col-start-1 md:row-start-2 -mt-4`}
+              className={`${labelCls} md:col-start-1 md:row-start-2 -mt-[18px]`}
             >
               Note :
             </label>
@@ -1642,7 +1642,7 @@ const SupplierInvoicePage: React.FC = () => {
                 border of the VAT Slab column: the line grid's right edge is 13px (mx-3 + border) in from the page, and the
                 columns right of VAT Slab (Amt. Ex. VAT 115 + VAT Amt. 95 + Amt. In. VAT 115 + action 28 = 353px) sit past it,
                 so 353 + 13 - 20 (section px-5) = 346px */}
-            <div className="min-w-0 md:col-span-3 md:col-start-2 md:row-start-2 -mt-3.5">
+            <div className="min-w-0 md:col-span-3 md:col-start-2 md:row-start-2 -mt-[16px]">
               <input
                 id="txtNote"
 
