@@ -20,6 +20,7 @@ export type InvoiceHeader = {
   docNo: string;
   date: string; // DD-MM-YYYY
   customerId: string;
+  divId: string;
   refNo: string;
   poNo: string;
   proformaNo: string;
@@ -40,6 +41,7 @@ export type InvoiceRow = {
 
 export type VatSlabLookup = { id: string; vatPer: string; description: string };
 export type CustomerLookup = { id: string; name: string };
+export type DivisionLookup = { id: string; name: string };
 export type BranchLookup = { id: string; name: string };
 
 export type LoadedInvoice = {
@@ -71,6 +73,7 @@ export const emptyHeader = (): InvoiceHeader => ({
   docNo: "",
   date: getLoginYearDate("-"),
   customerId: "",
+  divId: "",
   refNo: "",
   poNo: "",
   proformaNo: "",
@@ -99,6 +102,7 @@ type InvoiceApi = {
     docNo: string;
     date: string; // yyyy-mm-dd
     customerId: string;
+    divId?: string;
     refNo: string;
     poNo: string;
     proformaNo: string;
@@ -217,6 +221,20 @@ export const useInvoice1 = () => {
     [],
   );
 
+  /* divisions of one customer (dbo.fillcustomerdivisions); [] when it has none */
+  const fetchDivisions = useCallback(
+    async (customerId: string): Promise<DivisionLookup[]> => {
+      if (!customerId) return [];
+      const params = new URLSearchParams({ customerId });
+      const result = await apiRequest<{ data: DivisionLookup[] }>(
+        "GET",
+        `${BASE}/divisions?${params}`,
+      );
+      return (result.data ?? []).map((d) => ({ id: s(d.id), name: s(d.name) }));
+    },
+    [],
+  );
+
   /* returns null when the invoice does not exist (new entry) */
   const fetchInvoice = useCallback(
     async (
@@ -240,6 +258,7 @@ export const useInvoice1 = () => {
             ? dayjs(d.header.date, API_DATE_FORMAT).format(UI_DATE_FORMAT)
             : "",
           customerId: s(d.header.customerId),
+          divId: s(d.header.divId),
           refNo: s(d.header.refNo),
           poNo: s(d.header.poNo),
           proformaNo: s(d.header.proformaNo),
@@ -279,6 +298,7 @@ export const useInvoice1 = () => {
             docTypeNo: getDocTypeNo(INVOICE_DOC_TYPE, header.docNo),
             date: date.isValid() ? date.format(API_DATE_FORMAT) : "",
             customerId: header.customerId,
+            divId: header.divId,
             refNo: header.refNo,
             poNo: header.poNo,
             proformaNo: header.proformaNo,
@@ -321,6 +341,7 @@ export const useInvoice1 = () => {
     fetchDefaultBranch,
     fetchNextDocNo,
     fetchCustomers,
+    fetchDivisions,
     fetchVatSlabs,
     fetchInvoice,
     saveInvoice,
