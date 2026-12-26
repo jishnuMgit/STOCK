@@ -3,24 +3,24 @@ import {
   useCSBeginningBalance,
   ApiError,
   type PartyLists,
-} from "../../../../hooks/useCSBeginningBalance";
-import { useCSBeginningBalanceList, type ListFilter } from "../../../../hooks/useCSBeginningBalanceList";
-import { useMessageModal } from "../../../../hooks/useMessageModal";
-import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
-import { useCtrlShortcuts } from "../../../../hooks/useCtrlShortcuts";
-import { useInitialFocus } from "../../../../hooks/useInitialFocus";
-import ActionButton from "../../../../components/common/ActionButton";
-import { CustomRadio, RadioPanel, ReportCellFocusContext } from "../../../../components/common/ReportFormParts";
-import { FilterRow, PairFilter } from "../../../../components/common/ReportFilters";
-import type { PairSelectOption } from "../../../../components/common/CustomLinkedPairSelect";
-import ReportPreview from "../../../../components/common/ReportPreview";
+} from "../../../../../hooks/useCSBeginningBalance";
+import { useRptCSBeginningBalanceList, type ListFilter } from "../../../../../hooks/useRptCSBeginningBalanceList";
+import { useMessageModal } from "../../../../../hooks/useMessageModal";
+import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
+import { useCtrlShortcuts } from "../../../../../hooks/useCtrlShortcuts";
+import { useInitialFocus } from "../../../../../hooks/useInitialFocus";
+import ActionButton from "../../../../../components/common/ActionButton";
+import { CustomRadio, RadioPanel, ReportCellFocusContext } from "../../../../../components/common/ReportFormParts";
+import { FilterRow, PairFilter } from "../../../../../components/common/ReportFilters";
+import type { PairSelectOption } from "../../../../../components/common/CustomLinkedPairSelect";
+import ReportPreview from "../../../../../components/common/ReportPreview";
 import {
   buildHtml,
   printCSBeginningBalanceListReport,
   type PrintReport,
-} from "../../../../components/Transaction/CSBeginningBalanceList/RptCSBeginningBalanceList";
-import { buildCSBeginningBalanceListPdf } from "../../../../components/Transaction/CSBeginningBalanceList/CSBeginningBalanceListPdf";
-import { buildFileName } from "../../../../utils/fileName";
+} from "../../../../../components/Finance/Report/RptCSBeginningBalanceList/RptCSBeginningBalanceListRpt";
+import { buildCSBeginningBalanceListPdf } from "../../../../../components/Finance/Report/RptCSBeginningBalanceList/RptCSBeginningBalanceListPdf";
+import { buildFileName } from "../../../../../utils/fileName";
 
 /* =========================================================
    C/S BEGINNING BALANCE LIST (the layout of Statement Of A/C)
@@ -38,10 +38,10 @@ const RANGE_FOCUS_CLASS =
   "[&_.mt-8>div]:rounded-sm [&_.mt-8>div:focus-within]:outline-2 [&_.mt-8>div:focus-within]:outline-green-600";
 const getCoId = () => localStorage.getItem("PstrCoID") ?? "";
 
-const CSBeginningBalanceListPage: React.FC = () => {
+const RptCSBeginningBalanceListPage: React.FC = () => {
   const { notify, dialog: messageDialog } = useMessageModal();
   const { fetchParties } = useCSBeginningBalance();
-  const { loading, fetchPrint, fetchExcelFile } = useCSBeginningBalanceList();
+  const { loading, fetchPrint, fetchExcelFile } = useRptCSBeginningBalanceList();
   const handleEnterAsTab = useEnterAsTab();
 
   const [rdgCS, setRdgCS] = useState<"C" | "S">("C"); // Customer or Supplier
@@ -197,4 +197,4 @@ const CSBeginningBalanceListPage: React.FC = () => {
   );
 };
 
-export default CSBeginningBalanceListPage;
+export default RptCSBeginningBalanceListPage;

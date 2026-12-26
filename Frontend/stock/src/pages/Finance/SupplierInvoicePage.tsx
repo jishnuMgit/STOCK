@@ -74,7 +74,7 @@ dayjs.extend(customParseFormat);
 
 const DATE_FORMAT = "DD-MM-YYYY";
 
-const ROW_COUNT = 9;
+const ROW_COUNT = 8;
 const createRows = () => Array.from({ length: ROW_COUNT }, emptyRow);
 
 const getYear = () =>
@@ -901,7 +901,7 @@ const SupplierInvoicePage: React.FC = () => {
 
       const ok = await confirm({
         title: "Supplier Invoice",
-        message: `Do you want to delete line ${index + 1}?`,
+        message: `Do you want to delete Line ${index + 1}?`,
         confirmLabel: "Yes",
         cancelLabel: "No",
       });

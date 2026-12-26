@@ -182,7 +182,7 @@ Sales-REPORT
   mnuRptIncomeSum: "/Finance/Reports/RptIncomeSum",
   mnuRptDocumentExport: "/Finance/Reports/RptDocumentExport",
   mnuCustSuppBeginningBalance:"/Finance/CSBeginningBalance",
-  mnuCSBeginningBalanceList: "/Finance/CSBeginningBalanceList",
+  mnuCSBeginningBalanceList: "/Finance/Reports/RptCSBeginningBalanceList",
   mnuRptBalanceConfirmation:"/Finance/Reports/RptBalConfirmationPage",
   mnuRptAuditJournal:"/Finance/Reports/RptAuditJournalPage",
   // FINANCE - REPORTS - A/R & A/P
