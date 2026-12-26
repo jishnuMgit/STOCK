@@ -231,7 +231,7 @@ const AssetSettingPage: React.FC = () => {
 
       <main className="mx-auto w-full max-w-275 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
 
-        <Header Name="Asset Setting" />
+        <Header Name="Map Asset Accounts" />
 
         <section className="px-2.5 pb-3 pt-2">
 
@@ -424,12 +424,14 @@ const AssetSettingPage: React.FC = () => {
                 Depreciation Gen. Start Date :
               </label>
 
-              <AppDatePicker
-                id="depreciationGenStartDate"
-                value={depreciationGenStartDate}
-                onChange={setDepreciationGenStartDate}
-                yellow
-              />
+              <div className="relative left-2">
+                <AppDatePicker
+                  id="depreciationGenStartDate"
+                  value={depreciationGenStartDate}
+                  onChange={setDepreciationGenStartDate}
+                  yellow
+                />
+              </div>
 
             </div>
 
