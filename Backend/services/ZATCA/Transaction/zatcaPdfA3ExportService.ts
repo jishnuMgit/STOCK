@@ -8,6 +8,7 @@ import pool from "../../../DB/db.js";
 
 import { LAYOUTS, type LayoutName } from "./zatcaPdfA3Layouts.js";
 import { buildDocumentHtml, pageLabelBox, type DataRow } from "./zatcaPdfA3Html.js";
+import { buildInvoicePrintHtml } from "./zatcaPdfA3InvoiceHtml.js";
 
 /* =========================================================
    ZATCA PDF/A3 EXPORT (port of Export_A3PDFWithXMLAttach of frmZATCAPDFA3Pending)
@@ -326,8 +327,11 @@ export async function exportZatcaPdfA3Document(
       return result(false, "Debit note against a sales invoice (DNSIR) is not supported yet");
     }
 
+    // INV prints as the Invoice Print (as in the VB); its XML is saved in the INVOICE folder
+    const isInvoice = d.docType === "INV";
     const spec = SPECS[d.docType];
-    if (!spec) return result(false, `Document type '${d.docType}' has no PDF/A3 layout`);
+    const folder = isInvoice ? "INVOICE" : spec?.folder;
+    if (!folder) return result(false, `Document type '${d.docType}' has no PDF/A3 layout`);
 
     let xml: XmlHit;
     if (d.xmlPath) {
@@ -337,42 +341,51 @@ export async function exportZatcaPdfA3Document(
         baseName: path.parse(d.xmlPath).name,
       };
     } else {
-      const found = await findXml(root, spec.folder, d.docNo);
+      const found = await findXml(root, folder, d.docNo);
       if (!found.hit) {
         const where =
           found.seen.length === 0
-            ? `no folder named '${spec.folder}' under ${root}. Folders found: ${
+            ? `no folder named '${folder}' under ${root}. Folders found: ${
                 found.tree.length ? found.tree.join(" | ") : "(none)"
               }`
-            : `${found.xmlCount} xml file(s) in ${found.seen.length} '${spec.folder}' folder(s), none starts with ${d.docNo}`;
+            : `${found.xmlCount} xml file(s) in ${found.seen.length} '${folder}' folder(s), none starts with ${d.docNo}`;
         return result(false, `XML file not found: ${where}`);
       }
       xml = found.hit;
     }
 
-    const rows = await fetchRows(spec, d);
-    if (rows.length === 0) return result(false, "Document data not found");
+    let html: string;
+    let box: ReturnType<typeof pageLabelBox> | null = null; // the invoice page numbers itself
 
-    const layout = LAYOUTS[spec.layout];
+    if (isInvoice) {
+      const invoiceHtml = await buildInvoicePrintHtml(d, xml.baseName);
+      if (!invoiceHtml) return result(false, "Document data not found");
+      html = invoiceHtml;
+    } else {
+      const rows = await fetchRows(spec, d);
+      if (rows.length === 0) return result(false, "Document data not found");
 
-    const overrides: Record<string, string> = {
-      ...CAPTIONS,
-      ...(spec.source === "sir" || spec.source === "srr" ? INVOICE_CAPTIONS : {}),
-      lblHeading: spec.heading,
-      ...(spec.invoiceType ? { lblInvoiceType1: spec.invoiceType } : {}),
-    };
+      const layout = LAYOUTS[spec.layout];
 
-    const html = buildDocumentHtml(layout, rows, {
-      title: xml.baseName,
-      overrides,
-      qrSvg,
-      logoDataUri: await logoDataUri(),
-    });
+      const overrides: Record<string, string> = {
+        ...CAPTIONS,
+        ...(spec.source === "sir" || spec.source === "srr" ? INVOICE_CAPTIONS : {}),
+        lblHeading: spec.heading,
+        ...(spec.invoiceType ? { lblInvoiceType1: spec.invoiceType } : {}),
+      };
+
+      html = buildDocumentHtml(layout, rows, {
+        title: xml.baseName,
+        overrides,
+        qrSvg,
+        logoDataUri: await logoDataUri(),
+      });
+      box = pageLabelBox(layout);
+    }
 
     const pdf = await PDFDocument.load(await htmlToPdf(html));
 
     // "Page x of y" of the document (the page count is known only now)
-    const box = pageLabelBox(layout);
     if (box) {
       const font = await pdf.embedFont(StandardFonts.Helvetica);
       const pages = pdf.getPages();
@@ -398,7 +411,7 @@ export async function exportZatcaPdfA3Document(
     });
     pdf.setTitle(xml.baseName);
 
-    const outDir = path.join(root, "PDF", spec.folder);
+    const outDir = path.join(root, "PDF", folder);
     await fs.mkdir(outDir, { recursive: true });
     const outFile = path.join(outDir, `${xml.baseName}.pdf`);
     await fs.writeFile(outFile, await pdf.save());

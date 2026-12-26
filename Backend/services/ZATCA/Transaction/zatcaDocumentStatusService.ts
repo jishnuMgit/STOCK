@@ -125,7 +125,7 @@ export async function getZATCADocumentStatusService(
     const rows: ZatcaDocStatusRow[] = result.rows.map((r) => ({
       branchId: str(r.fbrid),
       docType: str(r.finvtype),
-      docNo: str(r.finvno),
+      docNo: str(r.fdoctypeno) || str(r.finvno), // the number shown as "Doc. No."
       docDate: fmtDate(r.finvdate),
       issueTime: fmtDateTime(r.finvdatetime), // not in the SP's result today
       submitTime: fmtDateTime(r.fsubmitdate),

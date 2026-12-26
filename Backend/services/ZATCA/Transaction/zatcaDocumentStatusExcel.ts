@@ -1,6 +1,6 @@
 // services/ZATCA/Report/zatcaDocumentStatusExcel.ts
 // The ZATCA Document Status report as an Excel file (same columns as the printed
-// report: Sl.#, Br. ID, Type, Doc. No., Doc. Date, Doc. Issue Time, Submission Time,
+// report: Sl.#, Br. ID, Document No., Document Date, Doc. Issue Time, Submission Time,
 // Customer ID, Customer Name, the three amounts - and a Total row).
 // Needs:  npm i exceljs
 import ExcelJS from "exceljs";
@@ -32,7 +32,7 @@ const thin = {
 const font = (size: number, bold = false) => ({ name: FONT, size, bold });
 
 const AMOUNT_FORMAT = "#,##0.00";
-const LAST_COL = 12; // L
+const LAST_COL = 11; // K
 
 export const buildZatcaDocumentStatusWorkbook = async ({
   report,
@@ -59,7 +59,6 @@ export const buildZatcaDocumentStatusWorkbook = async ({
   ws.columns = [
     { width: 6 }, // Sl.#
     { width: 8 }, // Br. ID
-    { width: 8 }, // Type
     { width: 16 }, // Doc. No.
     { width: 12 }, // Doc. Date
     { width: 20 }, // Doc. Issue Time
@@ -98,9 +97,8 @@ export const buildZatcaDocumentStatusWorkbook = async ({
   head.values = [
     "Sl.#",
     "Br. ID",
-    "Type",
-    "Doc. No.",
-    "Doc. Date",
+    "Document No.",
+    "Document Date",
     "Doc. Issue Time",
     "Submission Time",
     "Customer ID",
@@ -113,7 +111,7 @@ export const buildZatcaDocumentStatusWorkbook = async ({
     cell.font = font(9, true);
     cell.fill = HEAD_FILL;
     cell.border = thin;
-    cell.alignment = { horizontal: col >= 10 ? "right" : "left" };
+    cell.alignment = { horizontal: col >= 9 ? "right" : "left" };
   });
 
   // ---- the lines (Sl.# counts only the rows that carry a document no.) ----
@@ -125,7 +123,6 @@ export const buildZatcaDocumentStatusWorkbook = async ({
     const row = ws.addRow([
       r.docNo ? slNo : "",
       r.branchId,
-      r.docType,
       r.docNo,
       r.docDate,
       r.issueTime,
@@ -140,8 +137,8 @@ export const buildZatcaDocumentStatusWorkbook = async ({
     row.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.font = font(9);
       cell.border = thin;
-      cell.alignment = { horizontal: col >= 10 ? "right" : "left" };
-      if (col >= 10) cell.numFmt = AMOUNT_FORMAT;
+      cell.alignment = { horizontal: col >= 9 ? "right" : "left" };
+      if (col >= 9) cell.numFmt = AMOUNT_FORMAT;
     });
   }
 
@@ -155,17 +152,16 @@ export const buildZatcaDocumentStatusWorkbook = async ({
     "",
     "",
     "",
-    "",
     totals.amountExVat,
     totals.vatAmount,
     totals.amountInVat,
   ]);
-  ws.mergeCells(total.number, 1, total.number, 9);
+  ws.mergeCells(total.number, 1, total.number, 8);
   total.eachCell({ includeEmpty: true }, (cell, col) => {
     cell.border = thin;
     cell.font = font(9, true);
     cell.alignment = { horizontal: col === 1 ? "left" : "right" };
-    if (col >= 10) cell.numFmt = AMOUNT_FORMAT;
+    if (col >= 9) cell.numFmt = AMOUNT_FORMAT;
   });
 
   return Buffer.from(await wb.xlsx.writeBuffer());

@@ -113,7 +113,10 @@ const lit = (v: string): string => `'${v.replace(/'/g, "''")}'`;
 
 const dateLit = (ddmmyyyy: string): string => `to_date(${lit(ddmmyyyy)}, 'DD/MM/YYYY')`;
 
-export const buildZatcaPdfA3Filter = (p: ZatcaPdfA3Params): string => {
+export const buildZatcaPdfA3Filter = (
+  p: ZatcaPdfA3Params,
+  customerColumn: "fcsaccountid" | "faccountid" = "fcsaccountid" // tblstocktrans / tblfintrans
+): string => {
   const parts = [`fcoid = ${lit(p.coId)}`, `fyear = ${lit(p.year)}`];
 
   if (p.documentMode === "one") parts.push(`fdoctype = ${lit(p.invType ?? "")}`);
@@ -130,7 +133,7 @@ export const buildZatcaPdfA3Filter = (p: ZatcaPdfA3Params): string => {
     parts.push(`fdate::date >= ${dateLit(p.fromDate)}`, `fdate::date <= ${dateLit(p.toDate)}`);
   }
 
-  if (p.customerMode === "one") parts.push(`fcsaccountid = ${lit(p.customerId ?? "")}`);
+  if (p.customerMode === "one") parts.push(`${customerColumn} = ${lit(p.customerId ?? "")}`);
 
   return parts.join(" AND ");
 };
@@ -173,7 +176,7 @@ export async function getZatcaPdfA3PendingService(
         p.documentMode === "one" ? 0 : 1,
         p.documentMode === "one" ? p.invType : null,
         filter,
-        filter, // same columns in tblstocktrans and tblfintrans
+        buildZatcaPdfA3Filter(p, "faccountid"), // tblfintrans names the customer differently
         CURSOR,
       ]
     );
@@ -186,7 +189,7 @@ export async function getZatcaPdfA3PendingService(
       docType: text(r.fdoctype),
       origDocType: text(r.forigdoctype),
       docNo: text(r.fdocno),
-      docTypeNo: text(r.fdoctypeno),
+      docTypeNo: text(r.fdoctypeno) || text(r.fdocno),
       docDate: fmtYmd(text(r.fdate)),
       issueTime: fmtYmdTime(text(r.finvdatetime)),
       customerId: text(r.fcustomerid),

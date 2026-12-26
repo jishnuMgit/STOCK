@@ -74,6 +74,8 @@ export const DATA_PROCS: Record<DataProc, string> = {
   SI: "sp_pagezatcasi", // credit sales invoice  
   SR: "sp_pagezatcasr", // credit sales return
   DNCN: "sp_pagezatcadncn",
+  INV: "sp_pagezatcainv",
+  RCN: "sp_pagezatcarcn",
 };
 
 async function fetchDocumentRows(
@@ -206,6 +208,10 @@ const typeFolder = (docType: string): string => {
       return "SALES RETURN CREDIT";
     case "DN":
       return "DEBIT NOTE";
+    case "INV":
+      return "INVOICE";
+    case "INVR":
+      return "REFUND CREDIT NOTE";
     default:
       return "CREDIT NOTE";
   }

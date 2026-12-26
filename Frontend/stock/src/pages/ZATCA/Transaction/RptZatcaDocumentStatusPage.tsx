@@ -223,6 +223,7 @@ const RptZatcaDocumentStatus: React.FC = () => {
           {preview && (
             <ReportPreview
               showClose={false}
+              width="1280" // the wide preview window (12 columns), as the Audit Journal
               html={buildReportHtml(preview.data)}
               fileBase={preview.fileBase}
               onPrint={() => printZatcaDocumentStatusReport(preview.data)}
