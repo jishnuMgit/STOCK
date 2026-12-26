@@ -8,3 +8,6 @@ insert into dbo.tblmenu(fmenuid,fmenuname,fmenucaption,fmenubuttons,fdeveloper)v
 
 ALTER TABLE dbo.tblfintrans
 ADD COLUMN fcopyfromdocno character varying(14);
+
+ALTER TABLE dbo.tblinvoice
+ADD COLUMN fdivid character varying(4);

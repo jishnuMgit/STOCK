@@ -1,5 +1,5 @@
 /* =========================================================
-   ZATCA XML BUILDER - port of the eight supported Populate* functions in
+   ZATCA XML BUILDER - port of the supported Populate* functions in
    clsZATCAFileSubmission.vb (UblLarsen InvoiceType -> UBL 2.1 XML).
 
    The supported VB functions are the same document with a handful of differences,
@@ -14,6 +14,8 @@
      simplifiedDebitNote   PopulateZATCASIMPLIFIEDDebitNote  DNCN       no              yes
      standardCreditNote    PopulateZATCASTANDARDCreditNote   DNCN       yes             yes
      simplifiedCreditNote  PopulateZATCASIMPLIFIEDCreditNote DNCN       no              yes
+     financeInvoice        PopulateZATCAInvoice (INV)        INV        yes             yes
+     financeRefundNote     PopulateZATCAInvRefundCreditNote  RCN (INVR) yes             yes
 
    Elements are written in UBL 2.1 schema sequence order (the .NET serializer
    did this for the VB code), which differs from the order the VB properties
@@ -22,7 +24,7 @@
 
 export type Row = Record<string, unknown>;
 
-export type DataProc = "SI" | "SR" | "DNCN";
+export type DataProc = "SI" | "SR" | "DNCN" | "INV" | "RCN";
 
 export type InvoiceKind =
   | "cashInvoice"
@@ -32,9 +34,11 @@ export type InvoiceKind =
   | "standardDebitNote"
   | "simplifiedDebitNote"
   | "standardCreditNote"
-  | "simplifiedCreditNote";
+  | "simplifiedCreditNote"
+  | "financeInvoice"
+  | "financeRefundNote";
 
-type HeaderStyle = "invoice" | "refund" | "note";
+type HeaderStyle = "invoice" | "refund" | "note" | "inv" | "rcn";
 
 type KindSpec = {
   proc: DataProc;
@@ -52,6 +56,8 @@ export const KIND_SPECS: Record<InvoiceKind, KindSpec> = {
   simplifiedDebitNote: { proc: "DNCN", header: "note", icvAttachment: false, zeroRatedSubtotal: true },
   standardCreditNote: { proc: "DNCN", header: "note", icvAttachment: true, zeroRatedSubtotal: true },
   simplifiedCreditNote: { proc: "DNCN", header: "note", icvAttachment: false, zeroRatedSubtotal: true },
+  financeInvoice: { proc: "INV", header: "inv", icvAttachment: true, zeroRatedSubtotal: true },
+  financeRefundNote: { proc: "RCN", header: "rcn", icvAttachment: true, zeroRatedSubtotal: true },
 };
 
 /* ---------- which builder (the If/ElseIf ladder in CreateZATCAFile) ---------- */
@@ -71,6 +77,11 @@ export function pickInvoiceKind(
       return b2c ? "simplifiedDebitNote" : "standardDebitNote";
     case "CN":
       return b2c ? "simplifiedCreditNote" : "standardCreditNote";
+    // the VB has no simplified variants of these two
+    case "INV":
+      return "financeInvoice";
+    case "INVR":
+      return "financeRefundNote";
     default:
       throw new Error(`Unsupported document type for ZATCA: ${docType}`);
   }
@@ -218,16 +229,21 @@ export function buildInvoiceXml(kind: InvoiceKind, rows: Row[], opts: BuildOptio
   const money = (name: string, v: unknown) => t(name, amt(v), { currencyID: cur });
 
   const isNote = spec.header === "note";
-  const hasInstruction = spec.header !== "invoice";
+  const isRcn = spec.header === "rcn";
+  const isFinance = spec.header === "inv" || isRcn; // INV / RCN (dbo.tblinvoice)
+  const hasInstruction = spec.header !== "invoice" && spec.header !== "inv";
 
-  const issueDate = dateOf(isNote ? g("fSUserDate") : g("fInvDate"));
-  const issueTime = timeOf(isNote ? g("fSUserDateTime") : g("fInvTime"));
-  const deliveryDate = dateOf(isNote ? g("fDate") : g("fInvDate"));
-  const qrField = spec.header === "invoice" ? "fInvQRDetails" : spec.header === "refund" ? "fRcnQRDetails" : "fQRDetails";
-  const billingRefField = spec.header === "refund" ? "fRefNo" : isNote ? "fInvRcnNo" : null;
+  const docNoField = isRcn ? "fRcnNo" : isFinance ? "fInvNo" : "fDocNo";
+  const issueDate = dateOf(g(isNote ? "fSUserDate" : isRcn ? "fRcnDate" : "fInvDate"));
+  const issueTime = timeOf(g(isNote ? "fSUserDateTime" : isRcn ? "fRcnTime" : "fInvTime"));
+  const deliveryDate = dateOf(g(isNote ? "fDate" : isRcn ? "fRcnDate" : "fInvDate"));
+  const qrField = isRcn || spec.header === "refund" ? "fRcnQRDetails" : isNote ? "fQRDetails" : "fInvQRDetails";
+  const billingRefField = isRcn || spec.header === "refund" ? "fRefNo" : isNote ? "fInvRcnNo" : null;
 
   /* ----- invoice lines ----- */
-  const L = isNote
+  const L = isFinance
+    ? { id: isRcn ? "fRcnSlNo" : "fInvSlNo", ext: "fBillingAmtWoVAT", tax: "fInvLineTaxAmt", round: "fInvLineRoundingAmt", name: docNoField, price: "fBillingAmtWoVAT" }
+    : isNote
     ? { id: "fSlNo", ext: "fBillingAmtWoVAT", tax: "fInvLineTaxAmt", round: "fInvLineRoundingAmt", name: "fDocNo", price: "fBillingAmtWoVAT" }
     : { id: "fInvSlNo", ext: "fItemPriceWoVAT", tax: "fItemVATAmt", round: "fItemPrice", name: "fItemID", price: "fNetUnitPrice" };
 
@@ -239,7 +255,7 @@ export function buildInvoiceXml(kind: InvoiceKind, rows: Row[], opts: BuildOptio
       return w(
         "cac:InvoiceLine",
         t("cbc:ID", String(Math.trunc(num(c(L.id))))) +
-          t("cbc:InvoicedQuantity", qty(c("fInvoicedQty")), { unitCode: str(c("fUnit")) }) +
+          t("cbc:InvoicedQuantity", qty(c("fInvoicedQty")), { unitCode: str(c(isFinance ? "fUnitCode" : "fUnit")) }) +
           m("cbc:LineExtensionAmount", c(L.ext)) +
           w("cac:TaxTotal", m("cbc:TaxAmount", c(L.tax)) + m("cbc:RoundingAmount", c(L.round))) +
           w(
@@ -358,7 +374,14 @@ export function buildInvoiceXml(kind: InvoiceKind, rows: Row[], opts: BuildOptio
         )
     );
 
-  const allowanceCharges = isNote
+  const allowanceCharges = isFinance
+    ? allowance(
+        g("fChgIndicator"), g("fDiscChgReasonCode"), g("fDiscChgReason"), g("fDiscAmt"),
+        g(isRcn ? "fDiscChgReasonID" : "fAllowanceChargeID"),
+        g(isRcn ? "fDiscChgVATPer" : "fVATPer")
+      ) +
+      allowance(g("fAllowanceChgIndicator"), g("fAllowanceChgReasonCode"), g("fAllowanceChgReason"), g("fChargeTotalAmount"), g("fAllowanceChargeID"), g("fVATPer"))
+    : isNote
     ? allowance(g("fChgIndicator"), g("fDiscChgReasonCode"), g("fDiscChgReason"), g("fDiscAmt"), g("fAllowanceChargeID"), g("fVATPer")) +
       allowance(g("fAllowanceChgIndicator"), g("fAllowanceChgReasonCode"), g("fAllowanceChgReason"), g("fAgencyCharge"), g("fAllowanceChargeID"), g("fVATPer"))
     : allowance(g("fChgIndicator"), g("fDiscChgReasonCode"), g("fDiscChgReason"), g("fDiscAmtAFTVAT") ?? g("fDiscAmAFTVAT"), g("fDiscChgReasonID"), g("fDiscChgVATPer"));
@@ -396,8 +419,8 @@ export function buildInvoiceXml(kind: InvoiceKind, rows: Row[], opts: BuildOptio
 
   const legalMonetaryTotal = w(
     "cac:LegalMonetaryTotal",
-    money("cbc:LineExtensionAmount", isNote ? g("fTotBillingAmtWOVAT") : g("fTotLineExtensionAmount")) +
-      money("cbc:TaxExclusiveAmount", g("fTotBillingAmtWOVAT")) +
+    money("cbc:LineExtensionAmount", g(isNote ? "fTotBillingAmtWOVAT" : isRcn ? "fTotLineExtensionAmt" : "fTotLineExtensionAmount")) +
+      money("cbc:TaxExclusiveAmount", g(isRcn ? "fTotTaxExclusionAmt" : "fTotBillingAmtWOVAT")) +
       money("cbc:TaxInclusiveAmount", g("fTotBillingAmt")) +
       money("cbc:AllowanceTotalAmount", g("fAllowanceTotalAmount")) +
       money("cbc:ChargeTotalAmount", g("fChargeTotalAmount")) +
@@ -416,7 +439,7 @@ export function buildInvoiceXml(kind: InvoiceKind, rows: Row[], opts: BuildOptio
   const body =
     t("cbc:UBLVersionID", "2.1") +
     t("cbc:ProfileID", str(g("fProfileID"))) +
-    t("cbc:ID", str(g("fDocNo"))) +
+    t("cbc:ID", str(g(docNoField))) +
     t("cbc:UUID", opts.uuid) +
     t("cbc:IssueDate", issueDate) +
     t("cbc:IssueTime", issueTime) +
