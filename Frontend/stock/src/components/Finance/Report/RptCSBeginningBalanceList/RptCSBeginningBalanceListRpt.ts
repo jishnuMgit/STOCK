@@ -57,12 +57,13 @@ export const buildHtml = (r: PrintReport) => {
 <style>${documentPrintCss({
   look: "inter",
   orientation: "portrait",
-  margin: "12mm 10mm 14mm 12mm",
+  margin: "12mm 10mm 14mm 20mm", // a wider left margin than the right one, as the Document List
   reportInfo: cssStr(r.txtReportInfo),
   infoLabel: "Printed By",
   // the stock document look (common/reportStyle.ts, STOCK_DOCUMENT_CSS): the 11 px text, the line colour and the row spaces
   stockLook: true,
   extra: `
+  @media screen { html body { padding-left: 60px; padding-right: 20px; } } /* the wider left margin in the Print Preview too */
   .wrap { overflow-wrap: anywhere; }
   th:first-child { text-align: left; padding: 0 4px; } /* the first column here is the ID (text), not a centred Line column */
   th.desc { text-align: left; }
