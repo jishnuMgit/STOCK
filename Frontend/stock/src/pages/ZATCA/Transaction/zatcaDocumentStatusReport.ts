@@ -38,9 +38,8 @@ export type ReportData = {
 const HEAD = [
   "Sl.#",
   "Br. ID",
-  "Type",
-  "Doc. No.",
-  "Doc. Date",
+  "Document No.",
+  "Document Date",
   "Doc. Issue Time",
   "Submission Time",
   "Customer ID",
@@ -51,7 +50,7 @@ const HEAD = [
 ];
 
 // column proportions (%), shared by the printed page and the PDF
-const COL_PCT = [4, 5, 5, 11, 8, 12, 12, 8, 13, 8, 6, 8];
+const COL_PCT = [4, 5, 13, 8, 12, 12, 8, 16, 8, 6, 8];
 
 const money = (n: number): string =>
   n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -79,7 +78,6 @@ const bodyOf = (d: ReportData) => {
     return [
       r.docNo ? String(sl) : "",
       r.branchId,
-      r.docType,
       r.docNo,
       r.docDate,
       r.issueTime,
@@ -103,7 +101,7 @@ export const buildReportHtml = (d: ReportData): string => {
       (r) =>
         `<tr>${r
           .map((v, i) =>
-            i >= 9
+            i >= 8
               ? `<td class="r">${esc(money(v as number))}</td>`
               : `<td>${esc(v)}</td>`,
           )
@@ -146,15 +144,15 @@ export const buildReportHtml = (d: ReportData): string => {
     ${COL_PCT.map((p) => `<col style="width:${p}%" />`).join("\n    ")}
   </colgroup>
   <thead>
-    <tr><td colspan="12" class="co"   style="border:0">${esc(d.coName)}</td></tr>
-    <tr><td colspan="12" class="head" style="border:0">${esc(d.heading)}</td></tr>
-    <tr><td colspan="12" class="br"   style="border:0">${esc(d.branchLabel)}</td></tr>
-    <tr>${HEAD.map((h, i) => `<th${i >= 9 ? ' class="r"' : ""}>${h}</th>`).join("")}</tr>
+    <tr><td colspan="11" class="co"   style="border:0">${esc(d.coName)}</td></tr>
+    <tr><td colspan="11" class="head" style="border:0">${esc(d.heading)}</td></tr>
+    <tr><td colspan="11" class="br"   style="border:0">${esc(d.branchLabel)}</td></tr>
+    <tr>${HEAD.map((h, i) => `<th${i >= 8 ? ' class="r"' : ""}>${h}</th>`).join("")}</tr>
   </thead>
   <tbody>
     ${rows}
     <tr class="tot">
-      <td colspan="9" class="r">Total :</td>
+      <td colspan="8" class="r">Total :</td>
       <td class="r">${esc(money(d.totals.amountExVat))}</td>
       <td class="r">${esc(money(d.totals.vatAmount))}</td>
       <td class="r">${esc(money(d.totals.amountInVat))}</td>
@@ -216,11 +214,11 @@ export const buildPdfBlob = async (d: ReportData): Promise<Blob> => {
 
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const usable = PAGE_W - MARGIN.left - MARGIN.right;
-  const body = bodyOf(d).map((r) => r.map((v, i) => (i >= 9 ? money(v as number) : String(v))));
+  const body = bodyOf(d).map((r) => r.map((v, i) => (i >= 8 ? money(v as number) : String(v))));
 
   const columnStyles: Record<number, { cellWidth: number; halign?: "right" }> = {};
   COL_PCT.forEach((p, i) => {
-    columnStyles[i] = { cellWidth: (p / 100) * usable, ...(i >= 9 ? { halign: "right" as const } : {}) };
+    columnStyles[i] = { cellWidth: (p / 100) * usable, ...(i >= 8 ? { halign: "right" as const } : {}) };
   });
 
   // company / heading / branch - drawn on every page
@@ -250,7 +248,7 @@ export const buildPdfBlob = async (d: ReportData): Promise<Blob> => {
     body,
     foot: [
       [
-        { content: "Total :", colSpan: 9, styles: { halign: "right" } },
+        { content: "Total :", colSpan: 8, styles: { halign: "right" } },
         money(d.totals.amountExVat),
         money(d.totals.vatAmount),
         money(d.totals.amountInVat),
@@ -271,7 +269,7 @@ export const buildPdfBlob = async (d: ReportData): Promise<Blob> => {
     footStyles: { fontStyle: "bold", textColor: [0, 0, 0] },
     columnStyles,
     didParseCell: (h) => {
-      if (h.section === "head" && h.column.index >= 9) h.cell.styles.halign = "right";
+      if (h.section === "head" && h.column.index >= 8) h.cell.styles.halign = "right";
     },
     didDrawPage: drawTitle,
   });

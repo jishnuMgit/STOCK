@@ -189,7 +189,7 @@ export async function getZatcaPdfA3PendingService(
       docType: text(r.fdoctype),
       origDocType: text(r.forigdoctype),
       docNo: text(r.fdocno),
-      docTypeNo: text(r.fdoctypeno),
+      docTypeNo: text(r.fdoctypeno) || text(r.fdocno),
       docDate: fmtYmd(text(r.fdate)),
       issueTime: fmtYmdTime(text(r.finvdatetime)),
       customerId: text(r.fcustomerid),

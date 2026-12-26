@@ -65,6 +65,7 @@ type Row = {
   branchId: string;
   docType: string;
   docNo: string;
+  docTypeNo: string; // fdoctypeno, shown as "Document No."
   docDate: string;
   issueTime: string;
   customerName: string;
@@ -250,8 +251,7 @@ const AppDatePicker: React.FC<{
 const columns = [
   { key: "slNo", label: "Line", width: "38px" },
   { key: "branchId", label: "Br. ID", width: "50px" },
-  { key: "docType", label: "Doc. Type", width: "68px" },
-  { key: "docNo", label: "Doc. No.", width: "100px" },
+  { key: "docTypeNo", label: "Document No.", width: "150px" },
   { key: "docDate", label: "Doc. Date", width: "98px" },
   { key: "issueTime", label: "Document Issue Time", width: "140px" },
   { key: "customerName", label: "Customer Name", width: "255px" },

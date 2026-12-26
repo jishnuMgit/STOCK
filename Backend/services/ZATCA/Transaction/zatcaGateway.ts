@@ -208,6 +208,10 @@ const typeFolder = (docType: string): string => {
       return "SALES RETURN CREDIT";
     case "DN":
       return "DEBIT NOTE";
+    case "INV":
+      return "INVOICE";
+    case "INVR":
+      return "REFUND CREDIT NOTE";
     default:
       return "CREDIT NOTE";
   }
