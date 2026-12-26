@@ -10,6 +10,7 @@ import {
   useCSBeginningBalance,
   emptyRow,
   ApiError,
+  type Balance,
   type BalanceRow,
   type Lookup,
   type PartyLists,
@@ -199,13 +200,13 @@ const CSBeginningBalancePage: React.FC = () => {
     loading,
   } = useCSBeginningBalance();
   // the report shown in the Print Preview (null: no preview)
-  const [preview, setPreview] = useState<{ report: PrintReport; account: string; fileBase: string } | null>(null);
+  const [preview, setPreview] = useState<{ report: PrintReport; account: string; division: string; fileBase: string } | null>(null);
   const handleEnterAsTab = useEnterAsTab();
 
   const perms = useButtonPermissions(MENU_ID);
   const [rdgCS, setRdgCS] = useState<"C" | "S">("C"); // Customer or Supplier: whose accounts the two boxes list
   const [lkpCSAccountID, setLkpCSAccountID] = useState("");
-  const [lkpDivID, setLkpDivID] = useState(""); // one division for all the customer's lines ("" = none)
+  const [lkpDivID, setLkpDivID] = useState(""); // whose lines are shown: each division has its own balance ("" = without a division)
   const [divisions, setDivisions] = useState<Lookup[]>([]); // the chosen customer's
   const [rows, setRows] = useState<BalanceRow[]>(createRows);
   const [chkSaved, setChkSaved] = useState(false); // has lines: the button is Modify
@@ -215,6 +216,8 @@ const CSBeginningBalancePage: React.FC = () => {
   const [branches, setBranches] = useState<Lookup[]>([]);
   const [parties, setParties] = useState<PartyLists>({ byId: [], byName: [] });
   const latestParty = useRef("");
+  const latestDiv = useRef("");
+  const loadedRows = useRef<BalanceRow[]>([]); // the lines as loaded, to tell whether something was typed since
   const [partiesLoaded, setPartiesLoaded] = useState(false);
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
 
@@ -259,9 +262,23 @@ const CSBeginningBalancePage: React.FC = () => {
   // Credit minus Debit, to 2 decimals: positive = Cr, negative = Dr
   const balance = Math.round((totals.credit - totals.debit) * 100) / 100 || 0;
 
+  // puts one balance on the screen: the lines of the customer/supplier in one division
+  const showBalance = useCallback((balance: Balance, divID: string) => {
+    const loaded = padRows(balance.rows);
+    loadedRows.current = loaded;
+    setLkpDivID(divID);
+    setRows(loaded);
+    setChkSaved(balance.chkSaved);
+    setChkPosted(balance.chkPosted);
+    setAudit(balance.audit);
+  }, []);
+
+  // divID: the division to open (after Post: the same one again); without it the screen chooses
   const handlePartyChange = useCallback(
-    async (id: string) => {
+    async (id: string, divID?: string) => {
       latestParty.current = id;
+      latestDiv.current = "";
+      loadedRows.current = createRows();
       setLkpCSAccountID(id);
       setLkpDivID("");
       setDivisions([]);
@@ -275,24 +292,58 @@ const CSBeginningBalancePage: React.FC = () => {
         return;
       }
       try {
-        const [balance, list] = await Promise.all([fetchBalances(getCoId(), id), fetchDivisions(getCoId(), id)]);
+        const list = await fetchDivisions(getCoId(), id);
+        let division = divID ?? "";
+        let balance = await fetchBalances(getCoId(), id, division);
+        // no lines without a division: a customer with divisions opens on the first one that has a balance, else the first
+        if (divID === undefined && !balance.chkSaved && list.length) {
+          division = (list.find((d) => d.saved) ?? list[0]).id;
+          balance = await fetchBalances(getCoId(), id, division);
+        }
         if (latestParty.current !== id) return;
-        setRows(padRows(balance.rows));
-        setChkSaved(balance.chkSaved);
-        setChkPosted(balance.chkPosted);
-        setAudit(balance.audit);
+        latestDiv.current = division;
         setDivisions(list);
-        setLkpDivID(balance.lkpDivID);
+        showBalance(balance, division);
         setReady(true);
         // a customer with divisions: the cursor goes to the Division first
-        if (!balance.chkPosted) focusLater(list.length ? "lkpDivID" : "lkpBranch-0");
+        if (list.length) focusLater("lkpDivID");
+        else if (!balance.chkPosted) focusLater("lkpBranch-0");
       } catch (err) {
         if (latestParty.current === id)
           notify.error(err instanceof ApiError ? err.message : "Balances not loaded, select again");
       }
     },
-    [fetchBalances, fetchDivisions, notify],
+    [fetchBalances, fetchDivisions, showBalance, notify],
   );
+
+  // another division of the same customer: its own lines
+  const handleDivisionChange = async (divID: string) => {
+    const id = lkpCSAccountID;
+    if (!ready || divID === lkpDivID) return;
+    latestDiv.current = divID;
+    const dirty =
+      JSON.stringify(rows.filter(isEntered)) !== JSON.stringify(loadedRows.current.filter(isEntered));
+    try {
+      const balance = await fetchBalances(getCoId(), id, divID);
+      if (latestParty.current !== id || latestDiv.current !== divID) return;
+      // neither division has a saved balance: the lines typed so far are for the division picked now
+      if (!chkSaved && !balance.chkSaved) {
+        setLkpDivID(divID);
+        return;
+      }
+      if (
+        dirty &&
+        !(await confirm({ title: PAGE_TITLE, message: "The changes are not saved. Do you want to change the Division ?" }))
+      ) {
+        latestDiv.current = lkpDivID;
+        return;
+      }
+      showBalance(balance, divID);
+    } catch (err) {
+      latestDiv.current = lkpDivID;
+      notify.error(err instanceof ApiError ? err.message : "Balances not loaded, select again");
+    }
+  };
 
   // switching Customer / Supplier empties the chosen account and its lines
   const changeCS = (next: "C" | "S") => {
@@ -341,12 +392,13 @@ const CSBeginningBalancePage: React.FC = () => {
 
     if (saved) {
       try {
-        const result = await deleteLine(lkpCSAccountID, row);
+        const result = await deleteLine(lkpCSAccountID, lkpDivID, row);
         // the last line took the whole balance with it: the page starts again (after OK)
         if (result.chkBalanceDeleted) {
           notify.success(result.message, () => handlePartyChange(""));
           return;
         }
+        loadedRows.current = loadedRows.current.filter((r) => r.txtOriginalSlNo !== row.txtOriginalSlNo);
         notify.success(result.message, toBranch);
       } catch (err) {
         fail(err, "The line could not be deleted");
@@ -418,7 +470,7 @@ const CSBeginningBalancePage: React.FC = () => {
     if (!(await confirm({ title: PAGE_TITLE, message: "Do you want to delete ?" })))
       return;
     try {
-      notify.success(await deleteBalances(lkpCSAccountID), () => handlePartyChange(""));
+      notify.success(await deleteBalances(lkpCSAccountID, lkpDivID), () => handlePartyChange(""));
     } catch (err) {
       fail(err, "Not deleted, try again");
     }
@@ -434,8 +486,8 @@ const CSBeginningBalancePage: React.FC = () => {
     if (!(await confirm({ title: PAGE_TITLE, message: "Do you want to post ?" })))
       return;
     try {
-      notify.success(await postBalances(lkpCSAccountID), () => {
-        handlePartyChange(lkpCSAccountID);
+      notify.success(await postBalances(lkpCSAccountID, lkpDivID), () => {
+        handlePartyChange(lkpCSAccountID, lkpDivID);
         focusLater("lkpCSAccountID");
       });
     } catch (err) {
@@ -451,9 +503,9 @@ const CSBeginningBalancePage: React.FC = () => {
       return;
     }
     try {
-      const report = await fetchPrint(lkpCSAccountID);
+      const report = await fetchPrint(lkpCSAccountID, lkpDivID);
       // the document type and the customer/supplier: "BG 60002"
-      setPreview({ report, account: lkpCSAccountID, fileBase: buildFileName("BG", lkpCSAccountID) });
+      setPreview({ report, account: lkpCSAccountID, division: lkpDivID, fileBase: buildFileName("BG", lkpCSAccountID, lkpDivID) });
     } catch (err) {
       fail(err, "The Beginning Balance could not be printed.");
     }
@@ -462,7 +514,7 @@ const CSBeginningBalancePage: React.FC = () => {
   const fetchExcel = async (): Promise<Blob | null> => {
     if (!preview) return null;
     try {
-      return await fetchExcelFile(preview.account);
+      return await fetchExcelFile(preview.account, preview.division);
     } catch (err) {
       fail(err, "Could not create the Excel file");
       return null;
@@ -634,9 +686,9 @@ const CSBeginningBalancePage: React.FC = () => {
               menuZIndex={999999}
               menuPortalTarget={document.body}
               headerFontSize="12px"
-              isDisabled={chkPosted || !divisions.length}
+              isDisabled={!divisions.length}
               onChange={(option) => {
-                setLkpDivID(option?.value ?? "");
+                void handleDivisionChange(option?.value ?? "");
                 // a picked division goes on to the first line
                 if (option) advanceAfterPick("lkpDivName");
               }}

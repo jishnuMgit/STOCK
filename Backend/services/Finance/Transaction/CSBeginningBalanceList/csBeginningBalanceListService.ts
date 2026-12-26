@@ -19,11 +19,12 @@ export type CSBeginningBalanceListReport = {
   lines: CSBeginningBalanceListLine[];
 };
 
-// lkpCSAccountID "" = all the customers / suppliers
+// the customers / suppliers from one ID to the other (the same ID twice = one of them); "" and "" = all of them
 export async function getCSBeginningBalanceListService(
   PstrCoID: string,
   rdgCS: "C" | "S",
-  lkpCSAccountID: string
+  lkpFromCSAccountID: string,
+  lkpToCSAccountID: string
 ): Promise<CSBeginningBalanceListReport> {
   const client: PoolClient = await pool.connect();
   let lines: CSBeginningBalanceListLine[] = [];
@@ -38,11 +39,12 @@ export async function getCSBeginningBalanceListService(
       CALL dbo.sp_rptcsbeginningbalancelist(
         p_pstrcoid        => $1::varchar,
         p_rdgcs           => $2::varchar,
-        p_strcsaccountid  => $3::varchar,
-        p_result_cursor   => $4::refcursor
+        p_strfromid       => $3::varchar,
+        p_strtoid         => $4::varchar,
+        p_result_cursor   => $5::refcursor
       )
       `,
-      [PstrCoID, rdgCS, lkpCSAccountID, cursor]
+      [PstrCoID, rdgCS, lkpFromCSAccountID, lkpToCSAccountID, cursor]
     );
 
     lines = (await client.query(`FETCH ALL FROM "${cursor}"`)).rows;

@@ -52,6 +52,10 @@ const serverError = (res: Response, name: string, message: string, error: unknow
 const noRight = (res: Response, action: string): Response =>
   res.status(403).json({ success: false, message: `You do not have permission to ${action}.`, field: "lkpCSAccountID" });
 
+// the account as the audit note names it: each division has its own balance
+const auditAccount = (lkpCSAccountID: string, lkpDivID: string): string =>
+  lkpDivID ? `${lkpCSAccountID}; Division : ${lkpDivID}` : lkpCSAccountID;
+
 // a document's lines, to tell whether a save changed them
 const signature = (lines: CSBeginningBalanceLine[]) =>
   JSON.stringify(
@@ -70,9 +74,7 @@ const audit = async (
   account: string,
   action: "S" | "M" | "D" | "T",
   before: CSBeginningBalanceLine[],
-  after: CSBeginningBalanceLine[],
-  // something shared by all the lines changed (the division)
-  allChanged = false
+  after: CSBeginningBalanceLine[]
 ) => {
   for (const docNo of new Set([...before, ...after].map((line) => line.fdocno))) {
     const was = before.filter((line) => line.fdocno === docNo);
@@ -82,7 +84,7 @@ const audit = async (
     if (action === "S" || action === "M") {
       if (was.length === 0) done = "S";
       else if (now.length < was.length) done = "D"; // one of its lines, or all of them, deleted
-      else if (allChanged || signature(was) !== signature(now)) done = "M";
+      else if (signature(was) !== signature(now)) done = "M";
       else continue;
     }
 
@@ -165,13 +167,14 @@ export const getDivisionList = async (req: AuthenticatedRequest, res: Response):
 };
 
 /* =========================================================
-   GET the lines of a customer/supplier; chkPosted locks the page
+   GET the lines of a customer/supplier in one division (lkpDivID "" = without a division); chkPosted locks the page
 ========================================================= */
 
 export const getBeginningBalance = async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
   try {
     const PstrCoID = String(req.query.PstrCoID ?? "");
     const lkpCSAccountID = String(req.query.lkpCSAccountID ?? "");
+    const lkpDivID = String(req.query.lkpDivID ?? "").trim();
 
     if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
     if (!req.user) return res.status(401).json({ success: false, message: "Authentication required" });
@@ -182,7 +185,7 @@ export const getBeginningBalance = async (req: AuthenticatedRequest, res: Respon
       return res.status(check.status).json({ success: false, message: check.message, field: check.field });
     }
 
-    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID, lkpDivID);
 
     return res.status(200).json({
       success: true,
@@ -193,7 +196,7 @@ export const getBeginningBalance = async (req: AuthenticatedRequest, res: Respon
       txtSavedOn: current.header?.fcuserdate ?? "",
       txtModifiedBy: current.header?.fmuserid ?? "",
       txtModifiedOn: current.header?.fmuserdate ?? "",
-      lkpDivID: current.lines[0]?.fdivid ?? "",
+      lkpDivID,
       data: mapRows(current.lines, csBeginningBalanceLineKeys),
     });
   } catch (error: unknown) {
@@ -225,8 +228,8 @@ export const saveBeginningBalance = async (req: AuthenticatedRequest, res: Respo
       }
     }
 
-    // Save (S) when the customer has no lines yet, Modify (M) when it has - each needs its own button right
-    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+    // Save (S) when the division has no lines yet, Modify (M) when it has - each needs its own button right
+    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID, lkpDivID);
     const mode = current.lines.length > 0 ? "M" : "S";
 
     if (!(await hasButtonRight(req.user, MENU_ID, mode))) return noRight(res, mode === "M" ? "Modify" : "Save");
@@ -240,12 +243,7 @@ export const saveBeginningBalance = async (req: AuthenticatedRequest, res: Respo
       dtpServerDate,
     });
 
-    // the division is one for all the lines: when it changes, every document was changed
-    const divisionChanged =
-      result.before.length > 0 &&
-      String(result.before[0].fdivid ?? "").trim() !== String(lkpDivID ?? "").trim();
-
-    await audit(req, PstrCoID, String(PstrYear), lkpCSAccountID, result.mode, result.before, result.after, divisionChanged);
+    await audit(req, PstrCoID, String(PstrYear), auditAccount(lkpCSAccountID, lkpDivID), result.mode, result.before, result.after);
 
     return res.status(200).json({ success: true, message: result.mode === "M" ? "Modified" : "Saved" });
   } catch (error: unknown) {
@@ -261,16 +259,17 @@ const changeBalance =
   (
     action: "D" | "T",
     name: string,
-    work: (PstrCoID: string, lkpCSAccountID: string) => Promise<CSBeginningBalanceLine[]>
+    work: (PstrCoID: string, lkpCSAccountID: string, lkpDivID: string) => Promise<CSBeginningBalanceLine[]>
   ) =>
   async (req: AuthenticatedRequest, res: Response): Promise<Response> => {
     try {
       const { PstrCoID, PstrYear, lkpCSAccountID } = req.body;
+      const lkpDivID = String(req.body.lkpDivID ?? "").trim();
 
       if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
       if (!req.user) return res.status(401).json({ success: false, message: "Authentication required" });
 
-      const data = { PstrCoID, PstrUserID: req.user.userId, lkpCSAccountID };
+      const data = { PstrCoID, PstrUserID: req.user.userId, lkpCSAccountID, lkpDivID };
 
       for (const validate of [validateCSAccount, validateCSChange]) {
         const check = await validate(data);
@@ -282,15 +281,15 @@ const changeBalance =
 
       if (!(await hasButtonRight(req.user, MENU_ID, action))) return noRight(res, name);
 
-      const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+      const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID, lkpDivID);
 
       if (current.lines.length === 0) {
         return res.status(400).json({ success: false, message: `There is nothing to ${name}`, field: "lkpCSAccountID" });
       }
 
-      const lines = await work(PstrCoID, lkpCSAccountID);
+      const lines = await work(PstrCoID, lkpCSAccountID, lkpDivID);
 
-      await audit(req, PstrCoID, String(PstrYear ?? ""), lkpCSAccountID, action, lines, action === "D" ? [] : lines);
+      await audit(req, PstrCoID, String(PstrYear ?? ""), auditAccount(lkpCSAccountID, lkpDivID), action, lines, action === "D" ? [] : lines);
 
       return res.status(200).json({ success: true, message: action === "D" ? "Deleted" : "Posted" });
     } catch (error: unknown) {
@@ -322,6 +321,7 @@ type PreparedPrint =
 const preparePrint = async (req: AuthenticatedRequest): Promise<PreparedPrint> => {
   const PstrCoID = String(req.body.PstrCoID ?? "");
   const lkpCSAccountID = String(req.body.lkpCSAccountID ?? "");
+  const lkpDivID = String(req.body.lkpDivID ?? "").trim();
 
   const stop = (status: number, message: string, field?: string): PreparedPrint => ({
     ok: false,
@@ -340,7 +340,7 @@ const preparePrint = async (req: AuthenticatedRequest): Promise<PreparedPrint> =
     return stop(403, "You do not have permission to Print.", "lkpCSAccountID");
   }
 
-  const report = await getCSBeginningBalancePrintService(PstrCoID, lkpCSAccountID);
+  const report = await getCSBeginningBalancePrintService(PstrCoID, lkpCSAccountID, lkpDivID);
 
   if (report.lines.length === 0) return stop(404, "Beginning Balance not found", "lkpCSAccountID");
 
@@ -396,7 +396,8 @@ export const deleteBeginningBalanceLine = async (req: AuthenticatedRequest, res:
     if (!PstrCoID) return res.status(400).json({ success: false, message: "Company ID is required" });
     if (!req.user) return res.status(401).json({ success: false, message: "Authentication required" });
 
-    const data = { PstrCoID, PstrUserID: req.user.userId, lkpCSAccountID };
+    const lkpDivID = String(req.body.lkpDivID ?? "").trim();
+    const data = { PstrCoID, PstrUserID: req.user.userId, lkpCSAccountID, lkpDivID };
 
     for (const validate of [validateCSAccount, validateCSChange]) {
       const check = await validate(data);
@@ -406,7 +407,7 @@ export const deleteBeginningBalanceLine = async (req: AuthenticatedRequest, res:
       }
     }
 
-    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID);
+    const current = await getCSBeginningBalanceService(PstrCoID, lkpCSAccountID, lkpDivID);
     const slNo = Number(txtSlNo);
     const line = current.lines.find((saved) => Number(saved.fslno) === slNo);
 
@@ -425,13 +426,13 @@ export const deleteBeginningBalanceLine = async (req: AuthenticatedRequest, res:
       return noRight(res, wholeBalance ? "Delete" : "Modify");
     }
 
-    const result = await deleteCSBeginningBalanceLineService(PstrCoID, lkpCSAccountID, slNo);
+    const result = await deleteCSBeginningBalanceLineService(PstrCoID, lkpCSAccountID, lkpDivID, slNo);
 
     await audit(
       req,
       PstrCoID,
       String(PstrYear ?? ""),
-      lkpCSAccountID,
+      auditAccount(lkpCSAccountID, lkpDivID),
       wholeBalance ? "D" : "M",
       result.before,
       result.after
