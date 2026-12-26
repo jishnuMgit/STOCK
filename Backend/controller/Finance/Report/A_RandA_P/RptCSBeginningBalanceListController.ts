@@ -5,8 +5,8 @@ import { getUserStatus, idleUserMessage } from "../../../../validators/common.js
 import {
   getCSBeginningBalanceListService,
   type CSBeginningBalanceListReport,
-} from "../../../../services/Finance/Transaction/CSBeginningBalanceList/csBeginningBalanceListService.js";
-import { buildCSBeginningBalanceListWorkbook } from "../../../../services/Finance/Transaction/CSBeginningBalanceList/csBeginningBalanceListExcel.js";
+} from "../../../../services/Finance/Report/A_RandA_P/RptCSBeginningBalanceListService.js";
+import { buildCSBeginningBalanceListWorkbook } from "../../../../services/Finance/Report/A_RandA_P/RptCSBeginningBalanceListExcel.js";
 import {
   mapRows,
   mapKeys,

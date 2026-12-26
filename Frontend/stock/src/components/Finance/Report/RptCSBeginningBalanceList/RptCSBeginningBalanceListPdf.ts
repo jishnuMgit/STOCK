@@ -1,6 +1,6 @@
-// CSBeginningBalanceListPdf.ts
+// RptCSBeginningBalanceListPdf.ts
 // The C/S Beginning Balance List as a PDF (returned as a Blob; saveFile.ts saves it): the same
-// page as RptCSBeginningBalanceList.ts.
+// page as RptCSBeginningBalanceListRpt.ts.
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
 
@@ -9,10 +9,10 @@ import {
   addStockDocumentPageNumbers,
   registerReportPdfFont,
   stockDocumentTable,
-} from "../../common/reportPdf";
-import { REPORT_STYLE } from "../../common/reportStyle";
+} from "../../../common/reportPdf";
+import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { REPORT_HEADING, balanceText, columnLabels, type PrintReport } from "./RptCSBeginningBalanceList";
+import { REPORT_HEADING, balanceText, columnLabels, type PrintReport } from "./RptCSBeginningBalanceListRpt";
 
 const PAGE_W = 210; // A4 portrait, mm
 const MARGIN = { top: 12, right: 10, bottom: 14, left: 12 };

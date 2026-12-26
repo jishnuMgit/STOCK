@@ -1,5 +1,5 @@
 -- =====================================================================
--- C/S BEGINNING BALANCE LIST (the Print of Finance > Transaction > C/S Beginning Balance List)
+-- C/S BEGINNING BALANCE LIST (the Print of Finance > Reports > A/R & A/P > C/S Beginning Balance List)
 --
 -- One row for EVERY customer (p_rdgcs = 'C') or supplier (p_rdgcs = 'S') of dbo.tblaccountcs: ID, Name,
 -- Division ID and the balance of all its Beginning Balance lines (dbo.tblarap, fdoctype 'BG') of all branches,

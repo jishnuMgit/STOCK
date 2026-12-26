@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
 
 import { ApiError } from "./useCSBeginningBalance";
-import type { PrintReport } from "../components/Transaction/CSBeginningBalanceList/RptCSBeginningBalanceList";
+import type { PrintReport } from "../components/Finance/Report/RptCSBeginningBalanceList/RptCSBeginningBalanceListRpt";
 
 /* =========================================================
-   C/S BEGINNING BALANCE LIST: the print and the Excel file (/CSBeginningBalanceList)
+   C/S BEGINNING BALANCE LIST: the print and the Excel file (/RptCSBeginningBalanceList)
 ========================================================= */
 
 const api = import.meta.env.VITE_API_URL;
@@ -19,14 +19,14 @@ export type ListFilter = {
 };
 
 const post = (path: string, filter: ListFilter) =>
-  fetch(`${api}/CSBeginningBalanceList/${path}`, {
+  fetch(`${api}/RptCSBeginningBalanceList/${path}`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ PstrCoID: localStorage.getItem("PstrCoID") ?? "", ...filter }),
   });
 
-export const useCSBeginningBalanceList = () => {
+export const useRptCSBeginningBalanceList = () => {
   const [loading, setLoading] = useState(false);
 
   const fetchPrint = useCallback(async (filter: ListFilter): Promise<PrintReport> => {

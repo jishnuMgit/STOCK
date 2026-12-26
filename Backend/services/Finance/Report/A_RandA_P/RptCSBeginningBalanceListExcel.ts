@@ -2,7 +2,7 @@
 import ExcelJS from "exceljs";
 import { REPORT_FONT_SIZE, applyReportFont, font, setPrintedFooter, thin } from "../../../../utils/reportStyle.js";
 
-import type { CSBeginningBalanceListReport } from "./csBeginningBalanceListService.js";
+import type { CSBeginningBalanceListReport } from "./RptCSBeginningBalanceListService.js";
 
 const HEAD_FILL = {
   type: "pattern" as const,
