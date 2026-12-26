@@ -59,8 +59,8 @@ const COLUMN_MM: { label: string; mm: number; align?: "right" | "center" }[] = [
   { label: "Credit", mm: 36, align: "right" },
 ];
 
-// the room for the table on the paper: A4 landscape (297 mm) with the 12 mm left and 10 mm right margin of the reports
-const PAGE_MM = 275;
+// the room for the table on the paper: A4 landscape (297 mm) with the 20 mm left and 10 mm right margin of this report
+const PAGE_MM = 267;
 const TABLE_MM = COLUMN_MM.reduce((sum, c) => sum + c.mm, 0);
 
 // the table is wider than the paper: on paper its text and spaces are this much smaller (0.92 = 8% smaller), so everything fits as it does
@@ -100,9 +100,11 @@ export const buildHtml = (r: PrintReport) => {
     stockLook: true,
     reportInfo: r.txtReportInfo,
     orientation: "landscape",
-    marginLeft: "12mm",
+    marginLeft: "20mm", // a wider left margin than the right one, as the Document List
     groupSelector: "td.group",
   })}
+  /* the wider left margin in the Print Preview too */
+  @media screen { html body { padding-left: 60px; padding-right: 20px; } }
   /* a line with a long Description: every cell starts at the top (not in the middle). The space above and below puts a
      one-line row in the middle of its 27 px, as on the General Ledger */
   tbody td { vertical-align: top; padding-top: 6px; padding-bottom: 6px; }
