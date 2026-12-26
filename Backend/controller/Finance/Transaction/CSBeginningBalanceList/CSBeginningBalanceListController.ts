@@ -33,11 +33,15 @@ type PreparedPrint =
   | { ok: true; report: CSBeginningBalanceListReport; reportInfo: string }
   | { ok: false; status: number; body: Record<string, unknown> };
 
-// the checks and the data of Print and Excel. lkpCSAccountID empty = all the customers / suppliers
+// the checks and the data of Print and Excel. rdgAccount: "One" customer/supplier, a "Range" of them, or "All"
 const preparePrint = async (req: AuthenticatedRequest): Promise<PreparedPrint> => {
   const PstrCoID = String(req.body.PstrCoID ?? "");
   const rdgCS = String(req.body.rdgCS ?? "");
+  const rdgAccount = String(req.body.rdgAccount ?? "");
   const lkpCSAccountID = String(req.body.lkpCSAccountID ?? "");
+  const lkpFromCSAccountID = String(req.body.lkpFromCSAccountID ?? "");
+  const lkpToCSAccountID = String(req.body.lkpToCSAccountID ?? "");
+  const party = rdgCS === "S" ? "Supplier" : "Customer";
 
   const stop = (status: number, message: string, field?: string): PreparedPrint => ({
     ok: false,
@@ -49,11 +53,23 @@ const preparePrint = async (req: AuthenticatedRequest): Promise<PreparedPrint> =
   if (!req.user) return stop(401, "Authentication required");
   if (rdgCS !== "C" && rdgCS !== "S") return stop(400, "Please select 'Customer' or 'Supplier'", "rdgCS");
 
+  if (rdgAccount !== "One" && rdgAccount !== "Range" && rdgAccount !== "All") {
+    return stop(400, `Please select One, Range or All ${party}`, "rdgAccount");
+  }
+  if (rdgAccount === "One" && !lkpCSAccountID) return stop(400, `Please select '${party}'`, "lkpCSAccountID");
+  if (rdgAccount === "Range" && !lkpFromCSAccountID) return stop(400, `Please select 'From ${party} ID'`, "lkpFromCSAccountID");
+  if (rdgAccount === "Range" && !lkpToCSAccountID) return stop(400, `Please select 'To ${party} ID'`, "lkpToCSAccountID");
+
   if (!(await getUserStatus(req.user.userId))) return stop(403, idleUserMessage(req.user.userId));
 
-  const report = await getCSBeginningBalanceListService(PstrCoID, rdgCS, lkpCSAccountID);
+  const [fromId, toId] =
+    rdgAccount === "One" ? [lkpCSAccountID, lkpCSAccountID]
+    : rdgAccount === "Range" ? [lkpFromCSAccountID, lkpToCSAccountID]
+    : ["", ""];
 
-  if (report.lines.length === 0) return stop(404, `No ${rdgCS === "C" ? "Customer" : "Supplier"} found`, "lkpCSAccountID");
+  const report = await getCSBeginningBalanceListService(PstrCoID, rdgCS, fromId, toId);
+
+  if (report.lines.length === 0) return stop(404, `No ${party} found`, "rdgAccount");
 
   return { ok: true, report, reportInfo: reportInfoOf(req.user.userId) };
 };

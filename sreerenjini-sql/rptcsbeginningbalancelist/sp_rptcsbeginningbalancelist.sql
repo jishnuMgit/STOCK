@@ -8,14 +8,19 @@
 -- One with no lines has the balance 0. The balance is CREDIT minus DEBIT: positive = Cr, negative = Dr (as on the screen).
 -- A customer/supplier has one Division ID on the C/S Beginning Balance screen.
 --
--- p_strcsaccountid: one customer/supplier; '' = all of them.
+-- p_strfromid / p_strtoid: the customers/suppliers from one ID to the other (in either order).
+--   One: both are that ID. Range: From and To. All: both ''.
 -- Run it once (run it again after a change: it replaces the old one).
 -- =====================================================================
+
+-- the earlier version had one ID parameter (p_strcsaccountid)
+DROP PROCEDURE IF EXISTS dbo.sp_rptcsbeginningbalancelist(character varying, character varying, character varying, refcursor);
 
 CREATE OR REPLACE PROCEDURE dbo.sp_rptcsbeginningbalancelist(
     IN p_pstrcoid character varying,
     IN p_rdgcs character varying,
-    IN p_strcsaccountid character varying DEFAULT ''::character varying,
+    IN p_strfromid character varying DEFAULT ''::character varying,
+    IN p_strtoid character varying DEFAULT ''::character varying,
     INOUT p_result_cursor refcursor DEFAULT 'csbegbal_list_cursor'::refcursor)
 LANGUAGE plpgsql
 AS $procedure$
@@ -45,7 +50,8 @@ BEGIN
           ON l.fcsaccountid = c.fcsaccountid
         WHERE c.fcoid = p_pstrcoid
           AND c.fcs = p_rdgcs
-          AND (coalesce(p_strcsaccountid, '') = '' OR c.fcsaccountid = p_strcsaccountid)
+          AND (coalesce(p_strfromid, '') = ''
+               OR c.fcsaccountid BETWEEN least(p_strfromid, p_strtoid) AND greatest(p_strfromid, p_strtoid))
         GROUP BY c.fcsaccountid, c.fcsaccountname, coalesce(l.fdivid, '')
         ORDER BY c.fcsaccountid, coalesce(l.fdivid, '');
 END;

@@ -9,22 +9,30 @@ import type { PrintReport } from "../components/Transaction/CSBeginningBalanceLi
 
 const api = import.meta.env.VITE_API_URL;
 
-// lkpCSAccountID "" = all the customers / suppliers
-const post = (path: string, rdgCS: "C" | "S", lkpCSAccountID: string) =>
+// rdgAccount "One": lkpCSAccountID; "Range": from lkpFromCSAccountID to lkpToCSAccountID; "All": every one of them
+export type ListFilter = {
+  rdgCS: "C" | "S";
+  rdgAccount: "One" | "Range" | "All";
+  lkpCSAccountID: string;
+  lkpFromCSAccountID: string;
+  lkpToCSAccountID: string;
+};
+
+const post = (path: string, filter: ListFilter) =>
   fetch(`${api}/CSBeginningBalanceList/${path}`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ PstrCoID: localStorage.getItem("PstrCoID") ?? "", rdgCS, lkpCSAccountID }),
+    body: JSON.stringify({ PstrCoID: localStorage.getItem("PstrCoID") ?? "", ...filter }),
   });
 
 export const useCSBeginningBalanceList = () => {
   const [loading, setLoading] = useState(false);
 
-  const fetchPrint = useCallback(async (rdgCS: "C" | "S", lkpCSAccountID: string): Promise<PrintReport> => {
+  const fetchPrint = useCallback(async (filter: ListFilter): Promise<PrintReport> => {
     setLoading(true);
     try {
-      const response = await post("printBeginningBalanceList", rdgCS, lkpCSAccountID);
+      const response = await post("printBeginningBalanceList", filter);
       const result = await response.json();
       if (!response.ok || !result.success) throw new ApiError(result.message, result.field);
       return { ...result.header, rows: result.data } as PrintReport;
@@ -34,8 +42,8 @@ export const useCSBeginningBalanceList = () => {
   }, []);
 
   // the Excel file of the Print Preview, made by the server
-  const fetchExcelFile = useCallback(async (rdgCS: "C" | "S", lkpCSAccountID: string): Promise<Blob> => {
-    const response = await post("downloadBeginningBalanceListExcel", rdgCS, lkpCSAccountID);
+  const fetchExcelFile = useCallback(async (filter: ListFilter): Promise<Blob> => {
+    const response = await post("downloadBeginningBalanceListExcel", filter);
 
     // an error comes back as JSON, the file as a blob
     if (!response.ok) {

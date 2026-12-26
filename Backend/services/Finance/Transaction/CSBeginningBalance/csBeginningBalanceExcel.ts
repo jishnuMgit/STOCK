@@ -64,7 +64,7 @@ export const buildCSBeginningBalanceWorkbook = async (
   // ---- the customer/supplier (row 3) ----
   ws.mergeCells("A3:F3");
   ws.getCell("A3").value = {
-    richText: [{ text: `${header.fcsname}  :  ${header.fcsaccountid}        ${header.fcsaccountname}`, font: levelFont("body", false) }],
+    richText: [{ text: `${header.fcsname}  :  ${header.fcsaccountid}        ${header.fcsaccountname}${header.fdivision ? `        Division  :  ${header.fdivision}` : ""}`, font: levelFont("body", false) }],
   };
   ws.getCell("A3").alignment = { horizontal: "left" };
 

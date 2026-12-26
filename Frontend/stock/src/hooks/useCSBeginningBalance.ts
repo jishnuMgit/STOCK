@@ -6,7 +6,7 @@ import type { PrintReport } from "../components/Transaction/CSBeginningBalance/R
 // the doc type of this screen's rows in tblarap / tblcsbg
 const DOC_TYPE = "BG";
 
-export type Lookup = { id: string; name: string };
+export type Lookup = { id: string; name: string; saved?: boolean };
 
 // the same customers/suppliers twice: by ID (the ID box) and by name (the name box); rdgCS: "C" customer, "S" supplier
 export type Party = Lookup & { rdgCS: string };
@@ -121,15 +121,17 @@ export function useCSBeginningBalance() {
     const result = await request(
       `getDivisionList?PstrCoID=${encodeURIComponent(coId)}&lkpCSAccountID=${encodeURIComponent(lkpCSAccountID)}`,
     );
-    return result.data.map((row: { lkpDivID: string; txtDivName: string | null }) => ({
+    return result.data.map((row: { lkpDivID: string; txtDivName: string | null; chkSaved: boolean }) => ({
       id: row.lkpDivID,
       name: row.txtDivName ?? "",
+      saved: row.chkSaved, // the division has a balance
     }));
   }, []);
 
-  const fetchBalances = useCallback(async (coId: string, lkpCSAccountID: string): Promise<Balance> => {
+  // the balance of one division ("" = the lines without a division)
+  const fetchBalances = useCallback(async (coId: string, lkpCSAccountID: string, lkpDivID: string): Promise<Balance> => {
     const result = await request(
-      `getBeginningBalance?PstrCoID=${encodeURIComponent(coId)}&lkpCSAccountID=${encodeURIComponent(lkpCSAccountID)}`,
+      `getBeginningBalance?PstrCoID=${encodeURIComponent(coId)}&lkpCSAccountID=${encodeURIComponent(lkpCSAccountID)}&lkpDivID=${encodeURIComponent(lkpDivID)}`,
     );
     return {
       chkSaved: result.chkSaved,
@@ -177,18 +179,19 @@ export function useCSBeginningBalance() {
   );
 
   const deleteBalances = useCallback(
-    (lkpCSAccountID: string): Promise<string> =>
-      busy(async () => (await post("deleteBeginningBalance", { ...keys(), lkpCSAccountID })).message),
+    (lkpCSAccountID: string, lkpDivID: string): Promise<string> =>
+      busy(async () => (await post("deleteBeginningBalance", { ...keys(), lkpCSAccountID, lkpDivID })).message),
     [busy],
   );
 
   // one saved line leaves the database at once
   const deleteLine = useCallback(
-    (lkpCSAccountID: string, row: BalanceRow): Promise<{ message: string; chkBalanceDeleted: boolean }> =>
+    (lkpCSAccountID: string, lkpDivID: string, row: BalanceRow): Promise<{ message: string; chkBalanceDeleted: boolean }> =>
       busy(() =>
         post("deleteBeginningBalanceLine", {
           ...keys(),
           lkpCSAccountID,
+          lkpDivID,
           txtSlNo: row.txtOriginalSlNo,
           lkpBranch: row.lkpOriginalBranch,
           txtDocNo: row.txtOriginalDocNo,
@@ -198,28 +201,28 @@ export function useCSBeginningBalance() {
   );
 
   const postBalances = useCallback(
-    (lkpCSAccountID: string): Promise<string> =>
-      busy(async () => (await post("postBeginningBalance", { ...keys(), lkpCSAccountID })).message),
+    (lkpCSAccountID: string, lkpDivID: string): Promise<string> =>
+      busy(async () => (await post("postBeginningBalance", { ...keys(), lkpCSAccountID, lkpDivID })).message),
     [busy],
   );
 
   // the saved lines as the printed report
   const fetchPrint = useCallback(
-    (lkpCSAccountID: string): Promise<PrintReport> =>
+    (lkpCSAccountID: string, lkpDivID: string): Promise<PrintReport> =>
       busy(async () => {
-        const result = await post("printBeginningBalance", { ...keys(), lkpCSAccountID });
+        const result = await post("printBeginningBalance", { ...keys(), lkpCSAccountID, lkpDivID });
         return { ...result.header, rows: result.data } as PrintReport;
       }),
     [busy],
   );
 
   // the Excel file of the Print Preview, made by the server
-  const fetchExcelFile = useCallback(async (lkpCSAccountID: string): Promise<Blob> => {
+  const fetchExcelFile = useCallback(async (lkpCSAccountID: string, lkpDivID: string): Promise<Blob> => {
     const response = await fetch(`${api}/CSBeginningBalance/downloadBeginningBalanceExcel`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...keys(), lkpCSAccountID }),
+      body: JSON.stringify({ ...keys(), lkpCSAccountID, lkpDivID }),
     });
 
     // an error comes back as JSON, the file as a blob
