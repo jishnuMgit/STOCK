@@ -1,6 +1,6 @@
 // RptAuditJournalRpt.ts
 // The printed Audit Journal (the old rptAuditJournalRpt), A4 landscape: the company, the heading, "Page x of y" and the Branch
-// line (when one branch is chosen) at the top of every page, then Date | Document No. | Account ID | Account Name |
+// line (when one branch is chosen) at the top of every page, then Date | Document No. | Line | Account ID | Account Name |
 // Description | Div. ID | CC. ID | Debit | Credit, and a Total row at the end. "Printed By : ..." at the bottom right of every
 // page (the stock look, common/reportStyle.ts, STOCK_REPORT_CSS).
 // Printed through components/common/printHtml (a hidden iframe).
@@ -12,6 +12,7 @@ import { reportPrintCss } from "../../../common/reportStyle";
 export type AuditJournalLine = {
   txtDate: string;
   txtDocNo: string;
+  txtLine: string;
   txtAccountID: string;
   txtAccountName: string;
   txtDescription: string;
@@ -45,11 +46,12 @@ export const formatAmount = (value: number) => {
 // the columns of the table: label, the width in mm and the side the text is on. To make a column wider or narrower change ONLY its mm:
 // the other columns keep their width, and the print and the PDF shrink the table to fit the paper (PRINT_SCALE below).
 // Account ID, Div. ID and CC. ID are as wide as in the Document List.
-const COLUMN_MM: { label: string; mm: number; align?: "right" }[] = [
+const COLUMN_MM: { label: string; mm: number; align?: "right" | "center" }[] = [
   { label: "Date", mm: 19.25 },
   { label: "Document No.", mm: 33 },
+  { label: "Line", mm: 11, align: "center" }, // narrow and in the middle, as the Line column of the Stock Transfer print (3.6%)
   { label: "Account ID", mm: 27.75 },
-  { label: "Account Name", mm: 67.4 },
+  { label: "Account Name", mm: 56.4 },
   { label: "Description", mm: 41.25 },
   { label: "Div. ID", mm: 19.8 },
   { label: "CC. ID", mm: 19.8 },
@@ -66,7 +68,7 @@ const TABLE_MM = COLUMN_MM.reduce((sum, c) => sum + c.mm, 0);
 export const PRINT_SCALE = Math.min(1, PAGE_MM / TABLE_MM);
 
 // weight: the share of the table width
-export const COLUMNS: { label: string; weight: number; align?: "right" }[] = COLUMN_MM.map(({ label, mm, align }) => ({
+export const COLUMNS: { label: string; weight: number; align?: "right" | "center" }[] = COLUMN_MM.map(({ label, mm, align }) => ({
   label,
   weight: mm / TABLE_MM,
   align,
@@ -75,6 +77,7 @@ export const COLUMNS: { label: string; weight: number; align?: "right" }[] = COL
 const lineHtml = (l: AuditJournalLine) => `<tr>
       <td style="white-space:nowrap">${esc(l.txtDate)}</td>
       <td>${esc(l.txtDocNo)}</td>
+      <td class="c">${esc(l.txtLine)}</td>
       <td>${esc(l.txtAccountID)}</td>
       <td>${esc(l.txtAccountName)}</td>
       <td>${esc(l.txtDescription)}</td>
@@ -103,6 +106,7 @@ export const buildHtml = (r: PrintReport) => {
   /* a line with a long Description: every cell starts at the top (not in the middle). The space above and below puts a
      one-line row in the middle of its 27 px, as on the General Ledger */
   tbody td { vertical-align: top; padding-top: 6px; padding-bottom: 6px; }
+  tbody td.c { padding-top: 6px; padding-bottom: 6px; } /* the line numbers: level with the rest of their row */
   /* on paper: the labels and the lines a little smaller, so the wider table fits */
   @media print {
     tr.labels th, tbody td { font-size: ${(11 * PRINT_SCALE).toFixed(2)}px; padding: 6px ${(4 * PRINT_SCALE).toFixed(2)}px; }
@@ -120,7 +124,7 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="${columns}" class="head" style="border:0">${esc(r.txtHeading)}</td></tr>
     <tr><td colspan="${columns}" class="pagerow" style="border:0"></td></tr>
     ${r.txtBranch ? `<tr class="info"><td colspan="${columns}" style="border:0;height:25px">${esc(r.txtBranch)}</td></tr>` : ""}
-    <tr class="labels">${COLUMNS.map((c) => `<th${c.align === "right" ? ' class="r"' : ""}>${esc(c.label)}</th>`).join("")}</tr>
+    <tr class="labels">${COLUMNS.map((c) => `<th${c.align ? ` class="${c.align === "right" ? "r" : "c"}"` : ""}>${esc(c.label)}</th>`).join("")}</tr>
   </thead>
   <tbody>
     ${r.lines.map(lineHtml).join("\n    ")}

@@ -20,10 +20,12 @@ export type AuditJournalReport = {
 // 2 decimals, a negative in brackets (the same as the other reports)
 const AMOUNT_FORMAT = "#,##0.00;(#,##0.00);0.00";
 
-const LABELS = ["Date", "Document No.", "Account ID", "Account Name", "Description", "Div. ID", "CC. ID", "Debit", "Credit"];
+const LABELS = ["Date", "Document No.", "Line", "Account ID", "Account Name", "Description", "Div. ID", "CC. ID", "Debit", "Credit"];
 
 // the columns that hold amounts (right aligned, 2 decimals)
-const AMOUNT_COLUMNS = [8, 9];
+const AMOUNT_COLUMNS = [9, 10];
+// the Line column: in the middle, as on the printed report
+const LINE_COLUMN = 3;
 
 export const buildAuditJournalWorkbook = async (report: AuditJournalReport): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();
@@ -37,8 +39,8 @@ export const buildAuditJournalWorkbook = async (report: AuditJournalReport): Pro
     },
   });
 
-  // Debit and Credit are 12% of the sheet each (22.7 of 189.4 characters), the same share as in the preview and the PDF (COLUMN_MM in RptAuditJournalRpt.ts)
-  ws.columns = [11, 20, 16, 44, 36, 8, 9, 22.7, 22.7].map((width) => ({ width }));
+  // Debit and Credit are about 12% of the sheet each (22.7 of 183.4 characters), the same share as in the preview and the PDF (COLUMN_MM in RptAuditJournalRpt.ts)
+  ws.columns = [11, 20, 6, 16, 32, 36, 8, 9, 22.7, 22.7].map((width) => ({ width }));
 
   // ---- company / heading / branch (rows 1-3) ----
   addReportTitle(ws, report, report.txtBranch, LABELS.length, 4, undefined, false);
@@ -50,7 +52,7 @@ export const buildAuditJournalWorkbook = async (report: AuditJournalReport): Pro
   head.eachCell((cell, col) => {
     cell.font = levelFont("columnHead", true);
     cell.border = thin;
-    cell.alignment = { horizontal: AMOUNT_COLUMNS.includes(col) ? "right" : "left" };
+    cell.alignment = { horizontal: AMOUNT_COLUMNS.includes(col) ? "right" : col === LINE_COLUMN ? "center" : "left" };
   });
 
   ws.views = [{ state: "frozen", ySplit: 4 }];
@@ -61,6 +63,7 @@ export const buildAuditJournalWorkbook = async (report: AuditJournalReport): Pro
     const row = ws.addRow([
       l.txtDate,
       l.txtDocNo,
+      l.txtLine,
       l.txtAccountID,
       l.txtAccountName,
       l.txtDescription,
@@ -74,18 +77,18 @@ export const buildAuditJournalWorkbook = async (report: AuditJournalReport): Pro
       cell.border = thin;
       // every cell starts at the top of the row; a long Description wraps to more lines
       cell.alignment = {
-        horizontal: AMOUNT_COLUMNS.includes(col) ? "right" : "left",
+        horizontal: AMOUNT_COLUMNS.includes(col) ? "right" : col === LINE_COLUMN ? "center" : "left",
         vertical: "top",
-        wrapText: col === 5,
+        wrapText: col === 5 || col === 6, // Account Name and Description
       };
       if (AMOUNT_COLUMNS.includes(col)) cell.numFmt = AMOUNT_FORMAT;
     });
   }
 
   // ---- the Total row ----
-  const total = ws.addRow(["Total :", "", "", "", "", "", "", report.txtTotalDebit, report.txtTotalCredit]);
+  const total = ws.addRow(["Total :", "", "", "", "", "", "", "", report.txtTotalDebit, report.txtTotalCredit]);
 
-  ws.mergeCells(total.number, 1, total.number, 7);
+  ws.mergeCells(total.number, 1, total.number, 8);
 
   total.eachCell({ includeEmpty: true }, (cell, col) => {
     cell.border = thin;

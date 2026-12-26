@@ -25,7 +25,7 @@ export const buildFinDocListPdf = async (report: PrintReport): Promise<Blob> => 
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
 
   const pageW = 210;
-  const margin = pdfMargin(15);
+  const margin = pdfMargin(10);
   const usable = pageW - margin.left - margin.right;
   const tableTop = stockReportTableTop(margin);
 

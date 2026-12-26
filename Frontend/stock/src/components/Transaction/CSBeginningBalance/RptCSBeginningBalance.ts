@@ -114,7 +114,7 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="6" class="info" style="border:0">${accountLineHtml(r)}</td></tr>
     <tr>
       <th>Branch</th><th>Document No.</th><th>Date</th>
-      <th class="r">Debit</th><th class="r">Credit</th><th class="desc">Description</th>
+      <th class="r">Debit Amt.</th><th class="r">Credit Amt.</th><th class="desc">Description</th>
     </tr>
   </thead>
   <tbody>

@@ -74,7 +74,7 @@ export const buildCSBeginningBalanceWorkbook = async (
 
   // ---- column labels (row 4) ----
   const head = ws.getRow(4);
-  head.values = ["Branch", "Document No.", "Date", "Debit", "Credit", "Description"];
+  head.values = ["Branch", "Document No.", "Date", "Debit Amt.", "Credit Amt.", "Description"];
   head.eachCell((cell, col) => {
     cell.font = { bold: true };
     cell.fill = HEAD_FILL;

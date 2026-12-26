@@ -12,7 +12,7 @@
 --                    1 By Document Date (From .. To)
 --
 -- Result, ordered by Document Date, Document Type, Document No., line:
---   fdate, fdoctypeno, faccountid, faccountname, fdescription, fdivid, fccid, fdebit, fcredit
+--   fdate, fdoctypeno, fslno (the Line of the report, as saved), faccountid, faccountname, fdescription, fdivid, fccid, fdebit, fcredit
 --   fdoctypeno = the Doc. No. shown in the report: tblfintrans.fdoctypeno as saved (e.g. BR/JD-26000001); when it is empty
 --                (older rows) it is the document type, "/" and the document no. (SI/JD-2600001)
 -- Every row of the document is a line (the cash/bank row too): it is the journal as it is posted.
@@ -110,6 +110,7 @@ BEGIN
     OPEN p_result FOR
         SELECT a.fdate::date                                   AS fdate,
                COALESCE(NULLIF(TRIM(a.fdoctypeno), ''), a.fdoctype || '/' || a.fdocno) AS fdoctypeno,
+               a.fslno,
                a.faccountid,
                COALESCE(b.faccountname, k.fcsaccountname)      AS faccountname,
                a.fdescription,

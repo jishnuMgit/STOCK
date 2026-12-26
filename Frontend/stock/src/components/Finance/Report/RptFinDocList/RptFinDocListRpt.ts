@@ -137,8 +137,8 @@ const amount = (value: number): Cell => ({ text: formatAmount(value), align: "ri
 const cashBankBlock = (d: FinDocListDocument, kind: "receipt" | "payment"): Block => [
   // the order of the Receipt screen: Branch | Type | Receipt No.;  Bank | Date;  Received From | Reference (the Reference label is
   // printed also when it is empty). Receipt No., Date and Reference start in the same column
-  // Type is in the middle of the page (it starts at 47.7% of the width, so its middle is the middle of the page, the Receipt No. at 68%)
-  info({ text: "", span: 3, parts: [`Branch : ${d.txtBranchName}`, `Type : ${d.txtType}`], partWeights: [47.7, 20.6] }, { text: `${kind === "receipt" ? "Receipt" : "Payment"} No. : ${d.txtDocNo}`, span: 2 }),
+  // Type is in the middle of the page (it starts at 47.7% of the width, so its middle is the middle of the page, the Receipt No. at 75%)
+  info({ text: "", span: 3, parts: [`Branch : ${d.txtBranchName}`, `Type : ${d.txtType}`], partWeights: [47.7, 27.6] }, { text: `${kind === "receipt" ? "Receipt" : "Payment"} No. : ${d.txtDocNo}`, span: 2 }),
   info({ text: `${d.txtType === "C" ? "Cash" : "Bank"} : ${d.txtCashBankName}`, span: 3 }, { text: `Date : ${d.txtDate}`, span: 2 }),
   info({ text: `${kind === "receipt" ? "Received From" : "Paid To"} : ${d.txtPartyName}`, span: 3 }, { text: `Reference : ${d.txtReference}`, span: 2 }),
   {
@@ -386,10 +386,10 @@ const noteBlock = (d: FinDocListDocument, layout: "creditNote" | "debitNote"): B
 
 // the column widths of each layout (the old reports', the labels widened where the 11 px text needs room)
 const WEIGHTS: Record<FinDocListLayout, number[]> = {
-  // Account ID 105 px, Div. ID 75 px and CC. ID 75 px, as the grid of the Receipt screen (185 mm of the page = 699 px)
-  receipt: [0.15, 0.426, 0.107, 0.107, 0.21],
-  payment: [0.15, 0.426, 0.107, 0.107, 0.21],
-  journal: [0.15, 0.336, 0.107, 0.107, 0.15, 0.15],
+  // Account ID as wide as in the Receivables report (12%); the amounts only as wide as they need, so the Account Name has the room
+  receipt: [0.12, 0.526, 0.107, 0.107, 0.14],
+  payment: [0.12, 0.526, 0.107, 0.107, 0.14],
+  journal: [0.12, 0.406, 0.107, 0.107, 0.13, 0.13],
   // the Line column is 3.6% of the table, as the Line column of the Stock Transfer print
   invoice: [0.036, 0.464, 0.1, 0.14, 0.12, 0.14],
   supplierInvoice: [0.036, 0.13, 0.254, 0.08, 0.08, 0.14, 0.12, 0.16],
@@ -463,9 +463,9 @@ export const buildHtml = (r: PrintReport) => {
     stockLook: true,
     reportInfo: r.txtReportInfo,
     orientation: "portrait",
-    marginLeft: "15mm",
+    marginLeft: "10mm", // as the right margin
     groupSelector: "td.group",
-    extra: `td, th { overflow-wrap: anywhere; } /* a long value without a space wraps inside its cell */ tr.info td { padding-bottom: 4px; } tr.gap td { height: 18px; border-bottom: 1px dotted #888; } tr.space, tr.space td { height: 10px; padding: 0; } tr.line td { padding-top: 10px; padding-bottom: 10px; vertical-align: top; } tr.line .d { display: block; margin-top: 6px; } tr.line:has(.d) td { padding-top: 8px; padding-bottom: 8px; } tbody.keep + tbody.keep tr:first-child { height: 39px; } tbody.keep + tbody.keep tr:first-child td { padding-top: 14px; } /* space under the dotted line before the next document */ .d { font-size: 10px; color: #333; } tr.info td.c { text-align: center; }`,
+    extra: `@media screen { html body { padding-left: 20px; padding-right: 20px; } } /* the same space on both sides in the Print Preview */ td, th { overflow-wrap: anywhere; } /* a long value without a space wraps inside its cell */ tr.info td { padding-bottom: 4px; } tr.gap td { height: 18px; border-bottom: 1px dotted #888; } tr.space, tr.space td { height: 10px; padding: 0; } tr.line td { padding-top: 10px; padding-bottom: 10px; vertical-align: top; } tr.line .d { display: block; margin-top: 6px; } tr.line:has(.d) td { padding-top: 8px; padding-bottom: 8px; } tbody.keep + tbody.keep tr:first-child { height: 39px; } tbody.keep + tbody.keep tr:first-child td { padding-top: 14px; } /* space under the dotted line before the next document */ .d { font-size: 10px; color: #333; } tr.info td.c { text-align: center; }`,
   })}
 </style>
 </head>
