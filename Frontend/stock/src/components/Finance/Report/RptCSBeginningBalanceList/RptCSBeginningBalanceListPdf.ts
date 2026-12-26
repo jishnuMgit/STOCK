@@ -25,9 +25,9 @@ export const buildCSBeginningBalanceListPdf = async (report: PrintReport): Promi
   const usable = PAGE_W - MARGIN.left - MARGIN.right;
 
   // ID | Name (the rest) | Div. ID | Balance
-  const idW = 34;
+  const idW = 23; // 12% and 14% of the table, as in the preview
   const divW = 22;
-  const balanceW = 38;
+  const balanceW = 27;
   // long text goes on to the next line (the stock document look cuts it short)
   const wrap = { overflow: "linebreak" as const };
   const columnStyles = {
