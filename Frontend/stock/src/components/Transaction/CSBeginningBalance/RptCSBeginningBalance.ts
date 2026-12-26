@@ -26,6 +26,8 @@ export type PrintReport = {
   lkpCSAccountName: string;
   // "Customer" or "Supplier": the word before the ID ("Customer/Supplier" when the server sends none)
   txtCSName?: string;
+  // "<Division ID>  <Division Name>": each division has its own balance ("" = without a division)
+  txtDivision?: string;
   // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page
   txtReportInfo: string;
   // "<user>  dd/mm/yyyy hh:mm" of the save - bottom right of every page, after "Created By :" (the print's own user and time are used when empty)
@@ -48,11 +50,11 @@ export const formatDate = (value: string | null | undefined) =>
 
 // spaced as the "Account" line of the General Ledger: two spaces each side of the colon, eight before the name
 export const accountLine = (r: PrintReport) =>
-  `${r.txtCSName || "Customer/Supplier"}  :  ${r.lkpCSAccountID}        ${r.lkpCSAccountName}`;
+  `${r.txtCSName || "Customer/Supplier"}  :  ${r.lkpCSAccountID}        ${r.lkpCSAccountName}${r.txtDivision ? `        Division  :  ${r.txtDivision}` : ""}`;
 
 // the same for the HTML page, where plain spaces would close up (the name can still go on to a second line)
 const accountLineHtml = (r: PrintReport) =>
-  `${esc(r.txtCSName || "Customer/Supplier")}&nbsp; : &nbsp;${esc(r.lkpCSAccountID)}${"&nbsp;".repeat(8)}${esc(r.lkpCSAccountName)}`;
+  `${esc(r.txtCSName || "Customer/Supplier")}&nbsp; : &nbsp;${esc(r.lkpCSAccountID)}${"&nbsp;".repeat(8)}${esc(r.lkpCSAccountName)}${r.txtDivision ? `${"&nbsp;".repeat(8)}Division&nbsp; : &nbsp;${esc(r.txtDivision)}` : ""}`;
 
 export const totalsOf = (rows: PrintRow[]) => ({
   debit: rows.reduce((sum, row) => sum + Number(row.txtDebit), 0),

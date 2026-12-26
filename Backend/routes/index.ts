@@ -84,6 +84,7 @@ import RptFinYearCloseBalRouter from "./Finance/Report/YearCloseBalance/RptFinYe
 import RptAuditJournalRouter from "./Finance/Report/GeneralLedger/RptAuditJournalRouter.js";
 import RptReceivablesRouter from "./Finance/Report/A_RandA_P/RptReceivablesRouter.js";
 import RptBalConfirmationRouter from "./Finance/Report/A_RandA_P/RptBalConfirmationRouter.js";
+import RptCSBeginningBalanceListRouter from "./Finance/Report/A_RandA_P/RptCSBeginningBalanceListRouter.js";
 import TransactionDeleteRouter from "./TransactionDeleteRouter.js";
 
 import RptPayablesRouter from "./Finance/Report/A_RandA_P/RptPayablesRouter.js";
@@ -185,6 +186,7 @@ router.use("/RptAuditJournal", RptAuditJournalRouter); // Audit Journal report
 router.use("/CustomerDivision", CustomerDivisionRouter); // Customer Division (Finance > Setup)
 router.use("/RptReceivables", RptReceivablesRouter);
 router.use("/RptBalConfirmation", RptBalConfirmationRouter);
+router.use("/RptCSBeginningBalanceList", RptCSBeginningBalanceListRouter);
 router.use("/transaction-delete", TransactionDeleteRouter);
 router.use("/RptPayables", RptPayablesRouter);
 router.use("/RptGL", RptGLRouter);
