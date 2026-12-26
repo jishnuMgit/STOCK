@@ -43,6 +43,7 @@ export const buildAuditJournalPdf = async (report: PrintReport): Promise<Blob> =
     [
       l.txtDate,
       l.txtDocNo,
+      l.txtLine,
       l.txtAccountID,
       l.txtAccountName,
       l.txtDescription,

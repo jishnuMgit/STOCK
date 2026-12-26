@@ -85,7 +85,7 @@ import SetDatabaseBackupPathPage from "../pages/Settings/SetDatabaseBackupPathPa
 import ChangeLoginYear from "../pages/Settings/ChangeLoginYearPage";
 import FinanceYearClose from "../pages/Utility/FinanceYearClose";
 import YearCloseStatusPage from "../pages/Utility/YearCloseStatusPage";
-import RptVerifyDocumentAccuracyPage from "../pages/Utility/RptVerifyDocumentAccuracyPage";
+import RptVerifyDocAccuracyPage from "../pages/Utility/RptVerifyDocAccuracyPage";
 import BranchPage from "../pages/Administration/BranchPage";
 import YearPage from "../pages/Administration/YearPage";
 import DocumentPage from "../pages/Administration/DocumentPage";
@@ -592,7 +592,7 @@ element={<RptAuditJournalPage/>}
           />
           <Route
             path="/Utility/RptVerifyDocAccuracy"
-            element={<RptVerifyDocumentAccuracyPage />}
+            element={<RptVerifyDocAccuracyPage />}
           />
           <Route
             path="/Utility/RptDocsAfterYearClose"

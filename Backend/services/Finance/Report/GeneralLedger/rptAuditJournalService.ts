@@ -43,6 +43,8 @@ export type AuditJournalLine = {
   txtDate: string;
   // the document type and number as saved, e.g. BR/JD-26000001 (fdoctypeno)
   txtDocNo: string;
+  // the line of the document as saved (fslno)
+  txtLine: string;
   txtAccountID: string;
   txtAccountName: string;
   txtDescription: string;
@@ -120,6 +122,7 @@ export const getAuditJournal = async (p: AuditJournalParams): Promise<AuditJourn
     txtDate: ddmmmyy(r.fdate),
     // the older procedure (before fdoctypeno) still returns the type and the number: shown the same way
     txtDocNo: text(r.fdoctypeno) || `${text(r.fdoctype)}/${text(r.fdocno)}`,
+    txtLine: text(r.fslno),
     txtAccountID: text(r.faccountid),
     txtAccountName: text(r.faccountname),
     txtDescription: text(r.fdescription),
