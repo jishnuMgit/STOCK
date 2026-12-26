@@ -5,6 +5,10 @@
 -- dbo.tblcsbg is not used any more. dbo.tblarap is not altered.
 -- The port of the old SP_frmCustBeginningBal.
 --
+-- EACH DIVISION HAS ITS OWN BALANCE: every mode works on the lines of one customer/supplier in ONE division
+-- (p_lkpdivid; empty = the lines without a division). The parameter was p_strdivid: with the new name the server
+-- cannot run against the old procedure, whose Delete would take away the lines of every division.
+--
 -- fdoctypeno ("BG/<Document No.>"), as on Receipt: built on the screen (utils/docTypeNo.ts getDocTypeNo), passed
 -- unchanged as p_strdoctypeno.
 -- =====================================================================
@@ -18,6 +22,11 @@ drop procedure if exists dbo.sp_pagecustsuppbeginningbalance(
 drop procedure if exists dbo.sp_pagecustsuppbeginningbalance(
     varchar, varchar, varchar, varchar, varchar, varchar, smallint, timestamp,
     numeric, numeric, varchar, varchar, varchar, timestamp, timestamp, refcursor, varchar);
+
+-- ... and the version with p_strdivid (one division for all the lines); also lets this file be run again
+drop procedure if exists dbo.sp_pagecustsuppbeginningbalance(
+    varchar, varchar, varchar, varchar, varchar, varchar, smallint, timestamp,
+    numeric, numeric, varchar, varchar, varchar, timestamp, timestamp, refcursor, varchar, varchar);
 
 -- modes: GHD header (lines, creator, posted)   GTL lines   S add one line   D1 delete one line   D delete all   T post
 create or replace procedure dbo.sp_pagecustsuppbeginningbalance(
@@ -38,7 +47,7 @@ create or replace procedure dbo.sp_pagecustsuppbeginningbalance(
     in p_dtpserverdate timestamp default null,
     inout p_result_cursor refcursor default 'cur_custsuppbeginningbalance',
     in p_strdoctypeno varchar(20) default null,
-    in p_strdivid varchar(4) default null
+    in p_lkpdivid varchar(4) default null
 )
 language plpgsql
 as $body$
@@ -49,6 +58,7 @@ declare
     v_gcs varchar(1);
     v_doctypeno varchar(20) := nullif(trim(p_strdoctypeno), '');
     v_modify boolean;
+    v_divid varchar(4) := coalesce(trim(p_lkpdivid), '');
 begin
 
     if p_strmode = 'GHD' then
@@ -66,7 +76,8 @@ begin
             from dbo.tblarap a
             where a.fcoid = p_pstrcoid
               and a.fdoctype = p_strdoctype
-              and a.fcsaccountid = p_strcsaccountid;
+              and a.fcsaccountid = p_strcsaccountid
+              and coalesce(trim(a.fdivid), '') = v_divid;
 
     elsif p_strmode = 'GTL' then
 
@@ -85,6 +96,7 @@ begin
             where a.fcoid = p_pstrcoid
               and a.fdoctype = p_strdoctype
               and a.fcsaccountid = p_strcsaccountid
+              and coalesce(trim(a.fdivid), '') = v_divid
             order by a.fslno;
 
     elsif p_strmode = 'S' then
@@ -128,7 +140,7 @@ begin
              case when v_modify then p_dtpcuserdate else coalesce(p_dtpserverdate, now()) end,
              case when v_modify then p_pstruserid else null end,
              case when v_modify then coalesce(p_dtpserverdate, now()) else null end,
-             nullif(trim(p_strdivid), ''));
+             nullif(v_divid, ''));
 
     elsif p_strmode = 'D1' then
 
@@ -137,6 +149,7 @@ begin
          where fcoid = p_pstrcoid
            and fdoctype = p_strdoctype
            and fcsaccountid = p_strcsaccountid
+           and coalesce(trim(fdivid), '') = v_divid
            and fslno = p_intslno;
 
     elsif p_strmode = 'D' then
@@ -144,7 +157,8 @@ begin
         delete from dbo.tblarap
          where fcoid = p_pstrcoid
            and fdoctype = p_strdoctype
-           and fcsaccountid = p_strcsaccountid;
+           and fcsaccountid = p_strcsaccountid
+           and coalesce(trim(fdivid), '') = v_divid;
 
     elsif p_strmode = 'T' then
 
@@ -152,7 +166,8 @@ begin
            set fpost = true
          where fcoid = p_pstrcoid
            and fdoctype = p_strdoctype
-           and fcsaccountid = p_strcsaccountid;
+           and fcsaccountid = p_strcsaccountid
+           and coalesce(trim(fdivid), '') = v_divid;
 
     end if;
 

@@ -75,16 +75,19 @@ export async function validateCSChange(data: {
   PstrCoID: string;
   PstrUserID: string;
   lkpCSAccountID: string;
+  // "" = the lines without a division: only the division being changed is looked at
+  lkpDivID: string;
 }): Promise<ValidationResult> {
   const result = await pool.query(
     `
     SELECT
-      EXISTS (SELECT 1 FROM dbo.tblarap WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2 AND fpost) AS "posted",
+      EXISTS (SELECT 1 FROM dbo.tblarap WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2
+                AND coalesce(trim(fdivid), '') = $4 AND fpost) AS "posted",
       (SELECT string_agg(DISTINCT fbrid, ', ') FROM dbo.tblarap
-        WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2
+        WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2 AND coalesce(trim(fdivid), '') = $4
           AND NOT dbo.userbranches($1, $3, fbrid)) AS "otherBranches"
     `,
-    [data.PstrCoID, data.lkpCSAccountID, data.PstrUserID]
+    [data.PstrCoID, data.lkpCSAccountID, data.PstrUserID, data.lkpDivID]
   );
 
   if (result.rows[0]?.posted) {
@@ -102,7 +105,7 @@ export async function validateCSChange(data: {
   return passed;
 }
 
-// a chosen Division must be one of the customer's
+// a chosen Division must be one of the customer's (or one that was removed and still has lines)
 export async function validateCSDivision(data: {
   PstrCoID: string;
   lkpCSAccountID: string;
@@ -110,7 +113,12 @@ export async function validateCSDivision(data: {
 }): Promise<ValidationResult> {
   if (data.lkpDivID === "") return passed;
 
-  const division = await pool.query(`SELECT 1 FROM dbo.fillcustomerdivisions($1, $2) WHERE fdivid = $3`, [
+  const division = await pool.query(
+    `SELECT 1 FROM dbo.fillcustomerdivisions($1, $2) WHERE trim(fdivid) = $3
+     UNION ALL
+     SELECT 1 FROM dbo.tblarap WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2 AND trim(fdivid) = $3
+     LIMIT 1`,
+    [
     data.PstrCoID,
     data.lkpCSAccountID,
     data.lkpDivID,
