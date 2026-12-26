@@ -32,10 +32,10 @@ export const buildCSBeginningBalanceListWorkbook = async (
   });
 
   ws.columns = [
-    { width: 18 }, // ID
-    { width: 48 }, // Name
+    { width: 13 }, // ID
+    { width: 57 }, // Name
     { width: 12 }, // Div. ID
-    { width: 20 }, // Balance
+    { width: 16 }, // Balance
   ];
 
   // ---- company / heading (rows 1-2) ----
