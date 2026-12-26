@@ -131,17 +131,21 @@ function buildFilters(p: ZatcaSearchParams) {
   const yr = lit(asId("year", p.year));
   const stock: string[] = [`fcoid = ${co}`, `fyear = ${yr}`];
   const fin: string[] = [`fcoid = ${co}`, `fyear = ${yr}`];
+  // tblinvoice (INV / RCN): customer = fcustomerid, issue date = fcuserdate
+  const sales: string[] = [`fcoid = ${co}`, `fyear = ${yr}`];
 
   if (p.docMode === "one") {
     const t = lit(asId("document type", p.docType));
     stock.push(`fdoctype = ${t}`);
     fin.push(`fdoctype = ${t}`);
+    sales.push(`fdoctype = ${t}`);
   }
 
   if (p.branchId) {
     const b = lit(asId("branch", p.branchId));
     stock.push(`fbrid = ${b}`);
     fin.push(`fbrid = ${b}`);
+    sales.push(`fbrid = ${b}`);
   }
 
   if (p.filterBy === "no") {
@@ -149,15 +153,18 @@ function buildFilters(p: ZatcaSearchParams) {
     const to = lit(asId("to document no.", p.toDocNo || p.fromDocNo));
     stock.push(`fdocno >= ${from}`, `fdocno <= ${to}`);
     fin.push(`fdocno >= ${from}`, `fdocno <= ${to}`);
+    sales.push(`fdocno >= ${from}`, `fdocno <= ${to}`);
   } else {
     const f = lit(asDate("from date", p.fromDate));
     const t = lit(asDate("to date", p.toDate));
     if (p.dateBasis === "issue") {
       stock.push(`finvdatetime::date >= ${f}::date`, `finvdatetime::date <= ${t}::date`);       
       fin.push(`fcuserdate::date >= ${f}::date`, `fcuserdate::date <= ${t}::date`);
+      sales.push(`fcuserdate::date >= ${f}::date`, `fcuserdate::date <= ${t}::date`);
     } else {
       stock.push(`fdate >= ${f}::date`, `fdate <= ${t}::date`);
       fin.push(`fdate >= ${f}::date`, `fdate <= ${t}::date`);
+      sales.push(`fdate >= ${f}::date`, `fdate <= ${t}::date`);
     }
   }
 
@@ -165,9 +172,14 @@ function buildFilters(p: ZatcaSearchParams) {
     const c = lit(asId("customer", p.customerId));
     stock.push(`fcsaccountid = ${c}`);
     fin.push(`faccountid = ${c}`);
+    sales.push(`fcustomerid = ${c}`);
   }
 
-  return { filter: stock.join(" AND "), finFilter: fin.join(" AND ") };
+  return {
+    filter: stock.join(" AND "),
+    finFilter: fin.join(" AND "),
+    salesFilter: sales.join(" AND "),
+  };
 }
 
 /* =========================================================
@@ -178,19 +190,21 @@ function buildFilters(p: ZatcaSearchParams) {
 export async function getZATCASubmissionListService(
   p: ZatcaSearchParams
 ): Promise<ZatcaSubmissionRow[]> {
-  const { filter, finFilter } = buildFilters(p);
+  const { filter, finFilter, salesFilter } = buildFilters(p);
   const client: PoolClient = await pool.connect();
 
   try {
     await client.query("BEGIN");
     await client.query(
-      `CALL dbo.sp_pagezatcafilesubmission($1, $2::smallint, $3, $4, $5, 'zatcafilesubmission_cursor')`,
+      `CALL dbo.sp_pagezatcafilesubmission($1, $2::smallint, $3, $4, $5, 'zatcafilesubmission_cursor', $6, $7)`,
       [
         "G",
         p.docMode === "one" ? 0 : 1,
         p.docMode === "one" ? p.docType : null,
         filter,
         finFilter,
+        salesFilter, // INV
+        salesFilter, // RCN: same table and columns, the proc keeps each to its own type
       ]
     );
     const result = await client.query(`FETCH ALL FROM "zatcafilesubmission_cursor"`);
@@ -352,6 +366,14 @@ export async function submitZATCADocumentsService(
           status: out.status,
         });
         await saveHistory("M", ctx, doc, null);
+        // INV / RCN live in tblinvoice: flag them here so they leave the pending list
+        if (doc.docType === "INV" || doc.docType === "RCN") {
+          await pool.query(
+            `UPDATE dbo.tblinvoice SET fzatcacleared = true
+             WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND fdoctype = $4 AND fdocno = $5`,
+            [coId, year, doc.brId, doc.docType, doc.docNo]
+          );
+        }
 
         // Export_A3PDFWithXMLAttach: the document is already with ZATCA, so a PDF problem
         // must not turn it into a rejection - it is reported next to the result instead
