@@ -50,6 +50,8 @@ export interface SaveInput extends DocKeyInput {
   /** fdoctypeno, built by the frontend (getDocTypeNo) */
   docTypeNo?: string;
   date: string; // yyyy-mm-dd
+  /** the Sales Invoice being refunded (tblinvoice.fsino) */
+  salesInvoiceNo?: string;
   /* Amt. Ex. VAT per VAT Slab, as calculated by the screen */
   TotNtAmt?: number;
   TotSAmt?: number;
@@ -213,6 +215,7 @@ const readDocument = async (
         brId,
         docNo,
         date: ymd(h.fdate),
+        salesInvoiceNo: str(h.fsino),
         customerId: str(h.fcustomerid),
         refNo: str(h.freference),
         paymentTerms: str(h.fpaymentterms),
@@ -258,6 +261,7 @@ const validateAndTotal = (input: SaveInput) => {
     throw new ServiceError(400, "Please select 'Customer ID'");
 
   const checks: [string, string, number][] = [
+    ["Sales Invoice No.", normDocNo(input.salesInvoiceNo), LEN.docNo],
     ["Reference", str(input.refNo), LEN.ref],
     ["Payment Terms", str(input.paymentTerms), LEN.terms],
     ["Note", str(input.note), LEN.note],
@@ -446,6 +450,7 @@ export const saveCreditNote = async (ctx: Ctx, input: SaveInput) => {
       numtotsamt: slabTotals.TotSAmt,
       numtotzamt: slabTotals.TotZAmt,
       strdoctypeno: `${DOC_TYPE}/${docNo}`,
+      strsino: normDocNo(input.salesInvoiceNo),
     };
     const lineArgs = (l: (typeof lines)[number]) => ({
       intslno: l.slNo,

@@ -19,7 +19,7 @@ const BASE = "/credit-note";
 export type CreditNoteHeader = {
   brId: string;
   docNo: string;
-  /** used to copy the items of a Sales Invoice; not stored */
+  /** the Sales Invoice being refunded */
   salesInvoiceNo: string;
   date: string; // DD-MM-YYYY
   customerId: string;
@@ -93,6 +93,7 @@ type DocumentApi = {
     brId: string;
     docNo: string;
     date: string; // yyyy-mm-dd
+    salesInvoiceNo?: string;
     customerId: string;
     refNo: string;
     paymentTerms: string;
@@ -144,7 +145,7 @@ const fetchDocument = async (
     header: {
       brId: s(d.header.brId),
       docNo: s(d.header.docNo),
-      salesInvoiceNo: "",
+      salesInvoiceNo: s(d.header.salesInvoiceNo),
       date: d.header.date
         ? dayjs(d.header.date, API_DATE_FORMAT).format(UI_DATE_FORMAT)
         : "",
@@ -257,6 +258,7 @@ export const useCreditNote = () => {
             docNo,
             docTypeNo: getDocTypeNo(CREDIT_NOTE_DOC_TYPE, docNo),
             date: date.isValid() ? date.format(API_DATE_FORMAT) : "",
+            salesInvoiceNo: header.salesInvoiceNo,
             customerId: header.customerId,
             refNo: header.refNo,
             paymentTerms: header.paymentTerms,
