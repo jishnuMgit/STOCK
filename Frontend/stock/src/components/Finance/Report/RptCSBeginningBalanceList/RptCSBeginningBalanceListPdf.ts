@@ -15,7 +15,7 @@ import { REPORT_STYLE } from "../../../common/reportStyle";
 import { REPORT_HEADING, balanceText, columnLabels, type PrintReport } from "./RptCSBeginningBalanceListRpt";
 
 const PAGE_W = 210; // A4 portrait, mm
-const MARGIN = { top: 12, right: 10, bottom: 14, left: 12 };
+const MARGIN = { top: 12, right: 10, bottom: 14, left: 20 };
 // below company / heading / the line of "Page x of y"
 const TABLE_TOP = MARGIN.top + 25 + REPORT_STYLE.pdf.titleGap + REPORT_STYLE.pdf.tableGap - 4.5;
 
@@ -25,9 +25,9 @@ export const buildCSBeginningBalanceListPdf = async (report: PrintReport): Promi
   const usable = PAGE_W - MARGIN.left - MARGIN.right;
 
   // ID | Name (the rest) | Div. ID | Balance
-  const idW = 23; // 12% and 14% of the table, as in the preview
+  const idW = 22; // 12% and 14% of the table, as in the preview
   const divW = 22;
-  const balanceW = 27;
+  const balanceW = 25;
   // long text goes on to the next line (the stock document look cuts it short)
   const wrap = { overflow: "linebreak" as const };
   const columnStyles = {

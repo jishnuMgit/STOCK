@@ -24,7 +24,7 @@ export const buildAuditJournalPdf = async (report: PrintReport): Promise<Blob> =
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
 
   const pageW = 297;
-  const margin = pdfMargin(12);
+  const margin = pdfMargin(20);
   const usable = pageW - margin.left - margin.right;
   const tableTop = stockReportTableTop(margin);
 
