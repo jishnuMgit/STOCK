@@ -1,6 +1,6 @@
 -- PROCEDURE: dbo.sp_pageinvoicecreditnote(character varying, character varying, character varying, character varying, character varying, character varying, timestamp without time zone, character varying, character varying, character varying, character varying, smallint, character varying, character varying, numeric, numeric, numeric, numeric, numeric, numeric, numeric, smallint, character varying, character varying, character varying, character varying, numeric, numeric, numeric, refcursor)
 
--- DROP PROCEDURE IF EXISTS dbo.sp_pageinvoicecreditnote(character varying, character varying, character varying, character varying, character varying, character varying, timestamp without time zone, character varying, character varying, character varying, character varying, smallint, character varying, character varying, numeric, numeric, numeric, numeric, numeric, numeric, numeric, smallint, character varying, character varying, character varying, character varying, numeric, numeric, numeric, refcursor);
+ DROP PROCEDURE IF EXISTS dbo.sp_pageinvoicecreditnote(character varying, character varying, character varying, character varying, character varying, character varying, timestamp without time zone, character varying, character varying, character varying, character varying, smallint, character varying, character varying, numeric, numeric, numeric, numeric, numeric, numeric, numeric, smallint, character varying, character varying, character varying, character varying, numeric, numeric, numeric, refcursor);
 
 CREATE OR REPLACE PROCEDURE dbo.sp_pageinvoicecreditnote(
 	IN p_strmode character varying,
@@ -28,7 +28,7 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pageinvoicecreditnote(
 	IN p_pstruserid character varying DEFAULT NULL::character varying,
 	IN p_strdoctypeno character varying DEFAULT NULL::character varying,
 	IN p_strbusinesstype character varying DEFAULT NULL::character varying,
-	IN p_strsinvno character varying DEFAULT NULL::character varying,
+	IN p_strsino character varying DEFAULT NULL::character varying,
 	IN p_numtotntamt numeric DEFAULT 0,
 	IN p_numtotsamt numeric DEFAULT 0,
 	IN p_numtotzamt numeric DEFAULT 0,
@@ -53,7 +53,7 @@ BEGIN
         WHEN 'GHD' THEN
 
             OPEN p_result_cursor FOR
-            SELECT DISTINCT fdocno, fdate, fcustomerid, freference, fpaymentterms, fnote
+            SELECT DISTINCT fdocno, fdate, fcustomerid, freference, fpaymentterms, fnote, fsino
             FROM dbo.tblinvoice
             WHERE fcoid = p_pstrcoid AND fyear = p_pstryear AND fbrid = p_strbrid
               AND fdoctype = p_strdoctype AND fdocno = p_strinvno;
@@ -78,7 +78,7 @@ BEGIN
                 ftotamtexvat, ftotvatamt, ftotamtinvat,
                 ftotntamt, ftotsamt, ftotzamt,
                 fdiscamt,
-                fcuserid, fcuserdate
+                fsino, fcuserid, fcuserdate
             )
             VALUES
             (
@@ -88,7 +88,7 @@ BEGIN
                 p_numnetdocamtwovat, p_numvatamt, p_numnetamt,
                 p_numtotntamt, p_numtotsamt, p_numtotzamt,
                 0,
-                p_pstruserid, CURRENT_TIMESTAMP
+                NULLIF(TRIM(p_strsino), ''), p_pstruserid, CURRENT_TIMESTAMP
             );
 
         -- modify the header (on every line)
@@ -108,6 +108,7 @@ BEGIN
                 ftotntamt = p_numtotntamt,
                 ftotsamt = p_numtotsamt,
                 ftotzamt = p_numtotzamt,
+                fsino = NULLIF(TRIM(p_strsino), ''),
                 fmuserid = p_pstruserid,
                 fmuserdate = CURRENT_TIMESTAMP
             WHERE fcoid = p_pstrcoid AND fyear = p_pstryear AND fbrid = p_strbrid
