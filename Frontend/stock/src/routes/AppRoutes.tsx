@@ -4,8 +4,6 @@ import SetDocumentNo from "../pages/Settings/SetDocumentNoPage";
 import ProtectedRoute from "./ProtectedRoutes";
 import SetBranchInfo from "../pages/Settings/SetBranchInfoPage";
 import PublicRoute from "./PublicRoute";
-import GeneralDashboard from "../pages/Dashboard/General/index";
-import SalesDashboard from "../pages/Dashboard/Sales/index";
 import CustomerList from "../pages/Finance/Setup/CustomerListPage";
 import ChartOfAccountList from "../pages/Finance/Setup/COAListPage";
 import UserLogin from "../pages/Security/UserLogin/UserLoginPage";
@@ -178,14 +176,9 @@ const AppRoutes = () => {
         {/* Protected - everything below requires login */}
         <Route element={<ProtectedRoute />}>
           {/* Home */}
-          {/* Home -> dashboard */}
-          <Route path="/" element={<Navigate to="/dashboard/general" replace />} />
+          <Route path="/" element={<div className="h-full w-full bg-slate-100" />} />
 
           <Route path="/dev/delete" element={<Deletepage />} />
-
-          {/* DASHBOARD */}
-          <Route path="/dashboard/general" element={<GeneralDashboard />} />
-          <Route path="/dashboard/sales" element={<SalesDashboard />} />
 
           {/* ================= FINANCE - TRANSACTION ================= */}
           <Route

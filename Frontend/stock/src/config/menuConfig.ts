@@ -52,7 +52,13 @@ export const MENU_PLACED_AFTER: Record<string, string> = {
    (mnuRptStock) is left out of the menu.
 ========================================================= */
 
-export const HIDDEN_MENU_NAMES: readonly string[] = ["mnuRptStock"];
+export const HIDDEN_MENU_NAMES: readonly string[] = [
+  "mnuRptStock",
+  // Dashboard and its submenu are not shown in the navigation
+  "mnuDashboard",
+  "mnuGeneralDashboard",
+  "mnuSalesDashboard",
+];
 
 export const menuRouteMap: Record<string, string> = {
   /* =========================================================
@@ -126,14 +132,6 @@ Sales-REPORT
   mnurptZATCADoxStatus: "/ZATCA/Transaction/RptZatcaDocumentStatus",
 
   mnuZATCADoxPath: "/ZATCA/Setup/SetZATCADocumentPath",
-
-  /* =========================================================
-   DASHBOARD
-========================================================= */
-
-  mnuGeneralDashboard: "/dashboard/general",
-  mnuSalesDashboard: "/dashboard/sales",
-
 
   /* =========================================================
      FINANCE 
