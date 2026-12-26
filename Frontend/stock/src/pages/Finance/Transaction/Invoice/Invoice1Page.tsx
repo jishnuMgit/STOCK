@@ -634,7 +634,7 @@ const Invoice1Page: React.FC = () => {
 
       const ok = await confirm({
         title: "Invoice",
-        message: `Do you want to delete line ${index + 1}?`,
+        message: `Do you want to delete Line ${index + 1}?`,
         confirmLabel: "Yes",
         cancelLabel: "No",
       });
