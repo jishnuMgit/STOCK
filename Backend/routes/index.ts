@@ -41,7 +41,6 @@ import AdministrationYearRouter from "./Administration/YearRouter.js";
 import AdministrationDocumentRouter from "./Administration/DocumentRouter.js";
 import GLBeginningBalanceRouter from "./Finance/Transaction/GLBeginningBalance/GLBeginningBalanceRouter.js";
 import CSBeginningBalanceRouter from "./Finance/Transaction/CSBeginningBalance/CSBeginningBalanceRouter.js";
-import CSBeginningBalanceListRouter from "./Finance/Transaction/CSBeginningBalanceList/CSBeginningBalanceListRouter.js";
 import StockTransferRouter from "./Sales/Transaction/StockTransferRouter.js";
 import StockAdjustmentRouter from "./Sales/Transaction/StockAdjustmentRouter.js";
 import StockDocumentPostRouter from "./Sales/Transaction/StockDocumentPostRouter.js";
@@ -85,6 +84,7 @@ import RptFinYearCloseBalRouter from "./Finance/Report/YearCloseBalance/RptFinYe
 import RptAuditJournalRouter from "./Finance/Report/GeneralLedger/RptAuditJournalRouter.js";
 import RptReceivablesRouter from "./Finance/Report/A_RandA_P/RptReceivablesRouter.js";
 import RptBalConfirmationRouter from "./Finance/Report/A_RandA_P/RptBalConfirmationRouter.js";
+import RptCSBeginningBalanceListRouter from "./Finance/Report/A_RandA_P/RptCSBeginningBalanceListRouter.js";
 import TransactionDeleteRouter from "./TransactionDeleteRouter.js";
 
 import RptPayablesRouter from "./Finance/Report/A_RandA_P/RptPayablesRouter.js";
@@ -144,7 +144,6 @@ router.use("/AdministrationYear", AdministrationYearRouter);
 router.use("/AdministrationDocument", AdministrationDocumentRouter);
 router.use("/GLBeginningBalance", GLBeginningBalanceRouter);
 router.use("/CSBeginningBalance", CSBeginningBalanceRouter);
-router.use("/CSBeginningBalanceList", CSBeginningBalanceListRouter);
 router.use("/StockTransfer", StockTransferRouter);
 router.use("/StockAdjustment", StockAdjustmentRouter);
 router.use("/StockDocumentPost", StockDocumentPostRouter);
@@ -187,6 +186,7 @@ router.use("/RptAuditJournal", RptAuditJournalRouter); // Audit Journal report
 router.use("/CustomerDivision", CustomerDivisionRouter); // Customer Division (Finance > Setup)
 router.use("/RptReceivables", RptReceivablesRouter);
 router.use("/RptBalConfirmation", RptBalConfirmationRouter);
+router.use("/RptCSBeginningBalanceList", RptCSBeginningBalanceListRouter);
 router.use("/transaction-delete", TransactionDeleteRouter);
 router.use("/RptPayables", RptPayablesRouter);
 router.use("/RptGL", RptGLRouter);

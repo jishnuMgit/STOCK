@@ -1,10 +1,10 @@
-// RptCSBeginningBalanceList.ts
+// RptCSBeginningBalanceListRpt.ts
 // The printed page of the C/S Beginning Balance List: A4 portrait, company name, heading, then
 // ID / Name / Div. ID / Balance - one row for each customer or supplier. "Page x of y" top right
 // and "Printed By : ..." bottom right of every page. Printed through components/common/printHtml.
 
-import { cssStr, esc, printHtmlDocument } from "../../common/printHtml";
-import { documentPrintCss } from "../../common/reportStyle";
+import { cssStr, esc, printHtmlDocument } from "../../../common/printHtml";
+import { documentPrintCss } from "../../../common/reportStyle";
 
 // one line of the report (names = the server's response keys)
 export type PrintRow = {
