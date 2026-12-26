@@ -1,0 +1,1 @@
+ALTER TABLE dbo.tblinvoice ADD COLUMN IF NOT EXISTS fsino character varying(14);

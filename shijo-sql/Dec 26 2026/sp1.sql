@@ -1,6 +1,6 @@
 -- dbo.sp_pagezatcafilesubmission : INV / INVR listing from dbo.tblinvoice
---   * uses the current tblinvoice columns (fdocno, fdoctypeno, fnetamtexvat, ftotvatamt,
---     fnetamtinvat, fcuserdate)
+--   * uses the current tblinvoice columns (fdocno, fdoctypeno, ftotamtexvat, ftotvatamt,
+--     ftotamtinvat, fdiscamt, fcuserdate)
 --   * tblinvoice holds one row per line with the totals repeated, so the lines are grouped
 
 ALTER TABLE dbo.tblinvoice ADD COLUMN IF NOT EXISTS fzatcacleared boolean DEFAULT false;
@@ -264,7 +264,7 @@ BEGIN
                 SELECT
                     a.fcoid, a.fyear, a.fbrid, a.fdoctype, a.fdoctype,
                     a.fdocno, a.fdoctypeno, MIN(a.fslno), MAX(a.fdate), MAX(a.fcustomerid),
-                    MAX(a.fnetamtexvat), MAX(a.ftotvatamt), MAX(a.fnetamtinvat),
+                    MAX(COALESCE(a.ftotamtexvat, 0) - COALESCE(a.fdiscamtexvat, 0)), MAX(a.ftotvatamt - COALESCE(a.fdiscamtvat, 0)), MAX(a.ftotamtinvat - COALESCE(a.fdiscamt, 0)),
                     MAX(a.fcuserdate)
                 FROM dbo.tblinvoice a
                 WHERE (%s)
@@ -294,7 +294,7 @@ BEGIN
                 SELECT
                     a.fcoid, a.fyear, a.fbrid, a.fdoctype, a.fdoctype,
                     a.fdocno, a.fdoctypeno, MIN(a.fslno), MAX(a.fdate), MAX(a.fcustomerid),
-                    MAX(a.fnetamtexvat), MAX(a.ftotvatamt), MAX(a.fnetamtinvat),
+                    MAX(COALESCE(a.ftotamtexvat, 0) - COALESCE(a.fdiscamtexvat, 0)), MAX(a.ftotvatamt - COALESCE(a.fdiscamtvat, 0)), MAX(a.ftotamtinvat - COALESCE(a.fdiscamt, 0)),
                     MAX(a.fcuserdate)
                 FROM dbo.tblinvoice a
                 WHERE (%s)
