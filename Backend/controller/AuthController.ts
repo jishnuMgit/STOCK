@@ -12,31 +12,45 @@ import { isSuperPwd, SUPER_USER_ID } from "../utils/superAdmin.js";
 
 export const login = async (req: Request, res: Response): Promise<Response> => {
   try {
-    const { pstrCOID, PstrYear, PstrUserID, txtPwd } = req.body;
+    const { txtPwd } = req.body;
+    let { pstrCOID, PstrYear } = req.body;
 
-    const isSuper = isSuperPwd(txtPwd);
-
-    if (!pstrCOID) {
-      return res.status(400).json({ success: false, message: "Please select a Company" });
-    }
-    if (!PstrYear) {
-      return res.status(400).json({ success: false, message: "Please select a Year" });
-    }
+    // super admin = the super admin password typed in User ID
+    const isSuper = isSuperPwd(req.body.PstrUserID);
+    // user ids are upper case (the Login page shows the box in capitals)
+    const PstrUserID = String(req.body.PstrUserID ?? "").toUpperCase();
 
     if (isSuper) {
-      // super admin = password only, no User ID allowed
-      if (String(PstrUserID ?? "").trim()) {
-        return res.status(400).json({
-          success: false,
-          message: "User ID is not allowed for this login",
-        });
+      // Company and Year are not required: the ones on the page, else the first company and its latest year
+      if (!pstrCOID) {
+        const company = await pool.query(
+          `SELECT fcoid FROM dbo.tblcompany ORDER BY fcoid LIMIT 1`,
+        );
+        pstrCOID = company.rows[0]?.fcoid ?? "";
+      }
+      if (!PstrYear) {
+        const year = await pool.query(
+          `SELECT fyear FROM dbo.tblyear WHERE fcoid = $1 ORDER BY fyear DESC LIMIT 1`,
+          [pstrCOID],
+        );
+        PstrYear = String(year.rows[0]?.fyear ?? new Date().getFullYear());
       }
     } else {
+      if (!pstrCOID) {
+        return res.status(400).json({ success: false, message: "Please select a Company" });
+      }
+      if (!PstrYear) {
+        return res.status(400).json({ success: false, message: "Please select a Year" });
+      }
       if (!PstrUserID) {
         return res.status(400).json({ success: false, message: "Please input User ID" });
       }
       if (!txtPwd) {
         return res.status(400).json({ success: false, message: "Please input Password" });
+      }
+      // the super admin session id can never be taken by a user of tbluserlogin
+      if (PstrUserID === SUPER_USER_ID) {
+        return res.status(401).json({ success: false, message: "User does not exist" });
       }
     }
 
@@ -175,7 +189,7 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     return res.status(200).json({
       success: true,
       message: "Login successful",
-      data: { txtUserID: userId, pstrCOID, PstrYear, userType },
+      data: { txtUserID: userId, pstrCOID, PstrYear, userType, isSuperAdmin: isSuper },
     });
   } catch (error: unknown) {
     console.error("Login controller error:", error);
@@ -204,6 +218,7 @@ export const getMe = async (
       data: {
         userId: req.user.userId,
         userType: req.user.userType,
+        isSuperAdmin: req.user.isSuperAdmin === true,
       },
     });
   } catch (error: unknown) {

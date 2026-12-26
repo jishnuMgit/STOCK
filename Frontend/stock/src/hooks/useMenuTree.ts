@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useMenus } from "./useMenus";
+import { useAuth } from "./useAuth";
 import { buildMenuTree } from "../utils/buildMenuTree";
 import {
   ADMINISTRATION_NODE,
@@ -10,7 +11,8 @@ import {
 export function useMenuTree() {
   const { menus, loading, error } = useMenus();
 
-  const userType = useMemo(() => localStorage.getItem("userType"), []);
+  // asked from the server session, not from localStorage
+  const isSuperAdmin = useAuth().user?.isSuperAdmin === true;
 
   const menuTree = useMemo(() => {
     const tree = buildMenuTree(
@@ -20,12 +22,12 @@ export function useMenuTree() {
 
     // Finance > Transaction > Match
 
-    if (userType === "AU") {
+    if (isSuperAdmin) {
       tree.push(ADMINISTRATION_NODE);
     }
 
     return tree;
-  }, [menus, userType]);
+  }, [menus, isSuperAdmin]);
 
   return { menuTree, loading, error };
 }

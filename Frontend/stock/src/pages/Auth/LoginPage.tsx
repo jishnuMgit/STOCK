@@ -66,7 +66,6 @@ const LoginPage: React.FC = () => {
       return;
     }
 
-    localStorage.setItem("PstrUserID", userId.trim() || "SUPERADMIN");
     toast.success(result.message || "Login successful");
 
     navigate("/");
@@ -112,6 +111,7 @@ const LoginPage: React.FC = () => {
                   name="userId"
                   maxLength={30}
                   onChange={(e) => setUserId(e.target.value.toUpperCase())}
+                  autoComplete="off"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
@@ -149,7 +149,6 @@ const LoginPage: React.FC = () => {
                     }
                   }}
                   className="w-full bg-transparent px-4 text-[14px] text-slate-800 outline-none"
-                  required
                 />
                 <button
                   type="button"
@@ -180,7 +179,6 @@ const LoginPage: React.FC = () => {
                     name="company"
                     onChange={(e) => setCompanyId(e.target.value)}
                     className="h-full w-full cursor-pointer appearance-none bg-white px-4 pr-10 text-[14px] text-slate-800 outline-none"
-                    required
                     disabled={companiesLoading}
                   >
                     {companiesLoading ? (
@@ -217,7 +215,6 @@ const LoginPage: React.FC = () => {
                     name="year"
                     onChange={(e) => setYear(e.target.value)}
                     className="h-full w-full cursor-pointer appearance-none bg-white px-4 pr-10 text-[14px] text-slate-800 outline-none"
-                    required
                     disabled={
                       yearsLoading || (!companyId && !companies[0]?.fCoID)
                     }

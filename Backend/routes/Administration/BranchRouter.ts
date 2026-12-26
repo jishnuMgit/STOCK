@@ -1,6 +1,6 @@
 import express from "express";
 
-import { authenticate } from "../../middleware/authMiddleware.js";
+import { authenticate, requireSuperAdmin } from "../../middleware/authMiddleware.js";
 import {
   getBranch,
   saveBranch,
@@ -8,9 +8,11 @@ import {
 
 const router = express.Router();
 
+router.use(authenticate, requireSuperAdmin);
+
 // behind the session check: the user (and so "is this the administrator?")
 // comes from the session
-router.get("/getBranch", authenticate, getBranch);
-router.post("/saveBranch", authenticate, saveBranch);
+router.get("/getBranch", getBranch);
+router.post("/saveBranch", saveBranch);
 
 export default router;
