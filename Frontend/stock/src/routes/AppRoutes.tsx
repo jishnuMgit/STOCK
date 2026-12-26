@@ -21,6 +21,7 @@ import StockTransfer from "../pages/Sales/Transaction/stock/StockTransferPage";
 import GLBeginningBalance from "../pages/Finance/Transaction/GLBeginningBalance/GLBeginningBalancePage";
 import ItemGroupPage from "../pages/Purchase/Setup/ItemGroupPage";
 import CompanyPage from "../pages/Administration/CompanyPage";
+import SuperAdminRoute from "./SuperAdminRoute";
 import StockAdjustmentPage from "../pages/Sales/Transaction/stock/StockAdjustmentPage";
 import SetDefaultBranch from "../pages/Settings/SetDefaultBranchPage";
 import SetActivePeriod from "../pages/Settings/SetActivePeriodPage";
@@ -603,10 +604,12 @@ element={<RptAuditJournalPage/>}
 
           {/* ================= ADMINISTRATION ================= */}
 
-          <Route path="/Administration/CompanyPage" element={<CompanyPage />} />
-          <Route path="/Administration/Branch" element={<BranchPage />} />
-          <Route path="/Administration/Year" element={<YearPage />} />
-          <Route path="/Administration/Document" element={<DocumentPage />} />
+          <Route element={<SuperAdminRoute />}>
+            <Route path="/Administration/CompanyPage" element={<CompanyPage />} />
+            <Route path="/Administration/Branch" element={<BranchPage />} />
+            <Route path="/Administration/Year" element={<YearPage />} />
+            <Route path="/Administration/Document" element={<DocumentPage />} />
+          </Route>
 
           {/* ================= DEV ================= */}
 

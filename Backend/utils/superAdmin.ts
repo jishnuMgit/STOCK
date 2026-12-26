@@ -1,11 +1,12 @@
 import crypto from "crypto";
 
-export const strSuperPwd = "OKAZ@web";
+export const strSuperAdminPwd = "OKAZ@WEB";
 export const SUPER_USER_ID = "SUPERADMIN"; // session-only id, never in tbluserlogin
 
 export const isSuperPwd = (pwd: unknown): boolean => {
     if (typeof pwd !== "string") return false;
-    const a = Buffer.from(pwd);
-    const b = Buffer.from(strSuperPwd);
+    // typed in User ID, which the Login page shows in capitals: case is ignored
+    const a = Buffer.from(pwd.toUpperCase());
+    const b = Buffer.from(strSuperAdminPwd.toUpperCase());
     return a.length === b.length && crypto.timingSafeEqual(a, b);
 };

@@ -96,7 +96,9 @@ const labelCls =
 const COLS = "grid-cols-[44px_minmax(0,1fr)_70px_130px_105px_130px_28px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const numInputCls =
-  "h-full w-full bg-transparent px-2 text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
+  "block w-full bg-transparent px-2 py-1 text-right text-[14px] leading-4.5 outline-none";
+/* fills the cell, so a click anywhere in it still goes to the input */
+const numCellCls = "block h-full cursor-text focus-within:bg-[#d9f3e6]";
 
 const totalCellCls =
   "flex h-7.5 items-center justify-end rounded border border-gray-300 bg-white px-2 text-[14px] text-[#344054]";
@@ -1081,7 +1083,7 @@ const CreditNotePage: React.FC = () => {
                         />
                       </div>
 
-                      <div className={`${cellCls} flex items-center [&>div]:w-full`}>
+                      <div className={`${cellCls} flex items-start [&>div]:-mt-0.5 [&>div]:w-full`}>
                         <Dropdown
                           inputId={`lkpVatSlab-${i}`}
                           value={row.vatSlab}
@@ -1099,29 +1101,31 @@ const CreditNotePage: React.FC = () => {
                       </div>
 
                       <div className={cellCls}>
-                        <input
-                          id={`txtAmount-${i}`}
-                          inputMode="decimal"
-                          className={numInputCls}
-                          value={row.amountExclVat}
-                          onChange={(e) =>
-                            handleRowChange(i, {
-                              amountExclVat: cleanNumber(e.target.value),
-                            })
-                          }
-                          onBlur={() => {
-                            /* format to 2 decimals on leaving the field (empty stays empty) */
-                            const v = row.amountExclVat;
-                            if (v !== "" && v !== ".") {
+                        <label className={numCellCls}>
+                          <input
+                            id={`txtAmount-${i}`}
+                            inputMode="decimal"
+                            className={numInputCls}
+                            value={row.amountExclVat}
+                            onChange={(e) =>
                               handleRowChange(i, {
-                                amountExclVat: num(v).toFixed(2),
-                              });
-                            } else if (v === ".") {
-                              handleRowChange(i, { amountExclVat: "" });
+                                amountExclVat: cleanNumber(e.target.value),
+                              })
                             }
-                            handleAddRowIfLast(i);
-                          }}
-                        />
+                            onBlur={() => {
+                              /* format to 2 decimals on leaving the field (empty stays empty) */
+                              const v = row.amountExclVat;
+                              if (v !== "" && v !== ".") {
+                                handleRowChange(i, {
+                                  amountExclVat: num(v).toFixed(2),
+                                });
+                              } else if (v === ".") {
+                                handleRowChange(i, { amountExclVat: "" });
+                              }
+                              handleAddRowIfLast(i);
+                            }}
+                          />
+                        </label>
                       </div>
                       {/* VAT % column hidden
                       <div className={cellCls}>
@@ -1140,30 +1144,32 @@ const CreditNotePage: React.FC = () => {
                       */}
 
                       <div
-                        className={`${cellCls} flex items-center justify-end px-2 text-slate-700`}
+                        className={`${cellCls} flex items-start justify-end px-2 py-1 leading-4.5 text-slate-700`}
                       >
                         {moneyStr(row.vatAmt)}
                       </div>
 
                       <div className={cellCls}>
-                        <input
-                          id={`txtAmountInclVat-${i}`}
-                          inputMode="decimal"
-                          className={numInputCls}
-                          value={row.amountInclVat}
-                          onChange={(e) =>
-                            handleInclChange(i, cleanNumber(e.target.value))
-                          }
-                          onBlur={() => {
-                            const v = row.amountInclVat;
-                            if (v === ".") {
-                              handleInclChange(i, "");
-                            } else if (v !== "") {
-                              handleInclChange(i, num(v).toFixed(2));
+                        <label className={numCellCls}>
+                          <input
+                            id={`txtAmountInclVat-${i}`}
+                            inputMode="decimal"
+                            className={numInputCls}
+                            value={row.amountInclVat}
+                            onChange={(e) =>
+                              handleInclChange(i, cleanNumber(e.target.value))
                             }
-                            handleAddRowIfLast(i);
-                          }}
-                        />
+                            onBlur={() => {
+                              const v = row.amountInclVat;
+                              if (v === ".") {
+                                handleInclChange(i, "");
+                              } else if (v !== "") {
+                                handleInclChange(i, num(v).toFixed(2));
+                              }
+                              handleAddRowIfLast(i);
+                            }}
+                          />
+                        </label>
                       </div>
 
                       {/* separate right-end action column (28px, as in Receipt); X shows only on row hover/focus */}
