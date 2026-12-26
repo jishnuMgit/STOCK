@@ -4,6 +4,7 @@
 -- Signature unchanged. Based on 24-12-2026/sp_pageinvoice.sql (Div. ID and its posting columns all kept).
 
 DROP PROCEDURE IF EXISTS dbo.sp_pageinvoice(character varying, character varying, character varying, character varying, character varying, character varying, integer, timestamp without time zone, character varying, character varying, character varying, character varying, character varying, character varying, smallint, character varying, character varying, character varying, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, smallint, character varying, character varying, character varying, character varying, refcursor, character varying, character varying);
+DROP PROCEDURE IF EXISTS dbo.sp_pageinvoice(character varying, character varying, character varying, character varying, character varying, character varying, integer, timestamp without time zone, character varying, character varying, character varying, character varying, character varying, character varying, smallint, character varying, character varying, character varying, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, smallint, character varying, character varying, character varying, character varying, refcursor, character varying, character varying, character varying, numeric, numeric, numeric);
 
 CREATE OR REPLACE PROCEDURE dbo.sp_pageinvoice(
 	IN p_strmode character varying,
@@ -43,7 +44,10 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pageinvoice(
 	INOUT p_result_cursor refcursor DEFAULT 'cur_pageinvoice'::refcursor,
 	IN p_strdoctypeno character varying DEFAULT NULL::character varying,
 	IN p_strbusinesstype character varying DEFAULT NULL::character varying,
-	IN p_strdivid character varying DEFAULT NULL::character varying)
+	IN p_strdivid character varying DEFAULT NULL::character varying,
+	IN p_numtotntamt numeric DEFAULT 0,
+	IN p_numtotsamt numeric DEFAULT 0,
+	IN p_numtotzamt numeric DEFAULT 0)
 LANGUAGE 'plpgsql'
 AS $BODY$
 DECLARE
@@ -69,17 +73,17 @@ BEGIN
                 fdocno,
                 fdate,
                 fcustomerid,
-                fdivid,
+                (SELECT f.fdivid FROM dbo.tblfintrans f
+                  WHERE f.fcoid = p_pstrcoid AND f.fyear = p_pstryear AND f.fbrid = p_strbrid
+                    AND f.fdoctype = p_strdoctype AND f.fdocno = p_strinvno AND f.fdivid IS NOT NULL
+                  LIMIT 1) AS fdivid,
                 freference,
                 fpaymentterms,
                 fnote,
                 ftotamtexvat,
                 ftotvatamt,
                 ftotamtinvat,
-                fdiscamt,
-                fnetamtexvat,
-                fnetamtinvat,
-                fbussinesstype
+                fdiscamt
             FROM dbo.tblinvoice
             WHERE fcoid = p_pstrcoid
               AND fyear = p_pstryear
@@ -118,23 +122,23 @@ BEGIN
             INSERT INTO dbo.tblinvoice
             (
                 fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, fslno,
-                fdate, fcustomerid, fdivid, freference, fpaymentterms, fnote,
+                fdate, fcustomerid, freference, fpaymentterms, fnote,
                 fdescription, funit,
                 famtexvat, fvatslab, fvatper, fvatamt, famtinvat,
                 ftotamtexvat, ftotvatamt, ftotamtinvat,
-                fdiscamt, fnetamtexvat, fnetamtinvat,
-                fbussinesstype,
+                ftotntamt, ftotsamt, ftotzamt,
+                fdiscamt,
                 fcuserid, fcuserdate
             )
             VALUES
             (
                 p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strinvno, NULLIF(TRIM(p_strdoctypeno), ''), p_intslno,
-                p_dtpdate, p_strcustomerid, NULLIF(TRIM(p_strdivid), ''), p_strrefno, p_strpaymentterms, p_strnote,
+                p_dtpdate, p_strcustomerid, p_strrefno, p_strpaymentterms, p_strnote,
                 p_stritemdescription, p_strunit,
                 p_numinvamtexclvat, p_strvatslab, p_numvatper, p_numitemvatamt, p_numinvamtinclvat,
                 p_numnetdocamtwovat, p_numvatamt, p_numnetamt,
-                0, p_numnetdocamtwovat, p_numnetamt,
-                p_strbusinesstype,
+                p_numtotntamt, p_numtotsamt, p_numtotzamt,
+                0,
                 p_pstruserid, CURRENT_TIMESTAMP
             );
 
@@ -148,16 +152,15 @@ BEGIN
                 fdoctypeno = COALESCE(NULLIF(TRIM(p_strdoctypeno), ''), fdoctypeno),
                 fdate = p_dtpdate,
                 fcustomerid = p_strcustomerid,
-                fdivid = CASE WHEN p_strdivid IS NULL THEN fdivid ELSE NULLIF(TRIM(p_strdivid), '') END,
                 freference = p_strrefno,
                 fpaymentterms = p_strpaymentterms,
                 fnote = p_strnote,
                 ftotamtexvat = p_numnetdocamtwovat,
                 ftotvatamt = p_numvatamt,
                 ftotamtinvat = p_numnetamt,
-                fnetamtexvat = p_numnetdocamtwovat - COALESCE(fdiscamt, 0),
-                fnetamtinvat = p_numnetamt - COALESCE(fdiscamt, 0),
-                fbussinesstype = COALESCE(p_strbusinesstype, fbussinesstype),
+                ftotntamt = p_numtotntamt,
+                ftotsamt = p_numtotsamt,
+                ftotzamt = p_numtotzamt,
                 fmuserid = p_pstruserid,
                 fmuserdate = CURRENT_TIMESTAMP
             WHERE fcoid = p_pstrcoid
@@ -238,6 +241,16 @@ BEGIN
                 RAISE EXCEPTION 'sp_pageinvoice SF: p_strdoctypeno is required';
             END IF;
 
+            -- Div. ID is kept on the ledger rows only: when the caller sends none (line delete), keep the posted one
+            v_strdivid := NULLIF(TRIM(p_strdivid), '');
+            IF p_strdivid IS NULL THEN
+                SELECT fdivid INTO v_strdivid
+                FROM dbo.tblfintrans
+                WHERE fcoid = p_pstrcoid AND fyear = p_pstryear AND fbrid = p_strbrid
+                  AND fdoctype = p_strdoctype AND fdocno = p_strinvno AND fdivid IS NOT NULL
+                LIMIT 1;
+            END IF;
+
             DELETE FROM dbo.tblfintrans
             WHERE fcoid = p_pstrcoid
               AND fyear = p_pstryear
@@ -254,10 +267,9 @@ BEGIN
 
             IF COALESCE(p_numnetamt, 0) <> 0 THEN
 
-                -- the customer and Div. ID as saved on the invoice ('S' / 'M' ran just before 'SF'), so every
-                -- caller of 'SF' (save, modify, line delete) posts the same values to tblarap
-                SELECT fcustomerid, fdivid
-                INTO v_straccountid, v_strdivid
+                -- the customer as saved on the invoice ('S' / 'M' ran just before 'SF')
+                SELECT fcustomerid
+                INTO v_straccountid
                 FROM dbo.tblinvoice
                 WHERE fcoid = p_pstrcoid
                   AND fyear = p_pstryear
@@ -376,5 +388,6 @@ BEGIN
 
 END;
 $BODY$;
-ALTER PROCEDURE dbo.sp_pageinvoice(character varying, character varying, character varying, character varying, character varying, character varying, integer, timestamp without time zone, character varying, character varying, character varying, character varying, character varying, character varying, smallint, character varying, character varying, character varying, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, smallint, character varying, character varying, character varying, character varying, refcursor, character varying, character varying, character varying)
+ALTER PROCEDURE dbo.sp_pageinvoice(character varying, character varying, character varying, character varying, character varying, character varying, integer, timestamp without time zone, character varying, character varying, character varying, character varying, character varying, character varying, smallint, character varying, character varying, character varying, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, smallint, character varying, character varying, character varying, character varying, refcursor, character varying, character varying, character varying, numeric, numeric, numeric)
     OWNER TO postgres;
+
