@@ -73,7 +73,7 @@ export const buildHtml = (r: PrintReport) => {
 <body>
 <table>
   <colgroup>
-    <col style="width:18%" /><col style="width:50%" /><col style="width:12%" /><col style="width:20%" />
+    <col style="width:12%" /><col style="width:62%" /><col style="width:12%" /><col style="width:14%" />
   </colgroup>
   <thead>
     <tr><td colspan="4" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
