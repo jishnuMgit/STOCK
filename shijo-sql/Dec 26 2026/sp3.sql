@@ -2,6 +2,7 @@
 --   * INV / INVR use the current tblinvoice columns; its customer column is fcustomerid
 --   * finance SI rows are read as 'SI' (the old block asked for 'DN')
 --   * customer name falls back to tblaccountcs
+--   * tblfintrans has no fintdocno column, so those rows carry 0
 
 CREATE OR REPLACE PROCEDURE dbo.sp_pagezatcapdfa3pending(
 	IN p_strmode character varying,
@@ -109,7 +110,7 @@ BEGIN
                         )
                         SELECT
                             fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, MIN(fslno),
-                            MAX(fintdocno), MAX(fdate), MAX(faccountid),
+                            0, MAX(fdate), MAX(faccountid),
                             SUM(ftaxableamt), SUM(fvatamt),
                             SUM(fdebit),
                             MAX(fcuserdate), MAX(finvrcntype)
@@ -138,7 +139,7 @@ BEGIN
                     )
                     SELECT
                         fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, MIN(fslno),
-                        MAX(fintdocno), MAX(fdate), MAX(faccountid),
+                        0, MAX(fdate), MAX(faccountid),
                         SUM(fdebit), SUM(fcredit),
                         SUM(ftaxableamt), SUM(COALESCE(fvatamt, 0)),
                         MAX(fcuserdate), MAX(finvrcntype)
@@ -185,7 +186,7 @@ BEGIN
                 )
                 SELECT
                     fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, MIN(fslno),
-                    MAX(fintdocno), MAX(fdate), MAX(faccountid),
+                    0, MAX(fdate), MAX(faccountid),
                     SUM(ftaxableamt), SUM(fvatamt),
                     SUM(fdebit),
                     MAX(fcuserdate), MAX(finvrcntype)
@@ -208,7 +209,7 @@ BEGIN
                 )
                 SELECT
                     fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, MIN(fslno),
-                    MAX(fintdocno), MAX(fdate), MAX(faccountid),
+                    0, MAX(fdate), MAX(faccountid),
                     SUM(fdebit), SUM(fcredit),
                     SUM(ftaxableamt), SUM(COALESCE(fvatamt, 0)),
                     MAX(fcuserdate), MAX(finvrcntype)

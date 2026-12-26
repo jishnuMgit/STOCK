@@ -327,10 +327,10 @@ export async function exportZatcaPdfA3Document(
       return result(false, "Debit note against a sales invoice (DNSIR) is not supported yet");
     }
 
-    // INV prints as the Invoice Print (as in the VB); its XML is saved in the CREDIT NOTE folder
+    // INV prints as the Invoice Print (as in the VB); its XML is saved in the INVOICE folder
     const isInvoice = d.docType === "INV";
     const spec = SPECS[d.docType];
-    const folder = isInvoice ? "CREDIT NOTE" : spec?.folder;
+    const folder = isInvoice ? "INVOICE" : spec?.folder;
     if (!folder) return result(false, `Document type '${d.docType}' has no PDF/A3 layout`);
 
     let xml: XmlHit;
