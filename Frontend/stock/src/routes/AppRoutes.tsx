@@ -112,6 +112,7 @@ import SupplierList from "../pages/Finance/Setup/Supplier/SupplierList";
 import MiscCustomerSupplierList from "../pages/Finance/Setup/MiscCustomerSupplierListPage";
 import SupplierPage from "../pages/Finance/Setup/Supplier/SupplierPage";
 import Invoice1Page from "../pages/Finance/Transaction/Invoice/Invoice1Page";
+import CreditNotePage from "../pages/Finance/Transaction/CreditNote/CreditNotePage";
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPostDocuments";
 import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
 import SupplierInvoicePage from "../pages/Finance/SupplierInvoicePage";
@@ -620,6 +621,7 @@ element={<RptAuditJournalPage/>}
             path="/Finance/Transaction/Invoice"
             element={<Invoice1Page />}
           />
+          <Route path="/Finance/Transaction/CreditNote" element={<CreditNotePage />} />
           <Route 
           path="/Finance/Transaction/SupplierInvoice"
           element={<SupplierInvoicePage/>}

@@ -23,6 +23,7 @@ import {
   type VatSlabLookup,
 } from "../../../../hooks/useInvoice1";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
+import { getVatSlabTotals } from "../../../../utils/vatSlabTotals";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { sortCustomersByName } from "../../../../utils/customerSort";
 import CommonTableSelect, {
@@ -402,6 +403,12 @@ const Invoice1Page: React.FC = () => {
       vatAmt: rows.reduce((t, r) => t + num(r.vatAmt), 0),
       amountInclVat: rows.reduce((t, r) => t + num(r.amountInclVat), 0),
     }),
+    [rows],
+  );
+
+  /* Amt. Ex. VAT per VAT Slab: follows every row added, removed or modified */
+  const { TotNtAmt, TotSAmt, TotZAmt } = useMemo(
+    () => getVatSlabTotals(rows),
     [rows],
   );
 
@@ -793,6 +800,9 @@ const Invoice1Page: React.FC = () => {
         year: getYear(),
         header,
         rows: entered,
+        TotNtAmt,
+        TotSAmt,
+        TotZAmt,
       });
       if (saved.docNoChanged)
         notify.warning(`Invoice No. is changed to ${saved.docNo}`);
@@ -803,7 +813,7 @@ const Invoice1Page: React.FC = () => {
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Not saved, try again");
     }
-  }, [header, rows, mode, saveInvoice, handleClear]);
+  }, [header, rows, mode, TotNtAmt, TotSAmt, TotZAmt, saveInvoice, handleClear]);
 
   const handleDelete = useCallback(async () => {
     if (mode !== "M") {
@@ -1033,7 +1043,7 @@ const Invoice1Page: React.FC = () => {
                   noOptionsText="No Customer Found"
                 />
               </div>
-              <div ref={custNameBoxRef} className="w-[500px]">
+              <div ref={custNameBoxRef} className="w-[500px] md:w-[300px]">
                 <Dropdown
                   inputId="lkpCustomerName"
                   value={header.customerId}
@@ -1047,10 +1057,10 @@ const Invoice1Page: React.FC = () => {
               </div>
             </div>
 
-            <label htmlFor="lkpDivID" className={`${labelCls} md:col-start-3 md:row-start-2 md:justify-self-end`}>
+            <label htmlFor="lkpDivID" className={`${labelCls} md:col-start-3 md:row-start-2 md:justify-self-end md:-translate-x-40`}>
               Div. ID :
             </label>
-            <div className="min-w-0 md:col-span-3 md:col-start-4 md:row-start-2">
+            <div className="min-w-0 md:col-span-3 md:col-start-4 md:row-start-2 md:-ml-40">
               {/* same lookup as the Sales Invoice Division (SalesInvoiceHeader) */}
               <CommonTableSelect
                 inputId="lkpDivID"
@@ -1059,7 +1069,7 @@ const Invoice1Page: React.FC = () => {
                 onChange={(o) => handleHeaderChange("divId", o?.value ?? "")}
                 columns={DIVISION_COLUMNS}
                 valueKey="divName"
-                width="360px"
+                width="100%"
                 menuWidth="360px"
                 headerFontSize="12px"
                 isClearable={false}
@@ -1076,8 +1086,8 @@ const Invoice1Page: React.FC = () => {
               />
             </div>
 
-            {/* row 3: its own two equal columns - Reference (left 50%) | Payment Terms (right 50%) */}
-            <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-2 md:col-span-6 md:row-start-3 md:grid-cols-2">
+            {/* row 3: its own columns - "Payment Terms" starts where "Invoice No." starts in row 1 */}
+            <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 md:col-span-6 md:row-start-3 md:grid-cols-[508px_minmax(0,1fr)]">
               <div className="grid min-w-0 grid-cols-[84px_minmax(0,1fr)] items-center gap-x-2">
                 <label htmlFor="txtReference" className={labelCls}>
                   Reference :
@@ -1091,7 +1101,7 @@ const Invoice1Page: React.FC = () => {
                 />
               </div>
 
-              <div className="grid min-w-0 grid-cols-[112px_minmax(0,1fr)] items-center gap-x-2">
+              <div className="grid min-w-0 grid-cols-[112px_minmax(0,1fr)] items-center gap-x-2 md:grid-cols-[max-content_minmax(0,1fr)]">
                 <label htmlFor="txtPaymentTerms" className={labelCls}>
                   Payment Terms :
                 </label>
