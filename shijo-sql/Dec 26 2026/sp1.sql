@@ -1,4 +1,4 @@
--- dbo.sp_pagezatcafilesubmission : INV / RCN listing from dbo.tblinvoice
+-- dbo.sp_pagezatcafilesubmission : INV / INVR listing from dbo.tblinvoice
 --   * uses the current tblinvoice columns (fdocno, fdoctypeno, fnetamtexvat, ftotvatamt,
 --     fnetamtinvat, fcuserdate)
 --   * tblinvoice holds one row per line with the totals repeated, so the lines are grouped
@@ -26,7 +26,7 @@ BEGIN
     v_filter := COALESCE(NULLIF(TRIM(p_strfilter), ''), 'true');
     v_finfilter := COALESCE(NULLIF(TRIM(p_strfinfilter), ''), 'true');
 
-    -- No default to 'true' here: a missing filter means no INV / RCN rows
+    -- No default to 'true' here: a missing filter means no INV / INVR rows
     v_salesfilter := NULLIF(TRIM(p_strsalesfilter), '');
     v_refundfilter := NULLIF(TRIM(p_strrefundfilter), '');
 
@@ -280,8 +280,8 @@ BEGIN
 
         END IF;
 
-        -- RCN: tblinvoice with the refund filter (One Document and All Documents)
-        IF (p_rdgdocument <> 0 OR p_strinvtype = 'RCN') AND v_refundfilter IS NOT NULL THEN
+        -- INVR: tblinvoice with the refund filter (One Document and All Documents)
+        IF (p_rdgdocument <> 0 OR p_strinvtype = 'INVR') AND v_refundfilter IS NOT NULL THEN
 
             v_strsql := format(
                 'INSERT INTO tblrptsalesdet
@@ -302,7 +302,7 @@ BEGIN
                 GROUP BY
                     a.fcoid, a.fyear, a.fbrid, a.fdoctype, a.fdocno, a.fdoctypeno',
                 v_refundfilter,
-                CASE WHEN p_rdgdocument <> 0 THEN ' AND a.fdoctype = ''RCN''' ELSE '' END
+                CASE WHEN p_rdgdocument <> 0 THEN ' AND a.fdoctype = ''INVR''' ELSE '' END
             );
 
             EXECUTE v_strsql;
@@ -337,7 +337,7 @@ BEGIN
         UPDATE tblrptsales SET forderno = 3 WHERE fdoctype = 'DN';
         UPDATE tblrptsales SET forderno = 4 WHERE fdoctype = 'CN';
         UPDATE tblrptsales SET forderno = 5 WHERE fdoctype = 'INV';
-        UPDATE tblrptsales SET forderno = 6 WHERE fdoctype = 'RCN';
+        UPDATE tblrptsales SET forderno = 6 WHERE fdoctype = 'INVR';
 
         OPEN p_result FOR
         SELECT

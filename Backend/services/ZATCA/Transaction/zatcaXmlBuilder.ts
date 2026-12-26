@@ -15,7 +15,7 @@
      standardCreditNote    PopulateZATCASTANDARDCreditNote   DNCN       yes             yes
      simplifiedCreditNote  PopulateZATCASIMPLIFIEDCreditNote DNCN       no              yes
      financeInvoice        PopulateZATCAInvoice (INV)        INV        yes             yes
-     financeRefundNote     PopulateZATCAInvRefundCreditNote  RCN        yes             yes
+     financeRefundNote     PopulateZATCAInvRefundCreditNote  RCN (INVR) yes             yes
 
    Elements are written in UBL 2.1 schema sequence order (the .NET serializer
    did this for the VB code), which differs from the order the VB properties
@@ -80,7 +80,7 @@ export function pickInvoiceKind(
     // the VB has no simplified variants of these two
     case "INV":
       return "financeInvoice";
-    case "RCN":
+    case "INVR":
       return "financeRefundNote";
     default:
       throw new Error(`Unsupported document type for ZATCA: ${docType}`);

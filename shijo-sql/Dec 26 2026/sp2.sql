@@ -1,4 +1,4 @@
--- ZATCA data procedures for INV (finance invoice) and RCN (refund credit note), both in dbo.tblinvoice.
+-- ZATCA data procedures for INV (finance invoice) and INVR (refund credit note), both in dbo.tblinvoice.
 -- Web versions of SP_frmZATCAINV / SP_frmZATCARCN; the column names are the ones the VB code reads.
 -- tblinvoice has no quantity column: every line is 1 PCE at its amount excluding VAT.
 
@@ -153,7 +153,7 @@ END;
 $BODY$;
 
 -- =====================================================================
--- RCN
+-- INVR (refund credit note)
 -- =====================================================================
 CREATE OR REPLACE PROCEDURE dbo.sp_pagezatcarcn(
     IN p_gstrcoid character varying,

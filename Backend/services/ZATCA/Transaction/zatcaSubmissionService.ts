@@ -131,7 +131,7 @@ function buildFilters(p: ZatcaSearchParams) {
   const yr = lit(asId("year", p.year));
   const stock: string[] = [`fcoid = ${co}`, `fyear = ${yr}`];
   const fin: string[] = [`fcoid = ${co}`, `fyear = ${yr}`];
-  // tblinvoice (INV / RCN): customer = fcustomerid, issue date = fcuserdate
+  // tblinvoice (INV / INVR): customer = fcustomerid, issue date = fcuserdate
   const sales: string[] = [`fcoid = ${co}`, `fyear = ${yr}`];
 
   if (p.docMode === "one") {
@@ -204,7 +204,7 @@ export async function getZATCASubmissionListService(
         filter,
         finFilter,
         salesFilter, // INV
-        salesFilter, // RCN: same table and columns, the proc keeps each to its own type
+        salesFilter, // INVR: same table and columns, the proc keeps each to its own type
       ]
     );
     const result = await client.query(`FETCH ALL FROM "zatcafilesubmission_cursor"`);
@@ -366,8 +366,8 @@ export async function submitZATCADocumentsService(
           status: out.status,
         });
         await saveHistory("M", ctx, doc, null);
-        // INV / RCN live in tblinvoice: flag them here so they leave the pending list
-        if (doc.docType === "INV" || doc.docType === "RCN") {
+        // INV / INVR live in tblinvoice: flag them here so they leave the pending list
+        if (doc.docType === "INV" || doc.docType === "INVR") {
           await pool.query(
             `UPDATE dbo.tblinvoice SET fzatcacleared = true
              WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3 AND fdoctype = $4 AND fdocno = $5`,
