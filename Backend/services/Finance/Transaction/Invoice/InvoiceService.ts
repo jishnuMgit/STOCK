@@ -488,6 +488,11 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
     if (input.mode === "M" && oldSlNos.length === 0)
       throw new ServiceError(404, "Invoice not found");
 
+    /* when the Invoice No. was renumbered above (auto numbering), the same no. goes into fdoctypeno */
+    const docTypeNo = docNoChanged
+      ? requestedDocTypeNo.slice(0, requestedDocTypeNo.length - requestedDocNo.length) + docNo
+      : requestedDocTypeNo;
+
     const prefixDigits = docNo.match(/(\d{1,9})$/);
     const base = {
       pstrcoid: coId,
@@ -510,6 +515,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
       numvatamt: totals.vat,
       numnetamt: totals.incl,
       strbusinesstype: businessType,
+      strdoctypeno: docTypeNo, // stored in tblinvoice ('S' / 'M') and tblfintrans / tblarap ('SF')
     };
 
     const insertLine = (l: (typeof lines)[number]) =>
@@ -557,17 +563,11 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
           });
     }
 
-    /* when the Invoice No. was renumbered above (auto numbering), the same no. goes into fdoctypeno */
-    const docTypeNo = docNoChanged
-      ? requestedDocTypeNo.slice(0, requestedDocTypeNo.length - requestedDocNo.length) + docNo
-      : requestedDocTypeNo;
-
     /* financial posting (customer / VAT / sales) */
     await callInvoice(client, {
       strmode: "SF",
       ...base,
       ...header,
-      strdoctypeno: docTypeNo,
     });
 
     return { docNo, docNoChanged };
