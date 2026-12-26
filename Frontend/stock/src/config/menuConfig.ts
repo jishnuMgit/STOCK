@@ -149,6 +149,7 @@ Sales-REPORT
   mnuJournal: "/Finance/Transaction/journal",
   mnuInvoice: "/Finance/Transaction/Invoice",
   mnuSupplierInvoice: "/Finance/Transaction/SupplierInvoice",
+  mnuCreditNote: "/Finance/Transaction/CreditNote",
   mnuFinDocPost: "/Finance/Transaction/FinDocPost",
   mnuFinDocPrint: "/Finance/Transaction/FinDocPrint",
   mnuMatching: "/Finance/Transaction/Transaction-matching",
