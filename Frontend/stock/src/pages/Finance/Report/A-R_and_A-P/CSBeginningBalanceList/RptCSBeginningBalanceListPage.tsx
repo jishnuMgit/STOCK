@@ -10,6 +10,7 @@ import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
 import { useCtrlShortcuts } from "../../../../../hooks/useCtrlShortcuts";
 import { useInitialFocus } from "../../../../../hooks/useInitialFocus";
 import ActionButton from "../../../../../components/common/ActionButton";
+import Header from "../../../../../components/common/Header";
 import { CustomRadio, RadioPanel, ReportCellFocusContext } from "../../../../../components/common/ReportFormParts";
 import { FilterRow, PairFilter } from "../../../../../components/common/ReportFilters";
 import type { PairSelectOption } from "../../../../../components/common/CustomLinkedPairSelect";
@@ -135,12 +136,8 @@ const RptCSBeginningBalanceListPage: React.FC = () => {
         className="mx-auto w-[843px] rounded-[3px] border border-[#91a7bb] bg-white text-[12px] text-slate-800 shadow-sm"
       >
         {messageDialog}
-        {/* the title bar of components/common/Header, without its close button */}
-        <header className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] pr-2">
-          <h1 data-message-title className="ml-2.5 text-[17px] font-semibold">
-            {PAGE_TITLE}
-          </h1>
-        </header>
+        {/* the title bar with the close (X) button: it goes home */}
+        <Header Name={PAGE_TITLE} />
 
         <ReportCellFocusContext.Provider value={FOCUS_CLASS}>
           <section className={`flex flex-col items-start gap-3.5 px-3.5 py-3.5 ${RANGE_FOCUS_CLASS}`}>
