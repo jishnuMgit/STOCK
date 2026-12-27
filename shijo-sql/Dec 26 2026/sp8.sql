@@ -1,0 +1,1 @@
+insert into dbo.tblmenu(fmenuid,fmenuname,fmenucaption,fmenubuttons,fdeveloper)values('110107','mnuCreditNote','Credit Note','SMDPT','Ramees');

@@ -157,11 +157,12 @@ export const getRptTaxInvPrint = async (req: Request, res: Response) => {
       preparedBy: user?.userId,
     });
 
-    /* the heading follows the Business Type saved with the invoice (B2B: TAX INVOICE, B2C: SIMPLIFIED TAX INVOICE);
+    /* the heading follows the Business Type of the customer (B2B: TAX INVOICE, B2C: SIMPLIFIED TAX INVOICE);
        no / unknown type: the default heading of the print is kept */
     const bt = await pool.query(
-      `SELECT fbussinesstype FROM dbo.tblinvoice
-        WHERE fcoid = $1 AND fbrid = $2 AND fdoctype = $3 AND fdocno = $4 LIMIT 1`,
+      `SELECT cs.fbussinesstype FROM dbo.tblinvoice i
+         JOIN dbo.tblaccountcs cs ON cs.fcoid = i.fcoid AND cs.fcsaccountid = i.fcustomerid
+        WHERE i.fcoid = $1 AND i.fbrid = $2 AND i.fdoctype = $3 AND i.fdocno = $4 LIMIT 1`,
       [fCoID, String(req.query.brId ?? ""), String(req.query.docType ?? ""), String(req.query.docNo ?? "").trim().toUpperCase()],
     );
     const businessType = String(bt.rows[0]?.fbussinesstype ?? "").trim().toUpperCase();

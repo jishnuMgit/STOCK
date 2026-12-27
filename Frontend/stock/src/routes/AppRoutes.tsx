@@ -4,8 +4,6 @@ import SetDocumentNo from "../pages/Settings/SetDocumentNoPage";
 import ProtectedRoute from "./ProtectedRoutes";
 import SetBranchInfo from "../pages/Settings/SetBranchInfoPage";
 import PublicRoute from "./PublicRoute";
-import GeneralDashboard from "../pages/Dashboard/General/index";
-import SalesDashboard from "../pages/Dashboard/Sales/index";
 import CustomerList from "../pages/Finance/Setup/CustomerListPage";
 import ChartOfAccountList from "../pages/Finance/Setup/COAListPage";
 import UserLogin from "../pages/Security/UserLogin/UserLoginPage";
@@ -21,6 +19,7 @@ import StockTransfer from "../pages/Sales/Transaction/stock/StockTransferPage";
 import GLBeginningBalance from "../pages/Finance/Transaction/GLBeginningBalance/GLBeginningBalancePage";
 import ItemGroupPage from "../pages/Purchase/Setup/ItemGroupPage";
 import CompanyPage from "../pages/Administration/CompanyPage";
+import SuperAdminRoute from "./SuperAdminRoute";
 import StockAdjustmentPage from "../pages/Sales/Transaction/stock/StockAdjustmentPage";
 import SetDefaultBranch from "../pages/Settings/SetDefaultBranchPage";
 import SetActivePeriod from "../pages/Settings/SetActivePeriodPage";
@@ -112,6 +111,7 @@ import SupplierList from "../pages/Finance/Setup/Supplier/SupplierList";
 import MiscCustomerSupplierList from "../pages/Finance/Setup/MiscCustomerSupplierListPage";
 import SupplierPage from "../pages/Finance/Setup/Supplier/SupplierPage";
 import Invoice1Page from "../pages/Finance/Transaction/Invoice/Invoice1Page";
+import CreditNotePage from "../pages/Finance/Transaction/CreditNote/CreditNotePage";
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPostDocuments";
 import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
 import SupplierInvoicePage from "../pages/Finance/SupplierInvoicePage";
@@ -176,14 +176,9 @@ const AppRoutes = () => {
         {/* Protected - everything below requires login */}
         <Route element={<ProtectedRoute />}>
           {/* Home */}
-          {/* Home -> dashboard */}
-          <Route path="/" element={<Navigate to="/dashboard/general" replace />} />
+          <Route path="/" element={<div className="h-full w-full bg-slate-100" />} />
 
           <Route path="/dev/delete" element={<Deletepage />} />
-
-          {/* DASHBOARD */}
-          <Route path="/dashboard/general" element={<GeneralDashboard />} />
-          <Route path="/dashboard/sales" element={<SalesDashboard />} />
 
           {/* ================= FINANCE - TRANSACTION ================= */}
           <Route
@@ -602,10 +597,12 @@ element={<RptAuditJournalPage/>}
 
           {/* ================= ADMINISTRATION ================= */}
 
-          <Route path="/Administration/CompanyPage" element={<CompanyPage />} />
-          <Route path="/Administration/Branch" element={<BranchPage />} />
-          <Route path="/Administration/Year" element={<YearPage />} />
-          <Route path="/Administration/Document" element={<DocumentPage />} />
+          <Route element={<SuperAdminRoute />}>
+            <Route path="/Administration/CompanyPage" element={<CompanyPage />} />
+            <Route path="/Administration/Branch" element={<BranchPage />} />
+            <Route path="/Administration/Year" element={<YearPage />} />
+            <Route path="/Administration/Document" element={<DocumentPage />} />
+          </Route>
 
           {/* ================= DEV ================= */}
 
@@ -620,6 +617,7 @@ element={<RptAuditJournalPage/>}
             path="/Finance/Transaction/Invoice"
             element={<Invoice1Page />}
           />
+          <Route path="/Finance/Transaction/CreditNote" element={<CreditNotePage />} />
           <Route 
           path="/Finance/Transaction/SupplierInvoice"
           element={<SupplierInvoicePage/>}

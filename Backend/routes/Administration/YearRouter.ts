@@ -1,6 +1,6 @@
 import express from "express";
 
-import { authenticate } from "../../middleware/authMiddleware.js";
+import { authenticate, requireSuperAdmin } from "../../middleware/authMiddleware.js";
 import {
   getYear,
   saveYear,
@@ -9,10 +9,12 @@ import {
 
 const router = express.Router();
 
+router.use(authenticate, requireSuperAdmin);
+
 // behind the session check: the user (and so "is this the administrator?")
 // comes from the session
-router.get("/getYear", authenticate, getYear);
-router.post("/saveYear", authenticate, saveYear);
-router.post("/deleteYear", authenticate, deleteYear);
+router.get("/getYear", getYear);
+router.post("/saveYear", saveYear);
+router.post("/deleteYear", deleteYear);
 
 export default router;

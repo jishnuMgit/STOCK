@@ -828,7 +828,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
                             className={
                               column.key === "slNo"
                                 ? "serial-cell"
-                                : `px-1.5 truncate ${"right" in column ? "text-right" : ""}`
+                                : `px-1.5! truncate ${"right" in column ? "text-right" : ""}`
                             }
                           >
                             {typeof v === "number" && "right" in column ? money(v) : v}

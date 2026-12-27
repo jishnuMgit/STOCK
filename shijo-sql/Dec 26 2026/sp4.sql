@@ -212,7 +212,7 @@ BEGIN
     SELECT
         a.fcoid, a.fdoctype, a.fbrid, a.fdocno, MAX(a.fdoctypeno), a.fyear,
         MAX(a.fdate), MAX(a.fdate), MAX(a.fcustomerid),
-        MAX(a.fnetamtexvat), MAX(a.ftotvatamt), MAX(a.fnetamtinvat),
+        MAX(COALESCE(a.ftotamtexvat, 0) - COALESCE(a.fdiscamtexvat, 0)), MAX(a.ftotvatamt - COALESCE(a.fdiscamtvat, 0)), MAX(a.ftotamtinvat - COALESCE(a.fdiscamt, 0)),
         a.fdoctype, a.fdocno, MAX(a.fcuserdate),
         COALESCE(a.fzatcacleared, false), c.fuserdate
     FROM dbo.tblinvoice a

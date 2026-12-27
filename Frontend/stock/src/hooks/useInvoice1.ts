@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import dayjs from "dayjs";
 import { apiFetch } from "../utils/session";
 import { getDocTypeNo } from "../utils/docTypeNo";
+import type { VatSlabTotals } from "../utils/vatSlabTotals";
 import { getLoginYearDate } from "../utils/loginYearDate";
 
 /* document type of the Finance Invoice (same as the backend DOC_TYPE) */
@@ -51,7 +52,7 @@ export type LoadedInvoice = {
   modifiedBy?: string;
 };
 
-export type SaveInvoicePayload = {
+export type SaveInvoicePayload = VatSlabTotals & {
   mode: "S" | "M";
   year: string;
   header: InvoiceHeader;
@@ -304,6 +305,9 @@ export const useInvoice1 = () => {
             proformaNo: header.proformaNo,
             paymentTerms: header.paymentTerms,
             note: header.note,
+            TotNtAmt: payload.TotNtAmt,
+            TotSAmt: payload.TotSAmt,
+            TotZAmt: payload.TotZAmt,
             rows: rows.map((r) => ({
               description: r.description,
               vatSlab: r.vatSlab,

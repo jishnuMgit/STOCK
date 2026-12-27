@@ -292,10 +292,11 @@ export const buildInvoicePrintHtml = async (
   const logoBytes = logoRow.rows[0]?.fcompanylogo as Buffer | null | undefined;
   const logo = logoBytes?.length ? `data:image/png;base64,${logoBytes.toString("base64")}` : "";
 
-  // heading by the Business Type saved with the invoice, as the print API does
+  // heading by the Business Type of the customer, as the print API does
   const bt = await pool.query(
-    `SELECT fbussinesstype FROM dbo.tblinvoice
-      WHERE fcoid = $1 AND fbrid = $2 AND fdoctype = $3 AND fdocno = $4 LIMIT 1`,
+    `SELECT cs.fbussinesstype FROM dbo.tblinvoice i
+       JOIN dbo.tblaccountcs cs ON cs.fcoid = i.fcoid AND cs.fcsaccountid = i.fcustomerid
+      WHERE i.fcoid = $1 AND i.fbrid = $2 AND i.fdoctype = $3 AND i.fdocno = $4 LIMIT 1`,
     [d.coId, d.branchId, d.docType, d.docNo]
   );
   const businessType = String(bt.rows[0]?.fbussinesstype ?? "").trim().toUpperCase();

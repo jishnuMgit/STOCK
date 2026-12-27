@@ -1,6 +1,10 @@
 import type { PoolClient } from "pg";
 import pool from "../../../../DB/db.js";
 import { UserAudit } from "../../../../utils/UserAudit.js";
+import {
+  getVatSlabTotals,
+  sameVatSlabTotals,
+} from "../../../../utils/vatSlabTotals.js";
 
 /* =========================================================
    INVOICE  (old clsInvoice / frmInvoice)
@@ -42,6 +46,10 @@ export interface SaveInput extends DocKeyInput {
   /** fdoctypeno, built by the frontend (getDocTypeNo) and passed on unchanged */
   docTypeNo?: string;
   date: string; // yyyy-mm-dd
+  /* Amt. Ex. VAT per VAT Slab, as calculated by the screen */
+  TotNtAmt?: number;
+  TotSAmt?: number;
+  TotZAmt?: number;
   customerId: string;
   /** fdivid of the customer's division (optional, varchar(4)) */
   divId?: string;
@@ -252,11 +260,11 @@ export const getInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
 
     /* the creator is the oldest line, the modifier the newest change */
     const who = await client.query(
-      `SELECT (SELECT ARRAY[fcuserid, to_char(fcuserdate,'DD/MM/YYYY HH24:MI')]
+      `SELECT (SELECT ARRAY[fcuserid, to_char(fcuserdate,'DD/MM/YYYY')]
                  FROM dbo.tblinvoice
                 WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5
                 ORDER BY fcuserdate ASC NULLS LAST LIMIT 1) AS created,
-              (SELECT ARRAY[fmuserid, to_char(fmuserdate,'DD/MM/YYYY HH24:MI')]
+              (SELECT ARRAY[fmuserid, to_char(fmuserdate,'DD/MM/YYYY')]
                  FROM dbo.tblinvoice
                 WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5
                   AND fmuserid IS NOT NULL
@@ -277,7 +285,6 @@ export const getInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
         date: ymd(h.fdate),
         customerId: str(h.fcustomerid),
         divId: str(h.fdivid).trim(),
-        businessType: str(h.fbussinesstype).trim(),
         refNo: str(h.freference),
         poNo: "",
         proformaNo: "",
@@ -398,6 +405,10 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
     brId,
   });
 
+  const slabTotals = getVatSlabTotals(lines);
+  if (!sameVatSlabTotals(input, slabTotals))
+    throw new ServiceError(400, "VAT Slab totals do not match the lines");
+
   /* the frontend built it from the Invoice No. it sent: it must end with that no. */
   const requestedDocTypeNo = str(input.docTypeNo).trim();
   if (!requestedDocTypeNo)
@@ -415,14 +426,6 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
   );
   if (customer.rows.length === 0)
     throw new ServiceError(400, "Customer not found");
-
-  /* the customer's Business Type (B2B / B2C) is saved with the invoice; null when the customer has none */
-  const bt = await pool.query(
-    `SELECT fbussinesstype FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2`,
-    [coId, customerId],
-  );
-  const bType = str(bt.rows[0]?.fbussinesstype).trim().toUpperCase();
-  const businessType = bType === "B2B" || bType === "B2C" ? bType : null;
 
   /* the Div. ID (optional) must be a division of the selected customer */
   const divId = str(input.divId).trim();
@@ -514,7 +517,9 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
       numnetdocamtwovat: totals.excl,
       numvatamt: totals.vat,
       numnetamt: totals.incl,
-      strbusinesstype: businessType,
+      numtotntamt: slabTotals.TotNtAmt,
+      numtotsamt: slabTotals.TotSAmt,
+      numtotzamt: slabTotals.TotZAmt,
       strdoctypeno: docTypeNo, // stored in tblinvoice ('S' / 'M') and tblfintrans / tblarap ('SF')
     };
 
@@ -719,6 +724,9 @@ export const deleteInvoiceLine = async (
     }
 
     const h = rest[0];
+    const slabTotals = getVatSlabTotals(
+      rest.map((r) => ({ vatSlab: str(r.fvatslab).trim(), excl: num(r.famtexvat) })),
+    );
     const prefixDigits = docNo.match(/(\d{1,9})$/);
     const header = {
       intinvno: prefixDigits ? parseInt(prefixDigits[1], 10) : 0,
@@ -730,6 +738,9 @@ export const deleteInvoiceLine = async (
       numnetdocamtwovat: totals.excl,
       numvatamt: totals.vat,
       numnetamt: totals.incl,
+      numtotntamt: slabTotals.TotNtAmt,
+      numtotsamt: slabTotals.TotSAmt,
+      numtotzamt: slabTotals.TotZAmt,
     };
     await callInvoice(client, { strmode: "M", ...base, ...header });
     await callInvoice(client, {

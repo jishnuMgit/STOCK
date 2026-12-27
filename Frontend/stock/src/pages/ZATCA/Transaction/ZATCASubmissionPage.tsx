@@ -1095,14 +1095,14 @@ const ZATCASubmission: React.FC = () => {
                         />
                       </td>
 
-                      <td className="px-1.5">{row.branchId}</td>
-                      <td className="px-1.5">{row.documentTypeNo}</td>
-                      <td className="px-1.5">{row.documentDate}</td>
-                      <td className="px-1.5">{row.issueTime}</td>
-                      <td className="px-1.5">{row.customerName}</td>
-                      <td className="px-1.5 text-right">{row.invoiceAmountExclVat}</td>
-                      <td className="px-1.5 text-right">{row.vatAmount}</td>
-                      <td className="px-1.5 text-right">{row.invoiceAmountInclVat}</td>
+                      <td className="px-1.5!">{row.branchId}</td>
+                      <td className="px-1.5!">{row.documentTypeNo}</td>
+                      <td className="px-1.5!">{row.documentDate}</td>
+                      <td className="px-1.5!">{row.issueTime}</td>
+                      <td className="px-1.5!">{row.customerName}</td>
+                      <td className="px-1.5! text-right">{row.invoiceAmountExclVat}</td>
+                      <td className="px-1.5! text-right">{row.vatAmount}</td>
+                      <td className="px-1.5! text-right">{row.invoiceAmountInclVat}</td>
 
                     </tr>
 

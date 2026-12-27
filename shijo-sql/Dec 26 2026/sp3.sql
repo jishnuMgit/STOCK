@@ -241,8 +241,8 @@ BEGIN
                 )
                 SELECT
                     fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, fslno,
-                    fdate, fcustomerid, fnetamtexvat, ftotvatamt,
-                    fnetamtinvat, fcuserdate
+                    fdate, fcustomerid, COALESCE(ftotamtexvat, 0) - COALESCE(fdiscamtexvat, 0),
+                    ftotvatamt - COALESCE(fdiscamtvat, 0), ftotamtinvat - COALESCE(fdiscamt, 0), fcuserdate
                 FROM dbo.tblinvoice
                 WHERE ' || v_invfilter ||
                 ' AND fdoctype IN (''INV'', ''INVR'')

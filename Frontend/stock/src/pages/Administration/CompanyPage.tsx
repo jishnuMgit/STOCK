@@ -244,7 +244,7 @@ const [signImg, setSignImg] = useState<string | null>(null);
 
     const loadYearClosingMethods = async () => {
       try {
-        const res = await fetch(
+        const res = await apiFetch(
           `${API}/year-closing-methods?PstrCoID=${encodeURIComponent(PstrCoID)}`,
         );
         const data = await res.json();
@@ -430,7 +430,7 @@ const [signImg, setSignImg] = useState<string | null>(null);
     showErrors: boolean,
   ): Promise<boolean> => {
     try {
-      const res = await fetch(`${API}/${encodeURIComponent(id)}`);
+      const res = await apiFetch(`${API}/${encodeURIComponent(id)}`);
 
       if (res.status === 404) return false;
 

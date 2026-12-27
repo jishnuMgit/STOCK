@@ -189,7 +189,6 @@ const SetAuditorInfo = () => {
                   type="text"
                   autoComplete="off"
                   value={formData.txtAuditorName}
-                  onFocus={selectOnFocus}
                   onChange={(event) =>
                     handleFieldChange("txtAuditorName", event.target.value)
                   }
