@@ -120,6 +120,7 @@ import CSBeginningBalancePage from "../pages/Finance/Transaction/CSBeginningBala
 import RptCSBeginningBalanceListPage from "../pages/Finance/Report/A-R_and_A-P/CSBeginningBalanceList/RptCSBeginningBalanceListPage";
 import RptBalConfirmationPage from "../pages/Finance/Report/BalConfirmation/RptBalConfirmationPage";
 import RptAuditJournalPage from "../pages/Finance/Report/GeneralLedger/AuditJournal/RptAuditJournalPage";
+import DebitNotePage from "../pages/Finance/Transaction/DebitNote/DebitNotePage";
 
 const Login = lazy(() => import("../pages/Auth/LoginPage"));
 const ReceiptPage = lazy(
@@ -618,6 +619,7 @@ element={<RptAuditJournalPage/>}
             path="/Finance/Transaction/Invoice"
             element={<Invoice1Page />}
           />
+          <Route path="/Finance/Transaction/DebitNote" element={<DebitNotePage/>} />
           <Route path="/Finance/Transaction/CreditNote" element={<CreditNotePage />} />
           <Route 
           path="/Finance/Transaction/SupplierInvoice"

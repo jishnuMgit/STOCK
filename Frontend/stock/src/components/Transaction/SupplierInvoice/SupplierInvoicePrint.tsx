@@ -1,4 +1,5 @@
-/* The Supplier Invoice print (the old rptSupplierInvoicePrint): A4 landscape, shown in the
+/* The print of the Supplier Invoice and of the Supplier Credit Note (the old rptSupplierInvoicePrint;
+   the heading and the data differ, the layout is one): A4 landscape, shown in the
    shared Print Preview (components/common/ReportPreview). Lengths in mm are the old
    report's units x 0.254. */
 import React, { useEffect, useMemo, useState } from "react";
@@ -93,6 +94,9 @@ const sum = (rows: SupplierInvoicePrintRow[], key: "amountExclVat" | "vatAmt" | 
 
 /* ---------- one sheet ---------- */
 
+/* "70000 — supplier1" (no dash when one of them is empty) */
+const party = (id: string, name: string) => [id, name].filter(Boolean).join(" — ");
+
 /* Account ID | Account Name | C.C. ID | Excl. VAT | VAT % | VAT Amt. | Incl. VAT */
 const Columns = () => (
   <colgroup>
@@ -133,34 +137,22 @@ const PageHeader: React.FC<{
       <span>Page {page} of {pages}</span>
     </div>
 
-    <div className="si-info si-info-tall">
-      <span className="si-label">Branch :</span>
+    <div className="si-info">
+      <span className="si-label">Branch<span>:</span></span>
       <span>{data.branchName || data.branchId}</span>
-      <span className="si-label">Entry No. :</span>
-      <span>{data.docNo}</span>
-    </div>
-    <div className="si-info si-info-tall">
-      <span className="si-label">Supplier :</span>
-      <span className="si-party">
-        <span>{data.supplierId}</span>
-        <span>{data.supplierName}</span>
-      </span>
-      <span className="si-label">Date :</span>
+      <span className="si-label">Entry No.<span>:</span></span>
+      <span className="si-docno">{data.docNo}</span>
+      <span className="si-label">Supplier<span>:</span></span>
+      <span>{party(data.supplierId, data.supplierName)}</span>
+      <span className="si-label">Date<span>:</span></span>
       <span>{data.date}</span>
-    </div>
-    <div className="si-info">
-      <span className="si-label">Misc. Supplier :</span>
-      <span className="si-party">
-        <span>{data.miscSupplierId}</span>
-        <span>{data.miscSupplierName}</span>
-      </span>
-      <span className="si-label">Misc. Supplier VAT No :</span>
+      <span className="si-label">Misc. Supplier<span>:</span></span>
+      <span>{party(data.miscSupplierId, data.miscSupplierName)}</span>
+      <span className="si-label">Misc. Supplier VAT No.<span>:</span></span>
       <span>{data.supplierVatNo}</span>
-    </div>
-    <div className="si-info">
-      <span className="si-label">Sup. Invoice No. :</span>
+      <span className="si-label">Sup. Invoice No.<span>:</span></span>
       <span>{data.supplierInvNo}</span>
-      <span className="si-label">Sup. Invoice Date :</span>
+      <span className="si-label">Sup. Invoice Date<span>:</span></span>
       <span>{data.supplierInvDate}</span>
     </div>
   </>
@@ -244,7 +236,7 @@ const CSS = `
   .si-company { display: flex; justify-content: space-between; height: 43mm; white-space: nowrap; }
   .si-company-en, .si-company-ar { width: 105mm; }
   .si-company-ar { text-align: right; }
-  .si-company-name { height: 7.6mm; border-top: 1px solid #dcdcdc; font-size: 14pt; line-height: 7.4mm; }
+  .si-company-name { height: 7.6mm; font-size: 14pt; line-height: 7.4mm; }
   .si-address { height: 5.08mm; line-height: 5.08mm; }
   .si-logo { position: absolute; left: 125.5mm; top: 5mm; width: 41mm; height: 38mm; display: flex; align-items: center; justify-content: center; }
   /* not object-fit: the PDF capture ignores it and would stretch the logo */
@@ -252,13 +244,14 @@ const CSS = `
 
   .si-heading { height: 6.3mm; line-height: 6.3mm; text-align: center; font-size: 12pt; }
   .si-page-no { height: 6.2mm; line-height: 6.2mm; font-size: 8.5pt; }
-  .si-page-no span { display: block; margin-left: 215.6mm; width: 28.7mm; text-align: center; }
+  .si-page-no span { display: block; text-align: right; }
 
-  .si-info { display: grid; grid-template-columns: 14.76% 44.56% 20.88% 19.8%; height: 6mm; line-height: 6mm; white-space: nowrap; }
-  .si-info-tall { height: 7mm; line-height: 7mm; }
-  .si-info > span { padding: 0 0.5mm; min-width: 0; }
-  .si-label { text-align: right; }
-  .si-party { display: grid; grid-template-columns: 17.45% 82.55%; }
+  /* two columns of label | value at fixed positions; a long name wraps inside its own column */
+  .si-info { display: grid; grid-template-columns: 31mm minmax(0, 1fr) 46mm max-content; grid-auto-rows: minmax(6.5mm, auto); line-height: 6.5mm; }
+  .si-info > span { padding: 0 0.8mm; min-width: 0; overflow-wrap: anywhere; }
+  .si-info > span:nth-child(4n) { padding-right: 0; white-space: nowrap; }
+  .si-label { display: flex; justify-content: space-between; white-space: nowrap; } /* colons line up */
+  .si-docno { font-weight: 600; }
 
   .si-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .si-table td, .si-table th { padding: 0 0.6mm; height: 6.35mm; font-weight: normal; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
