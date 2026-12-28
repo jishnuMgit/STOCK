@@ -33,6 +33,10 @@ import AuditInfo from "../../../../components/common/AuditInfo";
 import Header from "../../../../components/common/Header";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
+import { apiFetch } from "../../../../utils/session";
+import CreditNotePrint from "../../../../components/Transaction/CreditNote/CreditNotePrint";
+import { buildCreditNotePdf } from "../../../../components/Transaction/CreditNote/CreditNotePdf";
+import type { CreditNotePrintData } from "../../../../types/creditNotePrintTypes";
 dayjs.extend(customParseFormat);
 
 /*
@@ -328,6 +332,9 @@ const CreditNotePage: React.FC = () => {
   const [header, setHeader] = useState<CreditNoteHeader>(emptyHeader);
   const [rows, setRows] = useState<CreditNoteRow[]>(createRows);
   const [mode, setMode] = useState<"S" | "M">("S");
+  const [isPrint, setIsPrint] = useState(false);
+  const [printData, setPrintData] = useState<CreditNotePrintData | null>(null);
+  const [printLoading, setPrintLoading] = useState(false);
   const [audit, setAudit] = useState({ savedBy: "", modifiedBy: "" });
   const [branches, setBranches] = useState<Option[]>([]);
   const [customers, setCustomers] = useState<CustomerLookup[]>([]);
@@ -609,6 +616,8 @@ const CreditNotePage: React.FC = () => {
 
   const handleClear = useCallback(async () => {
     offeredInvoiceRef.current = "";
+    setIsPrint(false);
+    setPrintData(null);
     setHeader(emptyHeader());
     setRows(createRows());
     setMode("S");
@@ -803,15 +812,60 @@ const CreditNotePage: React.FC = () => {
     }
   }, [mode, confirm, deleteCreditNote, header.brId, header.docNo, handleClear, notify]);
 
-  /* the print layout (old rptTaxRCNPrintRpt) is not available yet */
-  const handlePrint = useCallback(() => {
-    notify.warning("Credit Note print is not available yet");
-  }, [notify]);
+  const handlePrint = useCallback(async () => {
+    if (printLoading) return;
+    if (!header.brId.trim()) {
+      notify.warning("Please select a branch");
+      return;
+    }
+    if (!header.docNo.trim()) {
+      notify.warning("Please enter a credit note number");
+      document.getElementById("txtDocNo")?.focus();
+      return;
+    }
+
+    setPrintLoading(true);
+    try {
+      const params = new URLSearchParams({
+        brId: header.brId,
+        docNo: header.docNo.trim(),
+        fcoid: getCoId(),
+      });
+      const response = await apiFetch(
+        `${import.meta.env.VITE_API_URL}/credit-note/print?${params}`,
+      );
+      const result = (await response.json()) as {
+        success?: boolean;
+        data?: CreditNotePrintData;
+        message?: string;
+      };
+
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(
+          result.message || "Failed to fetch credit note print data.",
+        );
+      }
+
+      setPrintData(result.data);
+      setIsPrint(true);
+    } catch (error) {
+      console.error("Credit note print data fetch error:", error);
+      notify.error(
+        error instanceof Error
+          ? error.message
+          : "Cannot connect to the Credit Note API.",
+      );
+    } finally {
+      setPrintLoading(false);
+    }
+  }, [header.brId, header.docNo, notify, printLoading]);
 
   // never fall back to the browser's whole-page print
   useEffect(() => {
     const originalPrint = window.print;
-    window.print = () => handlePrint();
+    window.print = () => {
+      void handlePrint();
+    };
     return () => {
       window.print = originalPrint;
     };
@@ -1274,8 +1328,9 @@ const CreditNotePage: React.FC = () => {
               />
               <ActionButton
                 id="btnPrint"
-                label="Print"
+                label={printLoading ? "Loading..." : "Print"}
                 underlineIndex={0}
+                disabled={printLoading}
                 onClick={handlePrint}
               />
               <ActionButton
@@ -1286,6 +1341,21 @@ const CreditNotePage: React.FC = () => {
               />
             </div>
           </footer>
+
+          {isPrint && printData && (
+            <CreditNotePrint
+              data={printData}
+              fileBase={`CreditNote-${header.brId}-${printData.invoiceNo}`.replace(
+                /[^\w.-]+/g,
+                "_",
+              )}
+              buildPdf={buildCreditNotePdf}
+              onClose={() => {
+                setIsPrint(false);
+                setPrintData(null);
+              }}
+            />
+          )}
 
           {dialog}
         </main>
