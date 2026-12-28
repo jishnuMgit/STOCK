@@ -38,7 +38,6 @@ import {
   type PrintReport,
 } from "../../../../components/Transaction/CSBeginningBalance/RptCSBeginningBalance";
 import { buildCSBeginningBalancePdf } from "../../../../components/Transaction/CSBeginningBalance/CSBeginningBalancePdf";
-import { buildFileName } from "../../../../utils/fileName";
 
 dayjs.extend(customParseFormat);
 
@@ -505,7 +504,7 @@ const CSBeginningBalancePage: React.FC = () => {
     try {
       const report = await fetchPrint(lkpCSAccountID, lkpDivID);
       // the document type and the customer/supplier: "BG 60002"
-      setPreview({ report, account: lkpCSAccountID, division: lkpDivID, fileBase: buildFileName("BG", lkpCSAccountID, lkpDivID) });
+      setPreview({ report, account: lkpCSAccountID, division: lkpDivID, fileBase: "CS.BG" });
     } catch (err) {
       fail(err, "The Beginning Balance could not be printed.");
     }
