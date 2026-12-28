@@ -100,6 +100,7 @@ import DateTimeRouter from "./common/DateTimeRouter.js";
 import YearClosRouter from "./Tools/YearCloseRouter.js";
 import YearCloseStatusRouter from "./Tools/YearCloseStatusRouter.js";
 import RptVerifyDocAccuracyRouter from "./Tools/RptVerifyDocAccuracyRouter.js";
+import RptDocsAfterYearCloseRouter from "./Tools/RptDocsAfterYearCloseRouter.js";
 import RptAgeingReceivablesRouter from "./Finance/Report/RptAgeingReceivablesRouter.js";
 
 const router = express.Router();
@@ -204,6 +205,7 @@ router.use("/datetime", DateTimeRouter);
 router.use("/year-close", YearClosRouter);
 router.use("/year-close-status", YearCloseStatusRouter);
 router.use("/RptVerifyDocAccuracy", RptVerifyDocAccuracyRouter); // Utility > Verify Document Accuracy
+router.use("/RptDocsAfterYearClose", RptDocsAfterYearCloseRouter); // Utility > Documents After Year Close
 router.use("/RptAgeingReceivables", RptAgeingReceivablesRouter);
 
 export default router;
