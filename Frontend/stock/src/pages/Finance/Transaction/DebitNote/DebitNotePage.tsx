@@ -1,10 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { X } from "lucide-react";
 import { getLoginYearDateLimits } from "../../../../utils/loginYearDate";
 import CommonTableSelect, {
   type TableSelectOption,
@@ -27,10 +26,6 @@ dayjs.extend(customParseFormat);
 const DATE_FORMAT = "DD-MM-YYYY";
 const ROW_COUNT = 12;
 const TITLE = "Debit Note";
-
-/* TODO: replace with your real Type / Invoice Type lists */
-const TYPES: Lookup[] = [];
-const INVOICE_TYPES: Lookup[] = [];
 
 const getYear = () => localStorage.getItem("PstrYear") || String(new Date().getFullYear());
 const getCoId = () => localStorage.getItem("PstrCoID") ?? "";
@@ -60,7 +55,7 @@ const cleanNumber = (v: string) => {
 
 const inputCls = " w-full input-style ";
 const labelCls = "text-black md:text-right text-[14px] whitespace-nowrap";
-const COLS = "grid-cols-[44px_140px_minmax(300px,1fr)_115px_80px_110px_140px_28px]";
+const COLS = "grid-cols-[44px_140px_minmax(300px,1fr)_115px_80px_110px_140px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const cellInput = "h-full w-full bg-transparent px-1 text-[14px] outline-none focus:bg-[#d9f3e6]";
 const totalCls =
@@ -74,6 +69,7 @@ const dateSx = {
     backgroundColor: "#fff", fontSize: "12px", paddingLeft: "4px", paddingRight: "8px",
   },
   "& .MuiPickersInputBase-sectionContent": { fontSize: "12px", color: "#344054" },
+  "& .MuiInputAdornment-positionEnd": { marginRight: "10px", marginLeft: "0" },
   "& .MuiIconButton-root": { width: "24px", height: "24px", padding: "2px" },
   "& .MuiSvgIcon-root": { fontSize: "16px" },
   "& .MuiPickersOutlinedInput-notchedOutline": { borderColor: `${BORDER} !important` },
@@ -104,7 +100,7 @@ const Lookup_: React.FC<{
   inputId: string;
   value: string;
   list: Lookup[];
-  by: "id" | "name";
+  by: "id" | "name" | "Bname";
   title: string;
   menuWidth: string;
   onChange: (v: string) => void;
@@ -114,8 +110,12 @@ const Lookup_: React.FC<{
     label: by === "id" ? x.id : x.name,
     name: x.name,
   }));
-  const idCol = { key: "value", label: "ID", width: "110px" };
-  const nameCol = { key: "name", label: title, width: by === "name" ? "320px" : undefined };
+  const idCol = {
+    key: "value",
+    label: title === "Account Name" ? "Account ID" : "ID",
+    width: "140px",
+  };
+  const nameCol = { key: "name", label: title, width: by === "name" ? "400px" : "250px" };
   return (
     <CommonTableSelect
       inputId={inputId}
@@ -136,6 +136,45 @@ const Lookup_: React.FC<{
   );
 };
 
+const CCLookup_: React.FC<{
+  inputId: string;
+  value: string;
+  list: Lookup[];
+  by: "id" | "name";
+  title: string;
+  menuWidth: string;
+  onChange: (v: string) => void;
+}> = ({ inputId, value, list, by, title, menuWidth, onChange }) => {
+  const options = list.map((x) => ({
+    value: x.id,
+    label: by === "id" ? x.id : x.name,
+    name: x.name,
+  }));
+  const idCol = {
+    key: "value",
+    label: title === "Account Name" ? "Account ID" : "ID",
+    width: "90px",
+  };
+  const nameCol = { key: "name", label: title, width: by === "name" ? "400px" : undefined };
+  return (
+    <CommonTableSelect
+      inputId={inputId}
+      options={options}
+      value={options.find((o) => o.value === value) ?? null}
+      onChange={(o) => onChange(o?.value ?? "")}
+      columns={by === "id" ? [idCol, nameCol] : [nameCol, idCol]}
+      placeholder=""
+      width="100%"
+      menuWidth={menuWidth}
+      controlHeight={30}
+      controlFontSize="14px"
+      headerFontSize="12px"
+      filterOption={filterOption}
+      noOptionsMessage={() => "No match"}
+      menuPortalTarget={document.body}
+    />
+  );
+};
 /* ---------- page ---------- */
 
 const DebitNotePage: React.FC = () => {
@@ -186,11 +225,6 @@ const DebitNotePage: React.FC = () => {
       /* always keep a blank row at the bottom */
       return isEntered(next[next.length - 1]) ? [...next, emptyRow()] : next;
     });
-
-  const deleteRow = async (i: number) => {
-    const ok = await confirm({ title: TITLE, message: `Do you want to delete Line ${i + 1}?` });
-    if (ok) setRows((prev) => createRows(prev.filter((r, k) => k !== i && isEntered(r))));
-  };
 
   const taxableTotal = rows.reduce((t, r) => t + num(r.taxableAmt), 0);
   const vatTotal = rows.reduce((t, r) => t + vatOf(r), 0);
@@ -269,7 +303,7 @@ const DebitNotePage: React.FC = () => {
         {label} :
       </label>
       <div className="flex gap-1">
-        <div className="w-[120px] shrink-0">
+        <div className="w-[140px] shrink-0">
           <Lookup_ inputId={`lkp${prefix}ID`} by="id" title="Account Name" menuWidth="540px"
             list={accounts} value={header[field]} onChange={(v) => set(field, v)} />
         </div>
@@ -295,7 +329,7 @@ const DebitNotePage: React.FC = () => {
           <section className="grid grid-cols-[120px_550px_60px_minmax(0,1fr)_120px_140px] items-center gap-x-2 gap-y-2 px-3 py-3">
             <label htmlFor="cmbBranch" className={labelCls}>Branch :</label>
             <div className="w-62.5">
-              <Lookup_ inputId="cmbBranch" by="name" title="Branch" menuWidth="440px"
+              <Lookup_ inputId="cmbBranch" by="Bname" title="Branch" menuWidth="340px"
                 list={branches} value={header.brId} onChange={changeBranch} />
             </div>
             <label htmlFor="txtDocNo" className={`${labelCls} col-start-5`}>Debit Note No. :</label>
@@ -307,25 +341,19 @@ const DebitNotePage: React.FC = () => {
             <DateField id="dtpDate" value={header.date} onChange={(v) => set("date", v)} />
 
             {account("creditAccountId", "Credit", "Credit Account")}
-            <label htmlFor="lkpType" className={labelCls}>Type :</label>
-            <div className="w-[130px]">
-              <Lookup_ inputId="lkpType" by="name" title="Type" menuWidth="440px"
-                list={TYPES} value={header.type} onChange={(v) => set("type", v)} />
-            </div>
+           <div></div><div></div>
             <label htmlFor="lkpCc" className={labelCls}>Cost Center :</label>
             <div className="w-[90px]">
-              <Lookup_ inputId="lkpCc" by="id" title="Cost Center" menuWidth="320px"
+              <CCLookup_ inputId="lkpCc" by="id" title="Cost Center" menuWidth="250px"
                 list={costCenters} value={header.ccId} onChange={(v) => set("ccId", v)} />
             </div>
 
-            <label htmlFor="lkpInvType" className={`${labelCls} col-start-1`}>Invoice Type :</label>
+            {/* <label htmlFor="lkpInvType" className={`${labelCls} col-start-1`}>Invoice Type :</label> */}
+            <label htmlFor="txtInvNo" className={`${labelCls} col-start-1`} >Invoice No. :</label>
             <div className="flex items-center justify-between">
-              <div className="w-40">
-                <Lookup_ inputId="lkpInvType" by="name" title="Invoice Type" menuWidth="440px"
-                  list={INVOICE_TYPES} value={header.invoiceType} onChange={(v) => set("invoiceType", v)} />
-              </div>
+             
               <div className="flex items-center gap-2">
-                <label htmlFor="txtInvNo" className={labelCls}>Invoice No. :</label>
+                
                 <input id="txtInvNo" maxLength={30} className="input-style w-40" value={header.invoiceNo}
                   onChange={(e) => set("invoiceNo", e.target.value)} />
               </div>
@@ -338,9 +366,9 @@ const DebitNotePage: React.FC = () => {
           <div className="mx-3 border border-[#B7ECD0]">
             <div className="max-h-[345px] overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin]">
               <div className={`sticky top-0 z-10 grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-semibold text-slate-700`}>
-                {["Sl.#", "Document No.", "Description", "Taxable Amt.", "VAT %", "VAT Amt.", "Amount Incl. VAT", ""].map(
+                {["Line", "Document No.", "Description", "Taxable Amt.", "VAT %", "VAT Amt.", "Amount Incl. VAT"].map(
                   (h, i) => (
-                    <div key={i} className={`px-1 py-2 ${i < 7 ? "border-r border-[#B7ECD0]" : ""} ${i > 2 ? "text-right" : ""}`}>
+                    <div key={i} className={`px-1 py-2 ${i < 6 ? "border-r border-[#B7ECD0]" : ""} ${i > 2 ? "text-right" : ""}`}>
                       {h}
                     </div>
                   ),
@@ -369,15 +397,6 @@ const DebitNotePage: React.FC = () => {
                       {num(row.taxableAmt) ? money(v) : ""}
                     </div>
                   ))}
-                  <div className="flex items-center justify-center border-b border-[#B7ECD0]">
-                    {isEntered(row) && (
-                      <button type="button" tabIndex={-1} aria-label={`Delete line ${i + 1}`}
-                        onClick={() => void deleteRow(i)}
-                        className="invisible cursor-pointer rounded-sm text-slate-500 hover:bg-red-100 hover:text-red-600 group-focus-within:visible group-hover:visible">
-                        <X size={14} />
-                      </button>
-                    )}
-                  </div>
                 </div>
               ))}
             </div>
@@ -399,7 +418,7 @@ const DebitNotePage: React.FC = () => {
           <footer className="flex flex-wrap justify-center gap-2 px-4 pb-3">
             <ActionButton id={mode === "M" ? "btnModify" : "btnSave"} label={mode === "M" ? "Modify" : "Save"}
               underlineIndex={0} disabled={api.loading} onClick={handleSave} />
-            <ActionButton id="btnFind" label="Find" underlineIndex={0}
+            <ActionButton id="btnSearch" label="Search" underlineIndex={0}
               onClick={() => document.getElementById("txtDocNo")?.focus()} />
             <ActionButton id="btnDelete" label="Delete" underlineIndex={0} disabled={mode !== "M"}
               onClick={() => void confirmAndRun("Do you want to delete ?", api.deleteDebitNote, "Deleted")} />
@@ -407,8 +426,7 @@ const DebitNotePage: React.FC = () => {
               onClick={() => window.print()} />
             <ActionButton id="btnPost" label="Post" underlineIndex={1} disabled={mode !== "M"}
               onClick={() => void confirmAndRun("Do you want to post ?", api.postDebitNote, "Document posted")} />
-            <ActionButton id="btnCancel" label="Cancel" underlineIndex={0} onClick={handleClear} />
-            <ActionButton id="btnClose" label="Close" underlineIndex={1} onClick={() => window.history.back()} />
+            <ActionButton id="btnClear" label="Clear" underlineIndex={0} onClick={handleClear} />
           </footer>
         </main>
         {dialog}
