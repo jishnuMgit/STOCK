@@ -146,10 +146,10 @@ const SheetTop: React.FC<{
             ))}
           </colgroup>
           <tbody>
-            {info.map(([label, value, label2, value2]) => (
+            {info.map(([label, value, label2, value2], i) => (
               <tr key={label}>
                 <td>{label}<span className="inv-colon">:</span></td>
-                <td>{value}</td>
+                <td className={i === 0 ? "inv-docno" : ""}>{value}</td>
                 <td>{label2}<span className="inv-colon">:</span></td>
                 <td>{value2}</td>
               </tr>
@@ -305,6 +305,7 @@ const CSS = `
     vertical-align: middle; font-size: 9pt; overflow-wrap: anywhere;
   }
   .inv-info td:nth-child(odd) { padding-right: 3mm; }
+  .inv-info .inv-docno { font-weight: bold; } /* Entry No., bold as the Invoice number */
 
   /* lines */
   .inv-lines { width: 100%; margin-top: 2mm; border-collapse: collapse; table-layout: fixed; }
