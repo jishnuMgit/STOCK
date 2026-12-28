@@ -34,6 +34,7 @@ import salesInvoiceRouter from "./Sales/Transaction/SalesInvoice/SalesInvoiceRou
 import invoiceRouter from "./Finance/Transaction/Invoice/InvoiceRouter.js";
 import creditNoteRouter from "./Finance/Transaction/CreditNote/CreditNoteRouter.js";
 import supplierInvoiceRouter from "./Finance/Transaction/SupplierInvoice/SupplierInvoiceRouter.js";
+import supplierCreditNoteRouter from "./Finance/Transaction/SupplierCreditNote/SupplierCreditNoteRouter.js";
 import BeginningStockRouter from "./Purchase/Transaction/BeginningStockRouter.js";
 import ItemEnquiryRouter from "./Sales/Setup/ItemEnquiryRouter.js";
 import SalesPriceListRouter from "./Sales/Setup/SalesPriceListRouter.js";
@@ -139,6 +140,7 @@ router.use("/sales-invoice", salesInvoiceRouter);
 router.use("/invoice", invoiceRouter);
 router.use("/credit-note", creditNoteRouter);
 router.use("/supplier-invoice", supplierInvoiceRouter);
+router.use("/supplier-credit-note", supplierCreditNoteRouter);
 router.use("/BeginningStock", BeginningStockRouter);
 router.use("/ItemEnquiry", ItemEnquiryRouter);
 router.use("/SalesPriceList", SalesPriceListRouter);
