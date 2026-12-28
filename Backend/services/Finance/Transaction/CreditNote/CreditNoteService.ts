@@ -197,11 +197,11 @@ const readDocument = async (
     /* the creator is the oldest line, the modifier the newest change */
     const who = (
       await client.query(
-        `SELECT (SELECT concat_ws(' ', fcuserid, to_char(fcuserdate,'DD/MM/YYYY'))
+        `SELECT (SELECT concat_ws(' ', fcuserid, to_char(fcuserdate,'DD/MM/YYYY HH24:MI'))
                    FROM dbo.tblinvoice
                   WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5
                   ORDER BY fcuserdate ASC NULLS LAST LIMIT 1) AS created,
-                (SELECT concat_ws(' ', fmuserid, to_char(fmuserdate,'DD/MM/YYYY'))
+                (SELECT concat_ws(' ', fmuserid, to_char(fmuserdate,'DD/MM/YYYY HH24:MI'))
                    FROM dbo.tblinvoice
                   WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5
                     AND fmuserid IS NOT NULL

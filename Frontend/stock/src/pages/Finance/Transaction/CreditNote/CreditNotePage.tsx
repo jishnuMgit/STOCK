@@ -1061,7 +1061,7 @@ const CreditNotePage: React.FC = () => {
                     >
                       {/* line # (turns into a remove button on hover) */}
                       <div
-                        className={`${cellCls} flex items-center justify-center  text-slate-500`}
+                        className={`${cellCls} flex items-start justify-center py-1 leading-4.5 text-slate-500`}
                       >
                         <span>{i + 1}</span>
                       </div>
@@ -1083,7 +1083,7 @@ const CreditNotePage: React.FC = () => {
                         />
                       </div>
 
-                      <div className={`${cellCls} flex items-start [&>div]:-mt-0.5 [&>div]:w-full`}>
+                      <div className={`${cellCls} flex items-start [&>div]:-mt-0.5 [&>div]:w-full [&>div]:[clip-path:inset(2px_0_0_0)]`}>
                         <Dropdown
                           inputId={`lkpVatSlab-${i}`}
                           value={row.vatSlab}
