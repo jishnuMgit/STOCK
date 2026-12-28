@@ -42,7 +42,7 @@ import { buildFileName } from "../../../../utils/fileName";
 
 dayjs.extend(customParseFormat);
 
-const PAGE_TITLE = "Customer/Supplier Beginning Balance";
+const PAGE_TITLE = "C/S Beginning Balance";
 const DATE_FORMAT = "DD-MM-YYYY";
 // dbo.tblmenu fmenuid of this page
 const MENU_ID = "110114";
