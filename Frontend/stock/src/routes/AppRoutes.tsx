@@ -115,6 +115,7 @@ import CreditNotePage from "../pages/Finance/Transaction/CreditNote/CreditNotePa
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPostDocuments";
 import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
 import SupplierInvoicePage from "../pages/Finance/SupplierInvoicePage";
+import SupplierCreditNotePage from "../pages/Finance/SupplierCreditNotePage";
 import CSBeginningBalancePage from "../pages/Finance/Transaction/CSBeginningBalance/CSBeginningBalancePage";
 import RptCSBeginningBalanceListPage from "../pages/Finance/Report/A-R_and_A-P/CSBeginningBalanceList/RptCSBeginningBalanceListPage";
 import RptBalConfirmationPage from "../pages/Finance/Report/BalConfirmation/RptBalConfirmationPage";
@@ -622,6 +623,7 @@ element={<RptAuditJournalPage/>}
           path="/Finance/Transaction/SupplierInvoice"
           element={<SupplierInvoicePage/>}
           />
+          <Route path="/Finance/Transaction/SupplierCreditNote" element={<SupplierCreditNotePage />} />
 
         
           
