@@ -20,6 +20,7 @@ import {
   type DebitNoteHeader,
   type DebitNoteRow,
   type Lookup,
+  type VatSlabLookup,
 } from "../../../../hooks/useDebitNote";
 import DebitNotePrint from "../../../../components/Transaction/DebitNote/DebitNotePrint";
 // same page layout as the Credit Note print, so the same PDF builder
@@ -39,7 +40,7 @@ const emptyHeader = (): DebitNoteHeader => ({
   debitAccountId: "", creditAccountId: "", type: "", ccId: "",
   invoiceType: "", invoiceNo: "", invoiceDate: "", note: "",
 });
-const emptyRow = (): DebitNoteRow => ({ documentNo: "", description: "", taxableAmt: "", vatPercent: "" });
+const emptyRow = (): DebitNoteRow => ({ documentNo: "", description: "", taxableAmt: "", vatSlab: "", vatPercent: "" });
 const createRows = (filled: DebitNoteRow[] = []) => [
   ...filled,
   ...Array.from({ length: Math.max(ROW_COUNT - filled.length, 1) }, emptyRow),
@@ -59,7 +60,7 @@ const cleanNumber = (v: string) => {
 
 const inputCls = " w-full input-style ";
 const labelCls = "text-black md:text-right text-[14px] whitespace-nowrap";
-const COLS = "grid-cols-[44px_140px_minmax(300px,1fr)_115px_80px_110px_140px]";
+const COLS = "grid-cols-[44px_140px_minmax(300px,1fr)_115px_70px_110px_140px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const cellInput = "h-full w-full bg-transparent px-1 text-[14px] outline-none focus:bg-[#d9f3e6]";
 const totalCls =
@@ -68,6 +69,14 @@ const totalCls =
 /* Debit / Credit Account lists: the column sizes of the Credit Note customer lookup */
 const ID_LIST_ID_COL = "146px";
 const NAME_LIST_ID_COL_W = 120;
+
+/* VAT Slab lookup, as Invoice1Page: ID | Description | VAT % */
+const VAT_SLAB_COLUMNS = [
+  { key: "value", label: "ID", width: "69px" }, // the 70px grid column less the list's border
+  { key: "name", label: "Description", width: "130px" },
+  { key: "vatPer", label: "VAT %", width: "105px" },
+];
+const VAT_SLAB_MENU_W = "306px"; // 70 + 130 + 105 + 1
 
 const BORDER = "#B7C7D7";
 const dateSx = {
@@ -201,6 +210,7 @@ const DebitNotePage: React.FC = () => {
   const [customers, setCustomers] = useState<Lookup[]>([]);
   const [revenueAccounts, setRevenueAccounts] = useState<Lookup[]>([]);
   const [costCenters, setCostCenters] = useState<Lookup[]>([]);
+  const [vatSlabs, setVatSlabs] = useState<VatSlabLookup[]>([]);
   const [ready, setReady] = useState(false);
   const [posted, setPosted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -227,6 +237,7 @@ const DebitNotePage: React.FC = () => {
     api.fetchCustomers().then(setCustomers).catch(() => setCustomers([]));
     api.fetchRevenueAccounts().then(setRevenueAccounts).catch(() => setRevenueAccounts([]));
     api.fetchCostCenters().then(setCostCenters).catch(() => setCostCenters([]));
+    api.fetchVatSlabs().then(setVatSlabs).catch(() => setVatSlabs([]));
     void loadDefaults().finally(() => setReady(true));
   }, [api, loadDefaults]);
 
@@ -267,6 +278,25 @@ const DebitNotePage: React.FC = () => {
       /* always keep a blank row at the bottom */
       return isEntered(next[next.length - 1]) ? [...next, emptyRow()] : next;
     });
+
+  /* Standard (S) first, the rest in their own order */
+  const vatSlabOptions = [...vatSlabs]
+    .sort((a, b) => Number(b.id === "S") - Number(a.id === "S"))
+    .map((v) => ({ value: v.id, label: v.id, name: v.description || v.id, vatPer: v.vatPer }));
+
+  /* the slab brings its percentage into the line */
+  const changeVatSlab = (i: number, slabId: string) => {
+    changeRow(i, "vatSlab", slabId);
+    changeRow(i, "vatPercent", vatSlabs.find((v) => v.id === slabId)?.vatPer ?? "");
+  };
+
+  /* a loaded line has only its VAT %: show the first slab with that rate */
+  const slabOf = (r: DebitNoteRow) =>
+    vatSlabOptions.find((o) =>
+      r.vatSlab
+        ? o.value === r.vatSlab
+        : r.vatPercent !== "" && Number(o.vatPer) === Number(r.vatPercent),
+    ) ?? null;
 
   const taxableTotal = rows.reduce((t, r) => t + num(r.taxableAmt), 0);
   const vatTotal = rows.reduce((t, r) => t + vatOf(r), 0);
@@ -324,7 +354,7 @@ const DebitNotePage: React.FC = () => {
       [entered.some((r) => !r.documentNo.trim()), "Please enter 'Document No.' on every line", "txtDocument-0"],
       [entered.some((r) => !r.description.trim()), "Please enter 'Description' on every line", "txtDocument-0"],
       [entered.some((r) => !num(r.taxableAmt)), "Please enter 'Taxable Amt.' on every line", "txtTaxable-0"],
-      [entered.some((r) => !r.vatPercent), "Please enter 'VAT %' on every line", "txtTaxable-0"],
+      [entered.some((r) => !r.vatPercent), "Please select 'VAT Slab' on every line", "lkpVatSlab-0"],
       [!header.note.trim(), "Please enter 'Note'", "txtNote"],
     ];
     const bad = checks.find(([failed]) => failed);
@@ -470,7 +500,7 @@ const DebitNotePage: React.FC = () => {
           <div className="mx-3 border border-[#B7ECD0]">
             <div className="max-h-[345px] overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin]">
               <div className={`sticky top-0 z-10 grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-semibold text-slate-700`}>
-                {["Line", "Document No.", "Description", "Taxable Amt.", "VAT %", "VAT Amt.", "Amount Incl. VAT"].map(
+                {["Line", "Document No.", "Description", "Taxable Amt.", "VAT Slab", "VAT Amt.", "Amount Incl. VAT"].map(
                   (h, i) => (
                     <div key={i} className={`px-1 py-2 ${i < 6 ? "border-r border-[#B7ECD0]" : ""} ${i > 2 ? "text-right" : ""}`}>
                       {h}
@@ -489,13 +519,35 @@ const DebitNotePage: React.FC = () => {
                     <input className={cellInput} value={row.description}
                       onChange={(e) => changeRow(i, "description", e.target.value)} />
                   </div>
-                  {(["taxableAmt", "vatPercent"] as const).map((f) => (
-                    <div key={f} className={cellCls}>
-                      <input id={f === "taxableAmt" ? `txtTaxable-${i}` : undefined} inputMode="decimal"
-                        className={`${cellInput} text-right`} value={row[f]}
-                        onChange={(e) => changeRow(i, f, cleanNumber(e.target.value))} />
-                    </div>
-                  ))}
+                  <div className={cellCls}>
+                    <input id={`txtTaxable-${i}`} inputMode="decimal"
+                      className={`${cellInput} text-right`} value={row.taxableAmt}
+                      onChange={(e) => changeRow(i, "taxableAmt", cleanNumber(e.target.value))} />
+                  </div>
+                  <div className={`${cellCls} flex items-center [&>div]:w-full`}>
+                    <CommonTableSelect
+                      inputId={`lkpVatSlab-${i}`}
+                      options={vatSlabOptions}
+                      value={slabOf(row)}
+                      onChange={(o) => changeVatSlab(i, o?.value ?? "")}
+                      columns={VAT_SLAB_COLUMNS}
+                      placeholder=""
+                      width="100%"
+                      menuWidth={VAT_SLAB_MENU_W}
+                      menuMarginLeft="-1px"
+                      listLook="receipt"
+                      borderColor="transparent"
+                      hoverBorderColor="transparent"
+                      controlHeight={30}
+                      controlFontSize="14px"
+                      headerFontSize="12px"
+                      menuMaxHeight="323px"
+                      arrowOnFocusOnly
+                      filterOption={filterOption}
+                      noOptionsMessage={() => "No VAT Slab Found"}
+                      menuPortalTarget={document.body}
+                    />
+                  </div>
                   {[vatOf(row), num(row.taxableAmt) + vatOf(row)].map((v, k) => (
                     <div key={k} className={`${cellCls} flex items-center justify-end bg-slate-100 px-1 text-[14px]`}>
                       {num(row.taxableAmt) ? money(v) : ""}
