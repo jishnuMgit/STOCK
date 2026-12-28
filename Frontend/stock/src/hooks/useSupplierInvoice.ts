@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { apiFetch } from "../utils/session";
+import type { SupplierInvoicePrintData } from "../components/Transaction/SupplierInvoice/SupplierInvoicePrint";
 import { getDocTypeNo } from "../utils/docTypeNo";
 import { getLoginYearDate } from "../utils/loginYearDate";
 
@@ -320,6 +321,20 @@ const postInvoice = async (
   return Number(result.data?.intDocPostCount ?? 0);
 };
 
+/* a missing document comes back as an error message from the server */
+const fetchPrintData = async (
+  year: string,
+  brId: string,
+  docNo: string,
+): Promise<SupplierInvoicePrintData> => {
+  const params = new URLSearchParams({ year, brId, docNo });
+  const result = await apiRequest<{ data: SupplierInvoicePrintData }>(
+    "GET",
+    `${BASE}/print?${params}`,
+  );
+  return result.data;
+};
+
 /* ---------- hook ---------- */
 
 export const useSupplierInvoice = () => {
@@ -374,6 +389,7 @@ export const useSupplierInvoice = () => {
       fetchCostCenters,
       fetchVatSlabs,
       fetchInvoice,
+      fetchPrintData,
       saveInvoice: save,
       deleteInvoice: remove,
       deleteInvoiceLine: removeLine,
