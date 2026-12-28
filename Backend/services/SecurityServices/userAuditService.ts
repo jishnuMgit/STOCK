@@ -52,6 +52,16 @@ export async function getUserAuditCompanyNameService(
   return String(result.rows[0]?.fconame ?? "").trim();
 }
 
+/* Invoice notes saved before the labels changed still say "Lines :" / "Excl. VAT :".
+   They are relabelled for the report only; the stored note is not touched.
+   (A Sales Invoice note has "Date" after the Invoice No., so it does not match.) */
+const INVOICE_NOTE = /^Invoice No\. : [^;]+; (Customer : |Line \d+ deleted)/;
+
+const relabelInvoiceNote = (note: string | null): string | null =>
+  note && INVOICE_NOTE.test(note)
+    ? note.replace("; Lines : ", "; Line : ").replace("; Excl. VAT : ", "; Exc. VAT : ")
+    : note;
+
 /* =========================================================
    GET THE REPORT ROWS
    lkpUserID "*"  = every user         lkpAction "*" = every action
@@ -107,7 +117,10 @@ export async function getUserAuditListService(p: {
 
     await client.query("COMMIT");
 
-    return result.rows;
+    return (result.rows as UserAuditRow[]).map((row) => ({
+      ...row,
+      fnote: relabelInvoiceNote(row.fnote),
+    }));
   } catch (error: unknown) {
     await client.query("ROLLBACK");
     console.error("getUserAuditListService error:", error);

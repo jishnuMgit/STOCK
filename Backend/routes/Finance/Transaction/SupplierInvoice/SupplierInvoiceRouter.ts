@@ -9,6 +9,7 @@ import {
   getSupplierInvoiceCostCenters,
   getSupplierInvoiceMiscSuppliers,
   getSupplierInvoiceNextDocNo,
+  getSupplierInvoicePrint,
   getSupplierInvoiceSuppliers,
   getSupplierInvoiceVatSlabs,
   postSupplierInvoice,
@@ -29,6 +30,7 @@ router.get("/next-doc-no", getSupplierInvoiceNextDocNo);
 
 // supplier invoice CRUD (+ post)
 router.get("/", getSupplierInvoice);
+router.get("/print", getSupplierInvoicePrint);
 router.post("/", saveSupplierInvoice);
 router.delete("/", deleteSupplierInvoice);
 router.delete("/line", deleteSupplierInvoiceLine);

@@ -47,6 +47,9 @@ import {
 import type { AccountOption } from "../../types/receiptypes";
 import { usePurchaseInvoice } from "../../hooks/Purchase/Transaction/usePurchaseInvoice";
 import MiscListModal from "../../components/common/MiscListModal";
+import SupplierCreditNotePrint, {
+  type SupplierCreditNotePrintData,
+} from "../../components/Transaction/SupplierCreditNote/SupplierCreditNotePrint";
 import PurchaseInoviceMiscsup from "../../components/Transaction/PurchaseInvoice/PurchaseInoviceMiscsup";
 
 dayjs.extend(customParseFormat);
@@ -508,6 +511,7 @@ const SupplierCreditNotePage: React.FC = () => {
     fetchVatSlabs,
     fetchInvoice,
     fetchSourceInvoice,
+    fetchPrintData,
     saveInvoice,
     deleteInvoice,
     deleteInvoiceLine,
@@ -1134,7 +1138,20 @@ const SupplierCreditNotePage: React.FC = () => {
     }
   }, [mode, confirm, deleteInvoice, header.brId, header.docNo, handleClear, notify]);
 
-  const handlePrint = useCallback(() => window.print(), []);
+  /* the print preview of the saved document (VB DocumentPrint) */
+  const [printData, setPrintData] = useState<SupplierCreditNotePrintData | null>(null);
+
+  const handlePrint = useCallback(async () => {
+    if (mode !== "M") {
+      notify.warning("Load a saved entry to print it");
+      return;
+    }
+    try {
+      setPrintData(await fetchPrintData(getYear(), header.brId, header.docNo));
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "Cannot print, try again");
+    }
+  }, [mode, fetchPrintData, header.brId, header.docNo, notify]);
 
   /* Find: jump to Entry No. so the user can type a number and tab out to load it */
   const handleSearch = useCallback(() => {
@@ -1180,6 +1197,7 @@ const SupplierCreditNotePage: React.FC = () => {
   /* ---------- keyboard shortcuts: Ctrl+S / D / M / P ---------- */
 
   const shortcutRef = useRef({
+    printing: false,
     mode,
     loading,
     handleSave,
@@ -1188,13 +1206,14 @@ const SupplierCreditNotePage: React.FC = () => {
   });
   useEffect(() => {
     shortcutRef.current = {
+      printing: printData !== null,
       mode,
       loading,
       handleSave,
       handleDelete,
       handlePrint,
     };
-  }, [mode, loading, handleSave, handleDelete, handlePrint]);
+  }, [mode, loading, handleSave, handleDelete, handlePrint, printData]);
 
   const shortcutBusyRef = useRef(false);
 
@@ -1213,7 +1232,8 @@ const SupplierCreditNotePage: React.FC = () => {
       if (event.repeat || shortcutBusyRef.current) return;
 
       const current = shortcutRef.current;
-      if (current.loading) return;
+      /* while the print preview is open, Save / Delete must not run behind it */
+      if (current.loading || current.printing) return;
 
       let action: (() => void | Promise<void>) | null = null;
 
@@ -1799,6 +1819,17 @@ const SupplierCreditNotePage: React.FC = () => {
 
         {/* outside the isolated <main>: inside it this overlay could never rise above the top nav menu (z-30) */}
         {dialog}
+
+        {printData && (
+          <SupplierCreditNotePrint
+            data={printData}
+            fileBase={`SupplierCreditNote-${printData.branchId}-${printData.docNo}`.replace(
+              /[^\w.-]+/g,
+              "_",
+            )}
+            onClose={() => setPrintData(null)}
+          />
+        )}
       </div>
     </div>
   );
