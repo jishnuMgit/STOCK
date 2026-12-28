@@ -146,10 +146,10 @@ const SheetTop: React.FC<{
             ))}
           </colgroup>
           <tbody>
-            {info.map(([label, value, label2, value2], i) => (
+            {info.map(([label, value, label2, value2]) => (
               <tr key={label}>
                 <td>{label}<span className="inv-colon">:</span></td>
-                <td className={i === 0 ? "inv-docno" : ""}>{value}</td>
+                <td>{value}</td>
                 <td>{label2}<span className="inv-colon">:</span></td>
                 <td>{value2}</td>
               </tr>
@@ -305,7 +305,6 @@ const CSS = `
     vertical-align: middle; font-size: 9pt; overflow-wrap: anywhere;
   }
   .inv-info td:nth-child(odd) { padding-right: 3mm; }
-  .inv-info .inv-docno { font-size: 14pt; font-weight: bold; }
 
   /* lines */
   .inv-lines { width: 100%; margin-top: 2mm; border-collapse: collapse; table-layout: fixed; }
@@ -336,11 +335,11 @@ const CSS = `
 
   .inv-footer { position: absolute; left: 0; bottom: 4mm; width: 100%; height: 21.6mm; }
 
-  /* the preview: pages on a grey desk, as the Invoice preview. The higher specificity
+  /* the preview: pages on a white background, as the Invoice preview. The higher specificity
      takes away the margins the shared preview gives its other reports. */
   @media screen {
-    html:root { padding: 0; background: #60656a; }
-    html body { padding: 0; background: #60656a; }
+    html:root { padding: 0; background: #fff; }
+    html body { padding: 0; background: #fff; }
     .inv-preview-root { padding: 16px 0 10px; zoom: min(1, calc((100vw - 32px) / 793.7px)); }
   }
 
