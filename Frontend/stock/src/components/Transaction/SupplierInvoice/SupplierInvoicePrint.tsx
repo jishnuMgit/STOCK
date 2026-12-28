@@ -1,8 +1,7 @@
-/* The print of the Supplier Invoice and of the Supplier Credit Note (the heading and the
-   data differ, the layout is one). It is laid out as the Invoice print
-   (Transaction/Invoice/InvoicePrint): A4 portrait, the same company header, title bar,
-   bordered information table and grey headings, with the same class names, so the
-   Invoice PDF builder draws it. Shown in the shared Print Preview. */
+/* The print of the Supplier Invoice and of the Supplier Credit Note (the old rptSupplierInvoicePrint;
+   the heading and the data differ, the layout is one): A4 landscape, shown in the
+   shared Print Preview (components/common/ReportPreview). Lengths in mm are the old
+   report's units x 0.254. */
 import React, { useEffect, useMemo, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -52,12 +51,13 @@ export interface SupplierInvoicePrintData {
 
 /* ---------- pagination (mm) ---------- */
 
-const PAGE_BODY_MM = 184; // the sheet less the header, information table and column headings
-const FOOTER_MM = 25; // only when there is a footer image
-const TOTALS_MM = 90; // total row, totals, GL description, note and the sign-off
-const ROW_MM = 6.4;
+const PAGE_BODY_MM = 192; // 210 - 5 top - 12.7 bottom
+const PAGE_HEADER_MM = 90;
+const PAGE_FOOTER_MM = 22; // only when there is a footer image
+const TOTALS_MM = 60; // totals, GL description, note and the sign-off
+const ROW_MM = 6.35;
 const WRAP_LINE_MM = 4;
-const NAME_CHARS_PER_LINE = 30; // the Account Name column is 30% of the table
+const NAME_CHARS_PER_LINE = 72;
 
 const rowMm = (row: SupplierInvoicePrintRow) =>
   ROW_MM +
@@ -65,7 +65,7 @@ const rowMm = (row: SupplierInvoicePrintRow) =>
 
 /* the totals go on a page of their own when they do not fit under the last lines */
 const splitIntoPages = (rows: SupplierInvoicePrintRow[], hasFooter: boolean) => {
-  const capacity = PAGE_BODY_MM - (hasFooter ? FOOTER_MM : 0);
+  const capacity = PAGE_BODY_MM - PAGE_HEADER_MM - (hasFooter ? PAGE_FOOTER_MM : 0);
   const pages: SupplierInvoicePrintRow[][] = [[]];
   let used = 0;
 
@@ -92,293 +92,261 @@ const money = (n: number) =>
 const sum = (rows: SupplierInvoicePrintRow[], key: "amountExclVat" | "vatAmt" | "amountInclVat") =>
   rows.reduce((total, row) => total + row[key], 0);
 
+/* ---------- one sheet ---------- */
+
 /* "70000 — supplier1" (no dash when one of them is empty) */
 const party = (id: string, name: string) => [id, name].filter(Boolean).join(" — ");
 
-/* ---------- one sheet ---------- */
+/* Account ID | Account Name | C.C. ID | Excl. VAT | VAT % | VAT Amt. | Incl. VAT */
+const Columns = () => (
+  <colgroup>
+    {[8.33, 45.1, 5.88, 11.76, 7.35, 9.8, 11.78].map((width, i) => (
+      <col key={i} style={{ width: `${width}%` }} />
+    ))}
+  </colgroup>
+);
 
-/* company header, title bar and information table: on every page, as the Invoice */
-const SheetTop: React.FC<{
+const PageHeader: React.FC<{
   data: SupplierInvoicePrintData;
   page: number;
   pages: number;
-}> = ({ data, page, pages }) => {
-  /* [label, value, label, value] */
-  const info = [
-    ["Entry No.", data.docNo, "Date", data.date],
-    ["Branch", data.branchName || data.branchId, "Misc. Supplier VAT No.", data.supplierVatNo],
-    ["Supplier", party(data.supplierId, data.supplierName), "Sup. Invoice No.", data.supplierInvNo],
-    ["Misc. Supplier", party(data.miscSupplierId, data.miscSupplierName), "Sup. Invoice Date", data.supplierInvDate],
-  ];
-
-  return (
-    <>
-      <div className="inv-head">
-        <div className="inv-head-col">
-          <div className="inv-head-name">{data.company.nameEn}</div>
-          {data.company.addressEn.filter(Boolean).map((line, i) => (
-            <div className="inv-head-line" key={i}>{line}</div>
-          ))}
-        </div>
-
-        <div className="inv-logo-box">
-          {data.logoUrl && <img className="inv-logo" src={data.logoUrl} alt="" />}
-        </div>
-
-        <div className="inv-head-col inv-head-ar" dir="rtl">
-          <div className="inv-head-name">{data.company.nameAr}</div>
-          {data.company.addressAr.filter(Boolean).map((line, i) => (
-            <div className="inv-head-line" key={i}>{line}</div>
-          ))}
-        </div>
-      </div>
-
-      <div className="inv-title">
-        {data.heading}
-        <span className="inv-pageno">Page {page} of {pages}</span>
-      </div>
-
-      <div className="inv-top">
-        <table className="inv-info">
-          <colgroup>
-            {[17, 39, 24, 20].map((width, i) => (
-              <col key={i} style={{ width: `${width}%` }} />
-            ))}
-          </colgroup>
-          <tbody>
-            {info.map(([label, value, label2, value2], i) => (
-              <tr key={label}>
-                <td>{label}<span className="inv-colon">:</span></td>
-                <td className={i === 0 ? "inv-docno" : ""}>{value}</td>
-                <td>{label2}<span className="inv-colon">:</span></td>
-                <td>{value2}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
-};
-
-/* Account ID | Account Name | C.C. ID | Excl. VAT | VAT % | VAT Amt. | Incl. VAT */
-const Lines: React.FC<{
-  data: SupplierInvoicePrintData;
-  rows: SupplierInvoicePrintRow[];
-  isLast: boolean;
-}> = ({ data, rows, isLast }) => (
-  <table className="inv-lines">
-    <colgroup>
-      {[12, 30, 8, 15, 8, 12, 15].map((width, i) => (
-        <col key={i} style={{ width: `${width}%` }} />
-      ))}
-    </colgroup>
-    <thead>
-      <tr>
-        <th className="inv-left">Account ID</th>
-        <th className="inv-left">Account Name</th>
-        <th className="inv-left">C.C. ID</th>
-        <th className="inv-right">Amount Excl. VAT</th>
-        <th className="inv-right">VAT %</th>
-        <th className="inv-right">VAT Amt.</th>
-        <th className="inv-right">Amount Incl. VAT</th>
-      </tr>
-    </thead>
-    <tbody>
-      {rows.map((row, i) => (
-        <tr key={i} style={{ height: `${ROW_MM}mm` }}>
-          <td>{row.accountId}</td>
-          <td>{row.accountName}</td>
-          <td>{row.ccId}</td>
-          <td className="inv-right">{money(row.amountExclVat)}</td>
-          <td className="inv-right">{money(row.vatPer)}</td>
-          <td className="inv-right">{money(row.vatAmt)}</td>
-          <td className="inv-right">{money(row.amountInclVat)}</td>
-        </tr>
-      ))}
-      {isLast && (
-        <tr className="inv-total-row">
-          <td colSpan={3} className="inv-right">Total :</td>
-          <td className="inv-right">{money(sum(data.rows, "amountExclVat"))}</td>
-          <td />
-          <td className="inv-right">{money(sum(data.rows, "vatAmt"))}</td>
-          <td className="inv-right">{money(sum(data.rows, "amountInclVat"))}</td>
-        </tr>
-      )}
-    </tbody>
-  </table>
-);
-
-const Totals: React.FC<{ data: SupplierInvoicePrintData }> = ({ data }) => (
+}> = ({ data, page, pages }) => (
   <>
-    <div className="inv-totals-head-row">
-      <span>Total Amounts</span>
-      <span dir="rtl">إجمالي المبالغ</span>
-    </div>
-    <table className="inv-totals">
-      <colgroup>
-        <col style={{ width: "76%" }} />
-        <col style={{ width: "24%" }} />
-      </colgroup>
-      <tbody>
-        <tr>
-          <td>Total Amt.</td>
-          <td className="inv-right">{money(data.netAmountExclVat)}</td>
-        </tr>
-        <tr>
-          <td>VAT Amt.</td>
-          <td className="inv-right">{money(data.netVatAmount)}</td>
-        </tr>
-        <tr className="inv-due">
-          <td>Invoice Amt.</td>
-          <td className="inv-right">{money(data.netAmount)}</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div className="inv-note">
-      <span className="inv-note-label">GL Description :</span>
-      <span className="inv-pre">{data.glDescription}</span>
-    </div>
-    <div className="inv-note">
-      <span className="inv-note-label">Invoice Note :</span>
-      <span className="inv-pre">{data.invoiceNote}</span>
-    </div>
-
-    <div className="inv-signoff">
-      <div>
-        Prepared By : <span>{data.preparedBy}</span>
-        <div>{data.preparedDate}</div>
+    <div className="si-company">
+      <div className="si-company-en">
+        <div className="si-company-name">{data.company.nameEn}</div>
+        {data.company.addressEn.map((line, i) => (
+          <div className="si-address" key={i}>{line}</div>
+        ))}
       </div>
-      <div>Checked By :</div>
-      <div>Approved By :</div>
+
+      <div className="si-logo">
+        {data.logoUrl && <img src={data.logoUrl} alt="" />}
+      </div>
+
+      <div className="si-company-ar" dir="rtl">
+        <div className="si-company-name">{data.company.nameAr}</div>
+        {data.company.addressAr.map((line, i) => (
+          <div className="si-address" key={i}>{line}</div>
+        ))}
+      </div>
+    </div>
+
+    <div className="si-heading">{data.heading}</div>
+    <div className="si-page-no">
+      <span>Page {page} of {pages}</span>
+    </div>
+
+    <div className="si-info">
+      <span className="si-label">Branch<span>:</span></span>
+      <span>{data.branchName || data.branchId}</span>
+      <span className="si-label">Entry No.<span>:</span></span>
+      <span className="si-docno">{data.docNo}</span>
+      <span className="si-label">Supplier<span>:</span></span>
+      <span>{party(data.supplierId, data.supplierName)}</span>
+      <span className="si-label">Date<span>:</span></span>
+      <span>{data.date}</span>
+      <span className="si-label">Misc. Supplier<span>:</span></span>
+      <span>{party(data.miscSupplierId, data.miscSupplierName)}</span>
+      <span className="si-label">Misc. Supplier VAT No.<span>:</span></span>
+      <span>{data.supplierVatNo}</span>
+      <span className="si-label">Sup. Invoice No.<span>:</span></span>
+      <span>{data.supplierInvNo}</span>
+      <span className="si-label">Sup. Invoice Date<span>:</span></span>
+      <span>{data.supplierInvDate}</span>
     </div>
   </>
 );
 
-/* ---------- styles: those of the Invoice print ---------- */
+const Totals: React.FC<{ data: SupplierInvoicePrintData }> = ({ data }) => (
+  <>
+    <table className="si-table si-total">
+      <Columns />
+      <tbody>
+        <tr>
+          <td colSpan={3} className="si-r">Total :</td>
+          <td className="si-r">{money(sum(data.rows, "amountExclVat"))}</td>
+          <td />
+          <td className="si-r">{money(sum(data.rows, "vatAmt"))}</td>
+          <td className="si-r">{money(sum(data.rows, "amountInclVat"))}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table className="si-table si-summary">
+      <colgroup>
+        <col style={{ width: "88.22%" }} />
+        <col style={{ width: "11.78%" }} />
+      </colgroup>
+      <tbody>
+        <tr>
+          <td className="si-r">Total Amt. :</td>
+          <td className="si-r">{money(data.netAmountExclVat)}</td>
+        </tr>
+        <tr>
+          <td className="si-r">VAT Amt. :</td>
+          <td className="si-r">{money(data.netVatAmount)}</td>
+        </tr>
+        <tr>
+          <td className="si-r">Invoice Amt. :</td>
+          <td className="si-r">{money(data.netAmount)}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div className="si-notes">
+      <div>
+        <span>GL Description</span>
+        <span>:</span>
+        <span>{data.glDescription}</span>
+      </div>
+      <div>
+        <span>Invoice Note</span>
+        <span>:</span>
+        <span>{data.invoiceNote}</span>
+      </div>
+    </div>
+
+    <div className="si-signoff">
+      <span>Prepared By :</span>
+      <span>{data.preparedBy}</span>
+      <span>Checked By :</span>
+      <span>Approved By :</span>
+      <span />
+      <span>{data.preparedDate}</span>
+    </div>
+  </>
+);
+
+/* ---------- styles of the printed page ---------- */
 
 const CSS = `
-  @page { size: A4; margin: 5mm 7.5mm 0 12mm; }
-
-  html, body { width: 100%; min-height: 100%; margin: 0; padding: 0; background: white; }
-
-  .inv-preview-root { display: block; width: 210mm; margin: 0 auto; }
-  .inv-sheet {
-    position: relative; width: 210mm; height: 297mm; margin: 0 auto 14px;
-    overflow: hidden; background: #fff; border: 1px solid #42464a;
-    box-shadow: 0 1px 8px rgba(0,0,0,.35);
+  @page { size: A4 landscape; margin: 0; }
+  html, body { margin: 0; padding: 0; }
+  body { background: #fff; }
+  .si-root { width: 297mm; margin: 0 auto; }
+  .si-root * { box-sizing: border-box; }
+  .si-sheet {
+    position: relative; width: 297mm; height: 210mm; margin: 0 auto; overflow: hidden;
+    padding: 5mm 14mm 12.7mm 13mm; background: #fff; color: #000;
+    font: 9pt/1.3 "Segoe UI", Tahoma, Arial, sans-serif;
+    display: flex; flex-direction: column;
   }
-  .inv-doc {
-    width: 210mm; color: #000; font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-    font-size: 8.5pt; line-height: 1.25;
-  }
-  .inv-doc * { box-sizing: border-box; }
-  .inv-page { position: relative; width: 190.5mm; height: 286mm; margin: 5mm 0 0 12mm; }
 
-  .inv-left { text-align: left; }
-  .inv-right { text-align: right; }
-  .inv-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .inv-colon { position: absolute; right: 1mm; }
+  .si-company { display: flex; justify-content: space-between; height: 43mm; white-space: nowrap; }
+  .si-company-en, .si-company-ar { width: 105mm; }
+  .si-company-ar { text-align: right; }
+  .si-company-name { height: 7.6mm; font-size: 14pt; line-height: 7.4mm; }
+  .si-address { height: 5.08mm; line-height: 5.08mm; }
+  .si-logo { position: absolute; left: 125.5mm; top: 5mm; width: 41mm; height: 38mm; display: flex; align-items: center; justify-content: center; }
+  /* not object-fit: the PDF capture ignores it and would stretch the logo */
+  .si-logo img { max-width: 100%; max-height: 100%; }
 
-  /* company header */
-  .inv-head { display: grid; grid-template-columns: 1fr 34mm 1fr; min-height: 8mm; }
-  .inv-head-col { font-size: 8.5pt; line-height: 1.55; }
-  .inv-head-ar { text-align: right; }
-  .inv-head-name { font-size: 13pt; line-height: 1.25; margin-bottom: 0.5mm; }
-  .inv-head-line { margin-top: 5px; }
-  .inv-logo-box { display: flex; align-items: center; justify-content: center; height: 30mm; margin-top: -20px; }
-  .inv-logo { display: block; width: auto; height: 120%; max-width: 100%; object-fit: contain; margin-top: 80px; }
+  .si-heading { height: 6.3mm; line-height: 6.3mm; text-align: center; font-size: 12pt; }
+  .si-page-no { height: 6.2mm; line-height: 6.2mm; font-size: 8.5pt; }
+  .si-page-no span { display: block; text-align: right; }
 
-  /* title bar */
-  .inv-title {
-    position: relative; height: 9mm; display: flex; align-items: center; justify-content: center;
-    background: #dedede; font-size: 15pt; margin-top: 40px;
-  }
-  .inv-pageno { position: absolute; right: 3mm; top: 50%; transform: translateY(-50%); font-size: 8pt; }
+  /* two columns of label | value at fixed positions; a long name wraps inside its own column */
+  .si-info { display: grid; grid-template-columns: 31mm minmax(0, 1fr) 46mm max-content; grid-auto-rows: minmax(6.5mm, auto); line-height: 6.5mm; }
+  .si-info > span { padding: 0 0.8mm; min-width: 0; overflow-wrap: anywhere; }
+  .si-info > span:nth-child(4n) { padding-right: 0; white-space: nowrap; }
+  .si-label { display: flex; justify-content: space-between; white-space: nowrap; } /* colons line up */
+  .si-docno { font-weight: 600; }
 
-  /* information */
-  .inv-top { margin-top: 1.5mm; }
-  .inv-info { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  .inv-info td {
-    position: relative; height: 6mm; padding: 0 2mm; border: 1px solid #cfcfcf;
-    vertical-align: middle; font-size: 9pt; overflow-wrap: anywhere;
-  }
-  .inv-info td:nth-child(odd) { padding-right: 3mm; }
-  .inv-info .inv-docno { font-weight: bold; } /* Entry No., bold as the Invoice number */
+  .si-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .si-table td, .si-table th { padding: 0 0.6mm; height: 6.35mm; font-weight: normal; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+  .si-table .si-r { text-align: right; }
+  .si-lines { margin-top: 0.5mm; }
+  .si-lines th { background: #eff3fa; border: 1px solid #b0c4de; }
+  .si-lines td { border: 1px solid #b0c4de; font-size: 8.5pt; }
+  .si-total td { background: #eff3fa; border: 1px solid #b0c4de; border-top: 0; font-size: 9.75pt; }
+  .si-total td:last-child { font-size: 9pt; }
+  .si-summary { margin-top: 3mm; }
+  .si-summary td { border: 1px solid #d3d3d3; font-size: 9.75pt; }
 
-  /* lines */
-  .inv-lines { width: 100%; margin-top: 2mm; border-collapse: collapse; table-layout: fixed; }
-  .inv-lines th {
-    background: #dedede; padding: 1.5mm 2mm; font-weight: normal; vertical-align: bottom;
-    border: 1px solid #dedede;
-  }
-  .inv-lines td { padding: 1.2mm 2mm 0; vertical-align: top; border: 1px solid #dedede; overflow-wrap: anywhere; }
-  .inv-lines .inv-total-row td { background: #dedede; padding-bottom: 1.2mm; font-size: 9pt; }
+  .si-notes { margin-top: 4mm; }
+  .si-notes > div { display: grid; grid-template-columns: 13.24% 1.41% 85.35%; min-height: 5.8mm; }
+  .si-notes span { padding: 0 0.5mm; overflow-wrap: anywhere; }
+  .si-notes span:nth-child(2) { text-align: center; }
 
-  /* totals */
-  .inv-totals-head-row {
-    display: flex; justify-content: space-between; margin-top: 2mm;
-    padding: 1mm 2mm; font-size: 11pt; border: 1px solid #cfcfcf; border-bottom: 0;
-  }
-  .inv-totals { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  .inv-totals td { padding: 1.2mm 2mm; border: 1px solid #cfcfcf; }
-  .inv-due td:last-child { font-size: 11pt; }
+  /* at the bottom of the last page */
+  .si-signoff { display: grid; grid-template-columns: 7.84% 24.85% 33.66% 33.65%; grid-auto-rows: 6.35mm; align-items: end; margin-top: auto; white-space: nowrap; }
+  .si-signoff > span { padding: 0 0.5mm; }
 
-  /* GL description and note */
-  .inv-note { display: flex; gap: 2mm; margin-top: 4mm; min-height: 9mm; padding: 1.5mm 2mm; border: 1px solid #cfcfcf; }
-  .inv-note-label { width: 26mm; white-space: nowrap; flex-shrink: 0; }
-
-  /* sign-off */
-  .inv-signoff { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 8mm; font-size: 9pt; }
-  .inv-signoff > div:nth-child(2) { text-align: center; }
-  .inv-signoff > div:nth-child(3) { text-align: right; padding-right: 25mm; }
-
-  .inv-footer { position: absolute; left: 0; bottom: 4mm; width: 100%; height: 21.6mm; }
-
-  /* the preview: pages on a white background, as the Invoice preview. The higher specificity
-     takes away the margins the shared preview gives its other reports. */
-  @media screen {
-    html:root { padding: 0; background: #fff; }
-    html body { padding: 0; background: #fff; }
-    .inv-preview-root { padding: 16px 0 10px; zoom: min(1, calc((100vw - 32px) / 793.7px)); }
-  }
+  .si-footer-space { height: 22mm; flex-shrink: 0; }
+  .si-footer { position: absolute; left: 49mm; bottom: 12.7mm; width: 186.7mm; height: 21.6mm; }
 
   @media print {
-    .inv-preview-root { width: 190.5mm; }
-    .inv-doc { width: 190.5mm; }
-    .inv-sheet {
-      width: 190.5mm; height: 286mm; margin: 0; border: 0; box-shadow: none;
-      break-after: page; page-break-after: always; break-inside: avoid;
-    }
-    .inv-sheet:last-child { break-after: auto; page-break-after: auto; }
-    .inv-page { margin: 0; }
+    .si-sheet { height: 209.5mm; break-after: page; page-break-after: always; }
+    .si-sheet:last-of-type { break-after: auto; page-break-after: auto; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 `;
 
-/* ---------- the pages as HTML (preview, print and PDF) ---------- */
+/* On screen only: like the other previews the report fills the window's width and runs
+   on without the empty rest of the paper. Print and PDF keep the A4 page above. */
+const SCREEN_CSS = `
+  html { overflow-y: scroll; }
+  .si-root { width: 270mm; }
+  .si-sheet { width: 270mm; height: auto; padding: 0; overflow: visible; margin-bottom: 8mm; }
+  .si-logo { left: 112.5mm; top: 0; }
+  .si-signoff { margin-top: 12mm; }
+  .si-footer-space { display: none; }
+  .si-footer { position: static; display: block; margin: 4mm 0 0 36mm; }
+`;
+
+/* scales the report to the width of the preview (the body's side padding is the preview's) */
+const FIT_SCRIPT = `<script>(function(){var r=document.querySelector('.si-root');function fit(){var b=getComputedStyle(document.body);var w=document.documentElement.clientWidth-parseFloat(b.paddingLeft)-parseFloat(b.paddingRight);r.style.zoom=1;r.style.zoom=w/r.offsetWidth;}fit();addEventListener('resize',fit);})();</script>`;
+
+/* ---------- the page as HTML (preview, print and PDF) ---------- */
 
 const buildHtml = (data: SupplierInvoicePrintData, footerUrl: string | null) => {
   const pages = splitIntoPages(data.rows, !!footerUrl);
 
   const body = renderToStaticMarkup(
-    <div className="inv-preview-root">
-      <div className="inv-doc">
-        {pages.map((rows, i) => {
-          const isLast = i === pages.length - 1;
-          return (
-            <div className="inv-sheet" key={i}>
-              <section className="inv-page">
-                <SheetTop data={data} page={i + 1} pages={pages.length} />
-                <Lines data={data} rows={rows} isLast={isLast} />
-                {isLast && <Totals data={data} />}
-                {footerUrl && <img className="inv-footer" src={footerUrl} alt="" />}
-              </section>
-            </div>
-          );
-        })}
-      </div>
+    <div className="si-root">
+      {pages.map((rows, i) => (
+        <section className="si-sheet" key={i}>
+          <PageHeader data={data} page={i + 1} pages={pages.length} />
+
+          <table className="si-table si-lines">
+            <Columns />
+            <thead>
+              <tr>
+                <th>Account ID</th>
+                <th>Account Name</th>
+                <th>C.C. ID</th>
+                <th className="si-r">Amount Excl. VAT</th>
+                <th className="si-r">VAT %</th>
+                <th className="si-r">VAT Amt.</th>
+                <th className="si-r">Amount Incl. VAT</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, r) => (
+                <tr key={r}>
+                  <td>{row.accountId}</td>
+                  <td>{row.accountName}</td>
+                  <td>{row.ccId}</td>
+                  <td className="si-r">{money(row.amountExclVat)}</td>
+                  <td className="si-r">{money(row.vatPer)}</td>
+                  <td className="si-r">{money(row.vatAmt)}</td>
+                  <td className="si-r">{money(row.amountInclVat)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {i === pages.length - 1 && <Totals data={data} />}
+
+          {footerUrl && (
+            <>
+              <div className="si-footer-space" style={i === pages.length - 1 ? undefined : { marginTop: "auto" }} />
+              <img className="si-footer" src={footerUrl} alt="" />
+            </>
+          )}
+        </section>
+      ))}
     </div>,
   );
 
@@ -413,6 +381,13 @@ const SupplierInvoicePrint: React.FC<Props> = ({ data, fileBase, onClose }) => {
     () => (footerUrl === undefined ? "" : buildHtml(data, footerUrl)),
     [data, footerUrl],
   );
+  const previewHtml = useMemo(
+    () =>
+      html
+        .replace("</head>", () => `<style>@media screen {${SCREEN_CSS}}</style></head>`)
+        .replace("</body>", () => `${FIT_SCRIPT}</body>`),
+    [html],
+  );
 
   if (!html) return null;
 
@@ -420,7 +395,8 @@ const SupplierInvoicePrint: React.FC<Props> = ({ data, fileBase, onClose }) => {
     <ReportPreview
       showClose={false}
       showExcel={false}
-      html={html}
+      width="1280" // the wide preview window of the landscape pages
+      html={previewHtml}
       fileBase={fileBase}
       onPrint={() => printHtmlDocument(html)}
       buildPdf={() => buildSupplierInvoicePdf(html)}
