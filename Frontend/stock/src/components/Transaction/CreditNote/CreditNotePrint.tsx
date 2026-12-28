@@ -240,7 +240,7 @@ const CreditNoteTop: React.FC<{
 
       {/* title bar */}
       <div className="inv-title" style={{marginTop:"40px",width: "calc(100% )"}}>
-        {data.heading || "CREDIT NOTE - إشعار دائن"}
+        {data.heading || "CREDIT NOTE -"}
         <span className="inv-pageno">
           Page {page} of {totalPages}
         </span>
