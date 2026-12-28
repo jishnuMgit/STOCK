@@ -121,7 +121,7 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
       reportInfo: reportInfo(userId),
       rows,
     },
-    fileBase: `ChartOfAccounts_${stamp}`,
+    fileBase: `COA_${stamp}`,
   };
 };
 

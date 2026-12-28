@@ -206,14 +206,14 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
       coName,
       heading: monthly
         ? `Profit & (Loss) For ${FULL_MONTHS[to.mo - 1]} - ${to.y}`
-        : `Profit & Loss For The Period ${dmmy(from)} To ${dmmy(to)}`,
+        : `Profit & (Loss) For The Period ${dmmy(from)} To ${dmmy(to)}`,
       branch: allBranches ? "" : `Branch : ${branchName}`,
       costCenter: allCostCenters ? "" : `Cost Center : ${costCenterName}`,
       reportInfo: reportInfo(userId),
       columns: monthly ? ["For the Month", "Upto the Month"] : ["Opening", "Current Period", "Closing"],
       lines: buildLines(rows, accountLevel, monthly),
     },
-    fileName: `ProfitLoss_${to.y}${pad(to.mo)}${pad(to.d)}_${timeStamp()}.xlsx`,
+    fileName: `ProfitAnd(Loss)_${to.y}${pad(to.mo)}${pad(to.d)}_${timeStamp()}.xlsx`,
   };
 };
 
