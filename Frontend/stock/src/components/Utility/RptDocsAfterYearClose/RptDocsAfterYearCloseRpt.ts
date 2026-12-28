@@ -47,12 +47,12 @@ export const formatAmount = (value = 0) => {
 // the columns, widths out of 675. The date columns have less space inside their cells, so they can be narrow
 export const COLUMNS: { label: string; width: number; amount?: boolean; date?: boolean }[] = [
   { label: "Type", width: 45 },
-  { label: "Document No.", width: 105 },
-  { label: "Date", width: 55, date: true },
-  { label: "Debit", width: 132, amount: true },
-  { label: "Credit", width: 132, amount: true },
-  { label: "User ID", width: 147 },
-  { label: "User Date", width: 59, date: true },
+  { label: "Document No.", width: 100 },
+  { label: "Date", width: 53, date: true },
+  { label: "Debit", width: 122, amount: true },
+  { label: "Credit", width: 122, amount: true },
+  { label: "User ID", width: 176 },
+  { label: "User Date", width: 57, date: true },
 ];
 
 export const lineCells = (line: DocsAfterYearCloseLine) => [

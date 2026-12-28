@@ -28,10 +28,11 @@ export const buildDocsAfterYearClosePdf = async (report: PrintReport): Promise<B
   const tableTop = stockReportTableTop(margin);
 
   const tableWidth = COLUMNS.reduce((sum, c) => sum + c.width, 0);
-  // less space inside the date cells, so the two date columns can be narrow
+  // less space (mm) inside the date cells, so the two date columns can be narrow
+  const datePaddingX = 0.6;
   const { cellPadding: padding } = REPORT_STYLE.pdf;
   const dateStyles = {
-    cellPadding: { top: padding, bottom: padding, left: STOCK_DOCUMENT_PDF.lineCellPaddingX, right: STOCK_DOCUMENT_PDF.lineCellPaddingX },
+    cellPadding: { top: padding, bottom: padding, left: datePaddingX, right: datePaddingX },
   };
   const columnStyles = Object.fromEntries(
     COLUMNS.map((c, i) => [

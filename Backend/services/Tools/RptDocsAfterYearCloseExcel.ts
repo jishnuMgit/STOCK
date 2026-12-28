@@ -26,7 +26,7 @@ export const buildDocsAfterYearCloseWorkbook = async (report: DocsAfterYearClose
   const wb = new ExcelJS.Workbook();
   const ws = addReportSheet(wb, "Documents After Year Close", "portrait");
 
-  ws.columns = [8, 20, 9, 16, 16, 22, 10].map((width) => ({ width }));
+  ws.columns = [8, 19, 9, 15, 15, 25, 10].map((width) => ({ width }));
 
   // ---- company / heading (rows 1-3) ----
   addReportTitle(ws, report, "", LABELS.length);
