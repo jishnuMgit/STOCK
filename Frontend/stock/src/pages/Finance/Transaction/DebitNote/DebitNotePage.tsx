@@ -92,7 +92,7 @@ const dateSx = {
   "& .MuiPickersOutlinedInput-notchedOutline": { borderColor: `${BORDER} !important` },
 };
 
-/* shown as DD/MM/YYYY, kept as DD-MM-YYYY */
+/* shown as DD-MM-YYYY, kept as DD-MM-YYYY */
 const DateField: React.FC<{ id: string; value: string; onChange: (v: string) => void }> = ({
   id, value, onChange,
 }) => (
@@ -102,7 +102,7 @@ const DateField: React.FC<{ id: string; value: string; onChange: (v: string) => 
       minDate={id === "dtpDate" ? dayjs(getLoginYearDateLimits().minDate) : undefined}
       maxDate={dayjs(getLoginYearDateLimits().maxDate)}
       onChange={(d) => onChange(d?.isValid() ? d.format(DATE_FORMAT) : "")}
-      format="DD/MM/YYYY"
+      format="DD-MM-YYYY"
       slotProps={{ textField: { id } }}
       sx={dateSx}
     />
