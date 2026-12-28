@@ -82,12 +82,14 @@ export const deleteCreditNote = handle(
   async (req) => svc.deleteCreditNote(ctxOf(req), query(req)),
 );
 
+
 export const getCreditNotePrint = async (
   req: AuthenticatedRequest,
   res: Response,
 ) => {
   try {
     const fCoID = req.user?.CoID ?? String(req.query.fcoid ?? "");
+
     const rows = await RptTaxInvPrint(pool, {
       fCoID,
       fBrID: String(req.query.brId ?? ""),
@@ -101,25 +103,43 @@ export const getCreditNotePrint = async (
         .json({ success: false, message: "Credit note not found." });
     }
 
+    // Company logo
     const logoResult = await pool.query(
       `SELECT dbo.getcompanylogo($1) AS fcompanylogo`,
       [fCoID],
     );
+
     const logoBuffer = logoResult.rows[0]?.fcompanylogo as
       | Buffer
       | null
       | undefined;
 
+    // Map invoice rows
     const data = mapInvoiceRows(
       rows as unknown as Record<string, unknown>[],
       { preparedBy: req.user?.userId },
     );
 
+    // Get business type directly from stored procedure result
+    const businessType = String(
+      (rows[0] as unknown as Record<string, unknown>)?.fbussinesstype ?? "",
+    )
+      .trim()
+      .toUpperCase();
+
+    // Credit note heading
+    const heading =
+      businessType === "B2C"
+        ? "SIMPLIFIED TAX REFUND NOTE - مذكرة مبسطة لاسترداد الضرائب"
+        : businessType === "B2B"
+          ? "TAX CREDIT NOTE - REFUND - إشعار دائن ضريبي"
+          : "CREDIT NOTE - إشعار دائن";
+
     return res.json({
       success: true,
       data: {
         ...data,
-        heading: "CREDIT NOTE - إشعار دائن",
+        heading,
         logoUrl: logoBuffer?.length
           ? `data:image/png;base64,${logoBuffer.toString("base64")}`
           : undefined,
@@ -127,12 +147,18 @@ export const getCreditNotePrint = async (
     });
   } catch (error) {
     if (error instanceof ValidationError) {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
     }
 
     console.error("Credit note print error:", error);
-    return res
-      .status(500)
-      .json({ success: false, message: "Could not load the credit note." });
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not load the credit note.",
+    });
   }
 };
+
