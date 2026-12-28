@@ -128,6 +128,7 @@ export const getCreditNotePrint = async (
       .toUpperCase();
 
     // Credit note heading
+    console.log("businessType",businessType)
     const heading =
       businessType === "B2C"
         ? "SIMPLIFIED TAX REFUND NOTE - مذكرة مبسطة لاسترداد الضرائب"
