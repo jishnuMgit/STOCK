@@ -3,8 +3,8 @@ import { DOC_TYPE, ServiceError, type Ctx, type DocKeyInput } from "./SupplierIn
 
 /* =========================================================
    SUPPLIER INVOICE PRINT  (old rptSupplierInvoicePrint)
-   dbo.sp_rptsupplierinvoiceprint returns a refcursor, so it is
-   fetched on the same connection inside one transaction.
+   dbo.sp_rptsupplierinvoiceprint (a procedure) hands back a
+   cursor in p_result, fetched on the same connection inside one transaction.
    The header logo is tblcompany.fcologo (dbo.getcompanylogo).
 ========================================================= */
 
@@ -35,19 +35,19 @@ const formatDateTime = (v: unknown): string =>
     ? `${pad(v.getDate())}/${pad(v.getMonth() + 1)}/${v.getFullYear()} ${pad(v.getHours())}:${pad(v.getMinutes())}:${pad(v.getSeconds())}`
     : text(v);
 
-async function runPrintFunction(
+async function runPrintProcedure(
   params: [string, number, string, string, string],
 ): Promise<Record<string, unknown>[]> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const r = await client.query(
-      `SELECT cur FROM dbo.sp_rptsupplierinvoiceprint(
+      `CALL dbo.sp_rptsupplierinvoiceprint(
          $1::varchar, $2::smallint, $3::varchar, $4::varchar, $5::varchar
-       ) AS cur`,
+       )`,
       params,
     );
-    const rows = await client.query(`FETCH ALL FROM "${text(r.rows[0]?.cur)}"`);
+    const rows = await client.query(`FETCH ALL FROM "${text(r.rows[0]?.p_result)}"`);
     await client.query("COMMIT");
     return rows.rows;
   } catch (e) {
@@ -77,7 +77,7 @@ export async function getSupplierInvoicePrintData(
   if (!/^\d{4}$/.test(year) || !brId || !docNo)
     throw new ServiceError(400, "year, brId and docNo are required");
 
-  const dbRows = await runPrintFunction([ctx.coId, Number(year), brId, DOC_TYPE, docNo]);
+  const dbRows = await runPrintProcedure([ctx.coId, Number(year), brId, DOC_TYPE, docNo]);
   if (dbRows.length === 0) return null;
 
   const first = dbRows[0];

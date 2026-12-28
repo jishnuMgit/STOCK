@@ -6,6 +6,7 @@ import {
   deleteSupplierCreditNoteLine,
   getSupplierCreditNote,
   getSupplierCreditNoteNextDocNo,
+  getSupplierCreditNotePrint,
   postSupplierCreditNote,
   saveSupplierCreditNote,
 } from "../../../../controller/Finance/Transaction/SupplierCreditNote/SupplierCreditNoteController.js";
@@ -32,6 +33,7 @@ router.get("/next-doc-no", getSupplierCreditNoteNextDocNo);
 
 // supplier credit note CRUD (+ post)
 router.get("/", getSupplierCreditNote);
+router.get("/print", getSupplierCreditNotePrint);
 router.post("/", saveSupplierCreditNote);
 router.delete("/", deleteSupplierCreditNote);
 router.delete("/line", deleteSupplierCreditNoteLine);

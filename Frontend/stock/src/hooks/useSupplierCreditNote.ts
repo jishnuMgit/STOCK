@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { apiFetch } from "../utils/session";
+import type { SupplierCreditNotePrintData } from "../components/Transaction/SupplierCreditNote/SupplierCreditNotePrint";
 import { getDocTypeNo } from "../utils/docTypeNo";
 import { getLoginYearDate } from "../utils/loginYearDate";
 
@@ -334,6 +335,19 @@ const postInvoice = async (
   return Number(result.data?.intDocPostCount ?? 0);
 };
 
+const fetchPrintData = async (
+  year: string,
+  brId: string,
+  docNo: string,
+): Promise<SupplierCreditNotePrintData> => {
+  const params = new URLSearchParams({ year, brId, docNo });
+  const result = await apiRequest<{ data: SupplierCreditNotePrintData }>(
+    "GET",
+    `${BASE}/print?${params}`,
+  );
+  return result.data;
+};
+
 /* ---------- hook ---------- */
 
 export const useSupplierCreditNote = () => {
@@ -389,6 +403,7 @@ export const useSupplierCreditNote = () => {
       fetchVatSlabs,
       fetchInvoice,
       fetchSourceInvoice,
+      fetchPrintData,
       saveInvoice: save,
       deleteInvoice: remove,
       deleteInvoiceLine: removeLine,

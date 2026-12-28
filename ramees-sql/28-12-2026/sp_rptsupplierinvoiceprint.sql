@@ -1,4 +1,7 @@
--- FUNCTION: dbo.sp_rptsupplierinvoiceprint  (Supplier Invoice print, old rptSupplierInvoicePrint)
+-- PROCEDURE: dbo.sp_rptsupplierinvoiceprint  (Supplier Invoice print, old rptSupplierInvoicePrint)
+--
+-- CALL it in a transaction, then FETCH ALL from the cursor named in p_result.
+-- It was a function before; that one is dropped first (a CALL could otherwise resolve to it).
 --
 -- The first version used column / table names that do not exist, so it failed with
 -- "column a.fdebitaccountid does not exist". Signature, cursor name and output names are
@@ -19,24 +22,24 @@
 --
 -- Added: fslno, so that two identical lines are not merged by DISTINCT, and ORDER BY it.
 
-CREATE OR REPLACE FUNCTION dbo.sp_rptsupplierinvoiceprint
+DROP FUNCTION IF EXISTS dbo.sp_rptsupplierinvoiceprint(VARCHAR, SMALLINT, VARCHAR, VARCHAR, VARCHAR);
+
+CREATE OR REPLACE PROCEDURE dbo.sp_rptsupplierinvoiceprint
 (
     p_gstr_co_id    VARCHAR(3),
     p_gint_year     SMALLINT,
     p_str_br_id     VARCHAR(3),
     p_str_doc_type  VARCHAR(5),
-    p_str_entry_no  VARCHAR(15)
+    p_str_entry_no  VARCHAR(15),
+    INOUT p_result  REFCURSOR DEFAULT NULL
 )
-RETURNS SETOF REFCURSOR
 LANGUAGE plpgsql
 AS $$
-DECLARE
-    v_result REFCURSOR;
 BEGIN
 
-    v_result := 'cur_supplier_invoice_print';
+    p_result := 'cur_supplier_invoice_print';
 
-    OPEN v_result FOR
+    OPEN p_result FOR
 
     SELECT
         a.fslno,
@@ -120,10 +123,6 @@ BEGIN
       AND a.fdocno = p_str_entry_no
 
     ORDER BY a.fslno;
-
-    RETURN NEXT v_result;
-
-    RETURN;
 
 END;
 $$;
