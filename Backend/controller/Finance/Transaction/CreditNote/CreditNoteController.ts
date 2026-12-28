@@ -7,6 +7,9 @@ import {
   getCustomers,
   getVatSlabs,
 } from "../../../../services/Finance/Transaction/Invoice/InvoiceService.js";
+import pool from "../../../../DB/db.js";
+import { RptTaxInvPrint, ValidationError } from "../../../../services/Finance/Transaction/Invoice/Rpttaxinvprint.service.js";
+import { mapInvoiceRows } from "../../../../utils/invoiceMapper.js";
 
 const ctxOf = (req: AuthenticatedRequest): svc.Ctx => ({
   coId: req.user?.CoID,
@@ -78,3 +81,58 @@ export const deleteCreditNote = handle(
   "Not deleted, try again",
   async (req) => svc.deleteCreditNote(ctxOf(req), query(req)),
 );
+
+export const getCreditNotePrint = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const fCoID = req.user?.CoID ?? String(req.query.fcoid ?? "");
+    const rows = await RptTaxInvPrint(pool, {
+      fCoID,
+      fBrID: String(req.query.brId ?? ""),
+      fDocType: "INVR",
+      fDocNo: String(req.query.docNo ?? ""),
+    });
+
+    if (rows.length === 0) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Credit note not found." });
+    }
+
+    const logoResult = await pool.query(
+      `SELECT dbo.getcompanylogo($1) AS fcompanylogo`,
+      [fCoID],
+    );
+    const logoBuffer = logoResult.rows[0]?.fcompanylogo as
+      | Buffer
+      | null
+      | undefined;
+
+    const data = mapInvoiceRows(
+      rows as unknown as Record<string, unknown>[],
+      { preparedBy: req.user?.userId },
+    );
+
+    return res.json({
+      success: true,
+      data: {
+        ...data,
+        heading: "CREDIT NOTE - إشعار دائن",
+        logoUrl: logoBuffer?.length
+          ? `data:image/png;base64,${logoBuffer.toString("base64")}`
+          : undefined,
+      },
+    });
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+
+    console.error("Credit note print error:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Could not load the credit note." });
+  }
+};
