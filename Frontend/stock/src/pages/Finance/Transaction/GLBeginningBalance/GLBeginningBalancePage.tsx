@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { tryGetServerDate } from "../../../../utils/serverDate";
 import { getDocTypeNo } from "../../../../utils/docTypeNo";
-import { buildFileName } from "../../../../utils/fileName";
 import GLBeginningBalanceHeader from "../../../../components/Transaction/GLBeginningBalance/GLBeginningBalanceHeader";
 import GLBeginningBalanceTable from "../../../../components/Transaction/GLBeginningBalance/GLBeginningBalanceTable";
 import GLBeginningBalanceFooter from "../../../../components/Transaction/GLBeginningBalance/GLBeginningBalanceFooter";
@@ -517,7 +516,7 @@ const GLBeginningBalance: React.FC = () => {
         lkpBranch: lkpBranch.value,
         dtpDate,
         // the document type and the branch, as the other documents ("ST JD-2600001"): "BG JD"
-        fileBase: buildFileName("BG", lkpBranch.value),
+        fileBase: "GL.BG",
       });
     } catch (error: unknown) {
       console.error("printGLBeginningBalance error:", error);

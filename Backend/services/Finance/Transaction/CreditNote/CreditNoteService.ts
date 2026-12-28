@@ -6,6 +6,7 @@ import {
   sameVatSlabTotals,
 } from "../../../../utils/vatSlabTotals.js";
 import { ServiceError } from "../Invoice/InvoiceService.js";
+import { customerBusinessType } from "../Invoice/InvoiceService.js";
 
 /* =========================================================
    CREDIT NOTE - invoice refund  (old clsInvoiceRefund / frmInvoiceRefund)
@@ -440,6 +441,7 @@ export const saveCreditNote = async (ctx: Ctx, input: SaveInput) => {
     const header = {
       dtpdate: input.date,
       strcustomerid: customerId,
+      strbusinesstype: await customerBusinessType(client, coId, customerId),
       strrefno: str(input.refNo),
       strpaymentterms: str(input.paymentTerms),
       strnote: str(input.note),
@@ -482,7 +484,7 @@ export const saveCreditNote = async (ctx: Ctx, input: SaveInput) => {
 
   await audit(
     coId, year, brId, result.docNo, input.mode, userId,
-    `Credit Note No. : ${result.docNo}; Customer : ${customerId}; Lines : ${lines.length}; Excl. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
+    `Credit Note No. : ${result.docNo}; Customer : ${customerId}; Line : ${lines.length}; Exc. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
   );
 
   return {

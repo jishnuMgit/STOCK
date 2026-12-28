@@ -88,7 +88,7 @@ import RptVerifyDocAccuracyPage from "../pages/Utility/RptVerifyDocAccuracyPage"
 import BranchPage from "../pages/Administration/BranchPage";
 import YearPage from "../pages/Administration/YearPage";
 import DocumentPage from "../pages/Administration/DocumentPage";
-import RptDocumentsAfterYearClosePage from "../pages/Utility/RptDocumentsAfterYearClosePage";
+import RptDocsAfterYearClosePage from "../pages/Utility/RptDocsAfterYearClosePage";
 import BackupPage from "../pages/Utility/BackupPage";
 import InvoicePage from "../pages/Sales/Transaction/Invoice/InvoicePage";
 import Deletepage from "../pages/Deletepage";
@@ -593,7 +593,7 @@ element={<RptAuditJournalPage/>}
           />
           <Route
             path="/Utility/RptDocsAfterYearClose"
-            element={<RptDocumentsAfterYearClosePage />}
+            element={<RptDocsAfterYearClosePage />}
           />
           <Route path="/Utility/DatabaseBackup" element={<BackupPage />} />
 

@@ -6,6 +6,7 @@ const router = Router();
 
 router.use(authenticate);
 
+router.get('/settings', yearCloseController.getSettings);
 router.get('/branches', yearCloseController.getBranches);
 router.get('/years', yearCloseController.getYears);
 router.get('/validate', yearCloseController.validate);

@@ -58,9 +58,9 @@ export const buildGLBeginningBalancePdf = async (report: PrintReport): Promise<B
   const usable = PAGE_W - MARGIN.left - MARGIN.right;
 
   // Account ID | Account Name (the rest) | C.C. ID | Debit | Credit
-  const idW = 24;
-  const ccW = 20;
-  const amountW = 28;
+  const idW = 21;
+  const ccW = 22;
+  const amountW = 32;
   const columnStyles = {
     0: { cellWidth: idW },
     1: { cellWidth: usable - idW - ccW - amountW * 2 },

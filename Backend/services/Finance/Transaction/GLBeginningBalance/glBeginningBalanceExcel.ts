@@ -59,11 +59,11 @@ export const buildGLBeginningBalanceWorkbook = async (
   });
 
   ws.columns = [
-    { width: 16 }, // Account ID
-    { width: 50 }, // Account Name
-    { width: 12 }, // C.C. ID
-    { width: 18 }, // Debit
-    { width: 18 }, // Credit
+    { width: 14 }, // Account ID
+    { width: 44 }, // Account Name
+    { width: 14 }, // C.C. ID
+    { width: 20 }, // Debit
+    { width: 20 }, // Credit
   ];
 
   // ---- company / heading (rows 1-2) ----

@@ -41,7 +41,7 @@ import {
 // dbo.tblmenu fmenuid of the Beginning Balance page
 const MENU_ID = "110113";
 
-const SCREEN_NAME = "Beginning Balance";
+const SCREEN_NAME = "GL. Beginning Balance";
 
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);

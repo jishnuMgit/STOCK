@@ -50,7 +50,7 @@ const RptVerifyDocAccuracyPage: React.FC = () => {
   const [branchMode, setBranchMode] = useState("One Branch"); // rdgBranch
   const [branch, setBranch] = useState<Option | null>(null); // lkpBranch
 
-  const [accuracyMode, setAccuracyMode] = useState<RdgAccuracy>("Posting"); // rdgAccuracy
+  const [accuracyMode, setAccuracyMode] = useState<RdgAccuracy>("Arithmetic"); // rdgAccuracy
   const [fromDate, setFromDate] = useState(""); // dtpFromDate
   const [toDate, setToDate] = useState(""); // dtpToDate
 
@@ -156,67 +156,72 @@ const RptVerifyDocAccuracyPage: React.FC = () => {
 
   return (
     // "Posting Accuracy in A/R & A/P" is much longer than the usual 150 px label column: the whole form gets a 250 px one
-    // (every panel and label ends at the same place), so all its boxes still line up
-    <ReportForm
-      title="Verify Document Accuracy"
-      labelWidth={250}
-      onKeyDown={handleEnterAsTab}
-      cellFocus
-      overlay={
-        preview && (
-          <ReportPreview
-            showClose={false}
-            showExcel={false}
-            html={buildHtml(preview.report)}
-            fileBase={preview.fileBase}
-            onPrint={() => printVerifyDocAccuracyReport(preview.report)}
-            buildPdf={() => buildVerifyDocAccuracyPdf(preview.report)}
-            fetchExcel={async () => null}
-            onClose={() => setPreview(null)}
+    // (every panel and label ends at the same place), so all its boxes still line up. The form is only as wide as its widest
+    // row (the two date boxes), so the space on the left and on the right is the same
+    <div className="w-full h-full bg-white flex justify-center items-start">
+      <div className="w-156.5">
+        <ReportForm
+          title="Verify Posting Accuracy"
+          labelWidth={250}
+          onKeyDown={handleEnterAsTab}
+          cellFocus
+          overlay={
+            preview && (
+              <ReportPreview
+                showClose={false}
+                showExcel={false}
+                html={buildHtml(preview.report)}
+                fileBase={preview.fileBase}
+                onPrint={() => printVerifyDocAccuracyReport(preview.report)}
+                buildPdf={() => buildVerifyDocAccuracyPdf(preview.report)}
+                fetchExcel={async () => null}
+                onClose={() => setPreview(null)}
+              />
+            )
+          }
+        >
+          {messageDialog}
+          <BranchFilter
+            mode={branchMode}
+            onModeChange={setBranchMode}
+            options={branchOptions}
+            value={branch}
+            onChange={setBranch}
           />
-        )
-      }
-    >
-      {messageDialog}
-      <BranchFilter
-        mode={branchMode}
-        onModeChange={setBranchMode}
-        options={branchOptions}
-        value={branch}
-        onChange={setBranch}
-      />
 
-      {/* Accuracy type */}
-      <FilterRow
-        panel={
-          <RadioPanel id="rdgAccuracy" className="h-17.5 w-[var(--filter-panel,9.5rem)]">
-            <CustomRadio
-              name="rdgAccuracy"
-              value="Posting"
-              label="Posting Accuracy in A/R & A/P"
-              checked={accuracyMode === "Posting"}
-              onChange={() => setAccuracyMode("Posting")}
-            />
-            <CustomRadio
-              name="rdgAccuracy"
-              value="Arithmetic"
-              label="Arithmetic Accuracy in GL"
-              checked={accuracyMode === "Arithmetic"}
-              onChange={() => setAccuracyMode("Arithmetic")}
-            />
-          </RadioPanel>
-        }
-      />
+          {/* Accuracy type */}
+          <FilterRow
+            panel={
+              <RadioPanel id="rdgAccuracy" className="h-17.5 w-[var(--filter-panel,9.5rem)]">
+                <CustomRadio
+                  name="rdgAccuracy"
+                  value="Arithmetic"
+                  label="Arithmetic Accuracy in GL"
+                  checked={accuracyMode === "Arithmetic"}
+                  onChange={() => setAccuracyMode("Arithmetic")}
+                />
+                <CustomRadio
+                  name="rdgAccuracy"
+                  value="Posting"
+                  label="Posting Accuracy in A/R & A/P"
+                  checked={accuracyMode === "Posting"}
+                  onChange={() => setAccuracyMode("Posting")}
+                />
+              </RadioPanel>
+            }
+          />
 
-      <PeriodFilter
-        from={fromDate}
-        to={toDate}
-        onFromChange={setFromDate}
-        onToChange={setToDate}
-      />
+          <PeriodFilter
+            from={fromDate}
+            to={toDate}
+            onFromChange={setFromDate}
+            onToChange={setToDate}
+          />
 
-      <ReportPrintRow onPrint={() => void handlePrint()} disabled={printing} />
-    </ReportForm>
+          <ReportPrintRow onPrint={() => void handlePrint()} disabled={printing} />
+        </ReportForm>
+      </div>
+    </div>
   );
 };
 

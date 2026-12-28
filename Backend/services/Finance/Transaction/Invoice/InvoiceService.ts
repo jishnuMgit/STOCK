@@ -114,6 +114,20 @@ const callInvoice = (db: PoolClient, args: Record<string, unknown>) => {
   );
 };
 
+/* the customer's Business Type (B2B / B2C), saved in tblinvoice.fbussinesstype; null when the customer has none */
+export const customerBusinessType = async (
+  db: Pick<PoolClient, "query">,
+  coId: string,
+  customerId: string,
+): Promise<string | null> => {
+  const r = await db.query(
+    `SELECT fbussinesstype FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2`,
+    [coId, customerId],
+  );
+  const type = str(r.rows[0]?.fbussinesstype).trim().toUpperCase();
+  return type === "B2B" || type === "B2C" ? type : null;
+};
+
 /* timestamp (no tz) comes back as a local Date -> "yyyy-mm-dd" */
 const ymd = (d: unknown): string => {
   if (!(d instanceof Date)) return str(d).slice(0, 10);
@@ -510,6 +524,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
       intinvno: prefixDigits ? parseInt(prefixDigits[1], 10) : 0,
       dtpdate: input.date,
       strcustomerid: customerId,
+      strbusinesstype: await customerBusinessType(client, coId, customerId),
       strdivid: divId,
       strrefno: str(input.refNo),
       strpaymentterms: str(input.paymentTerms),
@@ -588,7 +603,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
       SCREEN_NAME,
       input.mode,
       userId,
-      `Invoice No. : ${result.docNo}; Customer : ${customerId}; Lines : ${lines.length}; Excl. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
+      `Invoice No. : ${result.docNo}; Customer : ${customerId}; Line : ${lines.length}; Exc. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
     );
   } catch (e) {
     /* the invoice is already saved: do not fail the request over the audit */
@@ -756,7 +771,7 @@ export const deleteInvoiceLine = async (
   try {
     await UserAudit(
       coId, year, brId, DOC_TYPE, docNo, SCREEN_NAME, "M", userId,
-      `Invoice No. : ${docNo}; Line ${slNo} deleted; Excl. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
+      `Invoice No. : ${docNo}; Line ${slNo} deleted; Exc. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
     );
   } catch (e) {
     console.error("Invoice audit error:", e);
