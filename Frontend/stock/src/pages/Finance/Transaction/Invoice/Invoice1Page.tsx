@@ -1173,7 +1173,7 @@ const Invoice1Page: React.FC = () => {
                             handleRowChange(i, { description: e.target.value })
                           }
                           onBlur={() => handleAddRowIfLast(i)}
-                          className="block h-full w-full resize-none overflow-y-auto bg-transparent px-2 py-1 text-[14px] leading-4.5 outline-none focus:bg-[#d9f3e6]"
+                          className="block h-full w-full resize-none overflow-y-auto bg-transparent py-1 pr-2 pl-[3px] text-[14px] leading-4.5 outline-none focus:bg-[#d9f3e6]"
                         />
                       </div>
 
