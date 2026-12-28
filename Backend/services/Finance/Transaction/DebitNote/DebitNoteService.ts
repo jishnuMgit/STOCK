@@ -452,16 +452,16 @@ export const saveDebitNote = async (ctx: Ctx, input: SaveInput) => {
   if (wrong)
     throw new ServiceError(400, `Sl.# : ${wrong.slNo} - 'VAT %' ${wrong.vatPer} is not a VAT slab`);
 
-  /* VB: the invoice must exist; its document type gives the Invoice Type */
+  /* the invoice must exist as INV or INVR */
   const invoice = await pool.query(
-    `SELECT fdoctype FROM dbo.tblfintrans
-      WHERE fcoid = $1 AND fdoctype IN ('INV','RCN','CI','CRN') AND fdocno = $2
+    `SELECT 1 FROM dbo.tblfintrans
+      WHERE fcoid = $1 AND fdoctype IN ('INV','INVR') AND fdocno = $2
       LIMIT 1`,
     [coId, v.invoiceNo],
   );
   if (invoice.rows.length === 0)
     throw new ServiceError(400, "Invoice No. does not exist");
-  const invoiceType = ["CI", "CRN"].includes(invoice.rows[0].fdoctype) ? "CS" : "ST";
+  const invoiceType = "ST";
 
   const result = await withTransaction(async (client) => {
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [

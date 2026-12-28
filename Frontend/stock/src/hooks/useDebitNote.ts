@@ -32,8 +32,11 @@ export type DebitNoteRow = {
   documentNo: string;
   description: string;
   taxableAmt: string;
+  vatSlab: string;
   vatPercent: string;
 };
+
+export type VatSlabLookup = { id: string; vatPer: string; description: string };
 
 export type LoadedDebitNote = {
   header: DebitNoteHeader;
@@ -88,6 +91,9 @@ const api = {
     (await request<Lookup[]>("GET", `${BASE}/customers`)) ?? [],
   fetchRevenueAccounts: async (): Promise<Lookup[]> =>
     (await request<Lookup[]>("GET", `${BASE}/revenue-accounts`)) ?? [],
+  /* the Finance Invoice's VAT Slab list */
+  fetchVatSlabs: async (): Promise<VatSlabLookup[]> =>
+    (await request<VatSlabLookup[]>("GET", "/invoice/vat-slabs")) ?? [],
   fetchCostCenters: async (): Promise<Lookup[]> =>
     (await request<Lookup[]>("GET", `${BASE}/cost-centers`)) ?? [],
   fetchDebitNote: async (
@@ -102,6 +108,8 @@ const api = {
     if (!data) return null;
     return {
       ...data,
+      /* only the VAT % is saved: the page picks the slab from it */
+      rows: data.rows.map((r) => ({ ...r, vatSlab: "" })),
       header: {
         ...data.header,
         date: toUiDate(data.header.date),
