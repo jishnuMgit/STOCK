@@ -106,6 +106,7 @@ export const buildHtml = (r: PrintReport) => {
   stockLook: true,
   extra: `
   .name { white-space: pre; } /* keeps the level indent */
+  @media screen { html body { padding-left: 60px; padding-right: 40px; } } /* the Print Preview only */
   th:first-child { text-align: left; padding: 0 4px; } /* the first column here is the Account ID (text), not a centred Line column */
   `,
 })}
@@ -114,8 +115,8 @@ export const buildHtml = (r: PrintReport) => {
 <body>
 <table>
   <colgroup>
-    <col style="width:13%" /><col style="width:51%" /><col style="width:10%" />
-    <col style="width:13%" /><col style="width:13%" />
+    <col style="width:11%" /><col style="width:45%" /><col style="width:12%" />
+    <col style="width:16%" /><col style="width:16%" />
   </colgroup>
   <thead>
     <tr><td colspan="5" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>

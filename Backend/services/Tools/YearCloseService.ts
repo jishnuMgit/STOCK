@@ -53,6 +53,26 @@ export const getYCMethod = async (coId: string): Promise<string | null> => {
   return rows[0]?.m ?? null;
 };
 
+// the company's Year Closing Method ('B' Branchwise, 'C' Companywise; set in Administration > Company) and its Head Office
+// branch (tblbranch.fho, ticked in Set Branch Info; "" when no branch is ticked)
+export const getClosingSettings = async (coId: string) => {
+  const methods = await pool.query(
+    `SELECT fpid AS "lkpYearClosingMethod", fpname AS "txtYearClosingMethod"
+       FROM dbo.filllookupycfinparam($1) ORDER BY fpid`,
+    [coId]
+  );
+  const headOffice = await pool.query(
+    `SELECT fbrid, fbrname FROM dbo.tblbranch WHERE fcoid = $1 AND fho = true ORDER BY fpositionno, fbrid LIMIT 1`,
+    [coId]
+  );
+  return {
+    lkpYearClosingMethod: (await getYCMethod(coId)) ?? '',
+    methods: methods.rows as { lkpYearClosingMethod: string; txtYearClosingMethod: string }[],
+    lkpHeadOfficeBranch: String(headOffice.rows[0]?.fbrid ?? ''),
+    txtHeadOfficeBranch: String(headOffice.rows[0]?.fbrname ?? ''),
+  };
+};
+
 // ---------- Validation helpers ----------
 export const isRPLAccountExist = async (coId: string): Promise<boolean> => {
   const { rows } = await pool.query(
