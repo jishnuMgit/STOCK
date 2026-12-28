@@ -445,7 +445,7 @@ const DebitNotePage: React.FC = () => {
             {account("creditAccountId", "Credit", "Credit Account", revenueAccounts, "Account ID", "Account Name")}
            <div></div><div></div>
             <label htmlFor="lkpCc" className={labelCls}>Cost Center :</label>
-            <div className="w-[90px]">
+            <div className="w-[140px]">
               <CCLookup_ inputId="lkpCc" by="id" title="Cost Center" menuWidth="250px"
                 list={costCenters} value={header.ccId}
                 isDisabled={!needsCc(header.creditAccountId) || costCenters.length === 0}
