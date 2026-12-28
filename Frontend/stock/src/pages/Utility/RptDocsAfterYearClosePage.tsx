@@ -24,11 +24,8 @@ type Year = { lkpBranch: string; lkpYear: string; txtStatus: string };
 
 const api = import.meta.env.VITE_API_URL ?? "";
 
-// the Year list of One Branch: the year and its Year Close status (All Branch lists the years only)
-const YEAR_COLUMNS = [
-  { key: "label", label: "Year", width: "70px" },
-  { key: "status", label: "Status", width: "1fr" },
-];
+// the Year box is 120 px wide (boxWidth + 10, as LabelSelectFilter draws it)
+const YEAR_BOX_WIDTH = 110;
 
 const focusBox = (id: string) => document.getElementById(id)?.focus();
 
@@ -97,6 +94,14 @@ const RptDocsAfterYearClosePage: React.FC = () => {
 
   // a year that the chosen branch does not have is not chosen any more
   const year = yearOptions.find((o) => o.value === lkpYear) ?? null;
+  // the One Branch list (the year and its Year Close status; All Branch lists the years only): as in the Branch list, the
+  // second column starts where the box ends. It is as wide as the longest status with 4 characters of space (8 px each)
+  const statusWidth = (Math.max("Status".length, ...yearOptions.map((o) => o.status.length)) + 4) * 8;
+  const yearColumns = [
+    { key: "label", label: "Year", width: "1fr" },
+    { key: "status", label: "Status", width: `${statusWidth}px` },
+  ];
+  const yearMenuWidth = `${YEAR_BOX_WIDTH + 10 + statusWidth}px`;
 
   const handlePrint = async () => {
     if (printing || preview) return;
@@ -216,9 +221,9 @@ const RptDocsAfterYearClosePage: React.FC = () => {
             options={yearOptions}
             value={year}
             onChange={(option) => setLkpYear(option?.value ?? "")}
-            columns={rdgBranch === "One Branch" ? YEAR_COLUMNS : undefined}
-            menuWidth={rdgBranch === "One Branch" ? "250px" : undefined}
-            boxWidth={110}
+            columns={rdgBranch === "One Branch" ? yearColumns : undefined}
+            menuWidth={rdgBranch === "One Branch" ? yearMenuWidth : undefined}
+            boxWidth={YEAR_BOX_WIDTH}
             noOptionsMessage="No Year Found"
           />
 
