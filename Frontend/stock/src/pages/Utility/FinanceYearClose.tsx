@@ -251,7 +251,7 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
           <section className="px-3 pb-3 pt-3 sm:px-3">
             {/* the two rows are on their own, so the Year Close Type panel (taller than both) cannot stretch the space between them */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="grid grid-cols-1 items-start gap-x-2 gap-y-3.5 sm:grid-cols-[150px_250px]">
+              <div className="grid grid-cols-1 items-start gap-x-2 gap-y-3.5 sm:grid-cols-[minmax(150px,max-content)_250px]">
                 {/* Year to Close */}
                 <label
                   htmlFor="year"
@@ -285,7 +285,7 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
                 {/* Year Closing Method: the company's own (Administration > Company), shown only */}
                 <label
                   htmlFor="lkpYearClosingMethod"
-                  className="flex h-[30px] items-center text-[14px] text-[#405066] sm:justify-end"
+                  className="flex h-[30px] items-center text-[14px] text-[#405066] sm:justify-end whitespace-nowrap"
                 >
                   Year Closing Method :
                 </label>
