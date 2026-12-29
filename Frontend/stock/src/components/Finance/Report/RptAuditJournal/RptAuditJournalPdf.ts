@@ -19,6 +19,10 @@ import { REPORT_STYLE } from "../../../common/reportStyle";
 
 import { COLUMNS, PRINT_SCALE, formatAmount, type PrintReport } from "./RptAuditJournalRpt";
 
+// the print / PDF only (the Print Preview keeps its widths): mm added to a column on the paper. Date and Document No. are wider,
+// the room is taken a little from Debit, Credit, Div. ID, CC. ID and Description. The mm add up to 0, so the table still fits the paper.
+const PRINT_EXTRA_MM: Record<string, number> = { Date: 3, "Document No.": 4, Debit: -2, Credit: -2, "Div. ID": -1, "CC. ID": -1, Description: -1 };
+
 export const buildAuditJournalPdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
@@ -33,7 +37,7 @@ export const buildAuditJournalPdf = async (report: PrintReport): Promise<Blob> =
   const cellPaddingX = STOCK_DOCUMENT_PDF.cellPaddingX * PRINT_SCALE;
 
   const columnStyles = Object.fromEntries(
-    COLUMNS.map((c, i) => [i, { cellWidth: c.weight * usable, ...(c.align ? { halign: c.align } : {}) }])
+    COLUMNS.map((c, i) => [i, { cellWidth: c.weight * usable + (PRINT_EXTRA_MM[c.label] ?? 0), ...(c.align ? { halign: c.align } : {}) }])
   );
 
   // every cell starts at the top of the row (a long Description wraps to more lines)

@@ -352,7 +352,7 @@ export function buildCSBeginningBalanceAuditNote(
   const sum = (field: "fdebit" | "fcredit") => lines.reduce((total, line) => total + Number(line[field]), 0);
 
   const parts: string[] = [
-    `Customer/Supplier : ${account}; Lines : ${lines.length}; Total Debit : ${two(sum("fdebit"))}; Total Credit : ${two(sum("fcredit"))}`,
+    `Code : ${account}; Lines : ${lines.length}; Total Debit : ${two(sum("fdebit"))}; Total Credit : ${two(sum("fcredit"))}`,
   ];
 
   if (action === "D") parts.push(`Deleted: ${before.map(entry).join("; ")}`);
