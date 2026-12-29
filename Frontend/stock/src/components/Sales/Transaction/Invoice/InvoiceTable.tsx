@@ -214,7 +214,7 @@ const InvoiceTable: React.FC<Props> = ({
                             ?.focus();
                         }
                       }}
-                      className="block h-[28px] w-full min-w-0 resize-none border-0 bg-transparent px-1 py-[6px] leading-4 outline-none focus:bg-blue-50"
+                      className="block h-[28px] w-full min-w-0 resize-none border-0 bg-transparent pr-1 py-[6px] leading-4 outline-none focus:bg-blue-50"
                     />
                   </td>
 

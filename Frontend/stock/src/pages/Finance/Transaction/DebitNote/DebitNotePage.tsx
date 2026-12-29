@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { getLoginYearDateLimits } from "../../../../utils/loginYearDate";
+import { sortCustomersByName } from "../../../../utils/customerSort";
+import { getLoginYearDate, getLoginYearDateLimits } from "../../../../utils/loginYearDate";
 import CommonTableSelect, {
   type TableSelectOption,
 } from "../../../../components/common/CommonTableSelect";
@@ -19,7 +20,12 @@ import {
   type DebitNoteHeader,
   type DebitNoteRow,
   type Lookup,
+  type VatSlabLookup,
 } from "../../../../hooks/useDebitNote";
+import DebitNotePrint from "../../../../components/Transaction/DebitNote/DebitNotePrint";
+// same page layout as the Credit Note print, so the same PDF builder
+import { buildCreditNotePdf } from "../../../../components/Transaction/CreditNote/CreditNotePdf";
+import type { CreditNotePrintData } from "../../../../types/creditNotePrintTypes";
 
 dayjs.extend(customParseFormat);
 
@@ -28,14 +34,13 @@ const ROW_COUNT = 12;
 const TITLE = "Debit Note";
 
 const getYear = () => localStorage.getItem("PstrYear") || String(new Date().getFullYear());
-const getCoId = () => localStorage.getItem("PstrCoID") ?? "";
 
 const emptyHeader = (): DebitNoteHeader => ({
-  brId: "", docNo: "", date: dayjs().format(DATE_FORMAT),
+  brId: "", docNo: "", date: getLoginYearDate("-"),
   debitAccountId: "", creditAccountId: "", type: "", ccId: "",
   invoiceType: "", invoiceNo: "", invoiceDate: "", note: "",
 });
-const emptyRow = (): DebitNoteRow => ({ documentNo: "", description: "", taxableAmt: "", vatPercent: "" });
+const emptyRow = (): DebitNoteRow => ({ documentNo: "", description: "", taxableAmt: "", vatSlab: "", vatPercent: "" });
 const createRows = (filled: DebitNoteRow[] = []) => [
   ...filled,
   ...Array.from({ length: Math.max(ROW_COUNT - filled.length, 1) }, emptyRow),
@@ -55,11 +60,23 @@ const cleanNumber = (v: string) => {
 
 const inputCls = " w-full input-style ";
 const labelCls = "text-black md:text-right text-[14px] whitespace-nowrap";
-const COLS = "grid-cols-[44px_140px_minmax(300px,1fr)_115px_80px_110px_140px]";
+const COLS = "grid-cols-[44px_140px_minmax(300px,1fr)_115px_70px_110px_140px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const cellInput = "h-full w-full bg-transparent px-1 text-[14px] outline-none focus:bg-[#d9f3e6]";
 const totalCls =
   "flex h-7.5 items-center justify-end rounded border border-gray-300 bg-white px-1 text-[14px] text-[#344054]";
+
+/* Debit / Credit Account lists: the column sizes of the Credit Note customer lookup */
+const ID_LIST_ID_COL = "146px";
+const NAME_LIST_ID_COL_W = 120;
+
+/* VAT Slab lookup, as Invoice1Page: ID | Description | VAT % */
+const VAT_SLAB_COLUMNS = [
+  { key: "value", label: "ID", width: "69px" }, // the 70px grid column less the list's border
+  { key: "name", label: "Description", width: "130px" },
+  { key: "vatPer", label: "VAT %", width: "105px" },
+];
+const VAT_SLAB_MENU_W = "306px"; // 70 + 130 + 105 + 1
 
 const BORDER = "#B7C7D7";
 const dateSx = {
@@ -75,7 +92,7 @@ const dateSx = {
   "& .MuiPickersOutlinedInput-notchedOutline": { borderColor: `${BORDER} !important` },
 };
 
-/* shown as DD/MM/YYYY, kept as DD-MM-YYYY */
+/* shown as DD-MM-YYYY, kept as DD-MM-YYYY */
 const DateField: React.FC<{ id: string; value: string; onChange: (v: string) => void }> = ({
   id, value, onChange,
 }) => (
@@ -85,7 +102,7 @@ const DateField: React.FC<{ id: string; value: string; onChange: (v: string) => 
       minDate={id === "dtpDate" ? dayjs(getLoginYearDateLimits().minDate) : undefined}
       maxDate={dayjs(getLoginYearDateLimits().maxDate)}
       onChange={(d) => onChange(d?.isValid() ? d.format(DATE_FORMAT) : "")}
-      format="DD/MM/YYYY"
+      format="DD-MM-YYYY"
       slotProps={{ textField: { id } }}
       sx={dateSx}
     />
@@ -103,8 +120,9 @@ const Lookup_: React.FC<{
   by: "id" | "name" | "Bname";
   title: string;
   menuWidth: string;
+  columns?: { key: string; label: string; width?: string }[];
   onChange: (v: string) => void;
-}> = ({ inputId, value, list, by, title, menuWidth, onChange }) => {
+}> = ({ inputId, value, list, by, title, menuWidth, columns, onChange }) => {
   const options = list.map((x) => ({
     value: x.id,
     label: by === "id" ? x.id : x.name,
@@ -122,7 +140,7 @@ const Lookup_: React.FC<{
       options={options}
       value={options.find((o) => o.value === value) ?? null}
       onChange={(o) => onChange(o?.value ?? "")}
-      columns={by === "id" ? [idCol, nameCol] : [nameCol, idCol]}
+      columns={columns ?? (by === "id" ? [idCol, nameCol] : [nameCol, idCol])}
       placeholder=""
       width="100%"
       menuWidth={menuWidth}
@@ -143,8 +161,9 @@ const CCLookup_: React.FC<{
   by: "id" | "name";
   title: string;
   menuWidth: string;
+  isDisabled?: boolean;
   onChange: (v: string) => void;
-}> = ({ inputId, value, list, by, title, menuWidth, onChange }) => {
+}> = ({ inputId, value, list, by, title, menuWidth, isDisabled, onChange }) => {
   const options = list.map((x) => ({
     value: x.id,
     label: by === "id" ? x.id : x.name,
@@ -164,6 +183,7 @@ const CCLookup_: React.FC<{
       onChange={(o) => onChange(o?.value ?? "")}
       columns={by === "id" ? [idCol, nameCol] : [nameCol, idCol]}
       placeholder=""
+      isDisabled={isDisabled}
       width="100%"
       menuWidth={menuWidth}
       controlHeight={30}
@@ -187,9 +207,17 @@ const DebitNotePage: React.FC = () => {
   const [rows, setRows] = useState<DebitNoteRow[]>(() => createRows());
   const [mode, setMode] = useState<"S" | "M">("S");
   const [branches, setBranches] = useState<Lookup[]>([]);
-  const [accounts, setAccounts] = useState<Lookup[]>([]);
+  const [customers, setCustomers] = useState<Lookup[]>([]);
+  const [revenueAccounts, setRevenueAccounts] = useState<Lookup[]>([]);
   const [costCenters, setCostCenters] = useState<Lookup[]>([]);
+  const [vatSlabs, setVatSlabs] = useState<VatSlabLookup[]>([]);
   const [ready, setReady] = useState(false);
+  const [posted, setPosted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [printData, setPrintData] = useState<CreditNotePrintData | null>(null);
+  const [printLoading, setPrintLoading] = useState(false);
+  const saving = useRef(false); // blocks a second Save while one is running
+  const loadedDocNo = useRef(""); // the document opened for Modify
 
   const set = (field: keyof DebitNoteHeader, value: string) =>
     setHeader((p) => ({ ...p, [field]: value }));
@@ -199,23 +227,48 @@ const DebitNotePage: React.FC = () => {
       const brId = await api.fetchDefaultBranch();
       const docNo = brId ? await api.fetchNextDocNo(getYear(), brId) : "";
       setHeader((p) => ({ ...p, brId, docNo }));
-    } catch {
-      /* keep the blank form */
+    } catch (err) {
+      console.error("Debit Note defaults:", err);
     }
   }, [api]);
 
   useEffect(() => {
     api.fetchBranches().then(setBranches).catch(() => setBranches([]));
-    api.fetchAccounts(getCoId()).then(setAccounts).catch(() => setAccounts([]));
-    api.fetchCostCenters(getCoId()).then(setCostCenters).catch(() => setCostCenters([]));
+    api.fetchCustomers().then(setCustomers).catch(() => setCustomers([]));
+    api.fetchRevenueAccounts().then(setRevenueAccounts).catch(() => setRevenueAccounts([]));
+    api.fetchCostCenters().then(setCostCenters).catch(() => setCostCenters([]));
+    api.fetchVatSlabs().then(setVatSlabs).catch(() => setVatSlabs([]));
     void loadDefaults().finally(() => setReady(true));
   }, [api, loadDefaults]);
 
   useInitialFocus(ready, "lkpDebitID");
 
+  /* the Cost Center belongs to the credit account */
+  const needsCc = (accountId: string) =>
+    !!revenueAccounts.find((a) => a.id === accountId)?.haveCc;
+
+  /* the name box's rendered width: its list's Name column ends exactly where the box ends */
+  const nameBoxRef = useRef<HTMLDivElement>(null);
+  const [nameBoxW, setNameBoxW] = useState(0);
+  useEffect(() => {
+    const el = nameBoxRef.current;
+    if (!el) return;
+    const update = () => setNameBoxW(Math.round(el.getBoundingClientRect().width));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const changeBranch = (brId: string) => {
-    set("brId", brId);
-    if (mode === "S" && brId)
+    /* another branch is another document: leave Modify */
+    if (mode === "M") {
+      setRows(createRows());
+      setMode("S");
+      setPosted(false);
+      setHeader({ ...emptyHeader(), brId });
+    } else set("brId", brId);
+    if (brId)
       api.fetchNextDocNo(getYear(), brId).then((n) => set("docNo", n)).catch(() => undefined);
   };
 
@@ -226,6 +279,25 @@ const DebitNotePage: React.FC = () => {
       return isEntered(next[next.length - 1]) ? [...next, emptyRow()] : next;
     });
 
+  /* Standard (S) first, the rest in their own order */
+  const vatSlabOptions = [...vatSlabs]
+    .sort((a, b) => Number(b.id === "S") - Number(a.id === "S"))
+    .map((v) => ({ value: v.id, label: v.id, name: v.description || v.id, vatPer: v.vatPer }));
+
+  /* the slab brings its percentage into the line */
+  const changeVatSlab = (i: number, slabId: string) => {
+    changeRow(i, "vatSlab", slabId);
+    changeRow(i, "vatPercent", vatSlabs.find((v) => v.id === slabId)?.vatPer ?? "");
+  };
+
+  /* a loaded line has only its VAT %: show the first slab with that rate */
+  const slabOf = (r: DebitNoteRow) =>
+    vatSlabOptions.find((o) =>
+      r.vatSlab
+        ? o.value === r.vatSlab
+        : r.vatPercent !== "" && Number(o.vatPer) === Number(r.vatPercent),
+    ) ?? null;
+
   const taxableTotal = rows.reduce((t, r) => t + num(r.taxableAmt), 0);
   const vatTotal = rows.reduce((t, r) => t + vatOf(r), 0);
 
@@ -233,23 +305,29 @@ const DebitNotePage: React.FC = () => {
     setHeader(emptyHeader());
     setRows(createRows());
     setMode("S");
+    setPosted(false);
     void loadDefaults();
   };
 
   /* leaving Debit Note No. loads an existing entry */
   const handleDocNoBlur = async () => {
     if (!header.brId || !header.docNo) return;
-    const found = await api
-      .fetchDebitNote(getYear(), header.brId, header.docNo)
-      .catch(() => null);
-    if (found) {
-      setHeader(found.header);
-      setRows(createRows(found.rows));
-      setMode("M");
-    } else if (mode === "M") {
-      setHeader({ ...emptyHeader(), brId: header.brId, docNo: header.docNo });
-      setRows(createRows());
-      setMode("S");
+    try {
+      const found = await api.fetchDebitNote(getYear(), header.brId, header.docNo);
+      if (found) {
+        loadedDocNo.current = found.header.docNo;
+        setHeader(found.header);
+        setRows(createRows(found.rows));
+        setMode("M");
+        setPosted(found.posted);
+      } else if (mode === "M") {
+        setHeader({ ...emptyHeader(), brId: header.brId, docNo: header.docNo });
+        setRows(createRows());
+        setMode("S");
+        setPosted(false);
+      }
+    } catch (err) {
+      fail(err);
     }
   };
 
@@ -257,6 +335,9 @@ const DebitNotePage: React.FC = () => {
     notify.error(err instanceof Error ? err.message : "Something went wrong, try again");
 
   const handleSave = async () => {
+    if (saving.current) return;
+    /* Debit Note No. was changed and the other document is still loading */
+    if (mode === "M" && header.docNo.trim().toUpperCase() !== loadedDocNo.current) return;
     const entered = rows.filter(isEntered);
     const checks: [boolean, string, string][] = [
       [!header.brId, "Please select 'Branch'", "cmbBranch"],
@@ -266,8 +347,15 @@ const DebitNotePage: React.FC = () => {
         "'Login Year' should be same as 'Transaction Year'", "dtpDate"],
       [!header.debitAccountId, "Please select 'Debit Account'", "lkpDebitID"],
       [!header.creditAccountId, "Please select 'Credit Account'", "lkpCreditID"],
+      [needsCc(header.creditAccountId) && !header.ccId, "Please select 'Cost Center'", "lkpCc"],
+      [!header.invoiceNo.trim(), "Please enter 'Invoice No.'", "txtInvNo"],
+      [!header.invoiceDate, "Please enter 'Invoice Date'", "dtpInvDate"],
       [entered.length === 0, "Please enter at least one line", "txtDocument-0"],
+      [entered.some((r) => !r.documentNo.trim()), "Please enter 'Document No.' on every line", "txtDocument-0"],
+      [entered.some((r) => !r.description.trim()), "Please enter 'Description' on every line", "txtDocument-0"],
       [entered.some((r) => !num(r.taxableAmt)), "Please enter 'Taxable Amt.' on every line", "txtTaxable-0"],
+      [entered.some((r) => !r.vatPercent), "Please select 'VAT Slab' on every line", "lkpVatSlab-0"],
+      [!header.note.trim(), "Please enter 'Note'", "txtNote"],
     ];
     const bad = checks.find(([failed]) => failed);
     if (bad) {
@@ -275,11 +363,32 @@ const DebitNotePage: React.FC = () => {
       document.getElementById(bad[2])?.focus();
       return;
     }
+    saving.current = true;
+    setBusy(true);
     try {
-      await api.saveDebitNote({ mode, year: getYear(), header, rows: entered });
-      notify.success(mode === "S" ? "Saved" : "Modified", handleClear);
+      const saved = await api.saveDebitNote({ mode, year: getYear(), header, rows: entered });
+      const done = mode === "S" ? "Saved" : "Modified";
+      notify.success(
+        saved.docNoChanged ? `${done}. 'D.N. No.' is changed to ${saved.docNo}` : done,
+        handleClear,
+      );
     } catch (err) {
       fail(err);
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  };
+
+  const handlePrint = async () => {
+    if (mode !== "M" || printLoading) return;
+    setPrintLoading(true);
+    try {
+      setPrintData(await api.fetchPrintData(getYear(), header.brId, loadedDocNo.current));
+    } catch (err) {
+      fail(err);
+    } finally {
+      setPrintLoading(false);
     }
   };
 
@@ -297,19 +406,42 @@ const DebitNotePage: React.FC = () => {
     }
   };
 
-  const account = (field: "debitAccountId" | "creditAccountId", prefix: string, label: string) => (
+  const setAccount = (field: "debitAccountId" | "creditAccountId", id: string) => {
+    set(field, id);
+    if (field === "creditAccountId" && !needsCc(id)) set("ccId", "");
+  };
+
+  /* ID box in ID order, name box A-Z, as the customer lookup of the other screens */
+  const account = (
+    field: "debitAccountId" | "creditAccountId",
+    prefix: string,
+    label: string,
+    list: Lookup[],
+    idTitle: string,
+    nameTitle: string,
+  ) => (
     <>
       <label htmlFor={`lkp${prefix}ID`} className={`${labelCls} md:col-start-1`}>
         {label} :
       </label>
-      <div className="flex gap-1">
-        <div className="w-[140px] shrink-0">
-          <Lookup_ inputId={`lkp${prefix}ID`} by="id" title="Account Name" menuWidth="540px"
-            list={accounts} value={header[field]} onChange={(v) => set(field, v)} />
+      <div className="flex min-w-0 gap-1">
+        <div className="w-[142px] shrink-0">
+          <Lookup_ inputId={`lkp${prefix}ID`} by="id" title={nameTitle} menuWidth="575px"
+            columns={[
+              { key: "value", label: idTitle, width: ID_LIST_ID_COL },
+              { key: "name", label: nameTitle },
+            ]}
+            list={list} value={header[field]} onChange={(v) => setAccount(field, v)} />
         </div>
-        <div className="min-w-0 flex-1">
-          <Lookup_ inputId={`lkp${prefix}Name`} by="name" title="Account Name" menuWidth="540px"
-            list={accounts} value={header[field]} onChange={(v) => set(field, v)} />
+        <div ref={prefix === "Debit" ? nameBoxRef : undefined} className="w-[500px]">
+          <Lookup_ inputId={`lkp${prefix}Name`} by="name" title={nameTitle}
+            menuWidth={nameBoxW ? `${nameBoxW + NAME_LIST_ID_COL_W + 1}px` : "620px"}
+            columns={[
+              { key: "name", label: nameTitle, width: nameBoxW ? `${nameBoxW - 1}px` : "1fr" },
+              { key: "value", label: idTitle, width: `${NAME_LIST_ID_COL_W}px` },
+            ]}
+            list={sortCustomersByName(list, (x) => x.name)}
+            value={header[field]} onChange={(v) => setAccount(field, v)} />
         </div>
       </div>
     </>
@@ -326,7 +458,7 @@ const DebitNotePage: React.FC = () => {
           <Header Name={TITLE} />
 
           {/* cols: label | field | label | field | label | field */}
-          <section className="grid grid-cols-[120px_550px_60px_minmax(0,1fr)_120px_140px] items-center gap-x-2 gap-y-2 px-3 py-3">
+          <section className="grid grid-cols-[120px_574px_60px_minmax(0,1fr)_120px_140px] items-center gap-x-2 gap-y-2 px-3 py-3">
             <label htmlFor="cmbBranch" className={labelCls}>Branch :</label>
             <div className="w-62.5">
               <Lookup_ inputId="cmbBranch" by="Bname" title="Branch" menuWidth="340px"
@@ -336,16 +468,18 @@ const DebitNotePage: React.FC = () => {
             <input id="txtDocNo" className={inputCls} value={header.docNo}
               onChange={(e) => set("docNo", e.target.value)} onBlur={() => void handleDocNoBlur()} />
 
-            {account("debitAccountId", "Debit", "Debit Account")}
+            {account("debitAccountId", "Debit", "Debit Account", customers, "Customer ID", "Customer Name")}
             <label htmlFor="dtpDate" className={`${labelCls} col-start-5`}>Date :</label>
             <DateField id="dtpDate" value={header.date} onChange={(v) => set("date", v)} />
 
-            {account("creditAccountId", "Credit", "Credit Account")}
+            {account("creditAccountId", "Credit", "Credit Account", revenueAccounts, "Account ID", "Account Name")}
            <div></div><div></div>
             <label htmlFor="lkpCc" className={labelCls}>Cost Center :</label>
-            <div className="w-[90px]">
+            <div className="w-[140px]">
               <CCLookup_ inputId="lkpCc" by="id" title="Cost Center" menuWidth="250px"
-                list={costCenters} value={header.ccId} onChange={(v) => set("ccId", v)} />
+                list={costCenters} value={header.ccId}
+                isDisabled={!needsCc(header.creditAccountId) || costCenters.length === 0}
+                onChange={(v) => set("ccId", v)} />
             </div>
 
             {/* <label htmlFor="lkpInvType" className={`${labelCls} col-start-1`}>Invoice Type :</label> */}
@@ -366,7 +500,7 @@ const DebitNotePage: React.FC = () => {
           <div className="mx-3 border border-[#B7ECD0]">
             <div className="max-h-[345px] overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin]">
               <div className={`sticky top-0 z-10 grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-semibold text-slate-700`}>
-                {["Line", "Document No.", "Description", "Taxable Amt.", "VAT %", "VAT Amt.", "Amount Incl. VAT"].map(
+                {["Line", "Document No.", "Description", "Taxable Amt.", "VAT Slab", "VAT Amt.", "Amount Incl. VAT"].map(
                   (h, i) => (
                     <div key={i} className={`px-1 py-2 ${i < 6 ? "border-r border-[#B7ECD0]" : ""} ${i > 2 ? "text-right" : ""}`}>
                       {h}
@@ -385,13 +519,35 @@ const DebitNotePage: React.FC = () => {
                     <input className={cellInput} value={row.description}
                       onChange={(e) => changeRow(i, "description", e.target.value)} />
                   </div>
-                  {(["taxableAmt", "vatPercent"] as const).map((f) => (
-                    <div key={f} className={cellCls}>
-                      <input id={f === "taxableAmt" ? `txtTaxable-${i}` : undefined} inputMode="decimal"
-                        className={`${cellInput} text-right`} value={row[f]}
-                        onChange={(e) => changeRow(i, f, cleanNumber(e.target.value))} />
-                    </div>
-                  ))}
+                  <div className={cellCls}>
+                    <input id={`txtTaxable-${i}`} inputMode="decimal"
+                      className={`${cellInput} text-right`} value={row.taxableAmt}
+                      onChange={(e) => changeRow(i, "taxableAmt", cleanNumber(e.target.value))} />
+                  </div>
+                  <div className={`${cellCls} flex items-center [&>div]:w-full`}>
+                    <CommonTableSelect
+                      inputId={`lkpVatSlab-${i}`}
+                      options={vatSlabOptions}
+                      value={slabOf(row)}
+                      onChange={(o) => changeVatSlab(i, o?.value ?? "")}
+                      columns={VAT_SLAB_COLUMNS}
+                      placeholder=""
+                      width="100%"
+                      menuWidth={VAT_SLAB_MENU_W}
+                      menuMarginLeft="-1px"
+                      listLook="receipt"
+                      borderColor="transparent"
+                      hoverBorderColor="transparent"
+                      controlHeight={30}
+                      controlFontSize="14px"
+                      headerFontSize="12px"
+                      menuMaxHeight="323px"
+                      arrowOnFocusOnly
+                      filterOption={filterOption}
+                      noOptionsMessage={() => "No VAT Slab Found"}
+                      menuPortalTarget={document.body}
+                    />
+                  </div>
                   {[vatOf(row), num(row.taxableAmt) + vatOf(row)].map((v, k) => (
                     <div key={k} className={`${cellCls} flex items-center justify-end bg-slate-100 px-1 text-[14px]`}>
                       {num(row.taxableAmt) ? money(v) : ""}
@@ -417,19 +573,27 @@ const DebitNotePage: React.FC = () => {
 
           <footer className="flex flex-wrap justify-center gap-2 px-4 pb-3">
             <ActionButton id={mode === "M" ? "btnModify" : "btnSave"} label={mode === "M" ? "Modify" : "Save"}
-              underlineIndex={0} disabled={api.loading} onClick={handleSave} />
+              underlineIndex={0} disabled={busy || posted} onClick={handleSave} />
             <ActionButton id="btnSearch" label="Search" underlineIndex={0}
               onClick={() => document.getElementById("txtDocNo")?.focus()} />
-            <ActionButton id="btnDelete" label="Delete" underlineIndex={0} disabled={mode !== "M"}
+            <ActionButton id="btnDelete" label="Delete" underlineIndex={0} disabled={mode !== "M" || posted}
               onClick={() => void confirmAndRun("Do you want to delete ?", api.deleteDebitNote, "Deleted")} />
-            <ActionButton id="btnPrint" label="Print" underlineIndex={0} disabled={mode !== "M"}
-              onClick={() => window.print()} />
-            <ActionButton id="btnPost" label="Post" underlineIndex={1} disabled={mode !== "M"}
+            <ActionButton id="btnPrint" label={printLoading ? "Loading..." : "Print"} underlineIndex={0}
+              disabled={mode !== "M" || printLoading} onClick={() => void handlePrint()} />
+            <ActionButton id="btnPost" label="Post" underlineIndex={1} disabled={mode !== "M" || posted}
               onClick={() => void confirmAndRun("Do you want to post ?", api.postDebitNote, "Document posted")} />
             <ActionButton id="btnClear" label="Clear" underlineIndex={0} onClick={handleClear} />
           </footer>
         </main>
         {dialog}
+        {printData && (
+          <DebitNotePrint
+            data={printData}
+            fileBase={`DebitNote-${header.brId}-${printData.invoiceNo}`.replace(/[^\w.-]+/g, "_")}
+            buildPdf={buildCreditNotePdf}
+            onClose={() => setPrintData(null)}
+          />
+        )}
       </div>
     </div>
   );

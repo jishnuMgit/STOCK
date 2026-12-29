@@ -59,7 +59,7 @@ export const RptTaxInvPrint = async (
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    await client.query("CALL dbo.sp_rpttaxinvprint($1::varchar, $2::refcursor)", [strFilter, cursor]);
+    await client.query("CALL dbo.sp_rpttaxinvrcnprint($1::varchar, $2::refcursor)", [strFilter, cursor]);
     const result = await client.query<SpRptTaxInvPrintRow>(
       `FETCH ALL FROM "${cursor}"`
     );

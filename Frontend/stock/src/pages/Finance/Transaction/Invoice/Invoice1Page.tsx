@@ -1127,10 +1127,10 @@ const Invoice1Page: React.FC = () => {
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-center">
                     Line
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-2 py-2">
+                  <div className="border-r border-[#B7ECD0] py-2 pr-2 pl-[3px]">
                     Description
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-2 py-2">
+                  <div className="border-r border-[#B7ECD0] py-2 pr-2 pl-[3px]">
                     VAT Slab
                   </div>
                   <div className="border-r border-[#B7ECD0]  py-2 px-1 text-right leading-tight">
@@ -1173,7 +1173,7 @@ const Invoice1Page: React.FC = () => {
                             handleRowChange(i, { description: e.target.value })
                           }
                           onBlur={() => handleAddRowIfLast(i)}
-                          className="block h-full w-full resize-none overflow-y-auto bg-transparent px-2 py-1 text-[14px] leading-4.5 outline-none focus:bg-[#d9f3e6]"
+                          className="block h-full w-full resize-none overflow-y-auto bg-transparent py-1 pr-2 pl-[3px] text-[14px] leading-4.5 outline-none focus:bg-[#d9f3e6]"
                         />
                       </div>
 
