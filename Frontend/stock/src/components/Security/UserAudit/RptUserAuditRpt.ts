@@ -30,6 +30,8 @@ export type PrintReport = {
   txtCompanyName: string;
   // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page
   txtReportInfo: string;
+  // the line under the company name, when it is not the User Audit period (User Transaction Audit)
+  txtHeading?: string;
   // yyyy-mm-dd
   dtpFromDate: string;
   dtpToDate: string;
@@ -40,6 +42,7 @@ export const REPORT_HEADING = "User Audit";
 
 // the heading line under the company name
 export const periodHeading = (r: PrintReport) =>
+  r.txtHeading ??
   `${REPORT_HEADING} For The Period ${dayjs(r.dtpFromDate).format("DD-MMM-YYYY")} To ${dayjs(r.dtpToDate).format("DD-MMM-YYYY")}`;
 
 // the report by user, in the order the server sent it
@@ -92,7 +95,7 @@ export const buildHtml = (r: PrintReport) => {
 <html>
 <head>
 <meta charset="utf-8" />
-<title>${esc(REPORT_HEADING)}</title>
+<title>${esc(r.txtHeading ?? REPORT_HEADING)}</title>
 <style>${reportPrintCss({ reportInfo: r.txtReportInfo, look: "inter", stockLook: true, orientation: "landscape", marginLeft: "15mm", groupSelector: "td.user",
   extra: `
   td.user { font-size: 11px; height: 24px; padding-top: 6px; } /* the user line is 11 px too, as the rows */
