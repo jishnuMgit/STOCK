@@ -31,6 +31,9 @@ const ddmmyy = (value: unknown) => {
   return day ? `${day}-${month}-${year.slice(2)}` : "";
 };
 
+// the User Date with its time: dd-mm-yy hh:mm
+const ddmmyyTime = (value: unknown) => [ddmmyy(value), text(value).slice(11, 16)].filter(Boolean).join(" ");
+
 // added in cents, so long columns do not collect rounding errors
 const add = (total: number, amount: number) => (Math.round(total * 100) + Math.round(amount * 100)) / 100;
 
@@ -88,7 +91,7 @@ export const getDocsAfterYearClose = async (params: {
         txtDebit: Number(row.fdebit ?? 0),
         txtCredit: Number(row.fcredit ?? 0),
         txtUserID: text(row.fuserid),
-        txtUserDate: ddmmyy(row.fuserdate),
+        txtUserDate: ddmmyyTime(row.fuserdate),
       };
 
       branch.txtTotalDebit = add(branch.txtTotalDebit, line.txtDebit);

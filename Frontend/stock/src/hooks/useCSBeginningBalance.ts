@@ -168,8 +168,8 @@ export function useCSBeginningBalance() {
           dtpServerDate,
           rows: rows.map((row) => ({
             ...row,
-            // stored as fdoctypeno, as on Receipt
-            txtDocTypeNo: getDocTypeNo(DOC_TYPE, row.txtDocNo),
+            // stored as fdoctypeno: BG/<customer or supplier ID> (the typed Document No. stays in fdocno)
+            txtDocTypeNo: getDocTypeNo(DOC_TYPE, lkpCSAccountID),
             dtpDate: flipDate(row.dtpDate),
           })),
         });

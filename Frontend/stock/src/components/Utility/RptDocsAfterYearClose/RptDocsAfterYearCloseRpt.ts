@@ -2,7 +2,7 @@
 // The printed Documents After Year Close (the old rptDocAfterYearCloseRpt), A4 portrait: the company, the heading and
 // "Page x of y" at the top of every page, then for every branch a "Branch : X" line, its documents and a Total row.
 // Every branch starts on a new page.
-//     Type | Document No. | Date | Debit | Credit | User ID | User Date
+//     Document No. | Date | Debit Amt. | Credit Amt. | User ID | User Date (with the time)
 // "Printed By : ..." at the bottom right of every page (the stock look, common/reportStyle.ts, STOCK_REPORT_CSS).
 // Printed through components/common/printHtml (a hidden iframe).
 import { esc, printHtmlDocument } from "../../common/printHtml";
@@ -47,17 +47,15 @@ export const formatAmount = (value = 0) => {
 
 // the columns, widths out of 675. The date columns have less space inside their cells, so they can be narrow
 export const COLUMNS: { label: string; width: number; amount?: boolean; date?: boolean }[] = [
-  { label: "Type", width: 45 },
-  { label: "Document No.", width: 112 },
+  { label: "Document No.", width: 122 },
   { label: "Date", width: 53, date: true },
-  { label: "Debit", width: 122, amount: true },
-  { label: "Credit", width: 122, amount: true },
+  { label: "Debit Amt.", width: 122, amount: true },
+  { label: "Credit Amt.", width: 122, amount: true },
   { label: "User ID", width: 164 },
-  { label: "User Date", width: 57, date: true },
+  { label: "User Date", width: 92, date: true },
 ];
 
 export const lineCells = (line: DocsAfterYearCloseLine) => [
-  line.txtDocType,
   line.txtDocNo,
   line.txtDate,
   formatAmount(line.txtDebit),
@@ -83,7 +81,7 @@ export const buildHtml = (r: PrintReport) => {
       )
       .join("\n    ")}
     <tr class="tot">
-      <td colspan="3" class="r"><b>Total :</b></td>
+      <td colspan="2" class="r"><b>Total :</b></td>
       <td class="r"><b>${formatAmount(b.txtTotalDebit)}</b></td>
       <td class="r"><b>${formatAmount(b.txtTotalCredit)}</b></td>
       <td colspan="2"></td>
