@@ -17,16 +17,16 @@ export type DocsAfterYearCloseReport = {
 // 2 decimals, a negative in brackets (the same as the other reports)
 const AMOUNT_FORMAT = "#,##0.00;(#,##0.00);0.00";
 
-const LABELS = ["Type", "Document No.", "Date", "Debit", "Credit", "User ID", "User Date"];
+const LABELS = ["Document No.", "Date", "Debit Amt.", "Credit Amt.", "User ID", "User Date"];
 
 // the columns that hold amounts (right aligned, 2 decimals)
-const AMOUNT_COLUMNS = [4, 5];
+const AMOUNT_COLUMNS = [3, 4];
 
 export const buildDocsAfterYearCloseWorkbook = async (report: DocsAfterYearCloseReport): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();
   const ws = addReportSheet(wb, "Documents After Year Close", "portrait");
 
-  ws.columns = [8, 19, 9, 15, 15, 25, 10].map((width) => ({ width }));
+  ws.columns = [20, 9, 15, 15, 25, 16].map((width) => ({ width }));
 
   // ---- company / heading (rows 1-3) ----
   addReportTitle(ws, report, "", LABELS.length);
@@ -50,7 +50,7 @@ export const buildDocsAfterYearCloseWorkbook = async (report: DocsAfterYearClose
 
     // ---- one row per document ----
     for (const l of branch.lines) {
-      const row = ws.addRow([l.txtDocType, l.txtDocNo, l.txtDate, l.txtDebit, l.txtCredit, l.txtUserID, l.txtUserDate]);
+      const row = ws.addRow([l.txtDocNo, l.txtDate, l.txtDebit, l.txtCredit, l.txtUserID, l.txtUserDate]);
 
       row.eachCell({ includeEmpty: true }, (cell, col) => {
         cell.border = thin;
@@ -60,9 +60,9 @@ export const buildDocsAfterYearCloseWorkbook = async (report: DocsAfterYearClose
     }
 
     // ---- the Total row of the branch ----
-    const total = ws.addRow(["Total :", "", "", branch.txtTotalDebit, branch.txtTotalCredit, "", ""]);
+    const total = ws.addRow(["Total :", "", branch.txtTotalDebit, branch.txtTotalCredit, "", ""]);
 
-    ws.mergeCells(total.number, 1, total.number, 3);
+    ws.mergeCells(total.number, 1, total.number, 2);
 
     total.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.border = thin;

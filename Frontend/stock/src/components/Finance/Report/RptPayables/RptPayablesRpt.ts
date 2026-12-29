@@ -35,8 +35,10 @@ export const amount = (v: number) =>
     maximumFractionDigits: 2,
   });
 
-// Account ID, Account Name, Debit, Credit
-export const COL_WIDTHS = [0.2, 0.4, 0.2, 0.2];
+// Account ID, Account Name, Debit, Credit: each one's share of the page width. They add up to less than 1, so the
+// table is that much narrower than the page and stands in the middle of it
+export const COL_WIDTHS = [0.12, 0.4, 0.2, 0.2];
+export const TABLE_SHARE = COL_WIDTHS.reduce((sum, w) => sum + w, 0);
 
 const rowHtml = (r: PayableRow) => `<tr>
   <td>${esc(r.accountId)}</td>
@@ -51,12 +53,14 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
 <meta charset="utf-8" />
 <title>${esc(r.heading)}</title>
 <style>${reportPrintCss({ reportInfo: r.reportInfo, look: "inter", stockLook: true, orientation: "portrait", marginLeft: "25.4mm", groupSelector: "td.group" })}
+  table { width: ${(TABLE_SHARE * 100).toFixed(2)}%; margin: 0 auto; }
+  @media screen { body .preview-page { right: calc(${((1 - TABLE_SHARE) * 50).toFixed(2)}% + 30px); } } /* "Page x of y" stays over the table */
 </style>
 </head>
 <body>
 <table>
   <colgroup>
-    ${COL_WIDTHS.map((w) => `<col style="width:${(w * 100).toFixed(2)}%" />`).join("\n    ")}
+    ${COL_WIDTHS.map((w) => `<col style="width:${((w / TABLE_SHARE) * 100).toFixed(2)}%" />`).join("\n    ")}
   </colgroup>
   <thead>
     <tr><td colspan="4" class="co"   style="border:0">${esc(r.coName)}</td></tr>

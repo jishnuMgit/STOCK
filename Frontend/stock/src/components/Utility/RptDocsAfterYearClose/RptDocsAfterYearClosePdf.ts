@@ -19,6 +19,10 @@ import { REPORT_STYLE } from "../../common/reportStyle";
 
 import { COLUMNS, formatAmount, lineCells, type PrintReport } from "./RptDocsAfterYearCloseRpt";
 
+// the print / PDF only (the Print Preview keeps its widths): mm added to a column on the paper. Date and Document No. get a little
+// from User ID and User Date. The mm add up to 0, so the table still fits the paper.
+const PRINT_EXTRA_MM: Record<string, number> = { "Document No.": 3, Date: 2.5, "User ID": -4, "User Date": -1.5 };
+
 export const buildDocsAfterYearClosePdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
@@ -38,7 +42,7 @@ export const buildDocsAfterYearClosePdf = async (report: PrintReport): Promise<B
   const columnStyles = Object.fromEntries(
     COLUMNS.map((c, i) => [
       i,
-      { cellWidth: (c.width / tableWidth) * usable, ...(c.amount ? { halign: "right" as const } : {}), ...(c.date ? dateStyles : {}) },
+      { cellWidth: (c.width / tableWidth) * usable + (PRINT_EXTRA_MM[c.label] ?? 0), ...(c.amount ? { halign: "right" as const } : {}), ...(c.date ? dateStyles : {}) },
     ])
   );
 
@@ -78,7 +82,7 @@ export const buildDocsAfterYearClosePdf = async (report: PrintReport): Promise<B
     });
 
     body.push([
-      { content: "Total :", colSpan: 3, styles: bold },
+      { content: "Total :", colSpan: 2, styles: bold },
       { content: formatAmount(branch.txtTotalDebit), styles: bold },
       { content: formatAmount(branch.txtTotalCredit), styles: bold },
       { content: "", colSpan: 2 },

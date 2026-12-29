@@ -64,18 +64,21 @@ const signature = (lines: CSBeginningBalanceLine[]) =>
       .sort()
   );
 
-// User Audit: one row for each Document No. of the balance, saved as BG/<Document No.> (the fdoctypeno of its lines);
-// the note names the customer/supplier. A Save / Modify writes only the documents that were added, changed or removed.
+// User Audit: one row for each Document No. of the balance, saved as BG/<customer or supplier ID> (the fdoctypeno of its
+// lines); the note names the customer/supplier. A Save / Modify writes only the documents that were added, changed or removed.
 // The branch is filled when all the document's lines are of one branch.
 const audit = async (
   req: AuthenticatedRequest,
   PstrCoID: string,
   PstrYear: string,
-  account: string,
+  lkpCSAccountID: string,
+  lkpDivID: string,
   action: "S" | "M" | "D" | "T",
   before: CSBeginningBalanceLine[],
   after: CSBeginningBalanceLine[]
 ) => {
+  const account = auditAccount(lkpCSAccountID, lkpDivID);
+
   for (const docNo of new Set([...before, ...after].map((line) => line.fdocno))) {
     const was = before.filter((line) => line.fdocno === docNo);
     const now = after.filter((line) => line.fdocno === docNo);
@@ -95,7 +98,7 @@ const audit = async (
       PstrYear || null,
       branches.size === 1 ? [...branches][0] : null,
       "BG",
-      docNo,
+      lkpCSAccountID,
       SCREEN_NAME,
       done,
       req.user!.userId,
@@ -243,7 +246,7 @@ export const saveBeginningBalance = async (req: AuthenticatedRequest, res: Respo
       dtpServerDate,
     });
 
-    await audit(req, PstrCoID, String(PstrYear), auditAccount(lkpCSAccountID, lkpDivID), result.mode, result.before, result.after);
+    await audit(req, PstrCoID, String(PstrYear), lkpCSAccountID, lkpDivID, result.mode, result.before, result.after);
 
     return res.status(200).json({ success: true, message: result.mode === "M" ? "Modified" : "Saved" });
   } catch (error: unknown) {
@@ -289,7 +292,7 @@ const changeBalance =
 
       const lines = await work(PstrCoID, lkpCSAccountID, lkpDivID);
 
-      await audit(req, PstrCoID, String(PstrYear ?? ""), auditAccount(lkpCSAccountID, lkpDivID), action, lines, action === "D" ? [] : lines);
+      await audit(req, PstrCoID, String(PstrYear ?? ""), lkpCSAccountID, lkpDivID, action, lines, action === "D" ? [] : lines);
 
       return res.status(200).json({ success: true, message: action === "D" ? "Deleted" : "Posted" });
     } catch (error: unknown) {
@@ -432,7 +435,8 @@ export const deleteBeginningBalanceLine = async (req: AuthenticatedRequest, res:
       req,
       PstrCoID,
       String(PstrYear ?? ""),
-      auditAccount(lkpCSAccountID, lkpDivID),
+      lkpCSAccountID,
+      lkpDivID,
       wholeBalance ? "D" : "M",
       result.before,
       result.after
