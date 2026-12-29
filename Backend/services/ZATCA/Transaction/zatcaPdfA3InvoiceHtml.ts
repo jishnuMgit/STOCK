@@ -1,14 +1,17 @@
 /* =========================================================
-   PDF/A3 page of an INV document: a server-side copy of the Invoice Print
-   (Frontend/stock/src/components/Transaction/Invoice/InvoicePrint.tsx), fed by
-   the same data (dbo.sp_rpttaxinvprint -> mapInvoiceRows).
-   A change to the layout of the Invoice Print has to be made here too.
+   PDF/A3 page of an INV / INVR / DN document: a server-side copy of the Invoice Print
+   (Frontend/stock/src/components/Transaction/Invoice/InvoicePrint.tsx) and, for
+   INVR, of the Credit Note Print (.../CreditNote/CreditNotePrint.tsx), fed by
+   the same data (dbo.sp_rpttaxinvprint -> mapInvoiceRows). DN is the Debit Note
+   Print (.../DebitNote/DebitNotePrint.tsx), fed by getDebitNotePrintData.
+   A change to the layout of any of these prints has to be made here too.
 ========================================================= */
 
 import QRCode from "qrcode";
 import pool from "../../../DB/db.js";
 import { RptTaxInvPrint } from "../../Finance/Transaction/Invoice/Rpttaxinvprint.service.js";
 import { mapInvoiceRows } from "../../../utils/invoiceMapper.js";
+import { getDebitNotePrintData } from "../../Finance/Transaction/DebitNote/DebitNotePrintService.js";
 import type { InvoiceParty, InvoicePrintData, InvoicePrintRow } from "../../../types/Invoicetype.js";
 
 /* ---------- pagination (counted in text lines), as in the print ---------- */
@@ -68,6 +71,27 @@ const tlvBase64 = (values: string[]): string =>
   ).toString("base64");
 
 /* ---------- blocks ---------- */
+type Kind = "inv" | "invr" | "dn";
+
+// captions of the document number / issue time / issue date rows, as on each print
+const INFO_LABELS: Record<Kind, Record<"noEn" | "no" | "timeEn" | "time" | "dateEn" | "date", string>> = {
+  inv: {
+    noEn: "Invoice Number", no: "رقم الفاتورة",
+    timeEn: "Invoice Issue Time", time: "وقت إصدار الفاتورة",
+    dateEn: "Invoice Issue Date", date: "تاريخ إصدار الفاتورة",
+  },
+  invr: {
+    noEn: "Credit Note Number", no: "رقم الإشعار الدائن",
+    timeEn: "Credit Note Issue Time", time: "وقت اصدار الاشعار الدائن",
+    dateEn: "Credit Note Issue Date", date: "تاريخ إصدار الفاتورة",
+  },
+  dn: {
+    noEn: "Debit Note No.", no: "اشعار مدين رقم",
+    timeEn: "Debit Note Issue Time", time: "وقت اصدار الاشعار المدين",
+    dateEn: "Debit Note Issue Date", date: "تاريخ اصدار الاشعار المدين",
+  },
+};
+
 const PARTY_FIELDS: [string, string, (p: InvoiceParty) => [string, string]][] = [
   ["Name", "الإسم", (p) => [p.name, p.nameAr]],
   ["Building No.", "رقم المبنى", (p) => [p.buildingNo, p.buildingNo]],
@@ -98,7 +122,8 @@ const buyerTable = (party: InvoiceParty): string => `
   }).join("")}</tbody>
 </table></div>`;
 
-const pageTop = (data: InvoicePrintData, logo: string, page: number, totalPages: number): string => {
+const pageTop = (data: InvoicePrintData, logo: string, page: number, totalPages: number, kind: Kind): string => {
+  const labels = INFO_LABELS[kind];
   const co = data.company ?? {
     nameEn: data.seller.name,
     nameAr: data.seller.nameAr,
@@ -130,11 +155,10 @@ const pageTop = (data: InvoicePrintData, logo: string, page: number, totalPages:
 <div class="inv-top"><table class="inv-info">
   <colgroup><col style="width:20%"><col style="width:30%"><col style="width:30%"><col style="width:20%"></colgroup>
   <tbody>
-    ${dated("Invoice Number", "رقم الفاتورة", data.invoiceNo, data.invoiceNo, true)}
-    ${dated("Invoice Issue Time", "وقت إصدار الفاتورة", data.issueTime, data.issueTime_ar)}
-    ${dated("Invoice Issue Date", "تاريخ إصدار الفاتورة", data.issueDate, data.issueDate_ar)}
-    ${plain("Reference", data.freference ?? "")}
-    ${plain("Payment Terms", data.fpaymentterms ?? "")}
+    ${dated(labels.noEn, labels.no, data.invoiceNo, data.invoiceNo, true)}
+    ${dated(labels.timeEn, labels.time, data.issueTime, data.issueTime_ar)}
+    ${dated(labels.dateEn, labels.date, data.issueDate, data.issueDate_ar)}
+    ${kind === "dn" ? "" : plain("Reference", data.freference ?? "") + plain("Payment Terms", data.fpaymentterms ?? "")}
   </tbody>
 </table></div>`;
 };
@@ -170,11 +194,12 @@ const linesTable = (rows: InvoicePrintRow[]): string => {
 </table>`;
 };
 
-const pageEnd = (data: InvoicePrintData, qr: string): string => {
+const pageEnd = (data: InvoicePrintData, qr: string, kind: Kind): string => {
   const total = (en: string, ar: string, v: number, cls = "") =>
     `<tr class="${cls}"><td>${en}</td><td dir="rtl" class="inv-right">${ar}</td><td class="inv-right">${formatAmount(v)}</td></tr>`;
 
-  const bank = data.bank
+  // the Credit / Debit Note Prints have no bank details
+  const bank = data.bank && kind === "inv"
     ? `<table class="inv-bank">
   <colgroup><col style="width:auto"><col style="width:21%"><col style="width:22%"><col style="width:19%"><col style="width:12%"></colgroup>
   <thead><tr><th>Beneficiary Name</th><th>Bank Name</th><th>IBAN Number</th><th>Account Number</th><th>Branch</th></tr></thead>
@@ -201,7 +226,11 @@ const pageEnd = (data: InvoicePrintData, qr: string): string => {
 ${bank}
 <div class="inv-signoff">
   <div>Prepared By : <span>${esc(data.fcuserid)}</span></div>
-  <div dir="rtl">تم الاعداد من قبل : <span>${esc(data.fcuserid)}</span></div>
+  ${
+    kind === "dn"
+      ? `<div dir="rtl">تم الاعداد من قبل</div><div>Approved By :</div><div dir="rtl">تمت الموافقة من قبل</div>`
+      : `<div dir="rtl">تم الاعداد من قبل : <span>${esc(data.fcuserid)}</span></div>`
+  }
 </div>`;
 };
 
@@ -256,16 +285,16 @@ html, body { margin: 0; padding: 0; background: white; }
 .inv-signoff { display: flex; justify-content: space-between; margin-top: 8mm; font-size: 9pt; }
 `;
 
-const buildHtml = (data: InvoicePrintData, qr: string, logo: string, title: string): string => {
+const buildHtml = (data: InvoicePrintData, qr: string, logo: string, title: string, kind: Kind): string => {
   const pages = splitIntoPages(data.rows);
 
   const sheets = pages
     .map((rows, i) => `
 <div class="inv-sheet"><section class="inv-page">
-  ${pageTop(data, logo, i + 1, pages.length)}
+  ${pageTop(data, logo, i + 1, pages.length, kind)}
   ${i === 0 ? buyerTable(data.buyer) : ""}
   ${linesTable(rows)}
-  ${i === pages.length - 1 ? pageEnd(data, qr) : ""}
+  ${i === pages.length - 1 ? pageEnd(data, qr, kind) : ""}
 </section></div>`)
     .join("");
 
@@ -273,7 +302,35 @@ const buildHtml = (data: InvoicePrintData, qr: string, logo: string, title: stri
 <body><div class="inv-doc">${sheets}</div></body></html>`;
 };
 
-/* ---------- one INV document -> the HTML of its print (null: no data) ---------- */
+const qrImage = (data: InvoicePrintData): Promise<string> =>
+  QRCode.toDataURL(
+    data.qrText ||
+      tlvBase64([
+        data.seller.name,
+        data.seller.vatNumber,
+        data.issueTime,
+        data.totalDue.toFixed(2),
+        data.totalVat.toFixed(2),
+      ]),
+    { errorCorrectionLevel: "M", margin: 0, width: 300 }
+  );
+
+/* ---------- one DN document -> the HTML of its print (null: no data) ---------- */
+export const buildDebitNotePrintHtml = async (
+  d: { coId: string; userId: string; year: string; branchId: string; docNo: string },
+  title: string
+): Promise<string | null> => {
+  const print = await getDebitNotePrintData(
+    { coId: d.coId, userId: d.userId },
+    { year: d.year, brId: d.branchId, docNo: d.docNo }
+  );
+  if (!print) return null;
+
+  const data = print as unknown as InvoicePrintData;
+  return buildHtml(data, await qrImage(data), print.logoUrl, title, "dn");
+};
+
+/* ---------- one INV / INVR document -> the HTML of its print (null: no data) ---------- */
 export const buildInvoicePrintHtml = async (
   d: { coId: string; branchId: string; docType: string; docNo: string },
   title: string
@@ -300,19 +357,18 @@ export const buildInvoicePrintHtml = async (
     [d.coId, d.branchId, d.docType, d.docNo]
   );
   const businessType = String(bt.rows[0]?.fbussinesstype ?? "").trim().toUpperCase();
-  if (businessType === "B2C") data.heading = "SIMPLIFIED TAX INVOICE - فاتورة ضريبية مبسطة";
+  const isCredit = d.docType === "INVR";
+  if (isCredit) {
+    // the headings of the Credit Note print API
+    data.heading =
+      businessType === "B2C"
+        ? "SIMPLIFIED TAX REFUND NOTE - مذكرة مبسطة لاسترداد الضرائب"
+        : businessType === "B2B"
+          ? "TAX CREDIT NOTE - REFUND - إشعار دائن ضريبي"
+          : "CREDIT NOTE - إشعار دائن";
+  } else if (businessType === "B2C") {
+    data.heading = "SIMPLIFIED TAX INVOICE - فاتورة ضريبية مبسطة";
+  }
 
-  const qr = await QRCode.toDataURL(
-    data.qrText ||
-      tlvBase64([
-        data.seller.name,
-        data.seller.vatNumber,
-        data.issueTime,
-        data.totalDue.toFixed(2),
-        data.totalVat.toFixed(2),
-      ]),
-    { errorCorrectionLevel: "M", margin: 0, width: 300 }
-  );
-
-  return buildHtml(data, qr, logo, title);
+  return buildHtml(data, await qrImage(data), logo, title, isCredit ? "invr" : "inv");
 };

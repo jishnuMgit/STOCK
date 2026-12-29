@@ -379,6 +379,7 @@ export async function submitZATCADocumentsService(
         // must not turn it into a rejection - it is reported next to the result instead
         const pdf = await exportZatcaPdfA3Document(folder.trim(), {
           coId,
+          userId: ctx.userId,
           year,
           branchId: doc.brId,
           docType: doc.docType,
