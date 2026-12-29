@@ -147,7 +147,7 @@ interface ModifyReceiptResponse {
 /* =========================================================
    DATE FORMAT
 
-   YYYY-MM-DD -> DD/MM/YYYY
+   YYYY-MM-DD -> DD-MM-YYYY (screen)
 ========================================================= */
 
 const formatReceiptDate = (value?: string) => {
@@ -160,11 +160,14 @@ const formatReceiptDate = (value?: string) => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
     const [year, month, day] = datePart.split("-");
 
-    return `${day}/${month}/${year}`;
+    return `${day}-${month}-${year}`;
   }
 
-  return value;
+  return value.replace(/\//g, "-");
 };
+
+/* the Receipt API reads DD/MM/YYYY */
+const toApiDate = (value: string) => value.replace(/-/g, "/");
 
 /* =========================================================
    TODAY DATE
@@ -175,7 +178,7 @@ const formatReceiptDate = (value?: string) => {
 ========================================================= */
 
 const getTodayDate = () => {
-  return getLoginYearDate("/");
+  return getLoginYearDate("-");
 };
 
 const isPostedFlag = (value: unknown) =>
@@ -1295,7 +1298,7 @@ const ReceiptPage: React.FC = () => {
         txtDocNo,
         txtDocTypeNo: getDocTypeNo(GetStrDocType(lkpType), txtDocNo.trim()),
 
-        dtpDate,
+        dtpDate: toApiDate(dtpDate),
         receivedFrom,
         reference,
         rows: validRows.map((row, index) => ({
@@ -1571,7 +1574,7 @@ const ReceiptPage: React.FC = () => {
       txtDocNo: txtDocNo.trim(),
       txtDocTypeNo: getDocTypeNo(GetStrDocType(lkpType), txtDocNo.trim()),
 
-      dtpDate: dtpDate,
+      dtpDate: toApiDate(dtpDate),
       receivedFrom,
       reference,
       note,
@@ -1891,7 +1894,7 @@ const ReceiptPage: React.FC = () => {
       strDocType: GetStrDocType(lkpType),
       strDocTypeNo: getDocTypeNo(GetStrDocType(lkpType), values.documentNo),
       strSourceDocNo: txtDocNo,
-      dtpDate: values.date,
+      dtpDate: toApiDate(values.date),
       PstrUserID: pstrUserID,
       overwrite: values.overwrite === true,
     };
@@ -2006,7 +2009,7 @@ const ReceiptPage: React.FC = () => {
       return;
     }
 
-    const dateMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dtpDate.trim());
+    const dateMatch = /^(\d{2})-(\d{2})-(\d{4})$/.exec(dtpDate.trim());
     if (!dateMatch) {
       notify.warning("Please enter a valid receipt date.");
       document.getElementById("dtpDate")?.focus();
