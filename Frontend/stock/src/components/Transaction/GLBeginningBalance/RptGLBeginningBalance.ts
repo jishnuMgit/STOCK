@@ -129,7 +129,7 @@ export const buildHtml = (r: PrintReport) => {
     </div></td></tr>
     <tr>
       <th>Account ID</th><th>Account Name</th><th>C.C. ID</th>
-      <th class="r">Debit</th><th class="r">Credit</th>
+      <th class="r">Debit Amt.</th><th class="r">Credit Amt.</th>
     </tr>
   </thead>
   <tbody>

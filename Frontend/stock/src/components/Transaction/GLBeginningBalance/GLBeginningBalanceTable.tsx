@@ -759,7 +759,7 @@ const GLBeginningBalanceTable: React.FC<Props> = ({
                   text-[#344054]
                 "
               >
-                Debit
+                Debit Amt.
               </th>
 
               {/* Credit */}
@@ -780,7 +780,7 @@ const GLBeginningBalanceTable: React.FC<Props> = ({
                   text-[#344054]
                 "
               >
-                Credit
+                Credit Amt.
               </th>
 
               <th

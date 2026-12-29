@@ -99,7 +99,7 @@ export const buildGLBeginningBalanceWorkbook = async (
 
   // ---- column labels (row 4) ----
   const head = ws.getRow(4);
-  head.values = ["Account ID", "Account Name", "C.C. ID", "Debit", "Credit"];
+  head.values = ["Account ID", "Account Name", "C.C. ID", "Debit Amt.", "Credit Amt."];
   head.eachCell((cell, col) => {
     cell.font = { bold: true };
     cell.fill = HEAD_FILL;
