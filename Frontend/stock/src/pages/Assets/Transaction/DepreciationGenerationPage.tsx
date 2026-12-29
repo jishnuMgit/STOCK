@@ -158,14 +158,6 @@ const DepreciationGenerationPage: React.FC = () => {
                 placeholder="Select Branch"
               />
             </FormField>
-
-            <FormField label="As on date">
-              <AppDatePicker
-                value={asOnDate}
-                onChange={setAsOnDate}
-              />
-            </FormField>
-
             <FormField label="Journal No.">
               <input
                 type="text"
@@ -175,6 +167,15 @@ const DepreciationGenerationPage: React.FC = () => {
               />
             </FormField>
 
+
+            <FormField label="As on date">
+              <AppDatePicker
+                value={asOnDate}
+                onChange={setAsOnDate}
+              />
+            </FormField>
+
+            
           </div>
 
           <div className="flex items-center gap-5 pt-2 ml-20">
