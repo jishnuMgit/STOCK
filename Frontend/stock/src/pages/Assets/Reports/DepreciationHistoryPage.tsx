@@ -442,7 +442,7 @@ const DepreciationHistory: React.FC = () => {
 
               </RadioPanel>
 
-              <div className="-mt-6">
+              <div className="-mt-7.5">
 
                 {branchMode === "One Branch" && (
                   <div className="w-62.5 max-w-full">
@@ -495,7 +495,7 @@ const DepreciationHistory: React.FC = () => {
 
               </RadioPanel>
 
-              <div className="min-w-0 -mt-6">
+              <div className="min-w-0 -mt-7.5">
 
                 {costCenterMode === "One Cost Center" && (
                   <CustomLinkedPairSelect
