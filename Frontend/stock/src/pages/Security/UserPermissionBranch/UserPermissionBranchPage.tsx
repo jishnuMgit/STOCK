@@ -470,7 +470,7 @@ const UserPermissionBranchPage: React.FC = () => {
   if (!firstLoadDone || loadingUserIdOptions) {
     return (
       <>
-        <div className="min-h-full w-full bg-white" />
+        <div className="min-h-full w-full" />
         {messageDialog}
       </>
     );
@@ -484,7 +484,7 @@ const UserPermissionBranchPage: React.FC = () => {
       .app-shell-main::-webkit-scrollbar { display: none; }
     `}</style>
     <div
-      className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
+      className="pt-6 flex min-h-full w-full items-start justify-center"
       onKeyDown={handlePageKeyDown}
     >
       <div className="flex w-[calc(100%-32px)] max-w-[30%] min-w-100 flex-col border border-slate-400 bg-white text-[12px] text-gray-700 shadow-sm">

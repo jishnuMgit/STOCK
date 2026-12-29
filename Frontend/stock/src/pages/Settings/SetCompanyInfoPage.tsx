@@ -434,7 +434,7 @@ const SetCompanyInfo = () => {
   return (
     <div
       onKeyDown={handleEnterAsTab}
-      className="pt-6 flex min-h-screen w-full items-start justify-center bg-white"
+      className="pt-6 flex min-h-screen w-full items-start justify-center"
     >
       {messageDialog}
       <div className="w-[870px] overflow-hidden border border-slate-400 bg-white shadow-sm">

@@ -158,7 +158,7 @@ const RptVerifyDocAccuracyPage: React.FC = () => {
     // "Posting Accuracy in A/R & A/P" is much longer than the usual 150 px label column: the whole form gets a 250 px one
     // (every panel and label ends at the same place), so all its boxes still line up. The form is only as wide as its widest
     // row (the two date boxes), so the space on the left and on the right is the same
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full h-full flex justify-center items-start">
       <div className="w-156.5">
         <ReportForm
           title="Verify Posting Accuracy"

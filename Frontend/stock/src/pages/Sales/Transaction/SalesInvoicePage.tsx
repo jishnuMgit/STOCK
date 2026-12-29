@@ -629,7 +629,7 @@ const SalesInvoice: React.FC = () => {
   );
 
   return (
-    <div className="pt-6 flex h-full w-full justify-center overflow-auto bg-gray-100">
+    <div className="pt-6 flex h-full w-full justify-center overflow-auto">
       {messageDialog}
       {confirmDialog}
       <main className="h-fit w-full min-w-300 max-w-300 border border-gray-400 mb-5 bg-white text-[#202020]">

@@ -322,7 +322,7 @@ const RptCustomerSalesPage: React.FC<RptCustomerSalesPageProps> = ({ onClose }) 
   });
 
   return (
-      <div className="w-full min-h-full bg-white flex justify-center items-start">
+      <div className="w-full min-h-full flex justify-center items-start">
 <div className="w-240">
     <ReportForm wide
       title="Customer Sales"

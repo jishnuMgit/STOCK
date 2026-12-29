@@ -408,7 +408,7 @@ const ItemEnquiryPage: React.FC = () => {
   // ==========================================================
 
   return (
-    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center">
       {messageDialog}
       {/* the page scrolls with the wheel, without showing its scroll bar */}
       <style>{`

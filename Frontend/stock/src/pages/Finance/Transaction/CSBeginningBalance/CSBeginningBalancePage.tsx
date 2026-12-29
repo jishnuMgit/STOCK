@@ -611,7 +611,7 @@ const CSBeginningBalancePage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-full w-full min-w-fit bg-white pt-5 pb-2">
+    <div className="min-h-full w-full min-w-fit pt-5 pb-2">
       <main
         onKeyDown={handleEnterAsTab}
         className="mx-auto w-full max-w-275 min-w-275 border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"

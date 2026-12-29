@@ -629,7 +629,7 @@ const [signImg, setSignImg] = useState<string | null>(null);
   // ============================================================
 
   return (
-    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white ">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center">
       {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
       <style>{`
         .app-shell-main { scrollbar-width: none; }

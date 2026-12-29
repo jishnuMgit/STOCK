@@ -357,7 +357,7 @@ const RptAuditJournalPage: React.FC<RptAuditJournalPageProps> = ({ onClose }) =>
   const oneDocument = documentMode === "One Document";
 
   return (
-    <div className="w-full min-h-full bg-white flex justify-center items-start">
+    <div className="w-full min-h-full flex justify-center items-start">
       <div className="w-134">
         <ReportForm
           title="Audit Journal"

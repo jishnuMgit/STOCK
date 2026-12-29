@@ -967,7 +967,7 @@ const Invoice1Page: React.FC = () => {
   /* ---------- render ---------- */
 
   return (
-    <div className="h-full w-full bg-white">
+    <div className="h-full w-full">
       <div className="pt-5">
         <main
           onKeyDown={handleEnterAsTab}

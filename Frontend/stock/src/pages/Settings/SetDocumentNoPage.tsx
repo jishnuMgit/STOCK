@@ -760,7 +760,7 @@ const SetDocumentNo: React.FC = () => {
 
   // nothing is drawn until the first load is complete (see initialLoaded)
   if (!initialLoaded) {
-    return <div className="min-h-screen w-full bg-white" />;
+    return <div className="min-h-screen w-full" />;
   }
 
   return (
@@ -772,7 +772,7 @@ const SetDocumentNo: React.FC = () => {
       `}</style>
       <div
         onKeyDown={handleEnterAsTab}
-        className="pt-6 flex min-h-full w-full items-start justify-center bg-white text-[13px] text-slate-700"
+        className="pt-6 flex min-h-full w-full items-start justify-center text-[13px] text-slate-700"
       >
         {/* =====================================================
           MAIN CONTAINER

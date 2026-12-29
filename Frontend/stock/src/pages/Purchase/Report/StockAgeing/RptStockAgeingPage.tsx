@@ -327,7 +327,7 @@ const RptStockAgeingPage: React.FC<RptStockAgeingPageProps> = ({ onClose }) => {
   });
 
   return (
-     <div className="bg-white w-full h-full flex justify-center items-start">
+     <div className="w-full h-full flex justify-center items-start">
     <div className="w-240">
     <ReportForm wide
       title="Stock Ageing"

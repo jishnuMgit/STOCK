@@ -228,7 +228,7 @@ const RptFinYearCloseBalPage: React.FC = () => {
   return (
     // "Year Close Balance" is longer than the usual 150 px label column: the whole form gets a 168 px one (every panel and
     // label ends at the same place), so all its boxes still line up
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full h-full flex justify-center items-start">
       <div className="w-120">
         <ReportForm
           title="Beginning/Year Close Balance"

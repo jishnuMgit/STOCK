@@ -247,7 +247,7 @@ const DocumentPostPage: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const byDate = rdgPost === "Date";
 
   return (
-    <div className="w-full h-full flex justify-center items-start bg-white">
+    <div className="w-full h-full flex justify-center items-start">
       <div className="w-135">
         <ReportForm
           title="Document Post"

@@ -241,7 +241,7 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
   };
 
   return (
-    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-3 pb-3 sm:px-4 sm:pb-4">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center px-3 pb-3 sm:px-4 sm:pb-4">
       <div className="w-full max-w-[640px] bg-white">
         <main className="w-full border border-[#cfd7df] bg-white">
           {/* Header */}

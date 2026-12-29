@@ -260,7 +260,7 @@ const RptBalanceSheetPage: React.FC = () => {
   });
 
   return (
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full h-full flex justify-center items-start">
       <div className="w-116">
         <ReportForm
           title="Balance Sheet"
