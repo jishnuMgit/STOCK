@@ -242,7 +242,7 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
 
   return (
     <div className="pt-6 flex min-h-full w-full items-start justify-center px-3 pb-3 sm:px-4 sm:pb-4">
-      <div className="w-full max-w-[615px] bg-white">
+      <div className="w-full max-w-[640px] bg-white">
         <main className="w-full border border-[#cfd7df] bg-white">
           {/* Header */}
           <Header Name="Finance Year Close" />
@@ -250,7 +250,7 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
           {/* Form */}
           <section className="px-3 pb-3 pt-3 sm:px-3">
             {/* the two rows are on their own, so the Year Close Type panel (taller than both) cannot stretch the space between them */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
               <div className="grid grid-cols-1 items-start gap-x-2 gap-y-3.5 sm:grid-cols-[minmax(150px,max-content)_250px]">
                 {/* Year to Close */}
                 <label
@@ -308,9 +308,9 @@ const FinanceYearClose: React.FC<FinanceYearCloseProps> = ({
                 {/* Branch */}
                 <label
                   htmlFor="branch"
-                  className="flex h-[30px] items-center text-[14px] text-[#405066] sm:justify-end"
+                  className="flex h-[30px] items-center text-[14px] text-[#405066] sm:justify-end whitespace-nowrap"
                 >
-                  Branch :
+                  Closing Entries To Branch :
                 </label>
 
                 <div className="min-w-0 w-[250px]">

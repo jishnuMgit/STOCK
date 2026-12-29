@@ -2,6 +2,7 @@
 // Documents After Year Close as a PDF (returned as a Blob; saveFile.ts saves it). A4 portrait, drawn from the same columns as
 // the preview (RptDocsAfterYearCloseRpt.ts). The company and the heading at the top of every page with "Page x of y" under the
 // heading, the column labels repeat on every page, "Printed By : ..." at the bottom right (the stock look, common/reportPdf.ts).
+// Every branch starts on a new page.
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
 
@@ -17,6 +18,10 @@ import {
 import { REPORT_STYLE } from "../../common/reportStyle";
 
 import { COLUMNS, formatAmount, lineCells, type PrintReport } from "./RptDocsAfterYearCloseRpt";
+
+// the print / PDF only (the Print Preview keeps its widths): mm added to a column on the paper. Date and Document No. get a little
+// from User ID and User Date. The mm add up to 0, so the table still fits the paper.
+const PRINT_EXTRA_MM: Record<string, number> = { "Document No.": 3, Date: 2.5, "User ID": -4, "User Date": -1.5 };
 
 export const buildDocsAfterYearClosePdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -37,14 +42,15 @@ export const buildDocsAfterYearClosePdf = async (report: PrintReport): Promise<B
   const columnStyles = Object.fromEntries(
     COLUMNS.map((c, i) => [
       i,
-      { cellWidth: (c.width / tableWidth) * usable, ...(c.amount ? { halign: "right" as const } : {}), ...(c.date ? dateStyles : {}) },
+      { cellWidth: (c.width / tableWidth) * usable + (PRINT_EXTRA_MM[c.label] ?? 0), ...(c.amount ? { halign: "right" as const } : {}), ...(c.date ? dateStyles : {}) },
     ])
   );
 
   const bold = { halign: "right" as const, fontStyle: "bold" as const };
-  const body: CellDef[][] = [];
+  // one table for each branch
+  const bodies = report.branches.map((branch) => {
+    const body: CellDef[][] = [];
 
-  for (const branch of report.branches) {
     // "Branch : X": a line of its own with no lines around it
     body.push([
       {
@@ -76,29 +82,35 @@ export const buildDocsAfterYearClosePdf = async (report: PrintReport): Promise<B
     });
 
     body.push([
-      { content: "Total :", colSpan: 3, styles: bold },
+      { content: "Total :", colSpan: 2, styles: bold },
       { content: formatAmount(branch.txtTotalDebit), styles: bold },
       { content: formatAmount(branch.txtTotalCredit), styles: bold },
       { content: "", colSpan: 2 },
     ]);
-  }
+
+    return body;
+  });
 
   const table = stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX);
 
   const drawTitle = () => drawStockReportTitle(doc, pageW, margin, report, "", look, false);
 
-  autoTable(doc, {
-    theme: "plain",
-    startY: tableTop,
-    margin: { top: tableTop, right: margin.right, bottom: margin.bottom, left: margin.left },
-    tableWidth: usable,
-    rowPageBreak: "avoid",
-    showHead: "everyPage",
-    ...table,
-    columnStyles,
-    head: [COLUMNS.map((c): CellDef => ({ content: c.label, styles: { halign: c.amount ? "right" : "left", ...(c.date ? dateStyles : {}) } }))],
-    body,
-    didDrawPage: drawTitle,
+  bodies.forEach((body, index) => {
+    if (index > 0) doc.addPage();
+
+    autoTable(doc, {
+      theme: "plain",
+      startY: tableTop,
+      margin: { top: tableTop, right: margin.right, bottom: margin.bottom, left: margin.left },
+      tableWidth: usable,
+      rowPageBreak: "avoid",
+      showHead: "everyPage",
+      ...table,
+      columnStyles,
+      head: [COLUMNS.map((c): CellDef => ({ content: c.label, styles: { halign: c.amount ? "right" : "left", ...(c.date ? dateStyles : {}) } }))],
+      body,
+      didDrawPage: drawTitle,
+    });
   });
 
   // "Page x of y" on a line of its own under the heading, and "Printed By : ..." at the bottom right of every page

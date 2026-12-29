@@ -53,12 +53,10 @@ export async function getUserAuditCompanyNameService(
 }
 
 /* Labels are corrected for the report only; the stored audit rows are not touched.
-   Invoice and Credit Note notes saved earlier still say "Lines :". */
-const INVOICE_NOTE = /^(Invoice|Credit Note) No\. : /;
-
+   Every note shows "Line :" (not "Lines :"), a C/S Beginning Balance note "Code :" (not "Customer/Supplier :"). */
 const relabelNote = (note: string | null): string | null => {
   if (!note) return note;
-  const text = INVOICE_NOTE.test(note) ? note.replace("; Lines : ", "; Line : ") : note;
+  const text = note.replace(/^Customer\/Supplier : /, "Code : ").replace("; Lines : ", "; Line : ");
   // notes are saved with "Exc. VAT" or "Excl. VAT"; the report shows "Ex. VAT"
   return text.replace(/; Excl?\. VAT : /g, "; Ex. VAT : ");
 };
