@@ -273,7 +273,7 @@ const UserTransactionAudit: React.FC = () => {
                 btn-style
               "
             >
-              <u>C</u>lear
+              Clear
             </button>
           </div>
         </div>
