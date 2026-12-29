@@ -442,7 +442,7 @@ const AssetItemList: React.FC = () => {
 
               </RadioPanel>
 
-              <div className="-mt-6">
+              <div className="-mt-7.5">
 
                 {branchMode === "One Branch" && (
                   <div className="w-62.5 max-w-full">
@@ -495,7 +495,7 @@ const AssetItemList: React.FC = () => {
 
               </RadioPanel>
 
-              <div className="min-w-0 -mt-6">
+              <div className="min-w-0 -mt-7.5">
 
                 {costCenterMode === "One Cost Center" && (
                   <CustomLinkedPairSelect
@@ -569,7 +569,7 @@ const AssetItemList: React.FC = () => {
 
               </RadioPanel>
 
-              <div className="min-w-0 -mt-6">
+              <div className="min-w-0 -mt-7.5">
 
                 {assetMode === "One Asset" && (
                   <CustomLinkedPairSelect
@@ -644,7 +644,7 @@ const AssetItemList: React.FC = () => {
 
               </RadioPanel>
 
-              <div className="flex min-w-0 flex-wrap items-center gap-1.25">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.25 -mt-7.5">
 
                 {periodMode === "For a Period" && (
                   <>

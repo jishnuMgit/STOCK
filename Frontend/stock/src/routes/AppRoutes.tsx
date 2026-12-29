@@ -317,43 +317,15 @@ const AppRoutes = () => {
             path="/Finance/Reports/RptFinYearCloseBal"
             element={<RptFinYearCloseBalPage />}
           />
-          <Route
-            path="/Finance/Reports/RptGLSum"
-            element={<RptGeneralLedgerSummaryPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptExpenseSum"
-            element={<RptExpenseSumPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptRVPVSum"
-            element={<RptRVPVSumPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptFinDocList"
-            element={<RptFinDocList />}
-          />
-          <Route
-            path="/Finance/Reports/RptIncomeSum"
-            element={<RptIncomeSumPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptDocumentExport"
-            element={<RptDocumentExportPage />}
-          />
-
-<Route 
-path="/Finance/Reports/RptCSBeginningBalanceList"
-element={<RptCSBeginningBalanceListPage/>}/>
-
-<Route 
-path="/Finance/Reports/RptBalConfirmationPage"
-element={<RptBalConfirmationPage/>}/>
-
-<Route
-path="/Finance/Reports/RptAuditJournalPage"
-element={<RptAuditJournalPage/>}
-/>
+          <Route path="/Finance/Reports/RptGLSum" element={<RptGeneralLedgerSummaryPage />}/>
+          <Route path="/Finance/Reports/RptExpenseSum" element={<RptExpenseSumPage />} />
+          <Route path="/Finance/Reports/RptRVPVSum" element={<RptRVPVSumPage />} />
+          <Route path="/Finance/Reports/RptFinDocList"  element={<RptFinDocList />}/>
+          <Route path="/Finance/Reports/RptIncomeSum" element={<RptIncomeSumPage />}  />
+          <Route path="/Finance/Reports/RptDocumentExport"  element={<RptDocumentExportPage />}    />
+          <Route path="/Finance/Reports/RptCSBeginningBalanceList" element={<RptCSBeginningBalanceListPage/>}/>
+          <Route path="/Finance/Reports/RptBalConfirmationPage" element={<RptBalConfirmationPage/>}/>
+          <Route path="/Finance/Reports/RptAuditJournalPage" element={<RptAuditJournalPage/>}/>
           {/* ================= SALES - TRANSACTION ================= */}
 
           <Route path="/Sales/Transaction/SalesInvoice"  element={<SalesInvoice />}  />

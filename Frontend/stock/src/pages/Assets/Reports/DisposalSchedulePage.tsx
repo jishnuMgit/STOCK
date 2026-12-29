@@ -129,7 +129,7 @@ const CustomRadio: React.FC<RadioProps> = ({
     />
 
     <span
-      className={`flex h-4.75 w-4.75 shrink-0 items-center justify-center rounded-full border ${
+      className={`flex h-4.75 w-4.75 shrink-0 items-center justify-center rounded-full border mb-1 ${
         checked ? "border-[#4ade80]" : "border-[#c3cbd3]"
       } bg-white`}
     >
@@ -358,7 +358,7 @@ const DisposalSchedulePage: React.FC = () => {
 
             {/* BRANCH */}
             <div className="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-x-4">
-              <RadioPanel className="h-17.5 w-38">
+              <RadioPanel className="h-17.5 w-38 ">
                 <CustomRadio
                   name="rgdBranch"
                   value="One Branch"

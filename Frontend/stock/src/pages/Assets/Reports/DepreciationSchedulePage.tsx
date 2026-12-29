@@ -133,7 +133,7 @@ const CustomRadio: React.FC<RadioProps> = ({
       } bg-white`}
     >
       {checked && (
-        <span className="h-2.25 w-2.25 rounded-full bg-[#4ade80]" />
+        <span className="h-2.25 w-2.25 rounded-full bg-[#4ade80] " />
       )}
     </span>
 
@@ -595,7 +595,7 @@ const DepreciationSchedulePage: React.FC = () => {
 
               <div className="flex h-7.5 w-38 items-center border border-gray-300 bg-[#FAFBFC] px-1.75">
 
-                <span className="text-[12px] text-[#172b43]">
+                <span className="text-[14px] text-[#172b43]">
                   Period :
                 </span>
 

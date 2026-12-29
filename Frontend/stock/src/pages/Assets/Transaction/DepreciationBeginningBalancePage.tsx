@@ -394,7 +394,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
       onKeyDown={enterAsTab}
       className="pt-6 min-h-fit bg-slate-100 px-5 pb-2 flex flex-col justify-start items-center gap-2.5"
     >
-      <div className="receipt-screen mx-auto lg:w-320 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
+      <div className="receipt-screen mx-auto max-w-300 min-w-300 border border-gray-400 bg-white">
 
         <Header Name="Depreciation Beginning Balance" />
 
@@ -403,7 +403,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             an 8 px gap
         ===================================================== */}
 
-        <div className="px-5 pt-3  pb-2 -ml-3 relative">
+        <div className="px-1 pt-3  pb-2 -ml-6 relative">
 
           {/* ASSET ACCOUNT */}
 
@@ -421,7 +421,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               firstHeader="Account ID"
               secondHeader="Account Name"
               firstWidth={140}
-               secondWidth={570}
+               secondWidth={510}
               gap={4}
               listLook="receipt"
               headerFontSize="12px"
@@ -485,7 +485,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
 
           <div className="mb-2 flex items-center gap-2 ml-3.5">
             <label className="w-48 text-right text-[14px] whitespace-nowrap">
-              Accumulated Depr. Account :
+              Accum. Depr. Account :
             </label>
 
            <div className="ml-0.5">
@@ -498,7 +498,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               firstHeader="Account ID"
               secondHeader="Account Name"
               firstWidth={140}
-               secondWidth={570}
+               secondWidth={510}
               gap={4}
               listLook="receipt"
               headerFontSize="12px"
@@ -530,7 +530,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               firstHeader="Account ID"
               secondHeader="Account Name"
               firstWidth={140}
-              secondWidth={570}
+              secondWidth={510}
               gap={4}
               listLook="receipt"
               headerFontSize="12px"
@@ -561,8 +561,8 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               <col style={{ width: "140px" }} />
               <col style={{ width: "auto" }} />
               <col style={{ width: "80px" }} />
-              <col style={{ width: "120px" }} />
-              <col style={{ width: "120px" }} />
+              <col style={{ width: "127px" }} />
+              <col style={{ width: "127px" }} />
             </colgroup>
 
             <thead>
@@ -572,7 +572,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                 <th>Asset Name</th>
                 <th className="text-left ">CC. ID</th>
                 <th className="text-right">Purchase Price</th>
-                <th className="text-right">Accu. Depr. Amt.</th>
+                <th className="text-right">Accum. Depr. Amt.</th>
               </tr>
             </thead>
 
