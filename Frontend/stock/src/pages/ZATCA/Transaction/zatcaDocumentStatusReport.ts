@@ -119,7 +119,7 @@ export const buildReportHtml = (d: ReportData): string => {
     size: A4 landscape;
     margin: 12mm 10mm 14mm 12mm;
     @top-right    { content: "Page " counter(page) " of " counter(pages); font: 8pt "Times New Roman", serif; }
-    @bottom-right { content: "${cssStr(d.reportInfo)}"; font: 8pt "Times New Roman", serif; }
+    @bottom-right { content: "Printed By : ${cssStr(d.reportInfo)}"; font: 8pt "Times New Roman", serif; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 9pt "Times New Roman", serif; color: #000;
@@ -283,7 +283,7 @@ export const buildPdfBlob = async (d: ReportData): Promise<Blob> => {
     doc.setPage(i);
     const h = doc.internal.pageSize.getHeight();
     doc.text(`Page ${i} of ${pages}`, PAGE_W - MARGIN.right, MARGIN.top + 22, { align: "right" });
-    doc.text(d.reportInfo, PAGE_W - MARGIN.right, h - MARGIN.bottom + 6, { align: "right" });
+    doc.text(`Printed By : ${d.reportInfo}`, PAGE_W - MARGIN.right, h - MARGIN.bottom + 6, { align: "right" });
   }
 
   return doc.output("blob");
