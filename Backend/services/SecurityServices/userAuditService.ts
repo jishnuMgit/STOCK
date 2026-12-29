@@ -54,14 +54,14 @@ export async function getUserAuditCompanyNameService(
 
 /* Labels are corrected for the report only; the stored audit rows are not touched.
    Every note shows "Line :" (not "Lines :"), a C/S Beginning Balance note "Code :" (not "Customer/Supplier :"). */
-const relabelNote = (note: string | null): string | null => {
+export const relabelNote = (note: string | null): string | null => {
   if (!note) return note;
   const text = note.replace(/^Customer\/Supplier : /, "Code : ").replace("; Lines : ", "; Line : ");
   // notes are saved with "Exc. VAT" or "Excl. VAT"; the report shows "Ex. VAT"
   return text.replace(/; Excl?\. VAT : /g, "; Ex. VAT : ");
 };
 
-const relabelScreen = (screen: string | null): string | null =>
+export const relabelScreen = (screen: string | null): string | null =>
   screen === "Set Document No" ? "Set Document No." : screen;
 
 /* =========================================================
