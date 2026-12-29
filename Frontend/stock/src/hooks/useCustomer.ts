@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/session";
 import { useCallback, useState } from "react";
 
 // Shape used by the frontend (CustomerList page)
@@ -125,7 +126,7 @@ const apiRequest = async <T>(
   path: string,
   body?: unknown,
 ): Promise<T> => {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await apiFetch(`${API_URL}${path}`, {
     method,
     headers: { "Content-Type": "application/json" },
     credentials: "include",
