@@ -441,7 +441,7 @@ const SetReceivableAgeingPeriod: React.FC = () => {
   if (!firstLoadDone) {
     return (
       <>
-        <div className="min-h-full w-full bg-white" />
+        <div className="min-h-full w-full" />
         {messageDialog}
       </>
     );
@@ -454,7 +454,7 @@ const SetReceivableAgeingPeriod: React.FC = () => {
     <>
       <div
         onKeyDown={handlePageKeyDown}
-        className="flex min-h-full w-full items-start justify-center bg-white px-4 pb-4 pt-6"
+        className="flex min-h-full w-full items-start justify-center px-4 pb-4 pt-6"
       >
         <div className="w-120 min-w-120 max-w-full border border-gray-400 bg-white">
           <Header Name="Set Receivable Ageing Period" />

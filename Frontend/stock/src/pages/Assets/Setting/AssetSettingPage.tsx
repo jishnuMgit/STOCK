@@ -227,7 +227,7 @@ const AssetSettingPage: React.FC = () => {
 
 
   return (
-    <div className="pt-6 min-h-full w-full bg-white px-1 pb-1 sm:px-2 sm:pb-2">
+    <div className="pt-6 min-h-full w-full px-1 pb-1 sm:px-2 sm:pb-2">
 
       <main className="mx-auto w-full max-w-275 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
 

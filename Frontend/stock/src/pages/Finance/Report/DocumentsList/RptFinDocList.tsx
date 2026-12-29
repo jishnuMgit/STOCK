@@ -321,7 +321,7 @@ const RptFinDocList: React.FC = () => {
   useCtrlShortcuts({ p: () => (preview ? printFinDocListReport(preview.report) : void handlePrint()) });
 
   return (
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full h-full flex justify-center items-start">
       <div className="w-138">
         <ReportForm
           title="Document List"

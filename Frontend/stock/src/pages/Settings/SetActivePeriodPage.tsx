@@ -294,7 +294,7 @@ const SetActivePeriodPage: React.FC = () => {
   if (!firstLoadDone) {
     return (
       <>
-        <div className="min-h-full w-full bg-white" />
+        <div className="min-h-full w-full" />
         {messageDialog}
       </>
     );
@@ -303,7 +303,7 @@ const SetActivePeriodPage: React.FC = () => {
   return (
     <div
       onKeyDown={handlePageKeyDown}
-      className="flex min-h-full w-full items-start justify-center bg-white pt-6"
+      className="flex min-h-full w-full items-start justify-center pt-6"
     >
       {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
       <style>{`

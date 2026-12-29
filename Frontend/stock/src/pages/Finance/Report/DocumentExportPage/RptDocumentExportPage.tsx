@@ -311,7 +311,7 @@ const RptDocumentExportPage: React.FC = () => {
   };
 
   return (
-    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-3 pb-3 sm:px-4 sm:pb-4">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center px-3 pb-3 sm:px-4 sm:pb-4">
       {messageDialog}
       <div className="w-full max-w-130 bg-white">
         <main className="w-full border border-gray-400 bg-white">
