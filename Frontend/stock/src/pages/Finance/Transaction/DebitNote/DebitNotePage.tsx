@@ -92,7 +92,7 @@ const dateSx = {
   "& .MuiPickersOutlinedInput-notchedOutline": { borderColor: `${BORDER} !important` },
 };
 
-/* shown as DD-MM-YYYY, kept as DD-MM-YYYY */
+/* shown and kept as DD-MM-YYYY */
 const DateField: React.FC<{ id: string; value: string; onChange: (v: string) => void }> = ({
   id, value, onChange,
 }) => (

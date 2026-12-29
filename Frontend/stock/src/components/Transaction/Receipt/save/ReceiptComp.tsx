@@ -935,7 +935,7 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
 
           <LocalizationProvider dateAdapter={AdapterDayjs}>
             <DatePicker
-              value={dtpDate ? dayjs(dtpDate, ["DD-MM-YYYY", "DD-MM-YYYY"]) : null}
+              value={dtpDate ? dayjs(dtpDate, "DD-MM-YYYY") : null}
               {...dateLimits}
               onChange={(newValue) => {
                 if (newValue?.isValid()) {
