@@ -1,6 +1,7 @@
 // RptDocsAfterYearCloseRpt.ts
 // The printed Documents After Year Close (the old rptDocAfterYearCloseRpt), A4 portrait: the company, the heading and
 // "Page x of y" at the top of every page, then for every branch a "Branch : X" line, its documents and a Total row.
+// Every branch starts on a new page.
 //     Type | Document No. | Date | Debit | Credit | User ID | User Date
 // "Printed By : ..." at the bottom right of every page (the stock look, common/reportStyle.ts, STOCK_REPORT_CSS).
 // Printed through components/common/printHtml (a hidden iframe).
@@ -47,11 +48,11 @@ export const formatAmount = (value = 0) => {
 // the columns, widths out of 675. The date columns have less space inside their cells, so they can be narrow
 export const COLUMNS: { label: string; width: number; amount?: boolean; date?: boolean }[] = [
   { label: "Type", width: 45 },
-  { label: "Document No.", width: 100 },
+  { label: "Document No.", width: 112 },
   { label: "Date", width: 53, date: true },
   { label: "Debit", width: 122, amount: true },
   { label: "Credit", width: 122, amount: true },
-  { label: "User ID", width: 176 },
+  { label: "User ID", width: 164 },
   { label: "User Date", width: 57, date: true },
 ];
 
@@ -70,7 +71,9 @@ export const buildHtml = (r: PrintReport) => {
   const tableWidth = COLUMNS.reduce((sum, c) => sum + c.width, 0);
   const cellClass = (c: (typeof COLUMNS)[number]) => (c.amount ? ' class="r"' : c.date ? ' class="d"' : "");
 
-  const branchHtml = (b: DocsAfterYearCloseBranch) => `<tr><td colspan="${count}" class="group">Branch : ${esc(b.txtBranchName)}</td></tr>
+  // a <tbody> of its own; every branch but the first starts on a new page
+  const branchHtml = (b: DocsAfterYearCloseBranch, index: number) => `<tbody${index > 0 ? ' class="newpage"' : ""}>
+    <tr><td colspan="${count}" class="group">Branch : ${esc(b.txtBranchName)}</td></tr>
     ${b.lines
       .map(
         (line, row) =>
@@ -84,7 +87,8 @@ export const buildHtml = (r: PrintReport) => {
       <td class="r"><b>${formatAmount(b.txtTotalDebit)}</b></td>
       <td class="r"><b>${formatAmount(b.txtTotalCredit)}</b></td>
       <td colspan="2"></td>
-    </tr>`;
+    </tr>
+  </tbody>`;
 
   return `<!doctype html>
 <html>
@@ -114,9 +118,7 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="${count}" class="pagerow" style="border:0"></td></tr>
     <tr class="labels">${COLUMNS.map((c) => `<th${cellClass(c)}>${esc(c.label)}</th>`).join("")}</tr>
   </thead>
-  <tbody>
-    ${r.branches.map(branchHtml).join("\n    ")}
-  </tbody>
+  ${r.branches.map(branchHtml).join("\n  ")}
 </table>
 </body>
 </html>`;
