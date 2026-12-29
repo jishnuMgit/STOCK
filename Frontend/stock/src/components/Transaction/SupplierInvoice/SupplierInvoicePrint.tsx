@@ -94,8 +94,8 @@ const sum = (rows: SupplierInvoicePrintRow[], key: "amountExclVat" | "vatAmt" | 
 
 /* ---------- one sheet ---------- */
 
-/* "70000 — supplier1" (no dash when one of them is empty) */
-const party = (id: string, name: string) => [id, name].filter(Boolean).join(" — ");
+/* "70000   supplier1" (non-breaking spaces: HTML would collapse ordinary ones into one) */
+const party = (id: string, name: string) => [id, name].filter(Boolean).join("\u00A0\u00A0 ");
 
 /* Account ID | Account Name | C.C. ID | Excl. VAT | VAT % | VAT Amt. | Incl. VAT */
 const Columns = () => (

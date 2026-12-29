@@ -220,6 +220,7 @@ export const exportZATCAPDFA3 = async (
       results.push(
         await exportZatcaPdfA3Document(root, {
           coId: params.coId,
+          userId: req.user!.userId,
           year: params.year,
           branchId: r.branchId,
           docType: r.docType,

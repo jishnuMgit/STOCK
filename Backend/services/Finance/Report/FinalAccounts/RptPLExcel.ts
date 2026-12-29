@@ -31,7 +31,7 @@ const colorOf = (l: PLLine) => {
 
 export const buildProfitLossWorkbook = async (report: PLReport): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("Profit & Loss", {
+  const ws = wb.addWorksheet("Profit & (Loss)", {
     views: [{ state: "frozen", ySplit: 5 }],
     pageSetup: {
       paperSize: 9, // A4

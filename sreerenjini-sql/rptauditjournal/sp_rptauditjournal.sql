@@ -114,8 +114,10 @@ BEGIN
                a.faccountid,
                COALESCE(b.faccountname, k.fcsaccountname)      AS faccountname,
                a.fdescription,
-               -- Div. ID only on a customer / supplier line: a document also saves it on its VAT, cash and bank lines
-               CASE WHEN k.fcsaccountid IS NOT NULL THEN a.fdivid END AS fdivid,
+               -- Division only on a customer or supplier account
+               CASE WHEN b.fgcs IN ('C', 'S') OR (b.faccountid IS NULL AND k.fcsaccountid IS NOT NULL)
+                    THEN a.fdivid
+               END                                              AS fdivid,
                a.fccid,
                COALESCE(a.fdebit, 0)                           AS fdebit,
                COALESCE(a.fcredit, 0)                          AS fcredit

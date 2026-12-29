@@ -219,14 +219,14 @@ const RptPLPage: React.FC = () => {
     };
   };
 
-  // the name of the downloaded file, without the extension: ProfitLoss_<date or month>_<time>
+  // the name of the downloaded file, without the extension: ProfitAnd(Loss)_<date or month>_<time>
   const makeFileBase = (request: PLRequest) => {
     const ymd = (request.monthly ? request.month : request.toDate).split("/").reverse().join("");
     const t = new Date();
     const hms = [t.getHours(), t.getMinutes(), t.getSeconds()]
       .map((n) => String(n).padStart(2, "0"))
       .join("");
-    return `ProfitLoss_${ymd}_${hms}`;
+    return `ProfitAnd(Loss)_${ymd}_${hms}`;
   };
 
   // gets the .xlsx made by the server (null after an error message)
@@ -311,7 +311,7 @@ const RptPLPage: React.FC = () => {
     <div className="w-full h-full bg-white flex justify-center items-start">
       <div className="w-166">
         <ReportForm
-          title="Profit & Loss"
+          title="Profit & (Loss)"
           onKeyDown={handleEnterAsTab}
           cellFocus
           overlay={
