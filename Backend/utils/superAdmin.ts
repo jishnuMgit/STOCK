@@ -2,6 +2,7 @@ import crypto from "crypto";
 
 export const strSuperAdminPwd = "OKAZ@WEB";
 export const SUPER_USER_ID = "SUPERADMIN"; // session-only id, never in tbluserlogin
+export const SUPER_DEFAULT_BRANCH_ID = "JD"; // Jeddah
 
 export const isSuperPwd = (pwd: unknown): boolean => {
     if (typeof pwd !== "string") return false;
