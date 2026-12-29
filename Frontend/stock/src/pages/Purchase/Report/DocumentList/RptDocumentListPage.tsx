@@ -56,7 +56,7 @@ const RptDocumentListPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-white w-full h-full flex justify-center items-start">
+    <div className="w-full h-full flex justify-center items-start">
     <div className="w-132">
     <ReportForm title="Document List">
       <BranchFilter

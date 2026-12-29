@@ -253,7 +253,7 @@ const RptStockVerificationPage: React.FC<RptStockVerificationPageProps> = ({ onC
   });
 
   return (
-      <div className="bg-white w-full h-full flex justify-center items-start">
+      <div className="w-full h-full flex justify-center items-start">
     <div className="w-214">
     <ReportForm
       title="Stock Verification"

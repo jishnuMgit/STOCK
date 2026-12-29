@@ -264,7 +264,7 @@ const RptSupplierPurchasePage: React.FC<RptSupplierPurchasePageProps> = ({
   });
 
   return (
- <div className="w-full bg-white h-full flex justify-center items-start">
+ <div className="w-full h-full flex justify-center items-start">
     <div className="w-214">
      <ReportForm
       title="Supplier Purchase"

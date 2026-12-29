@@ -30,7 +30,7 @@ export const ReportForm: React.FC<{
   wide?: boolean;
   children: React.ReactNode;
 }> = ({ title, onKeyDown, overlay, labelWidth, cellFocus = false, wide = false, children }) => (
-  <div onKeyDown={onKeyDown} className="min-h-full w-full bg-white px-1 pb-1 pt-6 sm:px-2 sm:pb-2">
+  <div onKeyDown={onKeyDown} className="min-h-full w-full px-1 pb-1 pt-6 sm:px-2 sm:pb-2">
     <main className={`mx-auto w-full ${wide ? "max-w-240" : "max-w-220"} overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm`}>
       <Header Name={title} />
 

@@ -29,7 +29,7 @@ const StockDocumentPostCancel: React.FC = () => {
 
   return (
     <div
-      className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
+      className="pt-6 flex min-h-full w-full items-start justify-center"
     >
       {/* ======================================================
           MAIN CONTAINER

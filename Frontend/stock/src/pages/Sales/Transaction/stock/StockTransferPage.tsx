@@ -1893,7 +1893,7 @@ const StockTransferPage: React.FC = () => {
   // ==========================================================
 
   return (
-    <div className="pt-6 flex min-h-full w-full justify-center bg-gray-100 px-3 pb-5">
+    <div className="pt-6 flex min-h-full w-full justify-center px-3 pb-5">
       {/* the right (up / down) scroll bar stays; the bottom one is hidden, Shift + wheel and the touch pad still scroll sideways */}
       <style>{`
         /* the right bar: the grey rounded bar with the arrows (height 0 = no bottom bar) */

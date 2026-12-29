@@ -1084,7 +1084,7 @@ const JournalPage: React.FC = () => {
   ======================================================= */
 
   return (
-    <div className="pt-6 min-h-full bg-slate-100 px-3 pb-2 flex flex-col justify-start items-center gap-2.5">
+    <div className="pt-6 min-h-full px-3 pb-2 flex flex-col justify-start items-center gap-2.5">
       <div className="relative mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
         <JournalHeader />
 

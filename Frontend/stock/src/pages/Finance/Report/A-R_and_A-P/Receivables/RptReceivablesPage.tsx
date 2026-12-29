@@ -343,7 +343,7 @@ const RptReceivablesPage: React.FC<RptReceivablesPageProps> = ({ onClose }) => {
   });
 
   return (
-      <div className="w-full min-h-full bg-white flex justify-center items-start">
+      <div className="w-full min-h-full flex justify-center items-start">
 <div className="w-223">
     <ReportForm
       title="Receivables"

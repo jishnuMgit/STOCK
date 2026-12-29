@@ -604,7 +604,7 @@ const GLBeginningBalance: React.FC = () => {
   );
 
   return (
-    <div className="pt-6 min-h-fit bg-slate-100 px-5 pb-2 flex flex-col justify-start items-center gap-2.5">
+    <div className="pt-6 min-h-fit px-5 pb-2 flex flex-col justify-start items-center gap-2.5">
       {/* the right (up / down) scroll bar stays; the bottom one is hidden, Shift + wheel and the touch pad still scroll sideways */}
       <style>{`
         /* the right bar: the grey rounded bar with the arrows (height 0 = no bottom bar) */
