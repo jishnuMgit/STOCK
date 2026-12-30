@@ -34,6 +34,10 @@ export type DebitNoteRow = {
   taxableAmt: string;
   vatSlab: string;
   vatPercent: string;
+  vatAmt: string;
+  amountInclVat: string;
+  /** "incl" when Amt. In. VAT was typed: a VAT Slab change then keeps it (screen only) */
+  basis: "" | "incl";
 };
 
 export type VatSlabLookup = { id: string; vatPer: string; description: string };
@@ -109,7 +113,7 @@ const api = {
     return {
       ...data,
       /* only the VAT % is saved: the page picks the slab from it */
-      rows: data.rows.map((r) => ({ ...r, vatSlab: "" })),
+      rows: data.rows.map((r) => ({ ...r, vatSlab: "", basis: "" })),
       header: {
         ...data.header,
         date: toUiDate(data.header.date),

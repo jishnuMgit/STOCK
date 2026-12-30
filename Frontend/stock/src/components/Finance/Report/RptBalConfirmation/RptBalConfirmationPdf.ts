@@ -7,10 +7,14 @@ import { jsPDF } from "jspdf";
 import {
   ADDRESS_TOP,
   auditorOf,
+  EMAIL_LABEL,
   HEADER_H,
   LOGO,
   HEADER_W,
   ROW,
+  SECOND_RULE,
+  SIGN_GAP,
+  SIGN_INSET,
   SIGN_SHIFT,
   WIDTH,
   balanceText,
@@ -105,14 +109,17 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
     doc.setFontSize(size);
   };
 
+  // jsPDF mis-measures a non-breaking space: it is measured and drawn as an ordinary one
+  const plain = (t: string) => t.replace(/\u00a0/g, " ");
+
   // pieces of text one after the other on a row; returns the x where the last one ends
   const run = (top: number, parts: { t: string; s?: Style }[], size = 12, left = 0) => {
     let cx = x(left);
     const by = baseline(top, size);
     for (const p of parts) {
       font(p.s ?? "normal", size);
-      doc.text(p.t, cx, by);
-      cx += doc.getTextWidth(p.t);
+      doc.text(plain(p.t), cx, by);
+      cx += doc.getTextWidth(plain(p.t));
     }
     return cx;
   };
@@ -141,15 +148,15 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
         continue;
       }
       font(p.s ?? "normal", 12);
-      for (const seg of (p.t ?? "").match(/\s+|\S+/g) ?? []) {
-        const w = doc.getTextWidth(seg);
+      for (const seg of (p.t ?? "").match(/ +|[^ ]+/g) ?? []) {
+        const w = doc.getTextWidth(plain(seg));
         const space = /^\s/.test(seg);
         if (!space && cx + w > maxX && cx > 0) {
           cx = 0;
           line += 1;
         }
         if (space && cx === 0) continue; // no space at the start of a line
-        if (!space) doc.text(seg, x(0) + cx, baseline(top + line * ROW, 12));
+        if (!space) doc.text(plain(seg), x(0) + cx, baseline(top + line * ROW, 12));
         cx += w;
       }
     }
@@ -166,14 +173,14 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
     const aud = auditorOf(report);
     const b = HEADER_H;
 
-    // ---- page header: logo, Date / Messrs / P.O. Box ----
+    // ---- page header: logo, Date / Messrs / Address ----
     if (header) doc.addImage(header.toDataURL("image/jpeg", 0.95), "JPEG", x(0), y(LOGO.y), HEADER_W * MM, (header.height / header.width) * HEADER_W * MM);
     const kx = 52.5; // the colon / the value columns, as the printed page
     const vx = kx + 17.7;
     [
       { k: "Date", v: date, s: "normal" as Style },
       { k: "Messrs", v: l.accountName, s: "bold" as Style },
-      { k: "P.O. Box", v: l.address, s: "normal" as Style },
+      { k: "Address", v: l.address, s: "normal" as Style },
     ].forEach((a, n) => {
       const top = ADDRESS_TOP + n * ROW;
       run(top, [{ t: a.k }], 9.75);
@@ -189,7 +196,7 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
       { t: "In connection with the regular annual examination of our accounts, please confirm directly to our auditors," },
       ...(aud.name ? [{ t: ` ${aud.name} ,`, s: "bold" as Style }] : []),
       { t: " " },
-      ...(aud.email ? [{ t: `Email:- ${aud.email}`, s: "bold" as Style }, { t: " " }] : []),
+      ...(aud.email ? [{ t: `${EMAIL_LABEL}${aud.email}`, s: "bold" as Style }, { t: " " }] : []),
       { t: "the correctness of the balance of your account with us " },
       { t: report.currency, s: "bold" },
       { t: " " },
@@ -206,7 +213,7 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
     doc.text("(Signed)", x(110.4167 / 2), baseline(b + 225.375, 12), { align: "center" });
     rule(b + 265.375);
     if (aud.name) run(b + 300.375, [{ t: `To :   ${aud.name}`, s: "bold" }]);
-    if (aud.email) run(b + 325.375, [{ t: `Email:- ${aud.email}`, s: "bold" }]);
+    if (aud.email) run(b + 325.375, [{ t: `${EMAIL_LABEL}${aud.email}`, s: "bold" }]);
 
     // ---- the reply slip ----
     flow(b + 375.375, [
@@ -217,17 +224,17 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
       { t: ` shown as owed by us as on ${date} is correct, with the following exceptions:` },
     ]);
     rule(b + 420.375);
-    rule(b + 445.375);
+    rule(b + SECOND_RULE);
 
-    // Date at the left edge; Signature / Name of client end at the right edge (the full width, as the printed page)
+    // Date at the left edge; Signature / Name of client end SIGN_INSET before the right edge (as the printed page)
     font("normal", 12);
     const lineW = doc.getTextWidth("__________________");
-    const lx = x(WIDTH) - lineW; // where the underline starts
+    const lx = x(WIDTH - SIGN_INSET) - lineW; // where the underline starts
     run(b + 470.375 + SIGN_SHIFT, [{ t: "Date :_______________" }]);
     doc.text("Signature : ", lx, baseline(b + 470.375 + SIGN_SHIFT, 12), { align: "right" });
     doc.text("__________________", lx, baseline(b + 470.375 + SIGN_SHIFT, 12));
-    doc.text("Name of client : ", lx, baseline(b + 495.375 + SIGN_SHIFT, 12), { align: "right" });
-    doc.text("__________________", lx, baseline(b + 495.375 + SIGN_SHIFT, 12));
+    doc.text("Name of client : ", lx, baseline(b + 470.375 + SIGN_SHIFT + SIGN_GAP, 12), { align: "right" });
+    doc.text("__________________", lx, baseline(b + 470.375 + SIGN_SHIFT + SIGN_GAP, 12));
   });
 
   return doc.output("blob");
