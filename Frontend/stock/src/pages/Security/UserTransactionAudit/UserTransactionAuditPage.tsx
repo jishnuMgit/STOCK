@@ -1,203 +1,19 @@
 import React, { useState } from "react";
 import Header from "../../../components/common/Header";
-import Select, { type StylesConfig } from "react-select";
-
-// ============================================================
-// TYPES
-// ============================================================
-
-type Option = {
-  value: string;
-  label: string;
-};
-
-// ============================================================
-// OPTIONS
-// ============================================================
-
-const branchOptions: Option[] = [
-  {
-    value: "OFFICE",
-    label: "OFFICE",
-  },
-  {
-    value: "BRANCH 1",
-    label: "BRANCH 1",
-  },
-];
-
-const documentOptions: Option[] = [
-  {
-    value: "SALES",
-    label: "SALES",
-  },
-  {
-    value: "PURCHASE",
-    label: "PURCHASE",
-  },
-  {
-    value: "RECEIPT",
-    label: "RECEIPT",
-  },
-  {
-    value: "PAYMENT",
-    label: "PAYMENT",
-  },
-];
-
-// ============================================================
-// SELECT STYLES
-// ============================================================
-
-const selectStyles: StylesConfig<Option, false> = {
-  control: (base, state) => ({
-    ...base,
-
-    minHeight: "30px",
-    height: "30px",
-
-    border: "1px solid #cbd5e1",
-
-    borderRadius: "0px",
-
-    boxShadow: "none",
-
-    backgroundColor: "#ffffff",
-
-    fontSize: "12px",
-
-    cursor: "text",
-
-    "&:hover": {
-      borderColor: "#94a3b8",
-    },
-
-    ...(state.isFocused && {
-      borderColor: "#94a3b8",
-      boxShadow: "none",
-    }),
-  }),
-
-  valueContainer: (base) => ({
-    ...base,
-
-    height: "28px",
-
-    padding: "0 7px",
-
-    overflow: "hidden",
-  }),
-
-  singleValue: (base) => ({
-    ...base,
-
-    color: "#344054",
-
-    fontSize: "12px",
-
-    margin: 0,
-
-    overflow: "hidden",
-
-    textOverflow: "ellipsis",
-
-    whiteSpace: "nowrap",
-  }),
-
-  placeholder: (base) => ({
-    ...base,
-
-    color: "gray",
-
-    fontSize: "12px",
-
-    margin: 0,
-  }),
-
-  input: (base) => ({
-    ...base,
-
-    margin: 0,
-
-    padding: 0,
-
-    fontSize: "12px",
-
-    color: "#344054",
-  }),
-
-  indicatorsContainer: (base) => ({
-    ...base,
-
-    height: "28px",
-  }),
-
-  dropdownIndicator: (base) => ({
-    ...base,
-
-    padding: "3px",
-
-    color: "#64748b",
-  }),
-
-  indicatorSeparator: () => ({
-    display: "none",
-  }),
-
-  menuPortal: (base) => ({
-    ...base,
-
-    zIndex: 999999,
-  }),
-
-  menu: (base) => ({
-    ...base,
-
-    zIndex: 999999,
-
-    marginTop: "1px",
-
-    fontSize: "12px",
-
-    borderRadius: "0px",
-
-    boxShadow:
-      "0 3px 8px rgba(0,0,0,0.15)",
-  }),
-
-  menuList: (base) => ({
-    ...base,
-
-    padding: 0,
-
-    maxHeight: "266px",
-
-    overflowY: "auto",
-  }),
-
-  option: (base, state) => ({
-    ...base,
-
-    padding: "6px 8px",
-
-    fontSize: "12px",
-
-    color: "#344054",
-
-    cursor: "pointer",
-
-    backgroundColor:
-      state.isSelected
-        ? "#e8f5ee"
-        : state.isFocused
-          ? "#f0f8f3"
-          : "#ffffff",
-
-    "&:active": {
-      backgroundColor: "#dff1e7",
-    },
-  }),
-};
+import ReportPreview from "../../../components/common/ReportPreview";
+import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
+import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
+import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
+import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
+import { useInitialFocus } from "../../../hooks/useInitialFocus";
+import { useMessageModal } from "../../../hooks/useMessageModal";
+// the report looks as the User Audit report: the same builders, with its own heading line
+import { buildUserAuditPdf } from "../../../components/Security/UserAudit/RptUserAuditPdf";
+import {
+  buildHtml,
+  printUserAuditReport,
+  type PrintReport,
+} from "../../../components/Security/UserAudit/RptUserAuditRpt";
 
 // ============================================================
 // INPUT STYLE
@@ -211,36 +27,142 @@ const inputClass = `
 // COMPONENT
 // ============================================================
 
+// dbo.tblmenu fmenuid of the User Transaction Audit page - its one button is Print
+const MENU_ID = "9305";
+
 const UserTransactionAudit: React.FC = () => {
-  const [branch, setBranch] =
-    useState<Option | null>(null);
+  const handleEnterAsTab = useEnterAsTab();
+  const perms = useButtonPermissions(MENU_ID);
+  const { notify, dialog: messageDialog } = useMessageModal("User Transaction Audit");
+  // the box the cursor is in is outlined, and its text is selected
+  const { cellFocusClass } = useGridCellFocus();
 
-  const [document, setDocument] =
-    useState<Option | null>(null);
+  const [txtDocumentNo, setTxtDocumentNo] = useState("");
 
-  const [documentNo, setDocumentNo] =
-    useState("");
+  // the Print Preview (after Print): the report the server sent, and the number asked for
+  // (the Excel file is made for the same number)
+  const [preview, setPreview] = useState<{
+    report: PrintReport;
+    txtDocumentNo: string;
+    fileBase: string;
+  } | null>(null);
+  const [printing, setPrinting] = useState(false);
+
+  useInitialFocus(true, "txtDocumentNo");
+
+  const focusDocumentNo = () => window.setTimeout(() => document.getElementById("txtDocumentNo")?.focus(), 0);
+
+  const post = (route: string, documentNo: string) =>
+    fetch(`${import.meta.env.VITE_API_URL}/UserTransactionAudit/${route}`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ PstrCoID: localStorage.getItem("PstrCoID"), txtDocumentNo: documentNo }),
+    });
+
+  // ==========================================================
+  // PRINT - asks the server for every audit row of the number and opens the Print Preview
+  // ==========================================================
+
+  const handlePrint = async () => {
+    if (printing || preview) return;
+
+    if (!perms.print) {
+      notify.error("You do not have permission to Print.");
+      return;
+    }
+
+    const documentNo = txtDocumentNo.trim();
+
+    if (documentNo === "") {
+      notify.warning("Please input 'Document No./Key ID'");
+      focusDocumentNo();
+      return;
+    }
+
+    setPrinting(true);
+
+    try {
+      const response = await post("getUserTransactionAuditList", documentNo);
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        notify.error(result.message || "The user transaction audit could not be loaded.");
+        focusDocumentNo();
+        return;
+      }
+
+      if (!result.data || result.data.length === 0) {
+        notify.info("No audit rows for this Document No./Key ID.");
+        return;
+      }
+
+      // a name that is never the name of a file that is still open
+      const now = new Date();
+      const pad = (value: number) => String(value).padStart(2, "0");
+      const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+
+      setPreview({
+        report: {
+          txtCompanyName: result.txtCompanyName ?? "",
+          txtReportInfo: result.txtReportInfo ?? "",
+          txtHeading: result.txtHeading ?? "",
+          dtpFromDate: "",
+          dtpToDate: "",
+          rows: result.data,
+        },
+        txtDocumentNo: documentNo,
+        fileBase: `UserTransactionAudit_${stamp}`,
+      });
+    } catch (error) {
+      console.error("getUserTransactionAuditList error:", error);
+      notify.error("Cannot connect to User Transaction Audit API.");
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  // the Excel file of the Print Preview, made by the server (null after an error)
+  const fetchExcel = async (): Promise<Blob | null> => {
+    if (!preview) return null;
+
+    const response = await post("downloadUserTransactionAuditExcel", preview.txtDocumentNo);
+
+    // an error comes back as JSON, the file as a blob
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      notify.error(result?.message || `Could not create the Excel file (error ${response.status})`);
+      return null;
+    }
+
+    return response.blob();
+  };
 
   // ==========================================================
   // CLEAR
   // ==========================================================
 
   const handleClear = () => {
-    setBranch(null);
-    setDocument(null);
-    setDocumentNo("");
+    setTxtDocumentNo("");
+    focusDocumentNo();
   };
 
-  // ==========================================================
-  // PRINT
-  // ==========================================================
+  // Ctrl+P -> Print. With the Print Preview open it prints the report that is shown.
+  useCtrlShortcuts({
+    p: () => (preview ? printUserAuditReport(preview.report) : handlePrint()),
+  });
 
-  const handlePrint = () => {
-    console.log({
-      branch,
-      document,
-      documentNo,
-    });
+  // Enter in the box = Print; Enter on a button presses it
+  const handlePageKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement;
+
+    if (event.key === "Enter" && target.id === "txtDocumentNo") {
+      event.preventDefault();
+      void handlePrint();
+      return;
+    }
+
+    handleEnterAsTab(event);
   };
 
   // ==========================================================
@@ -248,8 +170,10 @@ const UserTransactionAudit: React.FC = () => {
   // ==========================================================
 
   return (
+    <>
     <div
-      className="pt-6 min-h-screen w-full flex items-start justify-center bg-white"
+      onKeyDown={handlePageKeyDown}
+      className="pt-6 min-h-screen w-full flex items-start justify-center"
     >
       {/* ======================================================
           MAIN BOX
@@ -271,103 +195,10 @@ const UserTransactionAudit: React.FC = () => {
 
         <div
           className="
-            p-3
+            px-[10px]
+            py-3
           "
         >
-          {/* ==================================================
-              BRANCH
-          ================================================== */}
-
-          <div
-            className="
-              flex
-              h-[30px]
-              items-center
-              mb-[10px]
-            "
-          >
-            <label
-              className="
-                w-[115px]
-                shrink-0
-                pr-[10px]
-                text-right
-                text-[14px]
-                text-[#344054]
-                whitespace-nowrap
-              "
-            >
-              Branch :
-            </label>
-
-            <div className="w-[305px]">
-              <Select<Option, false>
-                inputId="lkpBranch"
-                instanceId="lkpBranch"
-                options={branchOptions}
-                value={branch}
-                onChange={setBranch}
-                styles={selectStyles}
-                isClearable={false}
-                isSearchable={true}
-               
-                menuPosition="fixed"
-                menuPortalTarget={
-                  typeof window !== "undefined"
-                    ? window.document.body
-                    : undefined
-                }
-              />
-            </div>
-          </div>
-
-          {/* ==================================================
-              DOCUMENT
-          ================================================== */}
-
-          <div
-            className="
-              flex
-              h-[30px]
-              items-center
-              mb-[10px]
-            "
-          >
-            <label
-              className="
-                w-[115px]
-                shrink-0
-                pr-[10px]
-                text-right
-                text-[14px]
-                text-[#344054]
-                whitespace-nowrap
-              "
-            >
-              Document :
-            </label>
-
-            <div className="w-[153px]">
-              <Select<Option, false>
-                inputId="lkpDocument"
-                instanceId="lkpDocument"
-                options={documentOptions}
-                value={document}
-                onChange={setDocument}
-                styles={selectStyles}
-                isClearable={false}
-                isSearchable={true}
-                
-                menuPosition="fixed"
-                menuPortalTarget={
-                  typeof window !== "undefined"
-                    ? window.document.body
-                    : undefined
-                }
-              />
-            </div>
-          </div>
-
           {/* ==================================================
               DOCUMENT NO
           ================================================== */}
@@ -377,39 +208,35 @@ const UserTransactionAudit: React.FC = () => {
               flex
               h-[30px]
               items-center
+              justify-center
             "
           >
             <label
               className="
-                w-[115px]
                 shrink-0
-                pr-[10px]
+                pr-2
                 text-right
                 text-[14px]
                 text-[#344054]
                 whitespace-nowrap
               "
             >
-              Document No. :
+              Document No./Key ID :
             </label>
 
-            <input
-              id="txtDocumentNo"
-              type="text"
-              value={documentNo}
-              onChange={(event) =>
-                setDocumentNo(
-                  event.target.value
-                )
-              }
-              autoComplete="off"
-              
-              className={`
-                ${inputClass}
-                w-[154px]
-                
-              `}
-            />
+            <div className={`inline-flex ${cellFocusClass}`}>
+              <input
+                id="txtDocumentNo"
+                name="txtDocumentNo"
+                type="text"
+                value={txtDocumentNo}
+                onChange={(event) => setTxtDocumentNo(event.target.value)}
+                // the length of dbo.tbluseraudit.fdoctypeno
+                maxLength={20}
+                autoComplete="off"
+                className={`${inputClass} w-[240px]`}
+              />
+            </div>
           </div>
 
           {/* ==================================================
@@ -427,8 +254,10 @@ const UserTransactionAudit: React.FC = () => {
             {/* PRINT */}
 
             <button
+              id="btnPrint"
               type="button"
               onClick={handlePrint}
+              disabled={!perms.print || printing}
               className="
                 btn-style
               "
@@ -445,12 +274,32 @@ const UserTransactionAudit: React.FC = () => {
                 btn-style
               "
             >
-              <u>C</u>lear
+              Clear
             </button>
           </div>
         </div>
       </div>
     </div>
+
+    {messageDialog}
+
+    {/* the Print Preview (after Print) */}
+    {preview && (
+      <ReportPreview
+        showClose={false}
+        width="1280"
+        html={buildHtml(preview.report)}
+        fileBase={preview.fileBase}
+        onPrint={() => printUserAuditReport(preview.report)}
+        buildPdf={() => buildUserAuditPdf(preview.report)}
+        fetchExcel={fetchExcel}
+        onClose={() => {
+          setPreview(null);
+          focusDocumentNo();
+        }}
+      />
+    )}
+    </>
   );
 };
 

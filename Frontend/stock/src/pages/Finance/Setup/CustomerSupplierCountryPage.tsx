@@ -706,7 +706,7 @@ const CustomerCountryPage: React.FC<CustomerCountryPageProps> = ({ onClose }) =>
       `}</style>
       <div
         onKeyDown={handlePageKeyDown}
-        className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4"
+        className="pt-6 flex min-h-full w-full items-start justify-center px-4 pb-4"
       >
         <div className="w-full max-w-[824px] border border-slate-400 bg-white shadow-sm">
           {/* TITLE */}

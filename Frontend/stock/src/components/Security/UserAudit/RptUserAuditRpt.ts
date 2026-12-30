@@ -30,6 +30,8 @@ export type PrintReport = {
   txtCompanyName: string;
   // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page
   txtReportInfo: string;
+  // the line under the company name, when it is not the User Audit period (User Transaction Audit)
+  txtHeading?: string;
   // yyyy-mm-dd
   dtpFromDate: string;
   dtpToDate: string;
@@ -40,6 +42,7 @@ export const REPORT_HEADING = "User Audit";
 
 // the heading line under the company name
 export const periodHeading = (r: PrintReport) =>
+  r.txtHeading ??
   `${REPORT_HEADING} For The Period ${dayjs(r.dtpFromDate).format("DD-MMM-YYYY")} To ${dayjs(r.dtpToDate).format("DD-MMM-YYYY")}`;
 
 // the report by user, in the order the server sent it
@@ -73,7 +76,7 @@ const lineHtml = (row: AuditLine, slNo: number) => `<tr${slNo === 1 ? ' class="f
 
 // the width of each column in mm: Line | Year | Document No. | Screen | Action | Date | Note. To make a column wider or narrower
 // change ONLY its mm: the others keep theirs, and the print and the PDF shrink the table to fit the paper (PRINT_SCALE).
-export const COLUMN_MM = [10, 14, 30, 55, 11, 34, 138];
+export const COLUMN_MM = [10, 14, 37, 55, 11, 34, 138];
 
 // the room for the table on the paper: A4 landscape (297 mm) with the 15 mm left and 10 mm right margin of this report
 const PAGE_MM = 272;
@@ -92,7 +95,7 @@ export const buildHtml = (r: PrintReport) => {
 <html>
 <head>
 <meta charset="utf-8" />
-<title>${esc(REPORT_HEADING)}</title>
+<title>${esc(r.txtHeading ?? REPORT_HEADING)}</title>
 <style>${reportPrintCss({ reportInfo: r.txtReportInfo, look: "inter", stockLook: true, orientation: "landscape", marginLeft: "15mm", groupSelector: "td.user",
   extra: `
   td.user { font-size: 11px; height: 24px; padding-top: 6px; } /* the user line is 11 px too, as the rows */
@@ -120,7 +123,7 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="7" class="head" style="border:0">${esc(periodHeading(r))}</td></tr>
     <tr><td colspan="7" class="pagerow" style="border:0"></td></tr>
     <tr>
-      <th class="c">Line</th><th>Year</th><th>Document No.</th>
+      <th class="c">Line</th><th>Year</th><th>Document No./Key ID</th>
       <th>Screen</th><th class="narrow">Action</th><th class="narrow">Date</th><th>Note</th>
     </tr>
   </thead>

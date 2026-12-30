@@ -5,6 +5,7 @@ import {
     validateSupplierCreate,
     validateSupplierUpdate,
 } from "../../../../validators/SupplierValidation.js";
+import { auditAccount, findAccount } from "../../../../utils/accountAudit.js";
 
 // GET /api/suppliers
 // ASSUMED function name: dbo.getsupplierlist() — change if different
@@ -349,6 +350,11 @@ export const createSupplier = async (
         }
 
         await callPageSupplier("S", CoID, userId, req.body);
+        await auditAccount(req, "Supplier", "S", {
+            id: req.body.csAccountId,
+            name: req.body.accountName,
+            brId: req.body.brId,
+        });
 
         return res
             .status(201)
@@ -393,11 +399,21 @@ export const updateSupplier = async (
                 .json({ success: false, message: v.message, code: v.code });
         }
 
+        const before = await findAccount(CoID, oldCsAccountId);
+
         await callPageSupplier("M", CoID, userId, {
             ...req.body,
             oldCsAccountId,
             csAccountId: req.body?.csAccountId ?? oldCsAccountId,
         });
+        if (before) {
+            await auditAccount(req, "Supplier", "M", {
+                id: req.body?.csAccountId ?? oldCsAccountId,
+                oldId: oldCsAccountId,
+                name: req.body?.accountName ?? before.name,
+                brId: req.body?.brId ?? before.brId,
+            });
+        }
 
         return res
             .status(200)
@@ -435,7 +451,11 @@ export const deleteSupplier = async (
                 .json({ success: false, message: "csAccountId is required" });
         }
 
+        // read first: the name and branch are gone after the delete
+        const before = await findAccount(CoID, csAccountId);
+
         await callPageSupplier("D", CoID, userId, { csAccountId });
+        if (before) await auditAccount(req, "Supplier", "D", { id: csAccountId, ...before });
 
         return res
             .status(200)

@@ -627,6 +627,17 @@ const CreditNotePage: React.FC = () => {
     if (d) setHeader((prev) => ({ ...prev, brId: d.brId, docNo: d.docNo }));
   }, [getDefaults]);
 
+  /* Clear button: clear, then put the cursor at the end of the No. field (nothing selected) */
+  const handleClearClick = useCallback(async () => {
+    await handleClear();
+    // after the page has been drawn with the cleared form and the next no.
+    window.setTimeout(() => {
+      const el = document.getElementById("txtDocNo") as HTMLInputElement | null;
+      el?.focus();
+      el?.setSelectionRange(el.value.length, el.value.length);
+    }, 0);
+  }, [handleClear]);
+
   /* rows of a loaded document, padded to the empty grid */
   const fillRows = useCallback((list: CreditNoteRow[]) => {
     setRows([
@@ -938,7 +949,7 @@ const CreditNotePage: React.FC = () => {
   /* ---------- render ---------- */
 
   return (
-    <div className="h-full w-full bg-white">
+    <div className="h-full w-full">
       <div className="pt-5">
         <main
           onKeyDown={handleEnterAsTab}
@@ -1337,7 +1348,7 @@ const CreditNotePage: React.FC = () => {
                 id="btnClear"
                 label="Clear"
                 underlineIndex={0}
-                onClick={handleClear}
+                onClick={handleClearClick}
               />
             </div>
           </footer>

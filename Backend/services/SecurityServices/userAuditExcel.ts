@@ -20,6 +20,8 @@ export type UserAuditExcelRow = {
 
 export type UserAuditExcelReport = {
   companyName: string;
+  // the line under the company name, when it is not the User Audit period (User Transaction Audit)
+  txtHeading?: string;
   dtpFromDate: string; // yyyy-mm-dd
   dtpToDate: string; // yyyy-mm-dd
   reportInfo: string;
@@ -40,13 +42,14 @@ const LAST_COLUMN = "G";
 
 export const buildUserAuditWorkbook = async ({
   companyName,
+  txtHeading,
   dtpFromDate,
   dtpToDate,
   reportInfo,
   rows,
 }: UserAuditExcelReport): Promise<Buffer> => {
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("User Audit", {
+  const ws = wb.addWorksheet(txtHeading ? "User Transaction Audit" : "User Audit", {
     pageSetup: {
       paperSize: 9, // A4
       orientation: "landscape",
@@ -59,7 +62,7 @@ export const buildUserAuditWorkbook = async ({
   ws.columns = [
     { width: 7 }, // Sl.#
     { width: 8 }, // Year
-    { width: 18 }, // Document No.
+    { width: 22 }, // Document No./Key ID
     { width: 26 }, // Screen
     { width: 10 }, // Action
     { width: 22 }, // Audit Date
@@ -73,7 +76,7 @@ export const buildUserAuditWorkbook = async ({
   ws.getCell("A1").alignment = { horizontal: "center" };
 
   ws.mergeCells(`A2:${LAST_COLUMN}2`);
-  ws.getCell("A2").value = `User Audit For The Period ${dmmy(dtpFromDate)} To ${dmmy(dtpToDate)}`;
+  ws.getCell("A2").value = txtHeading ?? `User Audit For The Period ${dmmy(dtpFromDate)} To ${dmmy(dtpToDate)}`;
   ws.getCell("A2").font = font(REPORT_FONT_SIZE.heading);
   ws.getCell("A2").alignment = { horizontal: "center" };
 
@@ -88,7 +91,7 @@ export const buildUserAuditWorkbook = async ({
   head.values = [
     "Sl.#",
     "Year",
-    "Document No.",
+    "Document No./Key ID",
     "Screen",
     "Action",
     "Date",

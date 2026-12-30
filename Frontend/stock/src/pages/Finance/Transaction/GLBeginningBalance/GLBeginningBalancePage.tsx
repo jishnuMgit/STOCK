@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { tryGetServerDate } from "../../../../utils/serverDate";
-import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import GLBeginningBalanceHeader from "../../../../components/Transaction/GLBeginningBalance/GLBeginningBalanceHeader";
 import GLBeginningBalanceTable from "../../../../components/Transaction/GLBeginningBalance/GLBeginningBalanceTable";
 import GLBeginningBalanceFooter from "../../../../components/Transaction/GLBeginningBalance/GLBeginningBalanceFooter";
@@ -49,8 +48,7 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
 
 // the title of the question windows
 const SCREEN_TITLE = "GL. Beginning Balance";
-// the doc type and doc no of a Beginning Balance (one per branch), for fdoctypeno
-const DOC_TYPE = "BG";
+// the doc no of a Beginning Balance (one per branch), saved as it is in fdoctypeno
 const DOC_NO = "BG";
 
 const GLBeginningBalance: React.FC = () => {
@@ -307,7 +305,7 @@ const GLBeginningBalance: React.FC = () => {
           dtpDate,
           dtpServerDate,
           // stored as fdoctypeno, as on Receipt
-          txtDocTypeNo: getDocTypeNo(DOC_TYPE, DOC_NO),
+          txtDocTypeNo: DOC_NO, // just "BG", not "BG/BG"
           rows: filled.map(({ row, index }) => ({
             txtGridRow: index,
             lkpAccountID: row.lkpAccountID,
@@ -604,7 +602,7 @@ const GLBeginningBalance: React.FC = () => {
   );
 
   return (
-    <div className="pt-6 min-h-fit bg-slate-100 px-5 pb-2 flex flex-col justify-start items-center gap-2.5">
+    <div className="pt-6 min-h-fit px-5 pb-2 flex flex-col justify-start items-center gap-2.5">
       {/* the right (up / down) scroll bar stays; the bottom one is hidden, Shift + wheel and the touch pad still scroll sideways */}
       <style>{`
         /* the right bar: the grey rounded bar with the arrows (height 0 = no bottom bar) */

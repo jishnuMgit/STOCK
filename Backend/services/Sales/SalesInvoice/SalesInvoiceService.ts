@@ -844,7 +844,7 @@ export const saveSalesInvoice = async (ctx: Ctx, input: SaveInput) => {
       SCREEN_NAME,
       mode,
       userId,
-      `Invoice No. : ${docNo}; Date : ${String(date).slice(0, 10)}; Customer : ${customerId}; Lines : ${validLines.length}; Excl. VAT : ${t.netDocAmtWoVAT.toFixed(2)}; VAT : ${t.vatAmt.toFixed(2)}; Total : ${t.netDocAmt.toFixed(2)}`,
+      `Invoice No. : ${docNo}; Date : ${String(date).slice(0, 10)}; Customer : ${customerId}; Line : ${validLines.length}; Excl. VAT : ${t.netDocAmtWoVAT.toFixed(2)}; VAT : ${t.vatAmt.toFixed(2)}; Total : ${t.netDocAmt.toFixed(2)}`,
     );
   } catch (e) {
     // already saved: do not fail the request over the audit

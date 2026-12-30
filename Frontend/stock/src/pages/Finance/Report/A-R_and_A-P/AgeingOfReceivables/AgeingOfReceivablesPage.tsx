@@ -297,7 +297,7 @@ const RptAgeingReceivablesPage: React.FC<RptAgeingReceivablesPageProps> = ({ onC
   return (
     // the radio texts ("One GL Account", "Credit Balance Only") are longer than the usual 150 px label column: the whole
     // form gets a 184 px one (every panel and label ends at the same place), so all its boxes still line up
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full h-full flex justify-center items-start">
 <div className="w-223">
     <ReportForm
       title="Ageing of Receivables"

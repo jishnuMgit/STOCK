@@ -186,7 +186,7 @@ const RptDocsAfterYearClosePage: React.FC = () => {
   });
 
   return (
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full h-full flex justify-center items-start">
       <div className="w-138">
         <ReportForm
           title="Documents After Year Close"

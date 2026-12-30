@@ -498,7 +498,7 @@ const RptDocumentPrintPage: React.FC = () => {
   const previewKey = preview ? `${preview.txtBatchFrom}-${preview.txtBatchTo}` : "";
 
   return (
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full h-full flex justify-center items-start">
       <div className="w-146">
         <ReportForm
           title="Document Print"

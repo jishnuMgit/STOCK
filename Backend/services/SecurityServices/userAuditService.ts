@@ -52,15 +52,17 @@ export async function getUserAuditCompanyNameService(
   return String(result.rows[0]?.fconame ?? "").trim();
 }
 
-/* Invoice notes saved before the labels changed still say "Lines :" / "Excl. VAT :".
-   They are relabelled for the report only; the stored note is not touched.
-   (A Sales Invoice note has "Date" after the Invoice No., so it does not match.) */
-const INVOICE_NOTE = /^Invoice No\. : [^;]+; (Customer : |Line \d+ deleted)/;
+/* Labels are corrected for the report only; the stored audit rows are not touched.
+   Every note shows "Line :" (not "Lines :"), a C/S Beginning Balance note "Code :" (not "Customer/Supplier :"). */
+export const relabelNote = (note: string | null): string | null => {
+  if (!note) return note;
+  const text = note.replace(/^Customer\/Supplier : /, "Code : ").replace("; Lines : ", "; Line : ");
+  // notes are saved with "Exc. VAT" or "Excl. VAT"; the report shows "Ex. VAT"
+  return text.replace(/; Excl?\. VAT : /g, "; Ex. VAT : ");
+};
 
-const relabelInvoiceNote = (note: string | null): string | null =>
-  note && INVOICE_NOTE.test(note)
-    ? note.replace("; Lines : ", "; Line : ").replace("; Excl. VAT : ", "; Exc. VAT : ")
-    : note;
+export const relabelScreen = (screen: string | null): string | null =>
+  screen === "Set Document No" ? "Set Document No." : screen;
 
 /* =========================================================
    GET THE REPORT ROWS
@@ -119,7 +121,8 @@ export async function getUserAuditListService(p: {
 
     return (result.rows as UserAuditRow[]).map((row) => ({
       ...row,
-      fnote: relabelInvoiceNote(row.fnote),
+      fscreenname: relabelScreen(row.fscreenname),
+      fnote: relabelNote(row.fnote),
     }));
   } catch (error: unknown) {
     await client.query("ROLLBACK");

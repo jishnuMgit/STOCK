@@ -90,7 +90,7 @@ const RptAgeingOfPayablesPage: React.FC = () => {
   };
 
   return (
-     <div className="w-full h-full bg-white flex justify-center items-start">
+     <div className="w-full h-full flex justify-center items-start">
 <div className="w-223">
     <ReportForm title="Ageing of Payables" labelWidth={184}>
       <BranchFilter

@@ -577,7 +577,7 @@ const DocumentPage: React.FC = () => {
     );
 
   return (
-    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center px-4 pb-4">
       <div className="min-h-fit w-170 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-gray-400 bg-white">
           <Header Name="Document" />

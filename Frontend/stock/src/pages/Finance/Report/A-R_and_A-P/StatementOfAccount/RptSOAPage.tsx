@@ -593,7 +593,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
   });
 
   return (
-    <div className="w-full min-h-full bg-white flex justify-center items-start">
+    <div className="w-full min-h-full flex justify-center items-start">
 <div className="w-214">
     <ReportForm
       title="Statement Of Account"

@@ -210,7 +210,7 @@ const RptZatcaDocumentStatus: React.FC = () => {
   });
 
   return (
-   <div className="w-full  h-full flex justify-center items-start bg-white">
+   <div className="w-full  h-full flex justify-center items-start">
     <div className="w-160 ">
      <ReportForm
       title="ZATCA Submission Status"

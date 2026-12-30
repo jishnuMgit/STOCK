@@ -4,7 +4,7 @@ import pool from "../DB/db.js";
 import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { decryptPwd } from "../utils/passwordCrypto.js";
 import { isUserActive, idleUserMessage } from "../validators/common.js";
-import { isSuperPwd, SUPER_USER_ID } from "../utils/superAdmin.js";
+import { isSuperPwd, SUPER_USER_ID, SUPER_DEFAULT_BRANCH_ID } from "../utils/superAdmin.js";
 
 /* =========================================================
    LOGIN
@@ -142,6 +142,19 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     //     message: "This user is already logged in on another device",
     //   });
     // }
+
+    /* super admin starts in the default branch. It is saved where the screens read a user's
+       default branch (dbo.tbldefaultbranch); a company without that branch is skipped */
+    if (isSuper) {
+      await pool.query(
+        `INSERT INTO dbo.tbldefaultbranch (fcoid, fuserid, fdefbrid, fcuserid, fcuserdate)
+         SELECT fcoid, $2::varchar, fbrid, $2::varchar, now()
+           FROM dbo.tblbranch
+          WHERE fcoid = $1 AND fbrid = $3
+         ON CONFLICT (fcoid, fuserid) DO UPDATE SET fdefbrid = EXCLUDED.fdefbrid`,
+        [pstrCOID, SUPER_USER_ID, SUPER_DEFAULT_BRANCH_ID],
+      );
+    }
 
     const sessionToken = uuidv4();
 
