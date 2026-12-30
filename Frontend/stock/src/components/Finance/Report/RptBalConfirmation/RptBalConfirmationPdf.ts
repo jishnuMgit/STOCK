@@ -166,14 +166,14 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
     const aud = auditorOf(report);
     const b = HEADER_H;
 
-    // ---- page header: logo, Date / Messrs / P.O. Box ----
+    // ---- page header: logo, Date / Messrs / Address ----
     if (header) doc.addImage(header.toDataURL("image/jpeg", 0.95), "JPEG", x(0), y(LOGO.y), HEADER_W * MM, (header.height / header.width) * HEADER_W * MM);
     const kx = 52.5; // the colon / the value columns, as the printed page
     const vx = kx + 17.7;
     [
       { k: "Date", v: date, s: "normal" as Style },
       { k: "Messrs", v: l.accountName, s: "bold" as Style },
-      { k: "P.O. Box", v: l.address, s: "normal" as Style },
+      { k: "Address", v: l.address, s: "normal" as Style },
     ].forEach((a, n) => {
       const top = ADDRESS_TOP + n * ROW;
       run(top, [{ t: a.k }], 9.75);

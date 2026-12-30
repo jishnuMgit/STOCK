@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
+import { X } from "lucide-react";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -30,7 +31,7 @@ import type { CreditNotePrintData } from "../../../../types/creditNotePrintTypes
 dayjs.extend(customParseFormat);
 
 const DATE_FORMAT = "DD-MM-YYYY";
-const ROW_COUNT = 12;
+const ROW_COUNT = 9;
 const TITLE = "Debit Note";
 
 const getYear = () => localStorage.getItem("PstrYear") || String(new Date().getFullYear());
@@ -40,7 +41,10 @@ const emptyHeader = (): DebitNoteHeader => ({
   debitAccountId: "", creditAccountId: "", type: "", ccId: "",
   invoiceType: "", invoiceNo: "", invoiceDate: "", note: "",
 });
-const emptyRow = (): DebitNoteRow => ({ documentNo: "", description: "", taxableAmt: "", vatSlab: "", vatPercent: "" });
+const emptyRow = (): DebitNoteRow => ({
+  documentNo: "", description: "", taxableAmt: "", vatSlab: "", vatPercent: "",
+  vatAmt: "", amountInclVat: "", basis: "",
+});
 const createRows = (filled: DebitNoteRow[] = []) => [
   ...filled,
   ...Array.from({ length: Math.max(ROW_COUNT - filled.length, 1) }, emptyRow),
@@ -48,7 +52,28 @@ const createRows = (filled: DebitNoteRow[] = []) => [
 
 const num = (v: string) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const isEntered = (r: DebitNoteRow) => Object.values(r).some((v) => v.trim() !== "");
-const vatOf = (r: DebitNoteRow) => Math.round(num(r.taxableAmt) * num(r.vatPercent)) / 100;
+/* VAT Amt and Incl. VAT follow Excl. VAT and VAT % */
+const fromExcl = (r: DebitNoteRow): DebitNoteRow => {
+  const excl = num(r.taxableAmt);
+  const vat = Math.round(excl * num(r.vatPercent)) / 100;
+  return {
+    ...r,
+    vatAmt: excl ? vat.toFixed(2) : "",
+    amountInclVat: excl ? (excl + vat).toFixed(2) : "",
+    basis: "",
+  };
+};
+/* the other way round (as Invoice1Page): Excl. VAT and VAT Amt follow the typed Incl. VAT */
+const fromIncl = (r: DebitNoteRow): DebitNoteRow => {
+  const incl = Number(num(r.amountInclVat).toFixed(2));
+  const excl = Number((incl / (1 + num(r.vatPercent) / 100)).toFixed(2));
+  return {
+    ...r,
+    taxableAmt: incl ? excl.toFixed(2) : "",
+    vatAmt: incl ? (incl - excl).toFixed(2) : "",
+    basis: r.amountInclVat ? "incl" : "",
+  };
+};
 const money = (n: number) =>
   n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const cleanNumber = (v: string) => {
@@ -60,7 +85,7 @@ const cleanNumber = (v: string) => {
 
 const inputCls = " w-full input-style ";
 const labelCls = "text-black md:text-right text-[14px] whitespace-nowrap";
-const COLS = "grid-cols-[44px_140px_minmax(300px,1fr)_115px_70px_110px_140px]";
+const COLS = "grid-cols-[44px_140px_minmax(300px,1fr)_70px_115px_90px_115px_28px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const cellInput = "h-full w-full bg-transparent px-1 text-[14px] outline-none focus:bg-[#d9f3e6]";
 const totalCls =
@@ -206,6 +231,7 @@ const DebitNotePage: React.FC = () => {
   const [header, setHeader] = useState<DebitNoteHeader>(emptyHeader);
   const [rows, setRows] = useState<DebitNoteRow[]>(() => createRows());
   const [mode, setMode] = useState<"S" | "M">("S");
+  const [selectedRow, setSelectedRow] = useState<number | null>(null); // its X button is shown
   const [branches, setBranches] = useState<Lookup[]>([]);
   const [customers, setCustomers] = useState<Lookup[]>([]);
   const [revenueAccounts, setRevenueAccounts] = useState<Lookup[]>([]);
@@ -218,6 +244,10 @@ const DebitNotePage: React.FC = () => {
   const [printLoading, setPrintLoading] = useState(false);
   const saving = useRef(false); // blocks a second Save while one is running
   const loadedDocNo = useRef(""); // the document opened for Modify
+
+  /* more than ROW_COUNT rows scroll. Room for the scrollbar is kept only then: otherwise the
+     last column ends on the grid's border. Totals and Note follow the same columns. */
+  const gutter = rows.length > ROW_COUNT ? "[scrollbar-gutter:stable]" : "";
 
   const set = (field: keyof DebitNoteHeader, value: string) =>
     setHeader((p) => ({ ...p, [field]: value }));
@@ -272,12 +302,40 @@ const DebitNotePage: React.FC = () => {
       api.fetchNextDocNo(getYear(), brId).then((n) => set("docNo", n)).catch(() => undefined);
   };
 
-  const changeRow = (i: number, field: keyof DebitNoteRow, value: string) =>
+  const updateRow = (i: number, update: (r: DebitNoteRow) => DebitNoteRow) =>
     setRows((prev) => {
-      const next = prev.map((r, k) => (k === i ? { ...r, [field]: value } : r));
+      const next = prev.map((r, k) => (k === i ? update(r) : r));
       /* always keep a blank row at the bottom */
       return isEntered(next[next.length - 1]) ? [...next, emptyRow()] : next;
     });
+
+  const changeRow = (i: number, field: "documentNo" | "description", value: string) =>
+    updateRow(i, (r) => ({ ...r, [field]: value }));
+
+  const changeExcl = (i: number, value: string) =>
+    updateRow(i, (r) => fromExcl({ ...r, taxableAmt: value }));
+
+  const changeIncl = (i: number, value: string) =>
+    updateRow(i, (r) => fromIncl({ ...r, amountInclVat: value }));
+
+  /* a typed Incl. VAT is shown with two decimals on leaving; the amounts do not change */
+  const formatIncl = (i: number, value: string) => {
+    if (value === ".") changeIncl(i, "");
+    else if (value) updateRow(i, (r) => ({ ...r, amountInclVat: num(value).toFixed(2) }));
+  };
+
+  /* the X of a line, as Receipt / Payment: only the grid row goes; a saved document changes on Modify */
+  const deleteRow = async (i: number) => {
+    if (!(await confirm({ title: TITLE, message: `Do you want to delete Line ${i + 1} ?` }))) return;
+    const next = rows.filter((_, k) => k !== i);
+    /* back to at least ROW_COUNT rows, with one blank row at the bottom */
+    while (next.length < ROW_COUNT || isEntered(next[next.length - 1])) next.push(emptyRow());
+    while (next.length > ROW_COUNT && !isEntered(next[next.length - 1]) && !isEntered(next[next.length - 2])) next.pop();
+    const focusIndex = Math.max(0, Math.min(i, next.length - 1));
+    setRows(next);
+    setSelectedRow(focusIndex);
+    requestAnimationFrame(() => document.getElementById(`txtDocument-${focusIndex}`)?.focus());
+  };
 
   /* Standard (S) first, the rest in their own order */
   const vatSlabOptions = [...vatSlabs]
@@ -285,10 +343,12 @@ const DebitNotePage: React.FC = () => {
     .map((v) => ({ value: v.id, label: v.id, name: v.description || v.id, vatPer: v.vatPer }));
 
   /* the slab brings its percentage into the line */
-  const changeVatSlab = (i: number, slabId: string) => {
-    changeRow(i, "vatSlab", slabId);
-    changeRow(i, "vatPercent", vatSlabs.find((v) => v.id === slabId)?.vatPer ?? "");
-  };
+  /* whichever amount was typed stays, the others are worked out again */
+  const changeVatSlab = (i: number, slabId: string) =>
+    updateRow(i, (r) => {
+      const next = { ...r, vatSlab: slabId, vatPercent: vatSlabs.find((v) => v.id === slabId)?.vatPer ?? "" };
+      return r.basis === "incl" ? fromIncl(next) : fromExcl(next);
+    });
 
   /* a loaded line has only its VAT %: show the first slab with that rate */
   const slabOf = (r: DebitNoteRow) =>
@@ -299,7 +359,8 @@ const DebitNotePage: React.FC = () => {
     ) ?? null;
 
   const taxableTotal = rows.reduce((t, r) => t + num(r.taxableAmt), 0);
-  const vatTotal = rows.reduce((t, r) => t + vatOf(r), 0);
+  const vatTotal = rows.reduce((t, r) => t + num(r.vatAmt), 0);
+  const inclTotal = rows.reduce((t, r) => t + num(r.amountInclVat), 0);
 
   const handleClear = () => {
     setHeader(emptyHeader());
@@ -452,7 +513,7 @@ const DebitNotePage: React.FC = () => {
       <div className="pt-5">
         <main
           onKeyDown={handleEnterAsTab}
-          className="isolate mx-auto flex w-full max-w-[1238px] min-w-[1106px] flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+          className="isolate mx-auto flex w-full max-w-[1136px] min-w-[1106px] flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
         >
           {messageDialog}
           <Header Name={TITLE} />
@@ -473,7 +534,7 @@ const DebitNotePage: React.FC = () => {
             <DateField id="dtpDate" value={header.date} onChange={(v) => set("date", v)} />
 
             {account("creditAccountId", "Credit", "Credit Account", revenueAccounts, "Account ID", "Account Name")}
-           <div></div><div></div>
+            <div></div><div></div>
             <label htmlFor="lkpCc" className={labelCls}>Cost Center :</label>
             <div className="w-[140px]">
               <CCLookup_ inputId="lkpCc" by="id" title="Cost Center" menuWidth="250px"
@@ -485,9 +546,9 @@ const DebitNotePage: React.FC = () => {
             {/* <label htmlFor="lkpInvType" className={`${labelCls} col-start-1`}>Invoice Type :</label> */}
             <label htmlFor="txtInvNo" className={`${labelCls} col-start-1`} >Invoice No. :</label>
             <div className="flex items-center justify-between">
-             
+
               <div className="flex items-center gap-2">
-                
+
                 <input id="txtInvNo" maxLength={30} className="input-style w-40" value={header.invoiceNo}
                   onChange={(e) => set("invoiceNo", e.target.value)} />
               </div>
@@ -498,18 +559,19 @@ const DebitNotePage: React.FC = () => {
 
           {/* line grid: scrolls inside, header stays */}
           <div className="mx-3 border border-[#B7ECD0]">
-            <div className="max-h-[345px] overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin]">
+            <div className={`max-h-[345px] overflow-y-auto ${gutter} [scrollbar-width:thin]`}>
               <div className={`sticky top-0 z-10 grid ${COLS} border-b border-[#B7ECD0] bg-[#EEFBF4] font-semibold text-slate-700`}>
-                {["Line", "Document No.", "Description", "Taxable Amt.", "VAT Slab", "VAT Amt.", "Amount Incl. VAT"].map(
+                {["Line", "Document No.", "Description", "VAT Slab", "Amt. Ex. VAT", "VAT Amt.", "Amt. In. VAT", ""].map(
                   (h, i) => (
-                    <div key={i} className={`px-1 py-2 ${i < 6 ? "border-r border-[#B7ECD0]" : ""} ${i > 2 ? "text-right" : ""}`}>
+                    <div key={i} className={`px-1 py-2 ${i < 7 ? "border-r border-[#B7ECD0]" : ""} ${i > 3 ? "text-right" : ""}`}>
                       {h}
                     </div>
                   ),
                 )}
               </div>
               {rows.map((row, i) => (
-                <div key={i} className={`group grid ${COLS} h-8 focus-within:bg-[#f1fbf6]`}>
+                <div key={i} className={`group grid ${COLS} h-8 focus-within:bg-[#f1fbf6]`}
+                  onFocus={() => setSelectedRow(i)} onClick={() => setSelectedRow(i)}>
                   <div className={`${cellCls} flex items-center justify-center text-slate-500`}>{i + 1}</div>
                   <div className={cellCls}>
                     <input id={`txtDocument-${i}`} className={cellInput} value={row.documentNo}
@@ -518,11 +580,6 @@ const DebitNotePage: React.FC = () => {
                   <div className={cellCls}>
                     <input className={cellInput} value={row.description}
                       onChange={(e) => changeRow(i, "description", e.target.value)} />
-                  </div>
-                  <div className={cellCls}>
-                    <input id={`txtTaxable-${i}`} inputMode="decimal"
-                      className={`${cellInput} text-right`} value={row.taxableAmt}
-                      onChange={(e) => changeRow(i, "taxableAmt", cleanNumber(e.target.value))} />
                   </div>
                   <div className={`${cellCls} flex items-center [&>div]:w-full`}>
                     <CommonTableSelect
@@ -548,30 +605,54 @@ const DebitNotePage: React.FC = () => {
                       menuPortalTarget={document.body}
                     />
                   </div>
-                  {[vatOf(row), num(row.taxableAmt) + vatOf(row)].map((v, k) => (
-                    <div key={k} className={`${cellCls} flex items-center justify-end bg-slate-100 px-1 text-[14px]`}>
-                      {num(row.taxableAmt) ? money(v) : ""}
-                    </div>
-                  ))}
+                  <div className={cellCls}>
+                    <input id={`txtTaxable-${i}`} inputMode="decimal"
+                      className={`${cellInput} text-right`} value={row.taxableAmt}
+                      onChange={(e) => changeExcl(i, cleanNumber(e.target.value))} />
+                  </div>
+                  <div className={`${cellCls} flex items-center justify-end bg-slate-100 px-1 text-[14px]`}>
+                    {num(row.taxableAmt) ? money(num(row.vatAmt)) : ""}
+                  </div>
+                  <div className={cellCls}>
+                    <input id={`txtAmountInclVat-${i}`} inputMode="decimal"
+                      className={`${cellInput} text-right`} value={row.amountInclVat}
+                      onChange={(e) => changeIncl(i, cleanNumber(e.target.value))}
+                      onBlur={() => formatIncl(i, row.amountInclVat)} />
+                  </div>
+                  <div className={`${cellCls} flex items-center justify-center border-r-0`}>
+                    {selectedRow === i && isEntered(row) && !posted && (
+                      <button type="button" tabIndex={-1} title="Delete line"
+                        aria-label={`Delete debit note line ${i + 1}`}
+                        onClick={(e) => { e.stopPropagation(); void deleteRow(i); }}
+                        className="inline-flex h-[20px] w-[20px] cursor-pointer items-center justify-center rounded-sm text-slate-500 hover:bg-red-100 hover:text-red-600">
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
 
             {/* totals under their columns */}
-            <div className={`grid ${COLS} overflow-hidden bg-[#EEFBF4] py-1 [scrollbar-gutter:stable] [scrollbar-width:thin]`}>
-              <div className={`${totalCls} col-start-4 mx-0.5`}>{money(taxableTotal)}</div>
-              <div className={`${totalCls} col-start-6 mx-0.5`}>{money(vatTotal)}</div>
-              <div className={`${totalCls} mx-0.5`}>{money(taxableTotal + vatTotal)}</div>
+            <div className={`grid ${COLS} overflow-hidden bg-[#EEFBF4] py-1 ${gutter} [scrollbar-width:thin]`}>
+              <div className={`${totalCls} col-start-5 mx-0.5`}>{money(taxableTotal)}</div>
+              <div className={`${totalCls} mx-0.5`}>{money(vatTotal)}</div>
+              <div className={`${totalCls} mx-0.5`}>{money(inclTotal)}</div>
             </div>
           </div>
 
-          <section className="grid grid-cols-[120px_650px] items-start gap-x-2 px-3 py-3">
-            <label htmlFor="txtNote" className={labelCls}>Note :</label>
-            <textarea id="txtNote" rows={3} className="input-style w-full resize-none !h-[52px]"
-              value={header.note} onChange={(e) => set("note", e.target.value)} />
+          {/* on the line grid's columns: the box ends where the VAT Slab column ends */}
+          <section className="mx-3 border-x border-transparent py-3">
+            <div className={`grid ${COLS} overflow-hidden ${gutter} [scrollbar-width:thin]`}>
+              <div className="col-span-4 flex items-center gap-x-2 py-0.5">
+                <label htmlFor="txtNote" className={`${labelCls} w-[119px] shrink-0 text-right`}>Note :</label>
+                <input id="txtNote" className="input-style min-w-0 flex-1"
+                  value={header.note} onChange={(e) => set("note", e.target.value)} />
+              </div>
+            </div>
           </section>
 
-          <footer className="flex flex-wrap justify-center gap-2 px-4 pb-3">
+          <footer className="-mt-0.5 flex flex-wrap justify-center gap-2 px-4 pb-3">
             <ActionButton id={mode === "M" ? "btnModify" : "btnSave"} label={mode === "M" ? "Modify" : "Save"}
               underlineIndex={0} disabled={busy || posted} onClick={handleSave} />
             <ActionButton id="btnSearch" label="Search" underlineIndex={0}

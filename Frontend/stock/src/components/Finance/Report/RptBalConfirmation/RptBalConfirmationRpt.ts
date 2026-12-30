@@ -1,6 +1,6 @@
 // RptBalConfirmationRpt.ts
 // The printed Balance Confirmation (port of rptCustomerBalanceRpt): A4 PORTRAIT, one confirmation letter per customer,
-// each on a page of its own: the company logo, Date / Messrs / P.O. Box, the letter, the reply slip.
+// each on a page of its own: the company logo, Date / Messrs / Address, the letter, the reply slip.
 // The positions are the ones of the VB report (its unit is 1/100 inch: header band 225, letter body 684 high), in Times New Roman.
 // buildHtml is used by the print preview; printBalConfirmationReport sends the report to the printer (browser print
 // dialog, hidden iframe - no pop-up).
@@ -46,14 +46,14 @@ export const auditorOf = (r: PrintReport) => ({
 export const LINE = "_".repeat(82);
 
 // positions of the VB report, in its units (1/100 inch)
-export const HEADER_H = 225; // the page header band: logo + Date / Messrs / P.O. Box
+export const HEADER_H = 225; // the page header band: logo + Date / Messrs / Address
 export const BODY_H = 560.375; // the letter body (detail band): 40 units taller than the VB report, for the signature / date rows moved down
 export const WIDTH = 731; // the whole printable width (A4 8.27in - 0.75in left - 0.2in right margin): the letter, its rows and the letterhead all use it
 export const LOGO = { y: 15, w: 154, h: 100 }; // centred (39 mm wide, as the Receipt E-Print logo)
 export const HEADER_W = WIDTH; // the letterhead uses the same full width
 export const HDR_TOP = 5; // the letterhead block starts a little higher than the logo of the PDF: a long company name wraps in the narrow printed column and must stay clear of the Date line
 export const SIGN_SHIFT = 40; // the bottom Date / Signature / Name of client rows, moved down for the physical signature
-export const ADDRESS_TOP = 125; // the Date / Messrs / P.O. Box table, in the header band
+export const ADDRESS_TOP = 125; // the Date / Messrs / Address table, in the header band
 export const ROW = 25;
 
 const u = (n: number) => `${(n / 100).toFixed(3)}in`;
@@ -92,7 +92,7 @@ const letterHtml = (r: PrintReport, l: BalConfirmationLetter, last: boolean) => 
   <div class="addr" style="top:${u(ADDRESS_TOP)}">
     <div class="ar"><span class="k">Date</span><span class="c">:</span><span class="v">${date}</span></div>
     <div class="ar"><span class="k">Messrs</span><span class="c">:</span><span class="v"><b>${esc(l.accountName)}</b></span></div>
-    <div class="ar"><span class="k">P.O. Box</span><span class="c">:</span><span class="v">${esc(l.address)}</span></div>
+    <div class="ar"><span class="k">Address</span><span class="c">:</span><span class="v">${esc(l.address)}</span></div>
   </div>
 
   ${row(b + 0, `<b>Subject : Balance Confirmation Letter</b>`)}
