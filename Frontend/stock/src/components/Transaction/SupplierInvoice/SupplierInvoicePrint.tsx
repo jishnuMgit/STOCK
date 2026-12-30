@@ -12,6 +12,7 @@ import { buildSupplierInvoicePdf } from "./SupplierInvoicePdf";
 export interface SupplierInvoicePrintRow {
   accountId: string;
   accountName: string;
+  description: string;
   ccId: string;
   amountExclVat: number;
   vatPer: number;
@@ -39,7 +40,6 @@ export interface SupplierInvoicePrintData {
   supplierVatNo: string;
   supplierInvNo: string;
   supplierInvDate: string;
-  glDescription: string;
   invoiceNote: string;
   netAmountExclVat: number;
   netVatAmount: number;
@@ -54,14 +54,21 @@ export interface SupplierInvoicePrintData {
 const PAGE_BODY_MM = 192; // 210 - 5 top - 12.7 bottom
 const PAGE_HEADER_MM = 90;
 const PAGE_FOOTER_MM = 22; // only when there is a footer image
-const TOTALS_MM = 60; // totals, GL description, note and the sign-off
+const TOTALS_MM = 55; // totals, note and the sign-off
 const ROW_MM = 6.35;
 const WRAP_LINE_MM = 4;
-const NAME_CHARS_PER_LINE = 72;
+const NAME_CHARS_PER_LINE = 34;
+const DESC_CHARS_PER_LINE = 32;
 
-const rowMm = (row: SupplierInvoicePrintRow) =>
-  ROW_MM +
-  Math.max(0, Math.ceil(row.accountName.length / NAME_CHARS_PER_LINE) - 1) * WRAP_LINE_MM;
+/* the longer of the two wrapping cells decides the height of a line */
+const rowMm = (row: SupplierInvoicePrintRow) => {
+  const textLines = Math.max(
+    1,
+    Math.ceil(row.accountName.length / NAME_CHARS_PER_LINE),
+    Math.ceil(row.description.length / DESC_CHARS_PER_LINE),
+  );
+  return ROW_MM + (textLines - 1) * WRAP_LINE_MM;
+};
 
 /* the totals go on a page of their own when they do not fit under the last lines */
 const splitIntoPages = (rows: SupplierInvoicePrintRow[], hasFooter: boolean) => {
@@ -97,10 +104,10 @@ const sum = (rows: SupplierInvoicePrintRow[], key: "amountExclVat" | "vatAmt" | 
 /* "70000   supplier1" (non-breaking spaces: HTML would collapse ordinary ones into one) */
 const party = (id: string, name: string) => [id, name].filter(Boolean).join("\u00A0\u00A0 ");
 
-/* Account ID | Account Name | C.C. ID | Excl. VAT | VAT % | VAT Amt. | Incl. VAT */
+/* Account ID | Account Name | Description | C.C. ID | Excl. VAT | VAT % | VAT Amt. | Incl. VAT */
 const Columns = () => (
   <colgroup>
-    {[8.33, 45.1, 5.88, 11.76, 7.35, 9.8, 11.78].map((width, i) => (
+    {[8.33, 23, 22.1, 5.88, 11.76, 7.35, 9.8, 11.78].map((width, i) => (
       <col key={i} style={{ width: `${width}%` }} />
     ))}
   </colgroup>
@@ -164,7 +171,7 @@ const Totals: React.FC<{ data: SupplierInvoicePrintData }> = ({ data }) => (
       <Columns />
       <tbody>
         <tr>
-          <td colSpan={3} className="si-r">Total :</td>
+          <td colSpan={4} className="si-r">Total :</td>
           <td className="si-r">{money(sum(data.rows, "amountExclVat"))}</td>
           <td />
           <td className="si-r">{money(sum(data.rows, "vatAmt"))}</td>
@@ -173,39 +180,38 @@ const Totals: React.FC<{ data: SupplierInvoicePrintData }> = ({ data }) => (
       </tbody>
     </table>
 
-    <table className="si-table si-summary">
-      <colgroup>
-        <col style={{ width: "88.22%" }} />
-        <col style={{ width: "11.78%" }} />
-      </colgroup>
-      <tbody>
-        <tr>
-          <td className="si-r">Total Amt. :</td>
-          <td className="si-r">{money(data.netAmountExclVat)}</td>
-        </tr>
-        <tr>
-          <td className="si-r">VAT Amt. :</td>
-          <td className="si-r">{money(data.netVatAmount)}</td>
-        </tr>
-        <tr>
-          <td className="si-r">Invoice Amt. :</td>
-          <td className="si-r">{money(data.netAmount)}</td>
-        </tr>
-      </tbody>
-    </table>
-
     <div className="si-notes">
-      <div>
-        <span>GL Description</span>
-        <span>:</span>
-        <span>{data.glDescription}</span>
-      </div>
       <div>
         <span>Invoice Note</span>
         <span>:</span>
         <span>{data.invoiceNote}</span>
       </div>
     </div>
+
+    <table className="si-table si-summary">
+      <colgroup>
+        <col style={{ width: "78.42%" }} />
+        <col style={{ width: "9.8%" }} />
+        <col style={{ width: "11.78%" }} />
+      </colgroup>
+      <tbody>
+        <tr>
+          <td className="si-blank" />
+          <td className="si-r">Total Amt. :</td>
+          <td className="si-r">{money(data.netAmountExclVat)}</td>
+        </tr>
+        <tr>
+          <td className="si-blank" />
+          <td className="si-r">VAT Amt. :</td>
+          <td className="si-r">{money(data.netVatAmount)}</td>
+        </tr>
+        <tr>
+          <td className="si-blank" />
+          <td className="si-r">Invoice Amt. :</td>
+          <td className="si-r">{money(data.netAmount)}</td>
+        </tr>
+      </tbody>
+    </table>
 
     <div className="si-signoff">
       <span>Prepared By :</span>
@@ -263,6 +269,7 @@ const CSS = `
   .si-total td:last-child { font-size: 9pt; }
   .si-summary { margin-top: 3mm; }
   .si-summary td { border: 1px solid #d3d3d3; font-size: 9.75pt; }
+  .si-summary td.si-blank { border: 0; }
 
   .si-notes { margin-top: 4mm; }
   .si-notes > div { display: grid; grid-template-columns: 13.24% 1.41% 85.35%; min-height: 5.8mm; }
@@ -315,6 +322,7 @@ const buildHtml = (data: SupplierInvoicePrintData, footerUrl: string | null) => 
               <tr>
                 <th>Account ID</th>
                 <th>Account Name</th>
+                <th>Description</th>
                 <th>C.C. ID</th>
                 <th className="si-r">Amount Excl. VAT</th>
                 <th className="si-r">VAT %</th>
@@ -327,6 +335,7 @@ const buildHtml = (data: SupplierInvoicePrintData, footerUrl: string | null) => 
                 <tr key={r}>
                   <td>{row.accountId}</td>
                   <td>{row.accountName}</td>
+                  <td>{row.description}</td>
                   <td>{row.ccId}</td>
                   <td className="si-r">{money(row.amountExclVat)}</td>
                   <td className="si-r">{money(row.vatPer)}</td>

@@ -120,7 +120,6 @@ export async function getSupplierInvoicePrintData(
     supplierInvNo: text(first.fsupplierinvno),
     supplierInvDate: formatDate(first.fsupplierdate),
 
-    glDescription: text(first.fgldescription),
     invoiceNote: text(first.finvdescription),
 
     netAmountExclVat: toNumber(first.fnetdocamtwovat),
@@ -134,6 +133,7 @@ export async function getSupplierInvoicePrintData(
       accountId: text(r.fdebitaccountid),
       accountName: text(r.fdebitaccountname),
       ccId: text(r.fccid),
+      description: text(r.fgldescription), // of this line (one row per line)
       amountExclVat: toNumber(r.famountexclvat),
       vatPer: toNumber(r.fvatper),
       vatAmt: toNumber(r.fvatamt),
