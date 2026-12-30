@@ -4,6 +4,7 @@
 // Customer ID, Customer Name, the three amounts - and a Total row).
 // Needs:  npm i exceljs
 import ExcelJS from "exceljs";
+import { setPrintedFooter } from "../../../utils/reportStyle.js";
 
 import type { ZatcaDocStatusResult } from "./zatcaDocumentStatusService.js";
 
@@ -88,7 +89,9 @@ export const buildZatcaDocumentStatusWorkbook = async ({
   ws.getCell("A3").alignment = { horizontal: "left" };
 
   ws.mergeCells(3, 7, 3, LAST_COL);
-  ws.getCell("G3").value = reportInfo;
+  ws.getCell("G3").value = `Printed By : ${reportInfo}`;
+  // and at the bottom right of every printed page, as the other reports
+  setPrintedFooter(ws, reportInfo);
   ws.getCell("G3").font = font(8);
   ws.getCell("G3").alignment = { horizontal: "right" };
 
