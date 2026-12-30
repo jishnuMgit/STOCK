@@ -99,7 +99,7 @@ export const validate = async (req: Request, res: Response) => {
 
         if (await yearCloseService.isBGRecordExist(coId, loginYear)) {
             if (!(await yearCloseService.isBGTally(coId, brId)))
-                warnings.push('Beginning Balances are not tallying, Continue ?.');
+                warnings.push('GL. Beginning Balances are not tallying. Continue ?');
         }
 
         const nonPosted = await yearCloseService.getNonPostedDocCount(coId, brId, loginYear, ycMethod);

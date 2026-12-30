@@ -62,7 +62,7 @@ export const buildUserAuditWorkbook = async ({
   ws.columns = [
     { width: 7 }, // Sl.#
     { width: 8 }, // Year
-    { width: 18 }, // Document No.
+    { width: 22 }, // Document No./Key ID
     { width: 26 }, // Screen
     { width: 10 }, // Action
     { width: 22 }, // Audit Date
@@ -91,7 +91,7 @@ export const buildUserAuditWorkbook = async ({
   head.values = [
     "Sl.#",
     "Year",
-    "Document No.",
+    "Document No./Key ID",
     "Screen",
     "Action",
     "Date",

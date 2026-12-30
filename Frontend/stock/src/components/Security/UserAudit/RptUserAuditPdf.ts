@@ -107,7 +107,7 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
     styles: { ...table.styles, overflow: "linebreak" as const, valign: "top" as const },
     columnStyles,
     head: [
-      ["Line", "Year", "Document No.", "Screen", "Action", "Date", "Note"].map((content, index) => ({
+      ["Line", "Year", "Document No./Key ID", "Screen", "Action", "Date", "Note"].map((content, index) => ({
         content,
         styles: { halign: index === 0 ? ("center" as const) : ("left" as const) },
       })),

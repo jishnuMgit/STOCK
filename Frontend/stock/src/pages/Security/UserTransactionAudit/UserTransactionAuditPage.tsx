@@ -195,7 +195,8 @@ const UserTransactionAudit: React.FC = () => {
 
         <div
           className="
-            p-3
+            px-[10px]
+            py-3
           "
         >
           {/* ==================================================
@@ -213,7 +214,7 @@ const UserTransactionAudit: React.FC = () => {
             <label
               className="
                 shrink-0
-                pr-[10px]
+                pr-2
                 text-right
                 text-[14px]
                 text-[#344054]
@@ -233,7 +234,7 @@ const UserTransactionAudit: React.FC = () => {
                 // the length of dbo.tbluseraudit.fdoctypeno
                 maxLength={20}
                 autoComplete="off"
-                className={`${inputClass} w-[154px]`}
+                className={`${inputClass} w-[240px]`}
               />
             </div>
           </div>
