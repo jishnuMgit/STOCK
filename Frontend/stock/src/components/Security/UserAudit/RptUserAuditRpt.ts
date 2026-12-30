@@ -108,15 +108,14 @@ const pageHtml = (r: PrintReport, lines: string[], page: number, pages: number) 
 <div class="pg-foot">Printed By : ${esc(r.txtReportInfo)}</div>
 </div>`;
 
-// THE PRINT PREVIEW SHOWS FULL PAGES (on screen only): every page is a sheet of the A4 landscape shape (210 / 297 of the width),
-// also when its lines do not fill it, with "Printed By : ..." at its bottom and a band where the next page begins.
+// THE PRINT PREVIEW SHOWS THE PAGES (on screen only): every page is as tall as its lines, then "Printed By : ..." and a band
+// where the next page begins.
 const PAGE_CSS = `
   .pg-no, .pg-foot { display: none; }
   @media screen {
     .preview-page, .preview-printed { display: none !important; }
-    div.pg { display: flex; flex-direction: column; min-height: 70.7vw; }
     .pg-no { display: block; text-align: right; font-size: 11px; padding-right: 12px; }
-    .pg-foot { display: block; margin-top: auto; padding-top: 12px; text-align: right; font-size: 9px; }
+    .pg-foot { display: block; padding-top: 12px; text-align: right; font-size: 9px; }
     div.pg + div.pg::before { content: ""; display: block; height: 14px; margin: 28px -20px 20px -40px; background: #eef1f6;
       border-top: 1px dashed #8a97b0; border-bottom: 1px dashed #8a97b0; }
   }`;
