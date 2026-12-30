@@ -501,7 +501,7 @@ const UserAudit: React.FC = () => {
           <section className="mb-[8px] flex items-center gap-2">
             <label
               htmlFor="lkpUserID"
-              className="w-[84px] shrink-0 pr-3 text-right text-[14px] text-gray-600"
+              className="w-[72px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
             >
               User ID :
             </label>
@@ -546,7 +546,7 @@ const UserAudit: React.FC = () => {
           <section className="mb-[8px] flex items-center gap-2">
             <label
               htmlFor="lkpAction"
-              className="w-[84px] shrink-0 pr-3 text-right text-[14px] text-gray-600"
+              className="w-[72px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
             >
               Action :
             </label>
@@ -589,7 +589,7 @@ const UserAudit: React.FC = () => {
           <section className="mb-[8px] flex items-center gap-2">
             <label
               htmlFor="dtpFromDate"
-              className="w-[84px] shrink-0 pr-3 text-right text-[14px] text-gray-600"
+              className="w-[72px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
             >
               Period :
             </label>
