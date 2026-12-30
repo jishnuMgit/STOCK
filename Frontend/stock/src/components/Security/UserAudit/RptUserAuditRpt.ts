@@ -88,8 +88,8 @@ const COLUMN_LABELS = `<tr>
       <th>Screen</th><th class="narrow">Action</th><th class="narrow">Date</th><th>Note</th>
     </tr>`;
 
-// Print Preview only: the top of the next printed page - a dashed line, the heading, "Page x of y" and the column labels
-const pageTopHtml = (r: PrintReport, page: number, pages: number) => `<tr><td colspan="7" style="border:0;border-bottom:1px dashed #9aa4b2;height:20px"></td></tr>
+// Print Preview only: the top of the next printed page - a blank space, the heading, "Page x of y" and the column labels
+const pageTopHtml = (r: PrintReport, page: number, pages: number) => `<tr><td colspan="7" style="border:0;height:20px"></td></tr>
     <tr><td colspan="7" class="co"   style="border:0;padding-top:14px">${esc(r.txtCompanyName)}</td></tr>
     <tr><td colspan="7" class="head" style="border:0">${esc(periodHeading(r))}</td></tr>
     <tr><td colspan="7" style="border:0;text-align:right;font-size:11px;padding:0 12px 4px 0">Page ${page} of ${pages}</td></tr>
