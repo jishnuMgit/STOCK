@@ -88,12 +88,38 @@ const COLUMN_LABELS = `<tr>
       <th>Screen</th><th class="narrow">Action</th><th class="narrow">Date</th><th>Note</th>
     </tr>`;
 
-// Print Preview only: the top of the next printed page - a blank space, the heading, "Page x of y" and the column labels
-const pageTopHtml = (r: PrintReport, page: number, pages: number) => `<tr><td colspan="7" style="border:0;height:20px"></td></tr>
-    <tr><td colspan="7" class="co"   style="border:0;padding-top:14px">${esc(r.txtCompanyName)}</td></tr>
+// one printed page: company, heading, "Page x of y", the column labels and its lines. "Page x of y" (pg-no) and "Printed By : ..."
+// (pg-foot) are only for the screen (the Print Preview): a print has them in the page margin boxes.
+const pageHtml = (r: PrintReport, lines: string[], page: number, pages: number) => `<div class="pg">
+<table>
+  <colgroup>
+    ${COLUMN_MM.map((mm) => `<col style="width:${((mm / TABLE_MM) * 100).toFixed(2)}%" />`).join("")}
+  </colgroup>
+  <thead>
+    <tr><td colspan="7" class="co"   style="border:0">${esc(r.txtCompanyName)}</td></tr>
     <tr><td colspan="7" class="head" style="border:0">${esc(periodHeading(r))}</td></tr>
-    <tr><td colspan="7" style="border:0;text-align:right;font-size:11px;padding:0 12px 4px 0">Page ${page} of ${pages}</td></tr>
-    ${COLUMN_LABELS}`;
+    <tr><td colspan="7" class="pagerow" style="border:0"><span class="pg-no">Page ${page} of ${pages}</span></td></tr>
+    ${COLUMN_LABELS}
+  </thead>
+  <tbody>
+    ${lines.join("\n    ")}
+  </tbody>
+</table>
+<div class="pg-foot">Printed By : ${esc(r.txtReportInfo)}</div>
+</div>`;
+
+// THE PRINT PREVIEW SHOWS FULL PAGES (on screen only): every page is a sheet of the A4 landscape shape (210 / 297 of the width),
+// also when its lines do not fill it, with "Printed By : ..." at its bottom and a band where the next page begins.
+const PAGE_CSS = `
+  .pg-no, .pg-foot { display: none; }
+  @media screen {
+    .preview-page, .preview-printed { display: none !important; }
+    div.pg { display: flex; flex-direction: column; min-height: 70.7vw; }
+    .pg-no { display: block; text-align: right; font-size: 11px; padding-right: 12px; }
+    .pg-foot { display: block; margin-top: auto; padding-top: 12px; text-align: right; font-size: 9px; }
+    div.pg + div.pg::before { content: ""; display: block; height: 14px; margin: 28px -20px 20px -40px; background: #eef1f6;
+      border-top: 1px dashed #8a97b0; border-bottom: 1px dashed #8a97b0; }
+  }`;
 
 // pageStarts (the Print Preview): the lines a new printed page starts at, from userAuditPageStarts (RptUserAuditPdf.ts)
 export const buildHtml = (r: PrintReport, pageStarts: number[] = []) => {
@@ -101,12 +127,11 @@ export const buildHtml = (r: PrintReport, pageStarts: number[] = []) => {
     `<tr><td colspan="7" class="user">User ID&nbsp; : &nbsp;<b>${esc(group.txtUserID)}</b></td></tr>`,
     ...group.items.map((row, index) => lineHtml(row, index + 1)),
   ]);
-  const body = lines
-    .map((line, index) => {
-      const page = pageStarts.indexOf(index) + 2;
-      return page > 1 ? `${pageTopHtml(r, page, pageStarts.length + 1)}\n    ${line}` : line;
-    })
-    .join("\n    ");
+  const starts = [0, ...pageStarts, lines.length];
+  const sheets = starts
+    .slice(0, -1)
+    .map((from, index) => pageHtml(r, lines.slice(from, starts[index + 1]), index + 1, starts.length - 1))
+    .join("\n");
 
   return `<!doctype html>
 <html>
@@ -127,24 +152,11 @@ export const buildHtml = (r: PrintReport, pageStarts: number[] = []) => {
   @media print {
     tbody td { font-size: ${(11 * PRINT_SCALE).toFixed(2)}px; }
     th { font-size: ${(11 * PRINT_SCALE).toFixed(2)}px; }
-  }` })}
+  }${PAGE_CSS}` })}
 </style>
 </head>
 <body>
-<table>
-  <colgroup>
-    ${COLUMN_MM.map((mm) => `<col style="width:${((mm / TABLE_MM) * 100).toFixed(2)}%" />`).join("")}
-  </colgroup>
-  <thead>
-    <tr><td colspan="7" class="co"   style="border:0">${esc(r.txtCompanyName)}</td></tr>
-    <tr><td colspan="7" class="head" style="border:0">${esc(periodHeading(r))}</td></tr>
-    <tr><td colspan="7" class="pagerow" style="border:0"></td></tr>
-    ${COLUMN_LABELS}
-  </thead>
-  <tbody>
-    ${body}
-  </tbody>
-</table>
+${sheets}
 </body>
 </html>`;
 };
