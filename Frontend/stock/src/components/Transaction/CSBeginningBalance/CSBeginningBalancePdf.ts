@@ -14,7 +14,7 @@ import {
 import { REPORT_STYLE } from "../../common/reportStyle";
 
 import {
-  REPORT_HEADING,
+  reportHeading,
   accountLine,
   formatAmount,
   formatDate,
@@ -79,7 +79,7 @@ export const buildCSBeginningBalancePdf = async (report: PrintReport): Promise<B
     doc.text(report.txtCoName, PAGE_W / 2, MARGIN.top + 8, { align: "center" });
 
     doc.setFontSize(look.size.heading);
-    doc.text(REPORT_HEADING, PAGE_W / 2, MARGIN.top + 15 + REPORT_STYLE.pdf.titleGap, { align: "center" });
+    doc.text(reportHeading(report), PAGE_W / 2, MARGIN.top + 15 + REPORT_STYLE.pdf.titleGap, { align: "center" });
 
     doc.setFontSize(STOCK_DOCUMENT_PDF.infoSize);
     doc.text(accountLine(report), MARGIN.left, MARGIN.top + 23 + SPACE_AFTER_HEADING + REPORT_STYLE.pdf.titleGap);

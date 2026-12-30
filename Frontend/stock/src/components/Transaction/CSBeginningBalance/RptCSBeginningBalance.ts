@@ -35,7 +35,8 @@ export type PrintReport = {
   rows: PrintRow[];
 };
 
-export const REPORT_HEADING = "Customer/Supplier Beginning Balance";
+// "Customer Beginning Balance" or "Supplier Beginning Balance", by the account's type
+export const reportHeading = (r: { txtCSName?: string }) => `${r.txtCSName || "Customer/Supplier"} Beginning Balance`;
 
 // 1,234.50 (the old {0:#,#0.00})
 export const formatAmount = (value: number) =>
@@ -83,7 +84,7 @@ export const buildHtml = (r: PrintReport) => {
 <html>
 <head>
 <meta charset="utf-8" />
-<title>${esc(REPORT_HEADING)}</title>
+<title>${esc(reportHeading(r))}</title>
 <style>${documentPrintCss({
   look: "inter",
   orientation: "portrait",
@@ -109,7 +110,7 @@ export const buildHtml = (r: PrintReport) => {
   </colgroup>
   <thead>
     <tr><td colspan="6" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
-    <tr><td colspan="6" class="head" style="border:0">${esc(REPORT_HEADING)}</td></tr>
+    <tr><td colspan="6" class="head" style="border:0">${esc(reportHeading(r))}</td></tr>
     <tr><td colspan="6" class="pagerow" style="border:0"></td></tr>
     <tr><td colspan="6" class="info" style="border:0">${accountLineHtml(r)}</td></tr>
     <tr>
