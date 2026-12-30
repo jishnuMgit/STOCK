@@ -909,7 +909,9 @@ const PaymentPage: React.FC = () => {
 
       /* ACCOUNT ID REQUIRED */
 
-      if (field === "accountId" && !row?.accountId.trim()) {
+      // Checked when the row is completed (Enter on the amount), so an empty
+      // Account ID can be passed to pick the account by Account Name instead.
+      if (field === "txtDebitCredit" && !row?.accountId.trim()) {
         notify.warning("Account ID is required.");
         focusTableField(rowIndex, "accountId");
         return;
@@ -1092,6 +1094,23 @@ const PaymentPage: React.FC = () => {
      SAVE PAYMENT
   ======================================================= */
 
+  /* a row with an amount needs an account (Create and Edit):
+     without this check the row would be left out of the save silently */
+  const validateAccounts = useCallback((): boolean => {
+    const missing = rows.findIndex(
+      (row) => !row.accountId.trim() && (Number(row.txtDebitCredit) || 0) !== 0,
+    );
+
+    if (missing === -1) {
+      return true;
+    }
+
+    notify.warning(`Line : ${missing + 1} - Account ID is required.`);
+    focusTableField(missing, "accountId");
+
+    return false;
+  }, [focusTableField, rows]);
+
   /* every row with an account needs a Description (Create and Edit):
      the first row without one is shown in the Description box, highlighted */
   const validateDescriptions = useCallback((): boolean => {
@@ -1148,6 +1167,10 @@ const PaymentPage: React.FC = () => {
           "Branch, type, payment number, date, cash/bank, and one account row are required.",
         );
 
+        return;
+      }
+
+      if (!validateAccounts()) {
         return;
       }
 
@@ -1288,6 +1311,7 @@ const PaymentPage: React.FC = () => {
     total,
     note,
     resetTableAndLoadNextPaymentNumber,
+    validateAccounts,
     validateDescriptions,
   ]);
 
@@ -1352,6 +1376,10 @@ const PaymentPage: React.FC = () => {
 
       notify.warning(validationMessage);
 
+      return;
+    }
+
+    if (!validateAccounts()) {
       return;
     }
 
@@ -1493,6 +1521,7 @@ const PaymentPage: React.FC = () => {
     total,
     resetTableAndLoadNextPaymentNumber,
     isPosted,
+    validateAccounts,
     validateDescriptions,
   ]);
 
