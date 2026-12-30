@@ -265,6 +265,10 @@
   color: #75869a;
 }
 
+.depr-beginning-table .receipt-table tbody tr:not(.receipt-row-selected) [class*="-dropdownIndicator"] {
+  display: none !important;
+}
+
 
 /* =========================================================
    SELECTED ROW
