@@ -294,8 +294,13 @@ const DepreciationBeginningBalancePage: React.FC = () => {
   };
 
   // ==================================================
-  // TOTAL ACCUMULATED DEPRECIATION
+  // TOTALS
   // ==================================================
+
+  const totalPurchasePrice = rows.reduce(
+    (total, row) => total + (Number(row.purchasePrice) || 0),
+    0,
+  );
 
   const totalAccumulatedDepreciation = rows.reduce(
     (total, row) =>
@@ -343,6 +348,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
           row.purchasePrice ||
           row.accumulatedDepreciation,
       ),
+      totalPurchasePrice,
       totalAccumulatedDepreciation,
     };
 
@@ -734,20 +740,20 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             TOTAL - below the grid, at the right end, as on Receipt
         ===================================================== */}
 
-        <div className="mt-2 mr-20 ml-auto flex w-55 items-center  text-[13px]">
+        <div className="mt-2 mr-25   ml-auto flex w-55 items-center  text-[13px]">
           <label className="whitespace-nowrap text-[14px]">Total :</label>
 
           <input
-            id="txtTotAccumulatedDepreciation"
-            // value={totalAccumulatedDepreciation.toFixed(2)}
+            id="txtTotPurchasePrice"
+            value={totalPurchasePrice.toFixed(2)}
             readOnly
-            className="ml-1 h-7.5 w-29 rounded border border-gray-300 px-2 text-right outline-none text-[#344054] ml-3 "
+            className="ml-1 h-7.5 w-32 rounded border border-gray-300 px-2  text-right outline-none text-[#344054] ml-3 "
           />
            <input
             id="txtTotAccumulatedDepreciation"
             value={totalAccumulatedDepreciation.toFixed(2)}
             readOnly
-            className="ml-1 h-7.5 w-29 rounded border border-gray-300 px-2 text-right outline-none text-[#344054]"
+            className="ml-1 h-7.5 w-31 rounded border border-gray-300 px-2  text-right outline-none text-[#344054]"
           />
         </div>
 
