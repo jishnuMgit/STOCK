@@ -31,7 +31,7 @@ import CommonTableSelect, {
 import ActionButton from "../../components/common/ActionButton";
 import AuditInfo from "../../components/common/AuditInfo";
 import Header from "../../components/common/Header";
-import { useEnterAsTab } from "../../hooks/useEnterAsTab";
+import { useSupplierLineEnter } from "../../hooks/useSupplierLineEnter";
 import { useInitialFocus } from "../../hooks/useInitialFocus";
 import { Plus, X } from "lucide-react";
 import Select, { type SelectInstance } from "react-select";
@@ -561,7 +561,6 @@ const SupplierCreditNotePage: React.FC = () => {
   const [defaultsLoaded, setDefaultsLoaded] = useState(false);
 
   /* Enter moves to the next field */
-  const handleEnterAsTab = useEnterAsTab();
 
   /* Invoice Amt. = total incl. VAT of all lines */
   const invoiceAmt = useMemo(() => {
@@ -932,9 +931,29 @@ const SupplierCreditNotePage: React.FC = () => {
     if (d) setHeader((prev) => ({ ...prev, brId: d.brId, docNo: d.docNo }));
   }, [getDefaults]);
 
-  /* Load an existing entry when the Entry No. field is left */
+  /* Enter in the lines, Description and Note */
+  const lineEnter = useSupplierLineEnter(rows, notify.warning);
+
+  /* Clear button: clear, then put the cursor at the end of the No. field (nothing selected) */
+  const handleClearClick = useCallback(async () => {
+    lineEnter.reset();
+    await handleClear();
+    // after the page has been drawn with the cleared form and the next no.
+    window.setTimeout(() => {
+      const el = document.getElementById("txtDocNo") as HTMLInputElement | null;
+      el?.focus();
+      el?.setSelectionRange(el.value.length, el.value.length);
+    }, 0);
+  }, [handleClear, lineEnter.reset]);
+
+  /* set when the user types in Entry No. / SI Entry No.: only then is leaving the field a lookup */
+  const docNoTyped = useRef(false);
+  const siNoTyped = useRef(false);
+
+  /* Load an existing entry when a typed Entry No. is left */
   const handleDocNoBlur = useCallback(async () => {
-    if (!header.brId || !header.docNo) return;
+    if (!docNoTyped.current || !header.brId || !header.docNo) return;
+    docNoTyped.current = false;
 
     let found = null;
     try {
@@ -973,7 +992,8 @@ const SupplierCreditNotePage: React.FC = () => {
   const askedSiNoRef = useRef("");
   const handleSiNoBlur = useCallback(async () => {
     const siNo = header.siNo.trim().toUpperCase();
-    if (mode !== "S" || !header.brId || !siNo) return;
+    if (!siNoTyped.current || mode !== "S" || !header.brId || !siNo) return;
+    siNoTyped.current = false;
     if (askedSiNoRef.current === `${header.brId}/${siNo}`) return;
 
     let found = null;
@@ -1262,7 +1282,7 @@ const SupplierCreditNotePage: React.FC = () => {
     <div className="h-full w-full">
       <div className="pt-5">
         <main
-          onKeyDown={handleEnterAsTab}
+          onKeyDown={lineEnter.onKeyDown}
           className="isolate mx-auto flex h-fit w-full max-w-[1238px] min-w-[1106px] flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
         >
           {messageDialog}
@@ -1302,7 +1322,10 @@ const SupplierCreditNotePage: React.FC = () => {
                 maxLength={docNoLen > 0 ? docNoLen : undefined}
                 className={inputCls}
                 value={header.docNo}
-                onChange={(e) => handleHeaderChange("docNo", e.target.value)}
+                onChange={(e) => {
+                  docNoTyped.current = true;
+                  handleHeaderChange("docNo", e.target.value);
+                }}
                 onBlur={handleDocNoBlur}
               />
             </div>
@@ -1471,9 +1494,10 @@ const SupplierCreditNotePage: React.FC = () => {
                 maxLength={14}
                 className={inputCls}
                 value={header.siNo}
-                onChange={(e) =>
-                  handleHeaderChange("siNo", e.target.value.toUpperCase())
-                }
+                onChange={(e) => {
+                  siNoTyped.current = true;
+                  handleHeaderChange("siNo", e.target.value.toUpperCase());
+                }}
                 onBlur={() => void handleSiNoBlur()}
               />
             </div>
@@ -1809,7 +1833,7 @@ const SupplierCreditNotePage: React.FC = () => {
                 id="btnClear"
                 label="Clear"
                 underlineIndex={0}
-                onClick={handleClear}
+                onClick={handleClearClick}
               />
 
             </div>
