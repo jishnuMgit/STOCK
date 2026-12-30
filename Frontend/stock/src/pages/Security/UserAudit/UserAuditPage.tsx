@@ -193,11 +193,11 @@ const UserAudit: React.FC = () => {
 
   // ==========================================================
   // THE DIALOG: user, action, period
-  // both are chosen before Print (the "All" choice counts); empty = "Select..."
+  // both start as "All", when the page opens and after Clear
   // ==========================================================
 
-  const [lkpUserID, setLkpUserID] = useState<string>("");
-  const [lkpAction, setLkpAction] = useState<string>("");
+  const [lkpUserID, setLkpUserID] = useState<string>(ALL_CHOICE);
+  const [lkpAction, setLkpAction] = useState<string>(ALL_CHOICE);
 
   // yyyy-mm-dd (what the server takes); the pickers show dd-mm-yyyy
   const [dtpFromDate, setDtpFromDate] = useState<string>(
@@ -458,8 +458,8 @@ const UserAudit: React.FC = () => {
   // ==========================================================
 
   const handleClear = () => {
-    setLkpUserID("");
-    setLkpAction("");
+    setLkpUserID(ALL_CHOICE);
+    setLkpAction(ALL_CHOICE);
     setDtpFromDate(dayjs().startOf("month").format(SQL_DATE));
     setDtpToDate(dayjs().format(SQL_DATE));
 

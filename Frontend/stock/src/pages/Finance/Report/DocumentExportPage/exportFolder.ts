@@ -63,6 +63,18 @@ export const allowWriting = async (folder: ExportFolder): Promise<boolean> => {
   return (await folder.requestPermission({ mode: "readwrite" })) === "granted";
 };
 
+// where the folder cannot be chosen (http, Firefox ...): a normal download, into the browser's Downloads
+export const downloadFile = (fileName: string, blob: Blob): void => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+
 export const writeToFolder = async (folder: ExportFolder, fileName: string, blob: Blob): Promise<void> => {
   const file = await folder.getFileHandle(fileName, { create: true });
   const writable = await file.createWritable();

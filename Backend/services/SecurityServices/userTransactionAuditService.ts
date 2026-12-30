@@ -41,7 +41,7 @@ export async function getUserTransactionAuditListService(p: {
     return (result.rows as UserAuditRow[]).map((row) => ({
       ...row,
       fscreenname: relabelScreen(row.fscreenname),
-      fnote: relabelNote(row.fnote),
+      fnote: relabelNote(row.fnote, row.fscreenname),
     }));
   } catch (error: unknown) {
     await client.query("ROLLBACK");

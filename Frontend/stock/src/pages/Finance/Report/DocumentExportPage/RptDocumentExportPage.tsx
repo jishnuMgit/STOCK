@@ -14,6 +14,7 @@ import { apiFetch } from "../../../../utils/session";
 import {
   allowWriting,
   canPickFolder,
+  downloadFile,
   pickFolder,
   recallFolder,
   rememberFolder,
@@ -27,7 +28,9 @@ const DATE_FORMAT = "DD-MM-YYYY";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
-const UNSUPPORTED = "Folder selection is not supported in this browser. Use Chrome or Edge on HTTPS or localhost.";
+// shown in Export Path where a folder cannot be chosen: the file is downloaded
+const DOWNLOADS = "Downloads";
+const NO_FOLDER = "A folder cannot be chosen on this address. The file will be saved by your browser's download.";
 
 const toIsoDate = (value: string) => dayjs(value, DATE_FORMAT, true).format("YYYY-MM-DD");
 
@@ -220,7 +223,7 @@ const RptDocumentExportPage: React.FC = () => {
   useInitialFocus(true, "txtExportPath");
 
   const { notify, dialog: messageDialog } = useMessageModal();
-  const [txtExportPath, setTxtExportPath] = useState("");
+  const [txtExportPath, setTxtExportPath] = useState(() => (canPickFolder() ? "" : DOWNLOADS));
   const [exportFolder, setExportFolder] = useState<ExportFolder | null>(null);
 
   const [dtpFromDate, setDtpFromDate] = useState(getLoginYearDate("-"));
@@ -237,6 +240,8 @@ const RptDocumentExportPage: React.FC = () => {
     let active = true;
 
     (async () => {
+      if (!canPickFolder()) return;
+
       const folder = await recallFolder(folderKey);
       if (!active) return;
       if (folder) {
@@ -275,7 +280,7 @@ const RptDocumentExportPage: React.FC = () => {
   /* Select Export Folder: null when nothing was chosen */
   const handleBrowseFolder = async (): Promise<ExportFolder | null> => {
     if (!canPickFolder()) {
-      notify.warning(UNSUPPORTED);
+      notify.warning(NO_FOLDER);
       return null;
     }
 
@@ -343,11 +348,12 @@ const RptDocumentExportPage: React.FC = () => {
     }
 
     // the saved name is shown, but this browser does not have the folder yet: it is chosen now
-    const folder = exportFolder ?? (await handleBrowseFolder());
-    if (!folder) return;
+    // no folder to choose on this address: null, and the file is downloaded
+    const folder = canPickFolder() ? (exportFolder ?? (await handleBrowseFolder())) : null;
+    if (canPickFolder() && !folder) return;
 
     try {
-      if (!(await allowWriting(folder))) {
+      if (folder && !(await allowWriting(folder))) {
         notify.warning("Please allow saving to the export folder.");
         return;
       }
@@ -390,14 +396,17 @@ const RptDocumentExportPage: React.FC = () => {
 
       const fileName = `Documents_${dtpFromDate}_to_${dtpToDate}.pdf`;
       try {
-        await writeToFolder(folder, fileName, pdf);
+        if (folder) await writeToFolder(folder, fileName, pdf);
+        else downloadFile(fileName, pdf);
       } catch (error) {
         console.error("Document export save error:", error);
         notify.error(`Could not save ${fileName}. Close it if it is open, or select the folder again.`);
         return;
       }
 
-      const message = `${exported} document(s) exported to ${folder.name}\\${fileName}`;
+      const message = folder
+        ? `${exported} document(s) exported to ${folder.name}\\${fileName}`
+        : `${exported} document(s) downloaded as ${fileName}`;
       if (skipped.length) notify.warning(`${message}. Nothing to print for: ${skipped.join(", ")}`);
       else notify.success(message);
     } catch (error) {
