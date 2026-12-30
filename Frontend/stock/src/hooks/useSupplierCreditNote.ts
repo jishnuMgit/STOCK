@@ -6,7 +6,7 @@ import { getDocTypeNo } from "../utils/docTypeNo";
 import { getLoginYearDate } from "../utils/loginYearDate";
 
 /* document type of the Supplier Credit Note (same as the backend DOC_TYPE) */
-const SUPPLIER_CREDIT_NOTE_DOC_TYPE = "SCN";
+export const SUPPLIER_CREDIT_NOTE_DOC_TYPE = "SCN";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const BASE = "/supplier-credit-note";
@@ -23,7 +23,6 @@ export type SupplierCreditNoteHeader = {
   miscSupplierId: string;
   supInvNo: string;
   supInvDate: string; // "DD-MM-YYYY" or ""
-  glDescription: string;
   note: string;
   siNo: string; // SI Entry No.
 };
@@ -39,6 +38,8 @@ export type SupplierCreditNoteRow = {
   amountExclVat: string;
   vatAmt: string;
   amountInclVat: string;
+  /** the line's own description */
+  description: string;
 };
 
 export type BranchLookup = { id: string; name: string };
@@ -81,7 +82,6 @@ export const emptyHeader = (): SupplierCreditNoteHeader => ({
   miscSupplierId: "",
   supInvNo: "",
   supInvDate: "",
-  glDescription: "",
   note: "",
   siNo: "",
 });
@@ -95,6 +95,7 @@ export const emptyRow = (): SupplierCreditNoteRow => ({
   amountExclVat: "",
   vatAmt: "",
   amountInclVat: "",
+  description: "",
 });
 
 /* ---------- API shapes ---------- */
@@ -110,7 +111,6 @@ type InvoiceApi = {
     miscSupplierId: string;
     supInvNo: string;
     supInvDate: string; // yyyy-mm-dd or ""
-    glDescription: string;
     note: string;
     siNo?: string;
   };
@@ -124,6 +124,7 @@ type InvoiceApi = {
     amountExclVat: string;
     vatAmt: string;
     amountInclVat: string;
+    description: string;
   }[];
   savedBy: string;
   modifiedBy: string;
@@ -241,7 +242,6 @@ const loadDocument = async (
       miscSupplierId: s(d.header.miscSupplierId),
       supInvNo: s(d.header.supInvNo),
       supInvDate: toUiDate(d.header.supInvDate),
-      glDescription: s(d.header.glDescription),
       note: s(d.header.note),
       siNo: s(d.header.siNo),
     },
@@ -255,6 +255,7 @@ const loadDocument = async (
       amountExclVat: s(r.amountExclVat),
       vatAmt: s(r.vatAmt),
       amountInclVat: s(r.amountInclVat),
+      description: s(r.description),
     })),
     savedBy: s(d.savedBy),
     modifiedBy: s(d.modifiedBy),
@@ -283,7 +284,6 @@ const saveInvoice = async (
     miscSupplierId: header.miscSupplierId,
     supInvNo: header.supInvNo,
     supInvDate: toApiDate(header.supInvDate),
-    glDescription: header.glDescription,
     note: header.note,
     siNo: header.siNo,
     rows: rows.map((r) => ({
@@ -292,6 +292,7 @@ const saveInvoice = async (
       vatSlab: r.vatSlab,
       vatPercent: r.vatPercent,
       amountExclVat: r.amountExclVat,
+      description: r.description,
     })),
   });
 

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 import { useEnterAsTab } from "./useEnterAsTab";
 
 /* =========================================================
@@ -21,10 +21,10 @@ const focusAtEnd = (id: string) => {
 export function useSupplierLineEnter(
   rows: { accountId: string; amountExclVat: string }[],
   warn: (message: string) => void,
+  /* the line whose description the Description box shows */
+  activeRow: number,
 ) {
   const enterAsTab = useEnterAsTab();
-  /* the line whose Amount led to the Description box */
-  const activeRow = useRef<number | null>(null);
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLElement>) => {
@@ -38,7 +38,6 @@ export function useSupplierLineEnter(
         // an open list only closes
         if (!line || target.getAttribute("aria-expanded") === "true") return;
         e.preventDefault();
-        activeRow.current = null;
         focusAtEnd("txtNote");
         return;
       }
@@ -61,7 +60,6 @@ export function useSupplierLineEnter(
             warn("Amt. Ex. VAT is required.");
             return;
           }
-          activeRow.current = i;
           focusAtEnd("txtDescription");
           return;
         }
@@ -69,8 +67,7 @@ export function useSupplierLineEnter(
 
       if (target.id === "txtDescription") {
         e.preventDefault();
-        const next = activeRow.current === null ? 0 : activeRow.current + 1;
-        activeRow.current = null;
+        const next = activeRow + 1;
         if (next < rows.length) document.getElementById(`lkpAccountID-${next}`)?.focus();
         else focusAtEnd("txtNote");
         return;
@@ -84,12 +81,8 @@ export function useSupplierLineEnter(
 
       enterAsTab(e);
     },
-    [rows, warn, enterAsTab],
+    [rows, warn, activeRow, enterAsTab],
   );
 
-  const reset = useCallback(() => {
-    activeRow.current = null;
-  }, []);
-
-  return { onKeyDown, reset };
+  return { onKeyDown };
 }

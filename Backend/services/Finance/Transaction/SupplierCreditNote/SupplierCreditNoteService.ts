@@ -41,6 +41,7 @@ export interface SupplierCreditNoteRowInput {
   vatSlab?: string;
   vatPercent?: string | number;
   amountExclVat?: string | number;
+  description?: string; // the line's own description (fgldescription)
 }
 
 export interface SaveInput extends DocKeyInput {
@@ -52,7 +53,6 @@ export interface SaveInput extends DocKeyInput {
   miscSupplierId?: string;
   supInvNo: string;
   supInvDate: string; // yyyy-mm-dd
-  glDescription: string;
   note?: string;
   /** SI Entry No.: the Supplier Invoice being credited (optional) */
   siNo?: string;
@@ -208,6 +208,20 @@ const parseKey = (q: Partial<DocKeyInput>): DocKeyInput => {
   return { year, brId, docNo };
 };
 
+/* fgldescription of each saved line, by line no. (GetTL does not return it) */
+const lineDescriptions = async (
+  db: Pick<PoolClient, "query">,
+  coId: string,
+  key: DocKeyInput,
+): Promise<Map<number, string>> => {
+  const r = await db.query(
+    `SELECT fslno, fgldescription FROM dbo.tblsupplierinvoice
+      WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5`,
+    [coId, key.year, key.brId, DOC_TYPE, key.docNo],
+  );
+  return new Map(r.rows.map((x) => [Number(x.fslno), str(x.fgldescription)]));
+};
+
 /* =========================================================
    Get one invoice (GetHD + GetTL); null when it does not exist
 ========================================================= */
@@ -220,10 +234,10 @@ export const getSupplierCreditNote = async (ctx: Ctx, q: Partial<DocKeyInput>) =
     const hd = await readCursor(client, { p_str_mode: "GetHD", ...spKey });
     if (hd.length === 0) return null;
     const tl = await readCursor(client, { p_str_mode: "GetTL", ...spKey });
-    return { h: hd[0], tl };
+    return { h: hd[0], tl, descriptions: await lineDescriptions(client, coId, key) };
   });
   if (!loaded) return null;
-  const { h, tl } = loaded;
+  const { h, tl, descriptions } = loaded;
 
   const ids = tl.map((r) => str(r.fdebitaccountid)).filter(Boolean);
   const names = new Map<string, string>();
@@ -248,7 +262,6 @@ export const getSupplierCreditNote = async (ctx: Ctx, q: Partial<DocKeyInput>) =
       miscSupplierId: str(h.fcashsupplierid),
       supInvNo: str(h.fsupplierinvno),
       supInvDate: h.fsupplierdate ? ymd(h.fsupplierdate) : "",
-      glDescription: str(h.fgldescription),
       note: str(h.finvdescription),
       siNo: str(h.fsino),
     },
@@ -262,6 +275,7 @@ export const getSupplierCreditNote = async (ctx: Ctx, q: Partial<DocKeyInput>) =
       amountExclVat: money(r.famountexclvat),
       vatAmt: money(r.fvatamt),
       amountInclVat: money(r.famountinclvat),
+      description: descriptions.get(Number(r.fslno)) ?? "",
     })),
     totals: {
       excl: money(h.fnetdocamtwovat),
@@ -303,9 +317,6 @@ const validateHeaderAndRows = (input: SaveInput) => {
   if (!isYmd(input.supInvDate))
     throw new ServiceError(400, "Please select 'Sup. Invoice Date'");
 
-  const glDescription = str(input.glDescription).trim();
-  if (glDescription.length > LEN.glDesc)
-    throw new ServiceError(400, `'GL Description' cannot exceed ${LEN.glDesc} characters`);
   const note = str(input.note).trim();
   if (note.length > LEN.invDesc)
     throw new ServiceError(400, `'Refund Note' cannot exceed ${LEN.invDesc} characters`);
@@ -319,8 +330,6 @@ const validateHeaderAndRows = (input: SaveInput) => {
       400,
       "There is no 'Information' for Saving, Please Input the 'Information'.",
     );
-
-  if (!glDescription) throw new ServiceError(400, "Please input 'GL Description'");
 
   const seen = new Set<string>();
   const lines = filled.map((r, i) => {
@@ -340,6 +349,12 @@ const validateHeaderAndRows = (input: SaveInput) => {
     if (!Number.isFinite(vatPer) || vatPer < 0 || vatPer > 100)
       throw new ServiceError(400, `Sl.# : ${slNo} - 'VAT %' must be 0 - 100`);
 
+    const description = str(r.description).trim();
+    if (!description)
+      throw new ServiceError(400, `Sl.# : ${slNo} - Please input 'GL Description'`);
+    if (description.length > LEN.glDesc)
+      throw new ServiceError(400, `Sl.# : ${slNo} - 'GL Description' cannot exceed ${LEN.glDesc} characters`);
+
     const excl = round2(Number(exclStr));
     const vatAmt = round2((excl * vatPer) / 100);
     return {
@@ -347,6 +362,7 @@ const validateHeaderAndRows = (input: SaveInput) => {
       accountId,
       ccId: str(r.ccId).trim(),
       vatSlab: str(r.vatSlab).trim(),
+      description,
       excl,
       vatPer,
       vatAmt,
@@ -360,7 +376,7 @@ const validateHeaderAndRows = (input: SaveInput) => {
     incl: round2(lines.reduce((t, r) => t + r.incl, 0)),
   };
 
-  return { docNo, supplierId, miscId, supInvNo, glDescription, note, siNo, lines, totals };
+  return { docNo, supplierId, miscId, supInvNo, note, siNo, lines, totals };
 };
 
 /* =========================================================
@@ -512,7 +528,7 @@ export const saveSupplierCreditNote = async (ctx: Ctx, input: SaveInput) => {
       p_strstr_cash_supplier_id: v.miscId || null,
       p_str_supplier_inv_no: v.supInvNo,
       p_dtp_supplier_date: input.supInvDate,
-      p_str_gl_description: v.glDescription,
+      p_str_gl_description: v.lines[0].description, // VAT / supplier ledger lines
       p_str_inv_description: v.note,
       p_str_si_no: v.siNo || null,
       p_num_net_doc_amt_wo_vat: v.totals.excl,
@@ -532,6 +548,7 @@ export const saveSupplierCreditNote = async (ctx: Ctx, input: SaveInput) => {
       p_str_debit_account_id: l.accountId,
       p_str_cc_id: l.ccId,
       p_str_vat_slab: l.vatSlab || null,
+      p_str_gl_description: l.description,
       p_num_amount_excl_vat: l.excl,
       p_num_vat_per: l.vatPer,
       p_num_vat_amount: l.vatAmt,
@@ -703,6 +720,8 @@ export const removeSupplierCreditNoteLine = async (
   if (tl.length === 1)
     throw new ServiceError(400, "A credit note must have at least one line; delete the credit note instead");
 
+  const descriptions = await lineDescriptions(client, coId, { year, brId, docNo });
+
   /* the remaining lines, renumbered 1..n */
   const rest = tl
     .filter((r) => Number(r.fslno) !== slNo)
@@ -715,6 +734,7 @@ export const removeSupplierCreditNoteLine = async (
         accountId: str(r.fdebitaccountid),
         ccId: str(r.fccid),
         vatSlab: str(r.fvatslab),
+        description: descriptions.get(Number(r.fslno)) ?? "",
         vatPer: round2(num(r.fvatper)),
         excl,
         vatAmt,
@@ -743,7 +763,7 @@ export const removeSupplierCreditNoteLine = async (
     p_strstr_cash_supplier_id: str(h.fcashsupplierid) || null,
     p_str_supplier_inv_no: str(h.fsupplierinvno),
     p_dtp_supplier_date: h.fsupplierdate ? ymd(h.fsupplierdate) : null,
-    p_str_gl_description: str(h.fgldescription),
+    p_str_gl_description: rest[0].description,
     p_str_inv_description: str(h.finvdescription),
     p_str_si_no: str(h.fsino) || null,
     p_num_net_doc_amt_wo_vat: totals.excl,
@@ -761,6 +781,7 @@ export const removeSupplierCreditNoteLine = async (
     p_str_debit_account_id: l.accountId,
     p_str_cc_id: l.ccId,
     p_str_vat_slab: l.vatSlab || null,
+    p_str_gl_description: l.description,
     p_num_amount_excl_vat: l.excl,
     p_num_vat_per: l.vatPer,
     p_num_vat_amount: l.vatAmt,

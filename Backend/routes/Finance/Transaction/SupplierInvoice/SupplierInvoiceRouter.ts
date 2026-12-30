@@ -16,6 +16,9 @@ import {
   saveSupplierInvoice,
 } from "../../../../controller/Finance/Transaction/SupplierInvoice/SupplierInvoiceController.js";
 
+import { attachmentContext } from "../../../../middleware/attachmentContext.js";
+import { getAttachmentFile, getAttachments, saveAttachments } from "../../../../controller/common/AttachementController.js";
+
 const router = express.Router();
 
 router.use(authenticate);
@@ -35,5 +38,10 @@ router.post("/", saveSupplierInvoice);
 router.delete("/", deleteSupplierInvoice);
 router.delete("/line", deleteSupplierInvoiceLine);
 router.post("/post", postSupplierInvoice);
+
+// attachments (shared with Receipt / Payment / Journal), SINV only
+router.get("/attachments", attachmentContext("SINV"), getAttachments);
+router.get("/attachments/file", attachmentContext("SINV"), getAttachmentFile);
+router.post("/attachments/save", attachmentContext("SINV"), saveAttachments);
 
 export default router;

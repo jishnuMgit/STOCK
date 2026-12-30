@@ -32,6 +32,9 @@ import ActionButton from "../../components/common/ActionButton";
 import AuditInfo from "../../components/common/AuditInfo";
 import Header from "../../components/common/Header";
 import { useSupplierLineEnter } from "../../hooks/useSupplierLineEnter";
+import { SUPPLIER_CREDIT_NOTE_DOC_TYPE } from "../../hooks/useSupplierCreditNote";
+import { useDocAttachments } from "../../hooks/useDocAttachments";
+import AttachPopup from "../../components/common/AttachPopup";
 import { useInitialFocus } from "../../hooks/useInitialFocus";
 import { Plus, X } from "lucide-react";
 import Select, { type SelectInstance } from "react-select";
@@ -551,6 +554,8 @@ const SupplierCreditNotePage: React.FC = () => {
   const [header, setHeader] = useState<SupplierCreditNoteHeader>(emptyHeader);
   const [rows, setRows] = useState<SupplierCreditNoteRow[]>(createRows);
   const [mode, setMode] = useState<"S" | "M">("S");
+  /* as Receipt: the Description box belongs to the selected line */
+  const [activeRow, setActiveRow] = useState(0);
   const [audit, setAudit] = useState({ savedBy: "", modifiedBy: "" });
   const [branches, setBranches] = useState<Option[]>([]);
   const [suppliers, setSuppliers] = useState<PartyLookup[]>([]);
@@ -843,6 +848,16 @@ const SupplierCreditNotePage: React.FC = () => {
     [],
   );
 
+  /* the Description box writes to the selected line only (amounts are not recalculated) */
+  const handleDescriptionChange = useCallback(
+    (description: string) => {
+      setRows((prev) =>
+        prev.map((row, i) => (i === activeRow ? { ...row, description } : row)),
+      );
+    },
+    [activeRow],
+  );
+
   /* the account brings its name into the line */
   const handleAccountChange = useCallback(
     (index: number, accountId: string) => {
@@ -923,6 +938,7 @@ const SupplierCreditNotePage: React.FC = () => {
   const handleClear = useCallback(async () => {
     setHeader(emptyHeader());
     setRows(createRows());
+    setActiveRow(0);
     setMode("S");
     setAudit({ savedBy: "", modifiedBy: "" });
     askedSiNoRef.current = "";
@@ -932,11 +948,10 @@ const SupplierCreditNotePage: React.FC = () => {
   }, [getDefaults]);
 
   /* Enter in the lines, Description and Note */
-  const lineEnter = useSupplierLineEnter(rows, notify.warning);
+  const lineEnter = useSupplierLineEnter(rows, notify.warning, activeRow);
 
   /* Clear button: clear, then put the cursor at the end of the No. field (nothing selected) */
   const handleClearClick = useCallback(async () => {
-    lineEnter.reset();
     await handleClear();
     // after the page has been drawn with the cleared form and the next no.
     window.setTimeout(() => {
@@ -944,7 +959,7 @@ const SupplierCreditNotePage: React.FC = () => {
       el?.focus();
       el?.setSelectionRange(el.value.length, el.value.length);
     }, 0);
-  }, [handleClear, lineEnter.reset]);
+  }, [handleClear]);
 
   /* set when the user types in Entry No. / SI Entry No.: only then is leaving the field a lookup */
   const docNoTyped = useRef(false);
@@ -963,6 +978,7 @@ const SupplierCreditNotePage: React.FC = () => {
     }
 
     if (found) {
+      setActiveRow(0);
       setHeader(found.header);
       setRows([
         ...found.rows,
@@ -983,6 +999,7 @@ const SupplierCreditNotePage: React.FC = () => {
     if (mode === "M") {
       setHeader({ ...emptyHeader(), brId: header.brId, docNo: header.docNo });
       setRows(createRows());
+      setActiveRow(0);
       setAudit({ savedBy: "", modifiedBy: "" });
     }
     setMode("S");
@@ -1111,12 +1128,12 @@ const SupplierCreditNotePage: React.FC = () => {
         document.getElementById(`lkpVatSlab-${i}`)?.focus();
         return;
       }
-    }
-
-    if (!header.glDescription.trim()) {
-      notify.warning("Please input 'GL Description'");
-      document.getElementById("txtDescription")?.focus();
-      return;
+      if (!row.description.trim()) {
+        notify.warning(`Line : ${slNo} - Please input 'GL Description'`);
+        setActiveRow(i);
+        document.getElementById("txtDescription")?.focus();
+        return;
+      }
     }
 
     try {
@@ -1183,9 +1200,22 @@ const SupplierCreditNotePage: React.FC = () => {
     notify.warning("Print JV is not connected yet");
   }, [notify]);
 
-  const handleAttach = useCallback(() => {
-    notify.warning("Attach is not connected yet");
-  }, [notify]);
+  /* attachments of the saved document, as Receipt / Payment */
+  const [showAttach, setShowAttach] = useState(false);
+  const docAttach = useDocAttachments("/supplier-credit-note");
+
+  const handleAttach = useCallback(async () => {
+    if (mode !== "M" || !header.brId || !header.docNo.trim()) {
+      notify.warning("Save the supplier credit note before attaching documents.");
+      return;
+    }
+    try {
+      await docAttach.load(header.brId, SUPPLIER_CREDIT_NOTE_DOC_TYPE, header.docNo.trim());
+      setShowAttach(true);
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : "Unable to load attachments.");
+    }
+  }, [mode, header.brId, header.docNo, docAttach.load, notify]);
 
   /* VB cmdPost_Click: only a saved document can be posted */
   const handlePost = useCallback(async () => {
@@ -1226,14 +1256,14 @@ const SupplierCreditNotePage: React.FC = () => {
   });
   useEffect(() => {
     shortcutRef.current = {
-      printing: printData !== null,
+      printing: printData !== null || showAttach, // no page shortcuts behind a popup
       mode,
       loading,
       handleSave,
       handleDelete,
       handlePrint,
     };
-  }, [mode, loading, handleSave, handleDelete, handlePrint, printData]);
+  }, [mode, loading, handleSave, handleDelete, handlePrint, printData, showAttach]);
 
   const shortcutBusyRef = useRef(false);
 
@@ -1561,7 +1591,9 @@ const SupplierCreditNotePage: React.FC = () => {
                   {rows.map((row, i) => (
                     <div
                       key={i}
-                      className={`group grid ${COLS} h-8 focus-within:bg-[#f1fbf6]`}
+                      onFocus={() => setActiveRow(i)}
+                      onClick={() => setActiveRow(i)}
+                      className={`group grid ${COLS} h-8 focus-within:bg-[#f1fbf6] ${i === activeRow ? "bg-[#f1fbf6]" : ""}`}
                     >
                       {/* sl # */}
                       <div
@@ -1734,10 +1766,8 @@ const SupplierCreditNotePage: React.FC = () => {
                 maxLength={40}
                 className={inputCls}
                 style={{ width: "calc(100% - 426px)" }}
-                value={header.glDescription}
-                onChange={(e) =>
-                  handleHeaderChange("glDescription", e.target.value)
-                }
+                value={rows[activeRow]?.description ?? ""}
+                onChange={(e) => handleDescriptionChange(e.target.value)}
               />
             </div>
 
@@ -1840,6 +1870,15 @@ const SupplierCreditNotePage: React.FC = () => {
           </footer>
 
         </main>
+        {showAttach && (
+          <AttachPopup
+            headerName="Supplier Credit Note Attach"
+            attachments={docAttach.attachments}
+            loadAttachmentFile={docAttach.loadFile(header.brId, SUPPLIER_CREDIT_NOTE_DOC_TYPE, header.docNo.trim())}
+            onSave={docAttach.save(header.brId, SUPPLIER_CREDIT_NOTE_DOC_TYPE, header.docNo.trim())}
+            onClose={() => setShowAttach(false)}
+          />
+        )}
 
         {/* outside the isolated <main>: inside it this overlay could never rise above the top nav menu (z-30) */}
         {dialog}
