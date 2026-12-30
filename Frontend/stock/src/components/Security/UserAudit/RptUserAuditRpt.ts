@@ -83,12 +83,29 @@ const PAGE_MM = 272;
 export const TABLE_MM = COLUMN_MM.reduce((sum, mm) => sum + mm, 0);
 export const PRINT_SCALE = Math.min(1, PAGE_MM / TABLE_MM);
 
-export const buildHtml = (r: PrintReport) => {
-  const body = groupByUser(r.rows)
-    .map(
-      (group) => `<tr><td colspan="7" class="user">User ID&nbsp; : &nbsp;<b>${esc(group.txtUserID)}</b></td></tr>
-    ${group.items.map((row, index) => lineHtml(row, index + 1)).join("\n    ")}`
-    )
+const COLUMN_LABELS = `<tr>
+      <th class="c">Line</th><th>Year</th><th>Document No./Key ID</th>
+      <th>Screen</th><th class="narrow">Action</th><th class="narrow">Date</th><th>Note</th>
+    </tr>`;
+
+// Print Preview only: the top of the next printed page - a dashed line, the heading, "Page x of y" and the column labels
+const pageTopHtml = (r: PrintReport, page: number, pages: number) => `<tr><td colspan="7" style="border:0;border-bottom:1px dashed #9aa4b2;height:20px"></td></tr>
+    <tr><td colspan="7" class="co"   style="border:0;padding-top:14px">${esc(r.txtCompanyName)}</td></tr>
+    <tr><td colspan="7" class="head" style="border:0">${esc(periodHeading(r))}</td></tr>
+    <tr><td colspan="7" style="border:0;text-align:right;font-size:11px;padding:0 12px 4px 0">Page ${page} of ${pages}</td></tr>
+    ${COLUMN_LABELS}`;
+
+// pageStarts (the Print Preview): the lines a new printed page starts at, from userAuditPageStarts (RptUserAuditPdf.ts)
+export const buildHtml = (r: PrintReport, pageStarts: number[] = []) => {
+  const lines = groupByUser(r.rows).flatMap((group) => [
+    `<tr><td colspan="7" class="user">User ID&nbsp; : &nbsp;<b>${esc(group.txtUserID)}</b></td></tr>`,
+    ...group.items.map((row, index) => lineHtml(row, index + 1)),
+  ]);
+  const body = lines
+    .map((line, index) => {
+      const page = pageStarts.indexOf(index) + 2;
+      return page > 1 ? `${pageTopHtml(r, page, pageStarts.length + 1)}\n    ${line}` : line;
+    })
     .join("\n    ");
 
   return `<!doctype html>
@@ -122,10 +139,7 @@ export const buildHtml = (r: PrintReport) => {
     <tr><td colspan="7" class="co"   style="border:0">${esc(r.txtCompanyName)}</td></tr>
     <tr><td colspan="7" class="head" style="border:0">${esc(periodHeading(r))}</td></tr>
     <tr><td colspan="7" class="pagerow" style="border:0"></td></tr>
-    <tr>
-      <th class="c">Line</th><th>Year</th><th>Document No./Key ID</th>
-      <th>Screen</th><th class="narrow">Action</th><th class="narrow">Date</th><th>Note</th>
-    </tr>
+    ${COLUMN_LABELS}
   </thead>
   <tbody>
     ${body}
