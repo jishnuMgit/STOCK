@@ -408,7 +408,7 @@ export function buildCSBeginningBalanceAuditNote(
 
 /* ---------------------------------------------------------
    PRINT (the old rptCustBeginningBalancePrint): the company, the customer/supplier and
-   the saved lines - Branch (its name), Document No. (fdoctypeno), Date, Debit, Credit, Description.
+   the saved lines - Branch (its name), Document No. (as typed, fdocno), Date, Debit, Credit, Description.
 --------------------------------------------------------- */
 
 export type CSBeginningBalancePrintLine = Omit<CSBeginningBalanceLine, "fbrid"> & { fbrname: string };
@@ -469,8 +469,6 @@ export async function getCSBeginningBalancePrintService(
     },
     lines: saved.lines.map(({ fbrid, ...line }) => ({
       ...line,
-      // the print's Document No.; a row without it gets "BG/<Document No.>", as the General Ledger does
-      fdoctypeno: String(line.fdoctypeno ?? "").trim() || `BG/${line.fdocno}`,
       fbrname: branchName.get(String(fbrid).trim()) || String(fbrid).trim(),
     })),
   };

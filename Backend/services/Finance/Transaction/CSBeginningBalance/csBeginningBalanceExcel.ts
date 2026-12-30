@@ -92,7 +92,7 @@ export const buildCSBeginningBalanceWorkbook = async (
     totalDebit += debit;
     totalCredit += credit;
 
-    const row = ws.addRow([line.fbrname, line.fdoctypeno ?? "", showDate(line.fdate), debit, credit, line.fdescription ?? ""]);
+    const row = ws.addRow([line.fbrname, line.fdocno, showDate(line.fdate), debit, credit, line.fdescription ?? ""]);
 
     row.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.border = thin;

@@ -13,7 +13,7 @@ import { documentPrintCss } from "../../common/reportStyle";
 // one line of the report (names = the server's response keys)
 export type PrintRow = {
   txtBranchName: string;
-  txtDocTypeNo: string;
+  txtDocNo: string;
   dtpDate: string | null;
   txtDebit: string;
   txtCredit: string;
@@ -69,7 +69,7 @@ export const balanceText = (totals: { debit: number; credit: number }) => {
 
 const rowHtml = (row: PrintRow) => `<tr>
       <td>${esc(row.txtBranchName)}</td>
-      <td class="wrap">${esc(row.txtDocTypeNo)}</td>
+      <td class="wrap">${esc(row.txtDocNo)}</td>
       <td>${esc(formatDate(row.dtpDate))}</td>
       <td class="r">${formatAmount(Number(row.txtDebit))}</td>
       <td class="r">${formatAmount(Number(row.txtCredit))}</td>
