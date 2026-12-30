@@ -38,6 +38,8 @@ export interface DebitNoteLineInput {
   description?: string;
   taxableAmt?: string | number;
   vatPercent?: string | number;
+  /** as on the screen: a typed Incl. VAT can differ by 0.01 from Excl. + VAT % */
+  amountInclVat?: string | number;
 }
 
 export interface SaveInput extends DocKeyInput {
@@ -302,6 +304,8 @@ export const getDebitNote = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
         description: str(r.fdescription),
         taxableAmt: num(r.ftaxableamt).toFixed(2),
         vatPercent: String(num(r.fvatper)),
+        vatAmt: num(r.fvatamt).toFixed(2),
+        amountInclVat: num(r.fdebit).toFixed(2),
       })),
       posted: h.fpost === true,
       savedBy: stamp(h.fcuserid, h.fcuserdate),
@@ -366,9 +370,14 @@ const validate = (input: SaveInput) => {
 
     const taxable = round2(num(r.taxableAmt));
     const vatPer = Number(vatText);
-    const vatAmt = round2((taxable * vatPer) / 100);
-    const incl = round2(taxable + vatAmt);
     if (taxable <= 0) throw bad("Amount should be greater than '0'.");
+    /* VAT Amt = Incl. - Excl.; it may be off the VAT % by one rounding step, never at 0% */
+    const computed = round2((taxable * vatPer) / 100);
+    const givenIncl = str(r.amountInclVat).trim();
+    const incl = givenIncl === "" ? round2(taxable + computed) : round2(num(givenIncl));
+    const vatAmt = round2(incl - taxable);
+    if (Math.abs(vatAmt - computed) > (vatPer ? 0.011 : 0.001))
+      throw bad("'Amt. In. VAT' does not match 'Amt. Ex. VAT' and 'VAT %'");
     return { slNo, documentNo, description, taxable, vatPer, vatAmt, incl };
   });
 

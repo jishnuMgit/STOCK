@@ -1,6 +1,6 @@
 // RptBalConfirmationRpt.ts
 // The printed Balance Confirmation (port of rptCustomerBalanceRpt): A4 PORTRAIT, one confirmation letter per customer,
-// each on a page of its own: the company logo, Date / Messrs / P.O. Box, the letter, the reply slip.
+// each on a page of its own: the company logo, Date / Messrs / Address, the letter, the reply slip.
 // The positions are the ones of the VB report (its unit is 1/100 inch: header band 225, letter body 684 high), in Times New Roman.
 // buildHtml is used by the print preview; printBalConfirmationReport sends the report to the printer (browser print
 // dialog, hidden iframe - no pop-up).
@@ -44,17 +44,21 @@ export const auditorOf = (r: PrintReport) => ({
   email: (r.auditor?.email ?? "").trim(),
 });
 export const LINE = "_".repeat(82);
+export const EMAIL_LABEL = "Email\u00a0:\u00a0"; // non-breaking: the label stays on the line of its address
 
 // positions of the VB report, in its units (1/100 inch)
-export const HEADER_H = 225; // the page header band: logo + Date / Messrs / P.O. Box
-export const BODY_H = 560.375; // the letter body (detail band): 40 units taller than the VB report, for the signature / date rows moved down
+export const HEADER_H = 225; // the page header band: logo + Date / Messrs / Address
+export const BODY_H = 575.375; // the letter body (detail band): taller than the VB report, for the signature / date rows moved down and apart
 export const WIDTH = 731; // the whole printable width (A4 8.27in - 0.75in left - 0.2in right margin): the letter, its rows and the letterhead all use it
 export const LOGO = { y: 15, w: 154, h: 100 }; // centred (39 mm wide, as the Receipt E-Print logo)
 export const HEADER_W = WIDTH; // the letterhead uses the same full width
 export const HDR_TOP = 5; // the letterhead block starts a little higher than the logo of the PDF: a long company name wraps in the narrow printed column and must stay clear of the Date line
 export const SIGN_SHIFT = 40; // the bottom Date / Signature / Name of client rows, moved down for the physical signature
-export const ADDRESS_TOP = 125; // the Date / Messrs / P.O. Box table, in the header band
+export const ADDRESS_TOP = 125; // the Date / Messrs / Address table, in the header band
 export const ROW = 25;
+export const SECOND_RULE = 455.375; // the lower of the two lines for exceptions (the upper one is at 420.375)
+export const SIGN_GAP = 40; // from the Signature row down to the Name of client row
+export const SIGN_INSET = 40; // Signature / Name of client end this far left of the right edge
 
 const u = (n: number) => `${(n / 100).toFixed(3)}in`;
 
@@ -92,27 +96,27 @@ const letterHtml = (r: PrintReport, l: BalConfirmationLetter, last: boolean) => 
   <div class="addr" style="top:${u(ADDRESS_TOP)}">
     <div class="ar"><span class="k">Date</span><span class="c">:</span><span class="v">${date}</span></div>
     <div class="ar"><span class="k">Messrs</span><span class="c">:</span><span class="v"><b>${esc(l.accountName)}</b></span></div>
-    <div class="ar"><span class="k">P.O. Box</span><span class="c">:</span><span class="v">${esc(l.address)}</span></div>
+    <div class="ar"><span class="k">Address</span><span class="c">:</span><span class="v">${esc(l.address)}</span></div>
   </div>
 
   ${row(b + 0, `<b>Subject : Balance Confirmation Letter</b>`)}
   ${row(b + 40, `Dear Sir,`)}
 
-  ${para(b + 80, `In connection with the regular annual examination of our accounts, please confirm directly to our auditors,${aud.name ? ` <b>${esc(aud.name)} ,</b>` : ""} ${aud.email ? `<b>Email:- ${esc(aud.email)}</b> ` : ""}the correctness of the balance of your account with us <b>${cur}</b> <span class="amt"><b>${bal}</b></span> as at ${date} .`)}
+  ${para(b + 80, `In connection with the regular annual examination of our accounts, please confirm directly to our auditors,${aud.name ? ` <b>${esc(aud.name)} ,</b>` : ""} ${aud.email ? `<b>${EMAIL_LABEL}${esc(aud.email)}</b> ` : ""}the correctness of the balance of your account with us <b>${cur}</b> <span class="amt"><b>${bal}</b></span> as at ${date} .`)}
 
   ${para(b + 155, `This is not a request for payment, but we would be grateful if you could reply as soon as possible as the information is needed for audit purposes.`)}
 
   ${row(b + 225.375, `(Signed)`, `width:${u(110.4167)};text-align:center`)}
   ${rule(b + 265.375)}
   ${aud.name ? row(b + 300.375, `<b>To :   ${esc(aud.name)}</b>`) : ""}
-  ${aud.email ? row(b + 325.375, `<b>Email:- ${esc(aud.email)}</b>`) : ""}
+  ${aud.email ? row(b + 325.375, `<b>${EMAIL_LABEL}${esc(aud.email)}</b>`) : ""}
 
   ${para(b + 375.375, `The balance of <b>${cur}</b> <span class="amt"><b>${bal}</b></span> shown as owed by us as on ${date} is correct, with the following exceptions:`)}
   ${rule(b + 420.375)}
-  ${rule(b + 445.375)}
+  ${rule(b + SECOND_RULE)}
 
-  ${row(b + 470.375 + SIGN_SHIFT, `<span>Date :_______________</span><span><span>Signature : </span><span>__________________</span></span>`, "display:flex;justify-content:space-between", "full")}
-  ${row(b + 495.375 + SIGN_SHIFT, `<span></span><span><span>Name of client : </span><span>__________________</span></span>`, "display:flex;justify-content:space-between", "full")}
+  ${row(b + 470.375 + SIGN_SHIFT, `<span>Date :_______________</span><span style="margin-right:${u(SIGN_INSET)}"><span>Signature : </span><span>__________________</span></span>`, "display:flex;justify-content:space-between", "full")}
+  ${row(b + 470.375 + SIGN_SHIFT + SIGN_GAP, `<span></span><span style="margin-right:${u(SIGN_INSET)}"><span>Name of client : </span><span>__________________</span></span>`, "display:flex;justify-content:space-between", "full")}
 </section>`;
 };
 
