@@ -1,29 +1,28 @@
-
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import Header from "../../../components/common/Header";
+import "../../../components/Transaction/Receipt/save/commanReceipt.css";
 
-
-import {
-  LocalizationProvider,
-} from "@mui/x-date-pickers/LocalizationProvider";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
-import { CustomTableSelect, type TableSelectOption } from "../../../components/common/CommonTableSelect";
+import CommonTableSelect, {
+  type TableSelectOption,
+} from "../../../components/common/CommonTableSelect";
 
 dayjs.extend(customParseFormat);
 
 type Option = TableSelectOption;
 
-type AssetSettingRow = {
-  id: number;
-  assetAccount: Option | null;
-  accumulatedDepreciationAccount: Option | null;
-  depreciationExpenseAccount: Option | null;
-};
+type AccountField =
+  | "assetAccount"
+  | "accumulatedDepreciationAccount"
+  | "depreciationExpenseAccount";
+
+type AssetSettingRow = { id: number } & Record<AccountField, Option | null>;
 
 const DATE_FORMAT = "DD-MM-YYYY";
 
@@ -35,26 +34,29 @@ const DATE_FORMAT = "DD-MM-YYYY";
 const accountOptions: Option[] = [
   { value: "1001", label: "1001 - Fixed Assets", accountName: "Fixed Assets" },
   { value: "1002", label: "1002 - Furniture", accountName: "Furniture" },
-  {
-    value: "1003",
-    label: "1003 - Computer Equipment",
-    accountName: "Computer Equipment",
-  },
-  {
-    value: "2001",
-    label: "2001 - Accumulated Depreciation",
-    accountName: "Accumulated Depreciation",
-  },
-  {
-    value: "3001",
-    label: "3001 - Depreciation Expense",
-    accountName: "Depreciation Expense",
-  },
+  { value: "1003", label: "1003 - Computer Equipment", accountName: "Computer Equipment" },
+  { value: "2001", label: "2001 - Accumulated Depreciation", accountName: "Accumulated Depreciation" },
+  { value: "3001", label: "3001 - Depreciation Expense", accountName: "Depreciation Expense" },
 ];
 
 const accountColumns = [
   { key: "accountName", label: "Account Name", width: "1fr" },
   { key: "value", label: "Account ID", width: "100px", align: "right" as const },
+];
+
+// The three account columns of the grid
+const accountFields: { field: AccountField; inputId: string; title: string }[] = [
+  { field: "assetAccount", inputId: "assetAccount", title: "Asset Account" },
+  {
+    field: "accumulatedDepreciationAccount",
+    inputId: "accumulatedAccount",
+    title: "Accumulated Depreciation Account",
+  },
+  {
+    field: "depreciationExpenseAccount",
+    inputId: "expenseAccount",
+    title: "Depreciation Expense Account",
+  },
 ];
 
 // ==================================================
@@ -71,30 +73,13 @@ const AppDatePicker: React.FC<{
     <DatePicker
       value={value ? dayjs(value, DATE_FORMAT) : null}
       onChange={(newValue) => {
-        onChange(
-          newValue?.isValid()
-            ? newValue.format(DATE_FORMAT)
-            : "",
-        );
+        onChange(newValue?.isValid() ? newValue.format(DATE_FORMAT) : "");
       }}
       format={DATE_FORMAT}
       slotProps={{
-        textField: {
-          id,
-          fullWidth: true,
-        },
-        openPickerButton: {
-          sx: {
-            padding: "2px",
-            margin: 0,
-          },
-        },
-        inputAdornment: {
-          sx: {
-            margin: 0,
-            padding: 0,
-          },
-        },
+        textField: { id, fullWidth: true },
+        openPickerButton: { sx: { padding: "2px", margin: 0 } },
+        inputAdornment: { sx: { margin: 0, padding: 0 } },
       }}
       sx={{
         width: "100%",
@@ -119,94 +104,70 @@ const AppDatePicker: React.FC<{
           height: "20px",
           padding: "2px",
         },
-        "& .MuiSvgIcon-root": {
-          fontSize: "14px",
-        },
+        "& .MuiSvgIcon-root": { fontSize: "14px" },
         "& .MuiPickersOutlinedInput-notchedOutline": {
           borderColor: "#B7C7D7 !important",
         },
         "& .MuiPickersInputBase-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline":
-        {
-          borderColor: "#91a7bb !important",
-          borderWidth: "1px",
-        },
+          {
+            borderColor: "#91a7bb !important",
+            borderWidth: "1px",
+          },
       }}
     />
   </LocalizationProvider>
 );
 
 // ==================================================
-// ACTION BUTTON
-// ==================================================
-
-const ActionButton: React.FC<{
-  children: React.ReactNode;
-  onClick: () => void;
-  className?: string;
-}> = ({ children, onClick, className = "" }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className={`h-9 min-w-20 btn-style whitespace-nowrap ${className}`}
-  >
-    {children}
-  </button>
-);
-
-// ==================================================
 // INITIAL ROWS
 // ==================================================
 
+const createRow = (id: number): AssetSettingRow => ({
+  id,
+  assetAccount: null,
+  accumulatedDepreciationAccount: null,
+  depreciationExpenseAccount: null,
+});
+
 const createInitialRows = (): AssetSettingRow[] =>
-  Array.from({ length: 13 }, (_, index) => ({
-    id: index + 1,
-    assetAccount: null,
-    accumulatedDepreciationAccount: null,
-    depreciationExpenseAccount: null,
-  }));
+  Array.from({ length: 13 }, (_, index) => createRow(index + 1));
 
 // ==================================================
 // MAIN COMPONENT
 // ==================================================
 
 const AssetSettingPage: React.FC = () => {
-  const [rows, setRows] = useState<AssetSettingRow[]>(
-    createInitialRows,
-  );
+  const [rows, setRows] = useState<AssetSettingRow[]>(createInitialRows);
+  const [depreciationStartDate, setDepreciationStartDate] = useState("");
+  const [depreciationGenStartDate, setDepreciationGenStartDate] = useState("");
 
-  const [depreciationStartDate, setDepreciationStartDate] =
-    useState("");
+  // Current row
+  const [activeRow, setActiveRow] = useState<number>(1);
+  // true while the current pointer press started in the table or one of its menus
+  const pointerInTableRef = useRef(false);
 
-  const [depreciationGenStartDate, setDepreciationGenStartDate] =
-    useState("");
+  useEffect(() => {
+    const handleOutsideClick = () => {
+      if (pointerInTableRef.current) {
+        pointerInTableRef.current = false;
+        return;
+      }
+      setActiveRow(1);
+    };
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+    return () => document.removeEventListener("pointerdown", handleOutsideClick);
+  }, []);
 
   // Update individual table cell
   const handleCellChange = (
     rowId: number,
-    field: keyof Omit<AssetSettingRow, "id">,
+    field: AccountField,
     value: Option | null,
   ) => {
     setRows((prev) =>
-      prev.map((row) =>
-        row.id === rowId
-          ? { ...row, [field]: value }
-          : row,
-      ),
+      prev.map((row) => (row.id === rowId ? { ...row, [field]: value } : row)),
     );
-  };
-
-  // Add another row
-  //@ts-ignore
-  const handleAddRow = () => {
-    setRows((prev) => [
-      ...prev,
-      {
-        id: Math.max(0, ...prev.map((row) => row.id)) + 1,
-        assetAccount: null,
-        accumulatedDepreciationAccount: null,
-        depreciationExpenseAccount: null,
-      },
-    ]);
   };
 
   // Save
@@ -225,184 +186,93 @@ const AssetSettingPage: React.FC = () => {
     console.log("Asset Setting:", data);
   };
 
-
   return (
     <div className="pt-6 min-h-full w-full bg-white px-1 pb-1 sm:px-2 sm:pb-2">
-
-      <main className="mx-auto w-full max-w-275 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
-
+      <main className="receipt-screen mx-auto w-full max-w-275 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
         <Header Name="Map Asset Accounts" />
 
         <section className="px-2.5 pb-3 pt-2">
-
           {/* TABLE */}
+          <div
+            className="receipt-table-wrapper"
+            onPointerDownCapture={() => {
+              // also fires for the portaled menus, because React events bubble through portals
+              pointerInTableRef.current = true;
+            }}
+          >
+            <table className="receipt-table">
+              <colgroup>
+                <col style={{ width: "24px" }} />
+                <col style={{ width: "33%" }} />
+                <col style={{ width: "33%" }} />
+                <col style={{ width: "33%" }} />
+              </colgroup>
 
-          <div className="h-125.7 w-full overflow-auto border border-[#B7ECD0]">
-
-            <table className="w-full min-w-180 table-fixed border-collapse">
-
-              <thead className="sticky top-0 z-10 bg-[#EEFBF4]">
-
-                <tr className="h-6">
-
-                  <th className="w-5 border border-[#B7ECD0] bg-[#f8f9fc]" />
-
-                  <th className="w-[33%] border border-[#B7ECD0] px-1 text-left text-[12px] font-normal text-[#172b43]">
-                    Asset Account
-                  </th>
-
-                  <th className="w-[33%] border border-[#B7ECD0] px-1 text-left text-[12px] font-normal text-[#172b43]">
-                    Accumulated Depreciation Account
-                  </th>
-
-                  <th className="w-[33%] border border-[#B7ECD0] px-1 text-left text-[12px] font-normal text-[#172b43]">
-                    Depreciation Expense Account
-                  </th>
-
+              <thead>
+                <tr>
+                  <th />
+                  {accountFields.map(({ field, title }) => (
+                    <th key={field} className="text-left">
+                      {title}
+                    </th>
+                  ))}
                 </tr>
-
               </thead>
 
               <tbody>
-
-                {rows.map((row, index) => (
-
+                {rows.map((row) => (
                   <tr
                     key={row.id}
-                    className="h-7.5 bg-[#fbfcfd] hover:bg-[#f3f7ff]"
+                    onClick={() => setActiveRow(row.id)}
+                    className={activeRow === row.id ? "receipt-row-selected" : ""}
                   >
-
                     {/* ROW INDICATOR */}
-
-                    <td className="border-r border-b border-[#B7ECD0] bg-white text-center text-[10px] text-gray-500">
-                      {index === 0 ? "▶" : ""}
+                    <td className="serial-cell">
+                      {activeRow === row.id ? "▶" : ""}
                     </td>
 
-                    {/* ASSET ACCOUNT */}
-
-                    <td className="border-r border-b border-[#B7ECD0] p-0">
-                      <CustomTableSelect
-                        inputId={`assetAccount-${row.id}`}
-                        options={accountOptions}
-                        value={row.assetAccount}
-                        onChange={(option) =>
-                          handleCellChange(
-                            row.id,
-                            "assetAccount",
-                            option,
-                          )
-                        }
-                        columns={accountColumns}
-                        width="100%"
-                        menuWidth="129%"
-                        controlHeight={26}
-                        menuPortalTarget={
-                          typeof document !== "undefined"
-                            ? document.body
-                            : undefined
-                        }
-
-                        isSearchable
-                        placeholder=""
-                      />
-                    </td>
-
-                    {/* ACCUMULATED DEPRECIATION ACCOUNT */}
-
-                    <td className="border-r border-b border-[#B7ECD0] p-0">
-                      <CustomTableSelect
-                        inputId={`accumulatedAccount-${row.id}`}
-                        options={accountOptions}
-                        value={row.accumulatedDepreciationAccount}
-                        onChange={(option) =>
-                          handleCellChange(
-                            row.id,
-                            "accumulatedDepreciationAccount",
-                            option,
-                          )
-                        }
-                        columns={accountColumns}
-                        width="100%"
-                        menuWidth="129%"
-                        controlHeight={26}
-                        menuPortalTarget={
-                          typeof document !== "undefined"
-                            ? document.body
-                            : undefined
-                        }
-
-                        isSearchable
-                        placeholder=""
-                      />
-                    </td>
-
-                    {/* DEPRECIATION EXPENSE ACCOUNT */}
-
-                    <td className="border-r border-b border-[#B7ECD0] p-0">
-                      <CustomTableSelect
-                        inputId={`expenseAccount-${row.id}`}
-                        options={accountOptions}
-                        value={row.depreciationExpenseAccount}
-                        onChange={(option) =>
-                          handleCellChange(
-                            row.id,
-                            "depreciationExpenseAccount",
-                            option,
-                          )
-                        }
-                        columns={accountColumns}
-                        width="100%"
-                        menuWidth="129%"
-                        controlHeight={26}
-                        menuPortalTarget={
-                          typeof document !== "undefined"
-                            ? document.body
-                            : undefined
-                        }
-
-                        isSearchable
-                        placeholder=""
-                      />
-                    </td>
-
+                    {accountFields.map(({ field, inputId }) => (
+                      <td key={field}>
+                        <CommonTableSelect
+                          inputId={`${inputId}-${row.id}`}
+                          options={accountOptions}
+                          value={row[field]}
+                          onChange={(option) =>
+                            handleCellChange(row.id, field, option)
+                          }
+                          onMenuOpen={() => setActiveRow(row.id)}
+                          showArrow={activeRow === row.id}
+                          columns={accountColumns}
+                          placeholder=""
+                          width="100%"
+                          menuWidth="450px"
+                          menuMaxHeight="260px"
+                          controlHeight={27}
+                          controlFontSize="12px"
+                          borderColor="transparent"
+                          hoverBorderColor="transparent"
+                          menuPlacement="auto"
+                          menuPortalTarget={
+                            typeof document !== "undefined"
+                              ? document.body
+                              : undefined
+                          }
+                          listLook="receipt"
+                          valueKey="value"
+                          isSearchable
+                          isClearable={false}
+                        />
+                      </td>
+                    ))}
                   </tr>
-
                 ))}
-
-                {/* NEW ROW */}
-
-                {/* <tr className="h-[26px] bg-[#fbfcfd]">
-
-                  <td className="border-r border-b border-[#B7ECD0] bg-white text-center text-[11px] text-gray-500">
-                    *
-                  </td>
-
-                  <td
-                    colSpan={3}
-                    className="border-b border-[#B7ECD0]"
-                  >
-                    <button
-                      type="button"
-                      onClick={handleAddRow}
-                      className="h-full w-full cursor-text"
-                      title="Add new row"
-                    />
-                  </td>
-
-                </tr> */}
-
               </tbody>
-
             </table>
-
           </div>
 
           {/* BOTTOM DATE SECTION */}
-
           <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-
             <div className="grid grid-cols-[165px_minmax(0,140px)] items-center gap-1">
-
               <label className="whitespace-nowrap text-[14px] text-[#172b43]">
                 Depreciation Start Date :
               </label>
@@ -415,11 +285,9 @@ const AssetSettingPage: React.FC = () => {
                   onChange={setDepreciationStartDate}
                 />
               </div>
-
             </div>
 
             <div className="grid grid-cols-[200px_minmax(0,140px)] items-center gap-1">
-
               <label className="whitespace-nowrap text-[14px] text-[#172b43]">
                 Depreciation Gen. Start Date :
               </label>
@@ -432,30 +300,21 @@ const AssetSettingPage: React.FC = () => {
                   yellow
                 />
               </div>
-
             </div>
-
           </div>
 
           {/* BUTTONS */}
-
           <div className="mt-4 flex justify-center gap-1">
-
-            <ActionButton
+            <button
+              type="button"
               onClick={handleSave}
-              className="w-20"
+              className="h-9 w-20 min-w-20 btn-style whitespace-nowrap"
             >
               Save
-            </ActionButton>
-
-
-
+            </button>
           </div>
-
         </section>
-
       </main>
-
     </div>
   );
 };
