@@ -300,7 +300,9 @@ const FIT_SCRIPT = `<script>(function(){var r=document.querySelector('.si-root')
 
 /* ---------- the page as HTML (preview, print and PDF) ---------- */
 
-const buildHtml = (data: SupplierInvoicePrintData, footerUrl: string | null) => {
+// also used by Document Export
+// eslint-disable-next-line react-refresh/only-export-components
+export const buildHtml = (data: SupplierInvoicePrintData, footerUrl: string | null) => {
   const pages = splitIntoPages(data.rows, !!footerUrl);
 
   const body = renderToStaticMarkup(

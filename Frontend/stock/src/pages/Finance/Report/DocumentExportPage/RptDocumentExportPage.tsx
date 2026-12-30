@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { getLoginYearDate, getLoginYearDateLimits } from "../../../../utils/loginYearDate";
 import Header from "../../../../components/common/Header";
 import {
@@ -9,17 +9,51 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import { useInitialFocus } from "../../../../hooks/useInitialFocus";
+import { apiFetch } from "../../../../utils/session";
+import {
+  allowWriting,
+  canPickFolder,
+  pickFolder,
+  recallFolder,
+  rememberFolder,
+  writeToFolder,
+  type ExportFolder,
+} from "./exportFolder";
+import { buildExportPdf, type ExportDocument } from "./buildExportPdf";
 dayjs.extend(customParseFormat);
 
 const DATE_FORMAT = "DD-MM-YYYY";
 
-type DirectoryHandle = {
-  name: string;
-};
+const API_URL = import.meta.env.VITE_API_URL;
 
-type DirectoryPickerWindow = Window & {
-  showDirectoryPicker?: () => Promise<DirectoryHandle>;
-};
+const UNSUPPORTED = "Folder selection is not supported in this browser. Use Chrome or Edge on HTTPS or localhost.";
+
+const toIsoDate = (value: string) => dayjs(value, DATE_FORMAT, true).format("YYYY-MM-DD");
+
+// the box the cursor is in gets the green outline, as on the other report pages
+const CELL_FOCUS = "rounded-[4px] focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-[#9fdfbc]";
+
+type Progress = { done: number; total: number };
+
+/* the same loader as Document Print's Download */
+const ExportLoader: React.FC<Progress> = ({ done, total }) => (
+  <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/40 p-3">
+    <div role="status" className="w-full max-w-80 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-lg">
+      <div className="flex h-9 items-center border-b border-slate-300 bg-[#78d4a4] px-2.5">
+        <h2 className="text-[17px] font-semibold text-slate-800">Export</h2>
+      </div>
+      <div className="flex flex-col items-center gap-3 px-5 py-5">
+        <span aria-hidden="true" className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-[#00a83b]" />
+        <p className="text-center text-[14px] font-semibold text-[#172b43]">Export in progress, please wait</p>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+          <div className="h-full rounded-full bg-[#00a83b]" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+        </div>
+        <p className="text-[13px] text-slate-600">{total ? `${Math.min(done + 1, total)} of ${total}` : "Starting..."}</p>
+      </div>
+    </div>
+  </div>
+);
 
 type AppDatePickerProps = {
   id: string;
@@ -182,14 +216,50 @@ const AppDatePicker: React.FC<AppDatePickerProps> = ({
 );
 
 const RptDocumentExportPage: React.FC = () => {
-  const { notify, dialog: messageDialog } = useMessageModal();
-  const [exportPath, setExportPath] = useState("");
-  const [directoryHandle, setDirectoryHandle] =
-    useState<DirectoryHandle | null>(null);
+  // the cursor starts here when the page opens
+  useInitialFocus(true, "txtExportPath");
 
-  const [fromDate, setFromDate] = useState(getLoginYearDate("-"));
-  const [toDate, setToDate] = useState(getLoginYearDate("-"));
-  const [message, setMessage] = useState("");
+  const { notify, dialog: messageDialog } = useMessageModal();
+  const [txtExportPath, setTxtExportPath] = useState("");
+  const [exportFolder, setExportFolder] = useState<ExportFolder | null>(null);
+
+  const [dtpFromDate, setDtpFromDate] = useState(getLoginYearDate("-"));
+  const [dtpToDate, setDtpToDate] = useState(getLoginYearDate("-"));
+  const [progress, setProgress] = useState<Progress | null>(null);
+  // the page was left while exporting: stop
+  const stopped = useRef(false);
+
+  // the folder is kept in this browser, one for each company
+  const folderKey = localStorage.getItem("PstrCoID") ?? "";
+
+  useEffect(() => {
+    stopped.current = false;
+    let active = true;
+
+    (async () => {
+      const folder = await recallFolder(folderKey);
+      if (!active) return;
+      if (folder) {
+        setExportFolder(folder);
+        setTxtExportPath(folder.name);
+        return;
+      }
+
+      // no folder kept in this browser yet: show the saved name
+      try {
+        const response = await apiFetch(`${API_URL}/RptDocumentExport/exportPath`);
+        const result = await response.json();
+        if (active && result.success) setTxtExportPath((current) => current || result.txtExportPath);
+      } catch {
+        /* the box stays empty */
+      }
+    })();
+
+    return () => {
+      active = false;
+      stopped.current = true;
+    };
+  }, [folderKey]);
 
   const inputClass =
     "h-[30px] w-full rounded-[4px] border border-[#cfd7df] " +
@@ -202,117 +272,146 @@ const RptDocumentExportPage: React.FC = () => {
     "bg-white px-4 text-[12px] text-[#344054] shadow-sm " +
     "hover:bg-[#f3f7f5] active:bg-[#e7eee9]";
 
-  /* Select Export Folder */
-  const handleBrowseFolder = async () => {
-    setMessage("");
+  /* Select Export Folder: null when nothing was chosen */
+  const handleBrowseFolder = async (): Promise<ExportFolder | null> => {
+    if (!canPickFolder()) {
+      notify.warning(UNSUPPORTED);
+      return null;
+    }
 
     try {
-      const pickerWindow = window as DirectoryPickerWindow;
+      const folder = await pickFolder();
+      if (!folder) return null;
 
-      if (!pickerWindow.showDirectoryPicker) {
-        setMessage(
-          "Folder selection is not supported in this browser. Use Chrome or Edge on HTTPS or localhost.",
-        );
-        console.log(message)
-        return;
-      }
+      setExportFolder(folder);
+      setTxtExportPath(folder.name);
+      await rememberFolder(folderKey, folder);
 
-      const handle =
-        await pickerWindow.showDirectoryPicker();
+      // the name is also saved in the settings; the export works without it
+      apiFetch(`${API_URL}/RptDocumentExport/exportPath`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ txtExportPath: folder.name }),
+      }).catch(() => undefined);
 
-      setDirectoryHandle(handle);
-      setExportPath(handle.name);
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        error.name === "AbortError"
-      ) {
-        return;
-      }
-
-      setMessage("Unable to select the export folder.");
+      return folder;
+    } catch {
+      notify.error("Unable to select the export folder.");
+      return null;
     }
   };
 
   /* From Date Change */
   const handleFromDateChange = (value: string) => {
-    setFromDate(value);
+    setDtpFromDate(value);
 
-    if (value && toDate) {
+    if (value && dtpToDate) {
       const from = dayjs(value, DATE_FORMAT, true);
-      const to = dayjs(toDate, DATE_FORMAT, true);
+      const to = dayjs(dtpToDate, DATE_FORMAT, true);
 
-      if (
-        from.isValid() &&
-        to.isValid() &&
-        to.isBefore(from, "day")
-      ) {
-        setToDate("");
+      if (from.isValid() && to.isValid() && to.isBefore(from, "day")) {
+        setDtpToDate("");
       }
     }
-
-    setMessage("");
-  };
-
-  /* To Date Change */
-  const handleToDateChange = (value: string) => {
-    setToDate(value);
-    setMessage("");
   };
 
   /* Export */
-  const handleExport = () => {
-    if (!directoryHandle) {
-      setMessage("Please select an export folder.");
-      notify.warning("Please select an export folder.")
+  const handleExport = async () => {
+    if (progress) return;
+
+    if (!txtExportPath) {
+      notify.warning("Please select an export folder.");
       return;
     }
 
-    if (!fromDate || !toDate) {
-      setMessage(
-        "Please select both From Date and To Date.",
-
-      );
-      notify.warning("Please select both From Date and To Date.")
+    if (!dtpFromDate || !dtpToDate) {
+      notify.warning("Please select both From Date and To Date.");
       return;
     }
 
-    const from = dayjs(fromDate, DATE_FORMAT, true);
-    const to = dayjs(toDate, DATE_FORMAT, true);
+    const from = dayjs(dtpFromDate, DATE_FORMAT, true);
+    const to = dayjs(dtpToDate, DATE_FORMAT, true);
 
     if (!from.isValid() || !to.isValid()) {
-      setMessage("Please select valid dates.");
-      notify.warning("Please select valid dates.")
+      notify.warning("Please select valid dates.");
       return;
     }
 
     if (to.isBefore(from, "day")) {
-      setMessage(
-        "To Date cannot be earlier than From Date.",
-      );
-      notify.warning( "To Date cannot be earlier than From Date.")
+      notify.warning("To Date cannot be earlier than From Date.");
       return;
     }
 
-    console.log({
-      exportFolder: directoryHandle,
-      exportFolderName: exportPath,
-      fromDate,
-      toDate,
-    });
+    // the saved name is shown, but this browser does not have the folder yet: it is chosen now
+    const folder = exportFolder ?? (await handleBrowseFolder());
+    if (!folder) return;
 
-    // Connect your document export API or file-generation
-    // logic here to create the exported document.
+    try {
+      if (!(await allowWriting(folder))) {
+        notify.warning("Please allow saving to the export folder.");
+        return;
+      }
 
-    setMessage(
-      "Export settings validated successfully.",
-    );
-    notify.success("Export settings validated successfully.")
+      setProgress({ done: 0, total: 0 });
+
+      const PstrCoID = localStorage.getItem("PstrCoID") ?? "";
+      const PstrYear = localStorage.getItem("PstrYear") || String(new Date().getFullYear());
+
+      const response = await apiFetch(`${API_URL}/RptDocumentExport/list`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ PstrYear, dtpFromDate: toIsoDate(dtpFromDate), dtpToDate: toIsoDate(dtpToDate) }),
+      });
+      const result = (await response.json()) as { success?: boolean; documents?: ExportDocument[]; message?: string };
+
+      if (!response.ok || !result.success || !result.documents) {
+        throw new Error(result.message || "Could not list the documents");
+      }
+
+      const documents = result.documents;
+      if (!documents.length) {
+        notify.warning("No 'Documents' Found");
+        return;
+      }
+
+      const { pdf, exported, skipped } = await buildExportPdf({
+        documents,
+        PstrCoID,
+        PstrYear,
+        onProgress: (done) => setProgress({ done, total: documents.length }),
+        isStopped: () => stopped.current,
+      });
+      if (stopped.current) return;
+
+      if (!pdf) {
+        notify.warning("No 'Documents' Found");
+        return;
+      }
+
+      const fileName = `Documents_${dtpFromDate}_to_${dtpToDate}.pdf`;
+      try {
+        await writeToFolder(folder, fileName, pdf);
+      } catch (error) {
+        console.error("Document export save error:", error);
+        notify.error(`Could not save ${fileName}. Close it if it is open, or select the folder again.`);
+        return;
+      }
+
+      const message = `${exported} document(s) exported to ${folder.name}\\${fileName}`;
+      if (skipped.length) notify.warning(`${message}. Nothing to print for: ${skipped.join(", ")}`);
+      else notify.success(message);
+    } catch (error) {
+      console.error("Document export error:", error);
+      notify.error(error instanceof Error ? error.message : "Could not export the documents");
+    } finally {
+      setProgress(null);
+    }
   };
 
   return (
     <div className="pt-6 flex min-h-full w-full items-start justify-center px-3 pb-3 sm:px-4 sm:pb-4">
       {messageDialog}
+      {progress && <ExportLoader {...progress} />}
       <div className="w-full max-w-130 bg-white">
         <main className="w-full border border-gray-400 bg-white">
           <Header Name="Document Export" />
@@ -322,21 +421,21 @@ const RptDocumentExportPage: React.FC = () => {
             <div className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-x-3 gap-y-4 sm:grid-cols-[80px_minmax(0,1fr)] sm:gap-x-4">
               {/* Export Path */}
               <label
-                htmlFor="exportPath"
+                htmlFor="txtExportPath"
                 className="text-right text-[12px] text-[#405066]"
               >
                 Export Path :
               </label>
 
-              <div className="relative min-w-0">
+              <div className={`relative min-w-0 ${CELL_FOCUS}`}>
                 <input
-                  id="exportPath"
+                  id="txtExportPath"
                   type="text"
-                  value={exportPath}
+                  value={txtExportPath}
                   readOnly
                   onClick={handleBrowseFolder}
                   placeholder="Select export folder..."
-                  title={exportPath}
+                  title={txtExportPath}
                   className={`${inputClass} cursor-pointer pr-10`}
                 />
 
@@ -359,43 +458,38 @@ const RptDocumentExportPage: React.FC = () => {
 
               {/* Date Pickers */}
               <div className="flex min-w-0 flex-wrap items-center gap-1.25">
-                <AppDatePicker
-                  id="fromDate"
-                  label="From Date"
-                  value={fromDate}
-                  onChange={handleFromDateChange}
-                  maxDate={toDate || undefined}
-                />
+                <div className={`flex ${CELL_FOCUS}`}>
+                  <AppDatePicker
+                    id="dtpFromDate"
+                    label="From Date"
+                    value={dtpFromDate}
+                    onChange={handleFromDateChange}
+                    maxDate={dtpToDate || undefined}
+                  />
+                </div>
 
-                <AppDatePicker
-                  id="toDate"
-                  label="To Date"
-                  value={toDate}
-                  onChange={handleToDateChange}
-                  minDate={fromDate || undefined}
-                />
+                <div className={`flex ${CELL_FOCUS}`}>
+                  <AppDatePicker
+                    id="dtpToDate"
+                    label="To Date"
+                    value={dtpToDate}
+                    onChange={setDtpToDate}
+                    minDate={dtpFromDate || undefined}
+                  />
+                </div>
               </div>
             </div>
-
-            {/* Status Message */}
-            {/* {message && (
-              <p
-                role="status"
-                className="mt-3 text-center text-[12px] text-[#405066]"
-              >
-                {message}
-              </p>
-            )} */}
 
             {/* Actions */}
             <div className="mt-5 flex justify-center gap-3">
               <button
                 id="btnExport"
                 type="button"
-                onClick={handleExport}
+                onClick={() => void handleExport()}
+                disabled={!!progress}
                 className={buttonClass}
               >
-                <u>E</u>xport
+                Export
               </button>
 
             </div>
