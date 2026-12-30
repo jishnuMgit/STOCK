@@ -603,7 +603,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
       SCREEN_NAME,
       input.mode,
       userId,
-      `Invoice No. : ${result.docNo}; Customer : ${customerId}; Line : ${lines.length}; Exc. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
+      `Customer : ${customerId}; Line : ${lines.length}; Exc. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
     );
   } catch (e) {
     /* the invoice is already saved: do not fail the request over the audit */
@@ -771,7 +771,7 @@ export const deleteInvoiceLine = async (
   try {
     await UserAudit(
       coId, year, brId, DOC_TYPE, docNo, SCREEN_NAME, "M", userId,
-      `Invoice No. : ${docNo}; Line ${slNo} deleted; Exc. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
+      `Line ${slNo} deleted; Exc. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
     );
   } catch (e) {
     console.error("Invoice audit error:", e);
