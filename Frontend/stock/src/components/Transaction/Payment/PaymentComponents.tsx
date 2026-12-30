@@ -2457,6 +2457,7 @@ export const PaymentTable = forwardRef<PaymentTableRef, PaymentTableProps>(
                                 <th id="lkpAccountID">
                                     <button
                                         type="button"
+                                        tabIndex={-1}
                                         onClick={() => handleSort("accountId")}
                                     >
                                         Account ID
@@ -2466,6 +2467,7 @@ export const PaymentTable = forwardRef<PaymentTableRef, PaymentTableProps>(
                                 <th id="lkpAccountName">
                                     <button
                                         type="button"
+                                        tabIndex={-1}
                                         onClick={() => handleSort("accountName")}
                                     >
                                         Account Name

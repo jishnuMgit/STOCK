@@ -2465,7 +2465,11 @@ export const ReceiptTable = forwardRef<ReceiptTableRef, ReceiptTableProps>(
                 <th id="txtSlNo">Line</th>
 
                 <th id="lkpAccountID">
-                  <button type="button" onClick={() => handleSort("accountId")}>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => handleSort("accountId")}
+                  >
                     Account ID
                   </button>
                 </th>
@@ -2473,6 +2477,7 @@ export const ReceiptTable = forwardRef<ReceiptTableRef, ReceiptTableProps>(
                 <th id="lkpAccountName">
                   <button
                     type="button"
+                    tabIndex={-1}
                     onClick={() => handleSort("accountName")}
                   >
                     Account Name
