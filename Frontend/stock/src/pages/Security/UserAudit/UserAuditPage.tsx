@@ -17,7 +17,7 @@ import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
 import { useAdvanceAfterSelect } from "../../../hooks/useAdvanceAfterSelect";
 import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import ReportPreview from "../../../components/common/ReportPreview";
-import { buildUserAuditPdf } from "../../../components/Security/UserAudit/RptUserAuditPdf";
+import { buildUserAuditPdf, userAuditPageStarts } from "../../../components/Security/UserAudit/RptUserAuditPdf";
 import {
   buildHtml,
   printUserAuditReport,
@@ -184,6 +184,8 @@ const UserAudit: React.FC = () => {
   // (the Excel file is made for the same choice)
   const [preview, setPreview] = useState<{
     report: PrintReport;
+    // where the printed pages start, for the Print Preview
+    pageStarts: number[];
     filters: { lkpUserID: string; lkpAction: string; dtpFromDate: string; dtpToDate: string };
     fileBase: string;
   } | null>(null);
@@ -392,14 +394,19 @@ const UserAudit: React.FC = () => {
       const pad = (value: number) => String(value).padStart(2, "0");
       const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 
+      const report: PrintReport = {
+        txtCompanyName: result.txtCompanyName ?? "",
+        txtReportInfo: result.txtReportInfo ?? "",
+        dtpFromDate,
+        dtpToDate,
+        rows: result.data,
+      };
+      // without them (the PDF could not be made) the preview is one page
+      const pageStarts = await userAuditPageStarts(report).catch(() => []);
+
       setPreview({
-        report: {
-          txtCompanyName: result.txtCompanyName ?? "",
-          txtReportInfo: result.txtReportInfo ?? "",
-          dtpFromDate,
-          dtpToDate,
-          rows: result.data,
-        },
+        report,
+        pageStarts,
         filters,
         fileBase: `UserAudit_${stamp}`,
       });
@@ -648,7 +655,7 @@ const UserAudit: React.FC = () => {
       <ReportPreview
         showClose={false}
         width="1280" // the wide preview window, as the Audit Journal
-        html={buildHtml(preview.report)}
+        html={buildHtml(preview.report, preview.pageStarts)}
         fileBase={preview.fileBase}
         onPrint={() => printUserAuditReport(preview.report)}
         buildPdf={() => buildUserAuditPdf(preview.report)}
