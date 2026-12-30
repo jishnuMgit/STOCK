@@ -184,14 +184,14 @@ const CustomLinkedPairSelect: React.FC<CustomLinkedPairSelectProps> = ({
     ? nameSpan
       ? `${firstWidth}px ${gap}px ${nameSpan}px${thirdFr}`
       : `${firstWidth}px ${gap}px minmax(0,1fr)${thirdFr}`
-    : `${firstWidth}px ${gap}px ${secondWidth}px${thirdFr}`;
-  const reverseColumns = fluid ? `minmax(0,1fr) ${gap}px ${idColumn}px${thirdFr}` : `${secondWidth}px ${gap}px ${idColumn}px${thirdFr}`;
+    : `${firstWidth - 5}px ${gap}px ${secondWidth}px${thirdFr}`;
+  const reverseColumns = fluid ? `minmax(0,1fr) ${gap}px ${idColumn}px${thirdFr}` : `${secondWidth - 6}px ${gap}px ${idColumn}px${thirdFr}`;
   // dividerAtBoxEnd: no separate gap column - the second column takes the gap, so its divider is on the edge of the box
   const normalColumnsAtEnd = fluid
     ? nameSpan
       ? `${firstWidth}px ${nameSpan + gap}px${thirdFr}`
-      : `${firstWidth}px minmax(0,1fr)${thirdFr}`
-    : `${firstWidth}px ${gap + secondWidth}px${thirdFr}`;
+      : `${firstWidth }px minmax(0,1fr)${thirdFr}`
+    : `${firstWidth }px ${gap + secondWidth}px${thirdFr}`;
   const reverseColumnsAtEnd = fluid
     ? nameColumnWidth
       ? hasThird
