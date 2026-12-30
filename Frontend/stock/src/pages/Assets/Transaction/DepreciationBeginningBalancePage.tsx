@@ -244,7 +244,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
 
   // Current row
 
-  const [activeRow, setActiveRow] = useState(1);
+  const [activeRow, setActiveRow] = useState<number | null>(null);
 
   // Enter moves to the next field like the Tab key (the same on every screen)
   const enterAsTab = useEnterAsTab();
@@ -382,7 +382,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
     setBranch(branchOptions[0]);
     setDate("");
     setRows(createRows());
-    setActiveRow(1);
+    setActiveRow(null);
   };
 
  
@@ -609,14 +609,16 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                       }
                       onChange={(option) => handleItemChange(row.id, option)}
                       onMenuOpen={() => setActiveRow(row.id)}
+                      showArrow={activeRow === row.id}
                       columns={[
-                        { key: "value", label: "Asset ID", width: "119px" },
+                        { key: "value", label: "Asset ID", width: "138px" },
                         { key: "label", label: "Asset Name" },
                       ]}
                       placeholder=""
                       width="100%"
-                      menuWidth="725px"
-                      menuMaxHeight="260px"
+                      menuWidth="790px"
+                      menuMaxHeight="270px"
+                      
                       controlHeight={27}
                       controlFontSize="12px"
                       borderColor="transparent"
@@ -643,13 +645,14 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                       }
                       onChange={(option) => handleItemChange(row.id, option)}
                       onMenuOpen={() => setActiveRow(row.id)}
+                      showArrow={activeRow === row.id}
                       columns={[
                         { key: "label", label: "Asset Name" },
-                        { key: "value", label: "Asset ID", width: "120px" },
+                        { key: "value", label: "Asset ID", width: "138px" },
                       ]}
                       placeholder=""
                       width="100%"
-                      menuWidth="725px"
+                      menuWidth="790px"
                       menuMaxHeight="260px"
                       controlHeight={27}
                       controlFontSize="12px"
@@ -678,6 +681,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                         handleRowChange(row.id, "ccId", option?.value ?? "")
                       }
                       onMenuOpen={() => setActiveRow(row.id)}
+                      showArrow={activeRow === row.id}
                       columns={[
                         { key: "value", label: "ID", width: "78px" },
                         { key: "name", label: "Cost Center" },
