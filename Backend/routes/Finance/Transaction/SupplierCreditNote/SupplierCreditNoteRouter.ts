@@ -19,6 +19,9 @@ import {
   getSupplierInvoiceVatSlabs,
 } from "../../../../controller/Finance/Transaction/SupplierInvoice/SupplierInvoiceController.js";
 
+import { attachmentContext } from "../../../../middleware/attachmentContext.js";
+import { getAttachmentFile, getAttachments, saveAttachments } from "../../../../controller/common/AttachementController.js";
+
 const router = express.Router();
 
 router.use(authenticate);
@@ -38,5 +41,10 @@ router.post("/", saveSupplierCreditNote);
 router.delete("/", deleteSupplierCreditNote);
 router.delete("/line", deleteSupplierCreditNoteLine);
 router.post("/post", postSupplierCreditNote);
+
+// attachments (shared with Receipt / Payment / Journal), SCN only
+router.get("/attachments", attachmentContext("SCN"), getAttachments);
+router.get("/attachments/file", attachmentContext("SCN"), getAttachmentFile);
+router.post("/attachments/save", attachmentContext("SCN"), saveAttachments);
 
 export default router;

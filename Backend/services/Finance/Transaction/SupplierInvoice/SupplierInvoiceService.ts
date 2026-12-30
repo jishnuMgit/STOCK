@@ -40,6 +40,7 @@ export interface SupplierInvoiceRowInput {
   vatSlab?: string;
   vatPercent?: string | number;
   amountExclVat?: string | number;
+  description?: string; // the line's own description (fgldescription)
 }
 
 export interface SaveInput extends DocKeyInput {
@@ -51,7 +52,6 @@ export interface SaveInput extends DocKeyInput {
   miscSupplierId?: string;
   supInvNo: string;
   supInvDate: string; // yyyy-mm-dd
-  glDescription: string;
   note?: string;
   rows: SupplierInvoiceRowInput[];
 }
@@ -283,6 +283,20 @@ const parseKey = (q: Partial<DocKeyInput>): DocKeyInput => {
   return { year, brId, docNo };
 };
 
+/* fgldescription of each saved line, by line no. (GetTL does not return it) */
+const lineDescriptions = async (
+  db: Pick<PoolClient, "query">,
+  coId: string,
+  key: DocKeyInput,
+): Promise<Map<number, string>> => {
+  const r = await db.query(
+    `SELECT fslno, fgldescription FROM dbo.tblsupplierinvoice
+      WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5`,
+    [coId, key.year, key.brId, DOC_TYPE, key.docNo],
+  );
+  return new Map(r.rows.map((x) => [Number(x.fslno), str(x.fgldescription)]));
+};
+
 /* =========================================================
    Get one invoice (GetHD + GetTL); null when it does not exist
 ========================================================= */
@@ -295,10 +309,10 @@ export const getSupplierInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
     const hd = await readCursor(client, { pstrmode: "GetHD", ...spKey });
     if (hd.length === 0) return null;
     const tl = await readCursor(client, { pstrmode: "GetTL", ...spKey });
-    return { h: hd[0], tl };
+    return { h: hd[0], tl, descriptions: await lineDescriptions(client, coId, key) };
   });
   if (!loaded) return null;
-  const { h, tl } = loaded;
+  const { h, tl, descriptions } = loaded;
 
   const ids = tl.map((r) => str(r.fdebitaccountid)).filter(Boolean);
   const names = new Map<string, string>();
@@ -323,7 +337,6 @@ export const getSupplierInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
       miscSupplierId: str(h.fcashsupplierid),
       supInvNo: str(h.fsupplierinvno),
       supInvDate: h.fsupplierdate ? ymd(h.fsupplierdate) : "",
-      glDescription: str(h.fgldescription),
       note: str(h.finvdescription),
     },
     rows: tl.map((r) => ({
@@ -336,6 +349,7 @@ export const getSupplierInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
       amountExclVat: money(r.famountexclvat),
       vatAmt: money(r.fvatamt),
       amountInclVat: money(r.famountinclvat),
+      description: descriptions.get(Number(r.fslno)) ?? "",
     })),
     totals: {
       excl: money(h.fnetdocamtwovat),
@@ -375,10 +389,6 @@ const validateHeaderAndRows = (input: SaveInput) => {
   if (!isYmd(input.supInvDate))
     throw new ServiceError(400, "Please select 'Sup. Invoice Date'");
 
-  const glDescription = str(input.glDescription).trim();
-  if (!glDescription) throw new ServiceError(400, "Please input 'GL Description'");
-  if (glDescription.length > LEN.glDesc)
-    throw new ServiceError(400, `'GL Description' cannot exceed ${LEN.glDesc} characters`);
   const note = str(input.note).trim();
   if (note.length > LEN.invDesc)
     throw new ServiceError(400, `'Invoice Note' cannot exceed ${LEN.invDesc} characters`);
@@ -411,6 +421,12 @@ const validateHeaderAndRows = (input: SaveInput) => {
     if (!Number.isFinite(vatPer) || vatPer < 0 || vatPer > 100)
       throw new ServiceError(400, `Sl.# : ${slNo} - 'VAT %' must be 0 - 100`);
 
+    const description = str(r.description).trim();
+    if (!description)
+      throw new ServiceError(400, `Sl.# : ${slNo} - Please input 'Description'`);
+    if (description.length > LEN.glDesc)
+      throw new ServiceError(400, `Sl.# : ${slNo} - 'Description' cannot exceed ${LEN.glDesc} characters`);
+
     const excl = round2(Number(exclStr));
     const vatAmt = round2((excl * vatPer) / 100);
     return {
@@ -418,6 +434,7 @@ const validateHeaderAndRows = (input: SaveInput) => {
       accountId,
       ccId: str(r.ccId).trim(),
       vatSlab: str(r.vatSlab).trim(),
+      description,
       excl,
       vatPer,
       vatAmt,
@@ -431,7 +448,7 @@ const validateHeaderAndRows = (input: SaveInput) => {
     incl: round2(lines.reduce((t, r) => t + r.incl, 0)),
   };
 
-  return { docNo, supplierId, miscId, supInvNo, glDescription, note, lines, totals };
+  return { docNo, supplierId, miscId, supInvNo, note, lines, totals };
 };
 
 /* =========================================================
@@ -583,7 +600,7 @@ export const saveSupplierInvoice = async (ctx: Ctx, input: SaveInput) => {
       pstrcashsupplierid: v.miscId || null,
       pstrsupplierinvno: v.supInvNo,
       pdtpsupplierdate: input.supInvDate,
-      pstrgldescription: v.glDescription,
+      pstrgldescription: v.lines[0].description, // VAT / supplier ledger lines
       pstrinvdescription: v.note,
       pnumnetdocamtwovat: v.totals.excl,
       pnumnetvatamt: v.totals.vat,
@@ -602,6 +619,7 @@ export const saveSupplierInvoice = async (ctx: Ctx, input: SaveInput) => {
       pstrdebitaccountid: l.accountId,
       pstrccid: l.ccId,
       pstrvatslab: l.vatSlab || null,
+      pstrgldescription: l.description,
       pnumamountexclvat: l.excl,
       pnumvatper: l.vatPer,
       pnumvatamount: l.vatAmt,
@@ -769,6 +787,8 @@ export const removeSupplierInvoiceLine = async (
   if (tl.length === 1)
     throw new ServiceError(400, "An invoice must have at least one line; delete the invoice instead");
 
+  const descriptions = await lineDescriptions(client, coId, { year, brId, docNo });
+
   /* the remaining lines, renumbered 1..n */
   const rest = tl
     .filter((r) => Number(r.fslno) !== slNo)
@@ -781,6 +801,7 @@ export const removeSupplierInvoiceLine = async (
         accountId: str(r.fdebitaccountid),
         ccId: str(r.fccid),
         vatSlab: str(r.fvatslab),
+        description: descriptions.get(Number(r.fslno)) ?? "",
         vatPer: round2(num(r.fvatper)),
         excl,
         vatAmt,
@@ -809,7 +830,7 @@ export const removeSupplierInvoiceLine = async (
     pstrcashsupplierid: str(h.fcashsupplierid) || null,
     pstrsupplierinvno: str(h.fsupplierinvno),
     pdtpsupplierdate: h.fsupplierdate ? ymd(h.fsupplierdate) : null,
-    pstrgldescription: str(h.fgldescription),
+    pstrgldescription: rest[0].description,
     pstrinvdescription: str(h.finvdescription),
     pnumnetdocamtwovat: totals.excl,
     pnumnetvatamt: totals.vat,
@@ -826,6 +847,7 @@ export const removeSupplierInvoiceLine = async (
     pstrdebitaccountid: l.accountId,
     pstrccid: l.ccId,
     pstrvatslab: l.vatSlab || null,
+    pstrgldescription: l.description,
     pnumamountexclvat: l.excl,
     pnumvatper: l.vatPer,
     pnumvatamount: l.vatAmt,
