@@ -379,7 +379,7 @@ const DepreciationSchedulePage: React.FC = () => {
   return (
     <div className="pt-6 min-h-screen w-full px-1 pb-1 sm:px-2 sm:pb-2">
 
-      <main className="mx-auto w-full max-w-170 overflow-hidden rounded-[3px] border border-gray-400 bg-white shadow-sm">
+      <main className="mx-auto w-full max-w-208 overflow-hidden rounded-[3px] border border-gray-400 bg-white shadow-sm">
 
         <Header Name="Depreciation Schedule" />
 
@@ -550,9 +550,8 @@ const DepreciationSchedulePage: React.FC = () => {
                     secondValue={assetName?.value ?? null}
                     firstHeader="Asset ID"
                     secondHeader="Asset Name"
-                    firstWidth={142}
-                    // 290 px: the Name list (Name | ID) is 190 px wider than its box, and must end inside the window
-                    secondWidth={290}
+                    firstWidth={140}
+      secondWidth={493}
                     gap={5}
                     listLook="receipt"
                     // the ID column of the Name list starts where the Name box ends
