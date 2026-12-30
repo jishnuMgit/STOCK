@@ -989,11 +989,11 @@ const UserPermission: React.FC = () => {
             event.preventDefault();
             void loadPermissions(lkpUserID);
           }}
-          className="mb-[8px] flex shrink-0 flex-wrap items-center gap-[15px]"
+          className="mb-[8px] flex shrink-0 flex-wrap items-center gap-2"
         >
           <label
             htmlFor="lkpUserID"
-            className="shrink-0 pr-3 text-right text-[14px] text-gray-600"
+            className="shrink-0 text-right text-[14px] text-gray-600"
           >
             User ID :
           </label>
