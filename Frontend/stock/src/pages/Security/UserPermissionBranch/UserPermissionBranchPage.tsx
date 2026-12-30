@@ -497,12 +497,12 @@ const UserPermissionBranchPage: React.FC = () => {
         <section className="mb-[8px] flex shrink-0 items-center gap-2">
           <label
             htmlFor="lkpUserID"
-            className="w-[84px] shrink-0 pr-3 text-right text-[14px] text-gray-600"
+            className="w-[72px] shrink-0 whitespace-nowrap text-right text-[14px] text-gray-600"
           >
             User ID :
           </label>
 
-          <div className="w-62.5 max-w-[calc(100%-92px)]">
+          <div className="w-62.5 max-w-[calc(100%-80px)]">
             <CommonTableSelect
               inputId="lkpUserID"
               options={userIdOptions}
