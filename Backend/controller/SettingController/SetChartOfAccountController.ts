@@ -40,7 +40,7 @@ export const getParameterList = async (
     const result = await pool.query(
       `
       SELECT *
-      FROM dbo.fillfinsetup($1)
+      FROM dbo.filllookupsetcoafinparam($1)
       `,
       [PstrCoID]
     );
@@ -178,14 +178,14 @@ const loadNameLookups = async (PstrCoID: string, rows: ChartOfAccountRow[]) => {
   }
 
   const parameterResult = await pool.query(
-    `SELECT ftype, fname FROM dbo.fillfinsetup($1)`,
+    `SELECT fpid, fpname FROM dbo.filllookupsetcoafinparam($1)`,
     [PstrCoID]
   );
 
   const parameterNameByType = new Map<string, string>();
 
   for (const row of parameterResult.rows) {
-    parameterNameByType.set(row.ftype, String(row.fname).trim());
+    parameterNameByType.set(row.fpid, String(row.fpname).trim());
   }
 
   return {

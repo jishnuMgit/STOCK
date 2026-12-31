@@ -183,15 +183,15 @@ export async function saveChartOfAccountService(
     const toCheck = [...inserted, ...updated.map(({ after }) => after)];
 
     const typeResult = await client.query(
-      `SELECT ftype FROM dbo.fillfinsetup($1)`,
+      `SELECT fpid FROM dbo.filllookupsetcoafinparam($1)`,
       [PstrCoID]
     );
-    // The parameters of the master list (dbo.tblfinsetup) - and the ones this company's chart already uses: a chart that
+    // The parameters of the master list (dbo.tblfinparam, fptype 'SETCOA') - and the ones this company's chart already uses: a chart that
     // was saved with A/R, A/P or P/E (the system groups of the receivables, payables and purchase expenses) must stay
     // editable even when the master list of the company does not carry them (it would otherwise refuse every change of
     // such a row with "Unknown Parameter").
     const knownTypes = new Set<string>([
-      ...typeResult.rows.map((row) => row.ftype as string),
+      ...typeResult.rows.map((row) => row.fpid as string),
       ...existing.map((row) => row.lkpParameterType),
     ]);
 
