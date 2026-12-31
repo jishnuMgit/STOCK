@@ -53,16 +53,30 @@ export async function getUserAuditCompanyNameService(
 }
 
 /* Labels are corrected for the report only; the stored audit rows are not touched.
-   Every note shows "Line :" (not "Lines :"), a C/S Beginning Balance note "Code :" (not "Customer/Supplier :"). */
-export const relabelNote = (note: string | null): string | null => {
+   Every note shows "Line :" (not "Lines :"). A C/S Beginning Balance note is shown without its leading "Code : <ID>;"
+   ("Customer/Supplier : <ID>;" on the oldest rows): the ID is already in Document No./Key ID. Its older rows also
+   show "Debit Amt:" / "Credit Amt:" and "Document No. :", as the new ones are saved. */
+export const relabelNote = (note: string | null, screen: string | null): string | null => {
   if (!note) return note;
-  const text = note.replace(/^Customer\/Supplier : /, "Code : ").replace("; Lines : ", "; Line : ");
+  let text = note
+    .replace("; Lines : ", "; Line : ")
+    .replace(/^(?:Code|Customer\/Supplier) : [^;\n]*; (?=(?:Division : [^;\n]*; )?Line : )/, "");
+  if (screen === "C/S Beginning Balance") {
+    text = text
+      .replace("; Total Debit : ", "; Debit Amt: ")
+      .replace("; Total Credit : ", "; Credit Amt: ")
+      .replace(/\bDoc No : /g, "Document No. : ");
+  }
   // notes are saved with "Exc. VAT" or "Excl. VAT"; the report shows "Ex. VAT"
   return text.replace(/; Excl?\. VAT : /g, "; Ex. VAT : ");
 };
 
 export const relabelScreen = (screen: string | null): string | null =>
   screen === "Set Document No" ? "Set Document No." : screen;
+
+// Finance Year Close: the year is its Document No./Key ID (rows saved earlier have none)
+export const keyIdOf = (row: UserAuditRow): string | null =>
+  row.fscreenname === "Finance Year Close" && !row.fdocno ? row.fyear : row.fdocno;
 
 /* =========================================================
    GET THE REPORT ROWS
@@ -121,8 +135,9 @@ export async function getUserAuditListService(p: {
 
     return (result.rows as UserAuditRow[]).map((row) => ({
       ...row,
+      fdocno: keyIdOf(row),
       fscreenname: relabelScreen(row.fscreenname),
-      fnote: relabelNote(row.fnote),
+      fnote: relabelNote(row.fnote, row.fscreenname),
     }));
   } catch (error: unknown) {
     await client.query("ROLLBACK");

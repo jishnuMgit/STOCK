@@ -57,7 +57,7 @@ export const buildCSBeginningBalanceWorkbook = async (
   ws.getCell("A1").alignment = { horizontal: "center" };
 
   ws.mergeCells("A2:F2");
-  ws.getCell("A2").value = "Customer/Supplier Beginning Balance";
+  ws.getCell("A2").value = `${header.fcsname} Beginning Balance`;
   ws.getCell("A2").font = font(REPORT_FONT_SIZE.heading);
   ws.getCell("A2").alignment = { horizontal: "center" };
 
@@ -92,7 +92,7 @@ export const buildCSBeginningBalanceWorkbook = async (
     totalDebit += debit;
     totalCredit += credit;
 
-    const row = ws.addRow([line.fbrname, line.fdoctypeno ?? "", showDate(line.fdate), debit, credit, line.fdescription ?? ""]);
+    const row = ws.addRow([line.fbrname, line.fdocno, showDate(line.fdate), debit, credit, line.fdescription ?? ""]);
 
     row.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.border = thin;

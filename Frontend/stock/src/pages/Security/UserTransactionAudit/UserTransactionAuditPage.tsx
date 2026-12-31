@@ -8,7 +8,7 @@ import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
 import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import { useMessageModal } from "../../../hooks/useMessageModal";
 // the report looks as the User Audit report: the same builders, with its own heading line
-import { buildUserAuditPdf } from "../../../components/Security/UserAudit/RptUserAuditPdf";
+import { buildUserAuditPdf, userAuditPageStarts } from "../../../components/Security/UserAudit/RptUserAuditPdf";
 import {
   buildHtml,
   printUserAuditReport,
@@ -43,6 +43,8 @@ const UserTransactionAudit: React.FC = () => {
   // (the Excel file is made for the same number)
   const [preview, setPreview] = useState<{
     report: PrintReport;
+    // where the printed pages start, for the Print Preview
+    pageStarts: number[];
     txtDocumentNo: string;
     fileBase: string;
   } | null>(null);
@@ -102,15 +104,20 @@ const UserTransactionAudit: React.FC = () => {
       const pad = (value: number) => String(value).padStart(2, "0");
       const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 
+      const report: PrintReport = {
+        txtCompanyName: result.txtCompanyName ?? "",
+        txtReportInfo: result.txtReportInfo ?? "",
+        txtHeading: result.txtHeading ?? "",
+        dtpFromDate: "",
+        dtpToDate: "",
+        rows: result.data,
+      };
+      // without them (the PDF could not be made) the preview is one page
+      const pageStarts = await userAuditPageStarts(report).catch(() => []);
+
       setPreview({
-        report: {
-          txtCompanyName: result.txtCompanyName ?? "",
-          txtReportInfo: result.txtReportInfo ?? "",
-          txtHeading: result.txtHeading ?? "",
-          dtpFromDate: "",
-          dtpToDate: "",
-          rows: result.data,
-        },
+        report,
+        pageStarts,
         txtDocumentNo: documentNo,
         fileBase: `UserTransactionAudit_${stamp}`,
       });
@@ -288,7 +295,7 @@ const UserTransactionAudit: React.FC = () => {
       <ReportPreview
         showClose={false}
         width="1280"
-        html={buildHtml(preview.report)}
+        html={buildHtml(preview.report, preview.pageStarts)}
         fileBase={preview.fileBase}
         onPrint={() => printUserAuditReport(preview.report)}
         buildPdf={() => buildUserAuditPdf(preview.report)}

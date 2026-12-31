@@ -270,6 +270,7 @@ export async function saveCSBeginningBalanceService(p: {
       });
 
       after.push({
+        fslno: slNo,
         fbrid: String(row.lkpBranch).trim(),
         fdocno: String(row.txtDocNo).trim(),
         fdate: row.dtpDate,
@@ -316,8 +317,9 @@ export const postCSBeginningBalanceService = (PstrCoID: string, lkpCSAccountID: 
   changeAll("T", PstrCoID, lkpCSAccountID, lkpDivID);
 
 /* ---------------------------------------------------------
-   THE AUDIT NOTE (as on the Beginning Balance screen): the totals, then the lines added,
-   changed and removed by a Save / Modify, or the lines deleted / posted.
+   THE AUDIT NOTE (as on the Beginning Balance screen): the division, the number(s) of the line(s)
+   worked on and the totals, then the lines added, changed and removed by a Save / Modify, or the
+   lines deleted / posted.
 --------------------------------------------------------- */
 
 const two = (value: unknown): string => Number(value).toFixed(2);
@@ -325,7 +327,7 @@ const two = (value: unknown): string => Number(value).toFixed(2);
 const showDate = (value: string | null): string => (value ? value.split("-").reverse().join("/") : "");
 
 const entry = (line: CSBeginningBalanceLine): string =>
-  `Doc No : ${line.fdocno} (${line.fbrid}) Date ${showDate(line.fdate)} Debit ${two(line.fdebit)} Credit ${two(line.fcredit)}`;
+  `Document No. : ${line.fdocno} (${line.fbrid}) Date ${showDate(line.fdate)} Debit ${two(line.fdebit)} Credit ${two(line.fcredit)}`;
 
 // a line is known by its branch and Document No. (and its turn, when the same one is entered twice)
 const byKey = (lines: CSBeginningBalanceLine[]) => {
@@ -343,7 +345,7 @@ const byKey = (lines: CSBeginningBalanceLine[]) => {
 };
 
 export function buildCSBeginningBalanceAuditNote(
-  account: string,
+  lkpDivID: string,
   action: "S" | "M" | "D" | "T",
   before: CSBeginningBalanceLine[],
   after: CSBeginningBalanceLine[]
@@ -351,9 +353,9 @@ export function buildCSBeginningBalanceAuditNote(
   const lines = action === "D" ? before : after;
   const sum = (field: "fdebit" | "fcredit") => lines.reduce((total, line) => total + Number(line[field]), 0);
 
-  const parts: string[] = [
-    `Code : ${account}; Lines : ${lines.length}; Total Debit : ${two(sum("fdebit"))}; Total Credit : ${two(sum("fcredit"))}`,
-  ];
+  const parts: string[] = [];
+  // the lines this note is about: all of them, unless a Save / Modify touched only some
+  let worked = lines;
 
   if (action === "D") parts.push(`Deleted: ${before.map(entry).join("; ")}`);
   if (action === "T") parts.push(`Posted: ${after.map(entry).join("; ")}`);
@@ -362,9 +364,12 @@ export function buildCSBeginningBalanceAuditNote(
     const old = byKey(before);
     const now = byKey(after);
 
-    const added = [...now].filter(([key]) => !old.has(key)).map(([, line]) => entry(line));
-    const removed = [...old].filter(([key]) => !now.has(key)).map(([, line]) => entry(line));
+    const addedLines = [...now].filter(([key]) => !old.has(key)).map(([, line]) => line);
+    const removedLines = [...old].filter(([key]) => !now.has(key)).map(([, line]) => line);
+    const added = addedLines.map(entry);
+    const removed = removedLines.map(entry);
     const changed: string[] = [];
+    const changedLines: CSBeginningBalanceLine[] = [];
 
     for (const [key, line] of now) {
       const was = old.get(key);
@@ -378,13 +383,22 @@ export function buildCSBeginningBalanceAuditNote(
         changes.push(`Description '${was.fdescription ?? ""}' -> '${line.fdescription ?? ""}'`);
       }
 
-      if (changes.length > 0) changed.push(`Doc No : ${line.fdocno} (${line.fbrid}) (${changes.join("; ")})`);
+      if (changes.length > 0) changedLines.push(line);
+      if (changes.length > 0) changed.push(`Document No. : ${line.fdocno} (${line.fbrid}) (${changes.join("; ")})`);
     }
 
     if (added.length > 0) parts.push(`Added: ${added.join("; ")}`);
     if (changed.length > 0) parts.push(`Changed: ${changed.join("; ")}`);
     if (removed.length > 0) parts.push(`Removed: ${removed.join("; ")}`);
+
+    const touched = [...addedLines, ...changedLines, ...removedLines];
+    if (touched.length > 0) worked = touched;
   }
+
+  const lineNos = [...new Set(worked.map((line) => Number(line.fslno)))].sort((a, b) => a - b).join(", ");
+  parts.unshift(
+    `${lkpDivID ? `Division : ${lkpDivID}; ` : ""}Line : ${lineNos}; Debit Amt: ${two(sum("fdebit"))}; Credit Amt: ${two(sum("fcredit"))}`
+  );
 
   const note = parts.join("\n");
 
@@ -394,7 +408,7 @@ export function buildCSBeginningBalanceAuditNote(
 
 /* ---------------------------------------------------------
    PRINT (the old rptCustBeginningBalancePrint): the company, the customer/supplier and
-   the saved lines - Branch (its name), Document No. (fdoctypeno), Date, Debit, Credit, Description.
+   the saved lines - Branch (its name), Document No. (as typed, fdocno), Date, Debit, Credit, Description.
 --------------------------------------------------------- */
 
 export type CSBeginningBalancePrintLine = Omit<CSBeginningBalanceLine, "fbrid"> & { fbrname: string };
@@ -455,8 +469,6 @@ export async function getCSBeginningBalancePrintService(
     },
     lines: saved.lines.map(({ fbrid, ...line }) => ({
       ...line,
-      // the print's Document No.; a row without it gets "BG/<Document No.>", as the General Ledger does
-      fdoctypeno: String(line.fdoctypeno ?? "").trim() || `BG/${line.fdocno}`,
       fbrname: branchName.get(String(fbrid).trim()) || String(fbrid).trim(),
     })),
   };

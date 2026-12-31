@@ -395,6 +395,10 @@ const ItemRows: React.FC<{
       gap={5}
       headerFontSize="14px"
       onChange={(option) => onItemChange(option?.value ?? null)}
+      menuZIndex={99999}
+                    menuPortalTarget={
+                      typeof document !== "undefined" ? document.body : undefined
+                    }
     />
   </Field>
 );
