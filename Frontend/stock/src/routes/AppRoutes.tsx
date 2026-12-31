@@ -183,139 +183,48 @@ const AppRoutes = () => {
           <Route path="/dev/delete" element={<Deletepage />} />
 
           {/* ================= FINANCE - TRANSACTION ================= */}
-          <Route
-            path="/Finance/Transaction/Receipt"
-            element={<ReceiptPage />}
-          />
-          <Route
-            path="/Finance/Transaction/Payment"
-            element={<PaymentPage />}
-          />
-          <Route
-            path="/Finance/Transaction/journal"
-            element={<Journalpage />}
-          />
-          <Route
-            path="/Finance/Transaction/Transaction-matching"
-            element={<Matching />}
-          />
-          <Route
-            path="/Finance/Transaction/Transaction-matching-reversal"
-            element={<MatchReversal />}
-          />
-          <Route
-            path="/Finance/Transaction/Transaction-match-enquiry"
-            element={<MatchEnquiryPage />}
-          />
+          <Route path="/Finance/Transaction/Receipt" element={<ReceiptPage />}  />
+          <Route path="/Finance/Transaction/Payment" element={<PaymentPage />}  />
+          <Route path="/Finance/Transaction/journal"  element={<Journalpage />}  />
+          <Route path="/Finance/Transaction/Transaction-matching" element={<Matching />} />
+          <Route path="/Finance/Transaction/Transaction-matching-reversal" element={<MatchReversal />} />
+          <Route path="/Finance/Transaction/Transaction-match-enquiry"  element={<MatchEnquiryPage />} />
 
-          <Route
-            path="/Finance/Transaction/GLBeginningBalance"
-            element={<GLBeginningBalance />}
-          />
-          <Route
-            path="/Finance/Transaction/FinDocPost"
-            element={<DocumentPostPage />}
-          />
-          <Route
-            path="/Finance/Transaction/FinDocPrint"
-            element={<RptDocumentPrintPage />}
-          />
-          <Route
-            path="/Finance/Transaction/UnPostDocuments"
-            element={<UnPostDocuments />}
-          />
-            <Route
-          path="/Finance/CSBeginningBalance"
-          element={<CSBeginningBalancePage/>}/>
+          <Route path="/Finance/Transaction/GLBeginningBalance" element={<GLBeginningBalance />} />
+          <Route path="/Finance/Transaction/FinDocPost" element={<DocumentPostPage />} />
+          <Route path="/Finance/Transaction/FinDocPrint" element={<RptDocumentPrintPage />}  />
+          <Route path="/Finance/Transaction/UnPostDocuments" element={<UnPostDocuments />} />
+          <Route path="/Finance/CSBeginningBalance"  element={<CSBeginningBalancePage/>}/>
 
           {/* ================= FINANCE - SETUP ================= */}
 
-          <Route
-            path="/Finance/Setup/CustomerPage"
-            element={<CustomerList />}
-          />
-          <Route
-            path="/Finance/Setup/Add/Customer"
-            element={<CustomerPage />}
-          />
-          <Route
-            path="/Finance/Setup/CustomerDivision"
-            element={<CustomerDivisionPage />}
-          />
-          <Route
-            path="/Finance/Setup/SupplierPage"
-            element={<SupplierList />}
-          />
-          <Route
-            path="/Finance/Setup/Add/Supplier"
-            element={<SupplierPage />}
-          />
-          <Route
-            path="/Finance/Setup/MiscCustomerSupplier"
-            element={<MiscCustomerSupplierList />}
-          />
-          <Route
-            path="/Finance/Setup/ChartOfAccountList"
-            element={<ChartOfAccountList />}
-          />
-          <Route
-            path="/Finance/Setup/CostCenter"
-            element={<CostCenterPage />}
-          />
-          <Route
-            path="/Finance/Setup/CustomerSupplierCountry"
-            element={<CustomerSupplierCountryPage />}
-          />
-          <Route
-            path="/Finance/Setup/InactivateAccount"
-            element={<InactivateAccountPage />}
-          />
+          <Route path="/Finance/Setup/CustomerPage" element={<CustomerList />} />
+          <Route path="/Finance/Setup/Add/Customer"  element={<CustomerPage />}/>
+          <Route path="/Finance/Setup/CustomerDivision" element={<CustomerDivisionPage />} />
+          <Route path="/Finance/Setup/SupplierPage"  element={<SupplierList />}/>
+          <Route path="/Finance/Setup/Add/Supplier" element={<SupplierPage />}/>
+          <Route path="/Finance/Setup/MiscCustomerSupplier" element={<MiscCustomerSupplierList />} />
+          <Route path="/Finance/Setup/ChartOfAccountList"  element={<ChartOfAccountList />} />
+          <Route path="/Finance/Setup/CostCenter" element={<CostCenterPage />} />
+          <Route path="/Finance/Setup/CustomerSupplierCountry" element={<CustomerSupplierCountryPage />} />
+          <Route path="/Finance/Setup/InactivateAccount"  element={<InactivateAccountPage />} />
 
           {/* ================= FINANCE - REPORTS ================= */}
 
           <Route path="/Finance/Reports/rptSOA" element={<RptSOAPage />} />
           <Route path="/Finance/Reports/rptGL" element={<RptGLPage />} />
           <Route path="/Finance/Reports/rptTB" element={<RptTBPage />} />
-          <Route
-            path="/Finance/Reports/RptAgeingDr"
-            element={<RptAgeingReceivablesPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptReceivables"
-            element={<RptReceivablesPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptPayables"
-            element={<RptPayablesPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptAgeingCr"
-            element={<RptAgeingOfPayablesPage />}
-          />
+          <Route path="/Finance/Reports/RptAgeingDr" element={<RptAgeingReceivablesPage />} />
+          <Route path="/Finance/Reports/RptReceivables" element={<RptReceivablesPage />} />
+          <Route path="/Finance/Reports/RptPayables" element={<RptPayablesPage />}/>
+          <Route path="/Finance/Reports/RptAgeingCr" element={<RptAgeingOfPayablesPage />} />
           <Route path="/Finance/Reports/RptPL" element={<RptPLPage />} />
-          <Route
-            path="/Finance/Reports/RptBS"
-            element={<RptBalanceSheetPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptChartOfAccount"
-            element={<RptChartOfAccountPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptCustomerList"
-            element={<RptCustomerListPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptSupplierList"
-            element={<RptSupplierListPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptGLGroup"
-            element={<RptGeneralLedgerGroup />}
-          />
-          <Route
-            path="/Finance/Reports/RptFinYearCloseBal"
-            element={<RptFinYearCloseBalPage />}
+          <Route path="/Finance/Reports/RptBS" element={<RptBalanceSheetPage />} />
+          <Route path="/Finance/Reports/RptChartOfAccount"  element={<RptChartOfAccountPage />} />
+          <Route path="/Finance/Reports/RptCustomerList" element={<RptCustomerListPage />} />
+          <Route path="/Finance/Reports/RptSupplierList" element={<RptSupplierListPage />}  />
+          <Route path="/Finance/Reports/RptGLGroup" element={<RptGeneralLedgerGroup />}  />
+          <Route path="/Finance/Reports/RptFinYearCloseBal" element={<RptFinYearCloseBalPage />}
           />
           <Route path="/Finance/Reports/RptGLSum" element={<RptGeneralLedgerSummaryPage />}/>
           <Route path="/Finance/Reports/RptExpenseSum" element={<RptExpenseSumPage />} />
