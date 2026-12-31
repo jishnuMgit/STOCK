@@ -116,7 +116,7 @@ const createMenuList = (
 };
 
 const ParameterMenuList = createMenuList(
-  "Parameter Name",
+  "Parameter",
   "ID",
   "266px minmax(120px, 1fr)"
 );
@@ -378,7 +378,7 @@ const SetChartOfAccount: React.FC = () => {
 
   // ==========================================================
   // LOAD PARAMETER LIST (Parameter dropdown) - from
-  // dbo.fillfinsetup for the logged-in company
+  // dbo.filllookupsetcoafinparam for the logged-in company
   // ==========================================================
 
   useEffect(() => {

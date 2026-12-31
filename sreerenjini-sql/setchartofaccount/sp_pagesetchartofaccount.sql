@@ -13,7 +13,7 @@ BEGIN
 
     IF p_strmode = 'G' THEN
         OPEN p_result_cursor FOR
-            SELECT fslno, ftype, fgaccountid, fgph
+            SELECT fslno, factypeid, fgaccountid, fgph
             FROM dbo.tblcoasetting
             WHERE fcoid = p_pstrcoid
             ORDER BY fslno;
@@ -21,7 +21,7 @@ BEGIN
 
     IF p_strmode = 'S1' THEN
         INSERT INTO dbo.tblcoasetting (
-            fcoid, fslno, ftype, fgaccountid, fgph, fcuserid, fcuserdate
+            fcoid, fslno, factypeid, fgaccountid, fgph, fcuserid, fcuserdate
         )
         VALUES (
             p_pstrcoid, p_intslno, p_strtype, p_straccountid, p_strgph,
@@ -32,20 +32,20 @@ BEGIN
     IF p_strmode = 'M1' THEN
         UPDATE dbo.tblcoasetting
         SET fslno       = p_intslno,
-            ftype       = p_strtype,
+            factypeid       = p_strtype,
             fgaccountid = p_straccountid,
             fgph        = p_strgph,
             fmuserid    = p_pstruserid,
             fmuserdate  = coalesce(p_dtpserverdate, now())
         WHERE fcoid = p_pstrcoid
-          AND ftype = p_stroriginal_type
+          AND factypeid = p_stroriginal_type
           AND fslno = p_intoriginal_slno;
     END IF;
 
     IF p_strmode = 'D1' THEN
         DELETE FROM dbo.tblcoasetting
         WHERE fcoid = p_pstrcoid
-          AND ftype = p_stroriginal_type
+          AND factypeid = p_stroriginal_type
           AND fslno = p_intoriginal_slno;
     END IF;
 
