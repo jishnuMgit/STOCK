@@ -7,9 +7,9 @@ export interface AuthenticatedRequest extends Request {
   user?: { userId: string; userType: string; CoID: string, Year?: string; isSuperAdmin?: boolean; sessionExpiresInMs?: number }; // Add the year property as optional
 }
 
-// a session lasts this many minutes from login (fixed, not extended by activity)
-export const SESSION_MINUTES = 10;
-export const SESSION_MS = SESSION_MINUTES * 60 * 1000;
+// a session ends after this time without USER activity. Requests do not extend it (pages also send
+// requests by themselves): only POST /auth/activity does, sent by the page when the user does something
+export const SESSION_IDLE_MS = (Number(process.env.SESSION_IDLE_MINUTES) || 10) * 60 * 1000;
 
 /* Administration: only a session opened with the super admin password (use after authenticate) */
 export const requireSuperAdmin = (
