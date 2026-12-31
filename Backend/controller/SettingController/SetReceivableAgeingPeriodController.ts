@@ -38,7 +38,7 @@ export const getModuleList = async (
       return res.status(400).json({ success: false, message: "Company ID is required" });
     }
 
-    const result = await pool.query(`SELECT * FROM dbo.fillmodule($1)`, [PstrCoID]);
+    const result = await pool.query(`SELECT * FROM dbo.fillagpmodule($1)`, [PstrCoID]);
 
     return res.status(200).json({
       success: true,

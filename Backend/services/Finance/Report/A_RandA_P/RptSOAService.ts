@@ -186,21 +186,37 @@ const validate = (p: SoaRequest) => {
 // the screen says "Months", the ageing periods (tblageingperiod) and the procedure know it as "Month"
 const dbAgeingMode = (mode: string | null) => (mode === "Months" ? "Month" : mode);
 
-const getAgeingHeadings = async (coId: string, mode: string): Promise<string[]> => {
+// Same rows as dbo.sp_rptsoa: module A/R for customers, A/P for suppliers. A row's amount is in the column
+// of its frptcolumnid, and the row with To = 0 is the last one ("Over ...").
+const getAgeingHeadings = async (
+  coId: string,
+  reportType: SoaRequest["reportType"],
+  mode: string,
+): Promise<string[]> => {
+  const moduleId = reportType === "Supplier" ? "A/P" : "A/R";
   const { rows } = await pool.query(
     `SELECT frptcolumnid, ffrom, fto
        FROM dbo.tblageingperiod
-      WHERE fcoid = $1 AND fmoduleid = 'FIN' AND fageingtype = $2
+      WHERE fcoid = $1 AND fmoduleid = $2 AND fageingtype = $3
       ORDER BY frptcolumnid`,
-    [coId, dbAgeingMode(mode)],
+    [coId, moduleId, dbAgeingMode(mode)],
   );
   const unit = mode === "Months" ? "Months" : "Days";
-  const list = rows.slice(0, 5);
-  const headings = list.map((r) => `${r.ffrom} - ${r.fto} ${unit}`);
-  const last = list[list.length - 1];
-  headings.push(last ? `Over ${last.fto} ${unit}` : "Older");
-  while (headings.length < 6) headings.push("");
-  return headings;
+  const headings = ["", "", "", "", "", ""];
+  let previousTo = "";
+
+  for (const r of rows) {
+    const column = Number(r.frptcolumnid) - 1;
+
+    if (!Number(r.fto)) {
+      headings[column] = previousTo ? `Over ${previousTo} ${unit}` : "Older";
+      break;
+    }
+    headings[column] = `${r.ffrom} - ${r.fto} ${unit}`;
+    previousTo = String(r.fto);
+  }
+
+  return headings.slice(0, 6);
 };
 
 // ------------------------------------------------------------
@@ -269,7 +285,7 @@ export const getReportData = async (
   validate(p);
 
   const rows = await callProc(coId, userId, p);
-  const ageingHeadings = p.ageing && p.ageingMode ? await getAgeingHeadings(coId, p.ageingMode) : [];
+  const ageingHeadings = p.ageing && p.ageingMode ? await getAgeingHeadings(coId, p.reportType, p.ageingMode) : [];
 
   const byAccount = new Map<string, ReportAccount>();
 
