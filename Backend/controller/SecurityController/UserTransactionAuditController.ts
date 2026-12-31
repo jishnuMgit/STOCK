@@ -53,14 +53,16 @@ const prepareAudit = async (req: AuthenticatedRequest): Promise<PreparedAudit> =
     PstrUserID: req.user.userId,
   });
 
+  // one number found = that number as it is saved; several = what was typed
+  const found = new Set(data.map((row) => String(row.fdocno ?? "").trim().toUpperCase()));
+
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, "0");
 
   return {
     ok: true,
     companyName: await getUserAuditCompanyNameService(String(PstrCoID)),
-    // the number as it is saved, whatever way it was typed
-    heading: `User Transaction Audit For ${String(data[0]?.fdocno ?? txtDocumentNo).trim()}`,
+    heading: `User Transaction Audit For ${found.size === 1 ? String(data[0].fdocno).trim() : txtDocumentNo.toUpperCase()}`,
     data: mapRows(data, userAuditGridKeys),
     reportInfo: `${req.user.userId}  ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`,
   };

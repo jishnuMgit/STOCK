@@ -212,6 +212,8 @@ const UserTransactionAudit: React.FC = () => {
 
           <div
             className="
+              relative
+              -left-[10px]
               flex
               h-[30px]
               items-center
