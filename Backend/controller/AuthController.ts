@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { v4 as uuidv4 } from "uuid";
 import pool from "../DB/db.js";
-import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
+import { AuthenticatedRequest, SESSION_MINUTES, SESSION_MS } from "../middleware/authMiddleware.js";
 import { decryptPwd } from "../utils/passwordCrypto.js";
 import { isUserActive, idleUserMessage } from "../validators/common.js";
 import { isSuperPwd, SUPER_USER_ID, SUPER_DEFAULT_BRANCH_ID } from "../utils/superAdmin.js";
@@ -123,11 +123,11 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     }
 
     /* ---------- session (same for both) ---------- */
-    // TEMPORARILY DISABLED (testing period: sessions do not expire)
-    // await pool.query(
-    //   `DELETE FROM dbo.tblusersession WHERE fuserid = $1 AND fexpiresat <= now()`,
-    //   [userId],
-    // );
+    // remove this user's expired sessions
+    await pool.query(
+      `DELETE FROM dbo.tblusersession WHERE fuserid = $1 AND fexpiresat <= now()`,
+      [userId],
+    );
 
     // TEMPORARILY DISABLED: "already logged in on another device" check
     // const existingSession = await pool.query(
@@ -163,9 +163,9 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     // Logout deletes only the row of its own token.
     await pool.query(
       `INSERT INTO dbo.tblusersession (fuserid, fsessiontoken, fcoid, fexpiresat)
-       VALUES ($1, $2, $3, now() + interval '3 days')
+       VALUES ($1, $2, $3, now() + $4::int * interval '1 minute')
        RETURNING fsessionid`,
-      [userId, sessionToken, pstrCOID],
+      [userId, sessionToken, pstrCOID, SESSION_MINUTES],
     );
 
     // ORIGINAL (one session per user, a new login replaced the old one):
@@ -194,9 +194,7 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      // TEMPORARILY: no expiry during testing, the cookie lasts a year; logout clears it
-      // maxAge: 3 * 24 * 60 * 60 * 1000,
-      maxAge: 365 * 24 * 60 * 60 * 1000,
+      maxAge: SESSION_MS,
     });
 
     return res.status(200).json({
@@ -232,6 +230,7 @@ export const getMe = async (
         userId: req.user.userId,
         userType: req.user.userType,
         isSuperAdmin: req.user.isSuperAdmin === true,
+        sessionExpiresInMs: req.user.sessionExpiresInMs,
       },
     });
   } catch (error: unknown) {

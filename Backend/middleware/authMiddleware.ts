@@ -4,13 +4,12 @@ import { isUserActive, idleUserMessage } from "../validators/common.js";
 import { SUPER_USER_ID } from "../utils/superAdmin.js";
 
 export interface AuthenticatedRequest extends Request {
-  user?: { userId: string; userType: string; CoID: string, Year?: string; isSuperAdmin?: boolean }; // Add the year property as optional
+  user?: { userId: string; userType: string; CoID: string, Year?: string; isSuperAdmin?: boolean; sessionExpiresInMs?: number }; // Add the year property as optional
 }
 
-// TEMPORARILY DISABLED (testing period: sessions do not expire, they are removed on logout)
-// a session lasts 3 days from the last activity (sliding)
-// const SESSION_DAYS = 3;
-// const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
+// a session lasts this many minutes from login (fixed, not extended by activity)
+export const SESSION_MINUTES = 10;
+export const SESSION_MS = SESSION_MINUTES * 60 * 1000;
 
 /* Administration: only a session opened with the super admin password (use after authenticate) */
 export const requireSuperAdmin = (
@@ -42,30 +41,19 @@ export const authenticate = async (
     }
 
     /* =====================================================
-       GET SESSION (no expiry check for now)
+       GET SESSION (not expired)
     ===================================================== */
 
     const sessionResult = await pool.query(
       `
-      SELECT fuserid, fcoid
+      SELECT fuserid, fcoid,
+             EXTRACT(EPOCH FROM (fexpiresat - now())) * 1000 AS expiresinms
         FROM dbo.tblusersession
        WHERE fsessiontoken = $1
+         AND fexpiresat > now()
       `,
       [sessionToken],
     );
-
-    // TEMPORARILY DISABLED: expiry check + sliding extension (3 days)
-    // const sessionResult = await pool.query(
-    //   `
-    //   UPDATE dbo.tblusersession
-    //      SET flastactivity = now(),
-    //          fexpiresat    = now() + interval '${SESSION_DAYS} days'
-    //    WHERE fsessiontoken = $1
-    //      AND fexpiresat > now()
-    //RETURNING fuserid, fcoid
-    //   `,
-    //   [sessionToken],
-    // );
 
     if (sessionResult.rows.length === 0) {
       res.status(401).json({
@@ -75,19 +63,12 @@ export const authenticate = async (
       return;
     }
 
-    // TEMPORARILY DISABLED: keep the browser cookie as long as the session
-    // res.cookie("sessionToken", sessionToken, {
-    //   httpOnly: true,
-    //   secure: process.env.NODE_ENV === "production",
-    //   sameSite: "lax",
-    //   maxAge: SESSION_MS,
-    // });
-
     const { fuserid: userId, fcoid: CoID } = sessionResult.rows[0];
+    const sessionExpiresInMs = Number(sessionResult.rows[0].expiresinms);
 
     // super admin has no row in tbluserlogin
     if (userId === SUPER_USER_ID) {
-      req.user = { userId, userType: "AU", CoID, isSuperAdmin: true };
+      req.user = { userId, userType: "AU", CoID, isSuperAdmin: true, sessionExpiresInMs };
       next();
       return;
     }
@@ -140,6 +121,7 @@ export const authenticate = async (
       userId: user.fuserid,
       userType: user.fusertype,
       CoID,
+      sessionExpiresInMs,
     };
 
     next();
