@@ -1498,9 +1498,9 @@ const SupplierCreditNotePage: React.FC = () => {
               htmlFor="txtSupInvNo"
               className={`${labelCls} md:col-start-1 md:row-start-4`}
             >
-              Sup. Invoice No. :
+              Sup. Credit Note No. :
             </label>
-            <div className="w-62.5 md:col-start-2 md:row-start-4">
+            <div className="w-62.5 md:col-start-2 md:row-start-4 ml-6">
               <input
                 id="txtSupInvNo"
                 maxLength={30}
@@ -1534,9 +1534,9 @@ const SupplierCreditNotePage: React.FC = () => {
 
             <label
               htmlFor="dtpSupInvDate"
-              className={`${labelCls} md:col-start-5 md:row-start-4`}
+              className={`${labelCls} md:col-start-5 md:row-start-4 -ml-5`}
             >
-              Sup. Invoice Date :
+              Sup. Credit Note Date :
             </label>
             <div className="md:col-start-6 md:row-start-4">
               <DateField
@@ -1593,7 +1593,7 @@ const SupplierCreditNotePage: React.FC = () => {
                       key={i}
                       onFocus={() => setActiveRow(i)}
                       onClick={() => setActiveRow(i)}
-                      className={`group grid ${COLS} h-8 focus-within:bg-[#f1fbf6] ${i === activeRow ? "bg-[#f1fbf6]" : ""}`}
+                      className={`group grid ${COLS} h-8 focus-within:bg-[#f1fbf6] ${i === activeRow ? "bg-[#f1fbf6]" : ""} ${i > 0 ? "[&>div:nth-child(-n+5)_svg]:invisible" : ""}`}
                     >
                       {/* sl # */}
                       <div
@@ -1776,7 +1776,7 @@ const SupplierCreditNotePage: React.FC = () => {
               htmlFor="txtNote"
               className={`${labelCls} md:col-start-1 md:row-start-2 -mt-[18px]`}
             >
-              Refund Note :
+              Note :
             </label>
             {/* spans the Description..Attach columns (ends at the section's right padding); the width then stops at the right
                 border of the VAT Slab column: the line grid's right edge is 13px (mx-3 + border) in from the page, and the
