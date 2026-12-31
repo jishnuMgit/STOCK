@@ -129,7 +129,7 @@ const CustomRadio: React.FC<RadioProps> = ({
     />
 
     <span
-      className={`flex h-4.75 w-4.75 shrink-0 items-center justify-center rounded-full border ${
+      className={`flex h-4.75 w-4.75 shrink-0 items-center justify-center rounded-full border mb-1 ${
         checked ? "border-[#4ade80]" : "border-[#c3cbd3]"
       } bg-white`}
     >
@@ -299,17 +299,17 @@ const ActionButton: React.FC<{
 // ==================================================
 
 const DisposalSchedulePage: React.FC = () => {
-  const [branchMode, setBranchMode] = useState("All Branch");
+  const [branchMode, setBranchMode] = useState("All Branches");
   const [branch, setBranch] = useState<Option | null>(null);
 
   const [costCenterMode, setCostCenterMode] =
-    useState("All Cost Center");
+    useState("All Cost Centers");
   const [costCenterId, setCostCenterId] =
     useState<Option | null>(null);
   const [costCenterName, setCostCenterName] =
     useState<Option | null>(null);
 
-  const [assetMode, setAssetMode] = useState("All Asset");
+  const [assetMode, setAssetMode] = useState("All Assets");
   const [assetId, setAssetId] = useState<Option | null>(null);
   const [assetName, setAssetName] = useState<Option | null>(null);
 
@@ -348,8 +348,8 @@ const DisposalSchedulePage: React.FC = () => {
 
 
   return (
-    <div className="min-h-screen w-full bg-white p-1 sm:p-2">
-      <main className="mx-auto w-full max-w-170 overflow-hidden rounded-[3px] border border-gray-400 bg-white shadow-sm">
+    <div className="min-h-screen w-full p-1 sm:p-2">
+      <main className="mx-auto w-full max-w-208 overflow-hidden rounded-[3px] border mt-4 border-gray-400 bg-white shadow-sm">
 
         <Header Name="Disposal Schedule" />
 
@@ -358,7 +358,7 @@ const DisposalSchedulePage: React.FC = () => {
 
             {/* BRANCH */}
             <div className="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-x-4">
-              <RadioPanel className="h-17.5 w-38">
+              <RadioPanel className="h-17.5 w-38 ">
                 <CustomRadio
                   name="rgdBranch"
                   value="One Branch"
@@ -368,10 +368,10 @@ const DisposalSchedulePage: React.FC = () => {
                 />
                 <CustomRadio
                   name="rgdBranch"
-                  value="All Branch"
-                  label="All Branch"
-                  checked={branchMode === "All Branch"}
-                  onChange={() => setBranchMode("All Branch")}
+                  value="All Branches"
+                  label="All Branches"
+                  checked={branchMode === "All Branches"}
+                  onChange={() => setBranchMode("All Branches")}
                 />
               </RadioPanel>
 
@@ -405,10 +405,10 @@ const DisposalSchedulePage: React.FC = () => {
                 />
                 <CustomRadio
                   name="rgdCostCenter"
-                  value="All Cost Center"
-                  label="All Cost Center"
-                  checked={costCenterMode === "All Cost Center"}
-                  onChange={() => setCostCenterMode("All Cost Center")}
+                  value="All Cost Centers"
+                  label="All Cost Centers"
+                  checked={costCenterMode === "All Cost Centers"}
+                  onChange={() => setCostCenterMode("All Cost Centers")}
                 />
               </RadioPanel>
 
@@ -420,8 +420,8 @@ const DisposalSchedulePage: React.FC = () => {
                     options={costCenterPairOptions}
                     firstValue={costCenterId?.value ?? null}
                     secondValue={costCenterName?.value ?? null}
-                    firstHeader="CC ID"
-                    secondHeader="CC Name"
+                    firstHeader="ID"
+                    secondHeader="Cost Center"
                    firstWidth={100}
         secondWidth={336}
                     gap={5}
@@ -461,10 +461,10 @@ const DisposalSchedulePage: React.FC = () => {
                 />
                 <CustomRadio
                   name="rgdAsset"
-                  value="All Asset"
-                  label="All Asset"
-                  checked={assetMode === "All Asset"}
-                  onChange={() => setAssetMode("All Asset")}
+                  value="All Assets"
+                  label="All Assets"
+                  checked={assetMode === "All Assets"}
+                  onChange={() => setAssetMode("All Assets")}
                 />
               </RadioPanel>
 
@@ -478,9 +478,8 @@ const DisposalSchedulePage: React.FC = () => {
                     secondValue={assetName?.value ?? null}
                     firstHeader="Asset ID"
                     secondHeader="Asset Name"
-                    firstWidth={142}
-                    // 290 px: the Name list (Name | ID) is 190 px wider than its box, and must end inside the window
-                    secondWidth={290}
+                    firstWidth={140}
+      secondWidth={493}
                     gap={5}
                     listLook="receipt"
                     // the ID column of the Name list starts where the Name box ends

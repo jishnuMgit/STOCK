@@ -1,6 +1,7 @@
 import { Response } from "express";
 import { AuthenticatedRequest } from "../../../../middleware/authMiddleware.js";
 import * as svc from "../../../../services/Finance/Transaction/SupplierInvoice/SupplierInvoiceService.js";
+import { getSupplierInvoicePrintData } from "../../../../services/Finance/Transaction/SupplierInvoice/SupplierInvoicePrintService.js";
 
 const ctxOf = (req: AuthenticatedRequest): svc.Ctx => ({
   coId: req.user?.CoID,
@@ -91,6 +92,26 @@ export const getSupplierInvoice = async (
   }
 };
 
+export const getSupplierInvoicePrint = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const data = await getSupplierInvoicePrintData(
+      ctxOf(req),
+      req.query as Record<string, string>,
+    );
+    if (!data)
+      return res.status(404).json({
+        success: false,
+        message: "Supplier Invoice not found. Save it before printing.",
+      });
+    return res.status(200).json({ success: true, data });
+  } catch (e) {
+    return fail(res, e, "getSupplierInvoicePrint", "Failed to load the invoice for printing");
+  }
+};
+
 export const saveSupplierInvoice = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -127,5 +148,20 @@ export const postSupplierInvoice = async (
     return res.status(200).json({ success: true, message, data });
   } catch (e) {
     return fail(res, e, "postSupplierInvoice", "Document is not posted, try again");
+  }
+};
+
+export const deleteSupplierInvoiceLine = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const { message, data } = await svc.deleteSupplierInvoiceLine(
+      ctxOf(req),
+      req.query as Record<string, string>,
+    );
+    return res.status(200).json({ success: true, message, data });
+  } catch (e) {
+    return fail(res, e, "deleteSupplierInvoiceLine", "Line not deleted, try again");
   }
 };

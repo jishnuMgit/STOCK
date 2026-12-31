@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 import type { SelectInstance } from "react-select";
 import type { TableSelectOption } from "../../../../../components/common/CommonTableSelect";
 import type { PairSelectOption } from "../../../../../components/common/CustomLinkedPairSelect";
@@ -56,7 +57,7 @@ const RptAgeingOfPayablesPage: React.FC = () => {
   const focusTargetRef = useRef<"branch" | "parent" | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
 
-  const [asOnDate, setAsOnDate] = useState(""); // dtpAsOnDate
+  const [asOnDate, setAsOnDate] = useState(getLoginYearDate("-")); // dtpAsOnDate
   const [ageingMode, setAgeingMode] = useState<Option | null>(ageingModeOptions[0]); // lkpAgeingMode
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
   const [printZeroBalance, setPrintZeroBalance] = useState<Option | null>(yesNoOptions[1]); // lkpPrint0Balance
@@ -89,7 +90,7 @@ const RptAgeingOfPayablesPage: React.FC = () => {
   };
 
   return (
-     <div className="w-full h-full bg-white flex justify-center items-start">
+     <div className="w-full h-full flex justify-center items-start">
 <div className="w-223">
     <ReportForm title="Ageing of Payables" labelWidth={184}>
       <BranchFilter
@@ -127,8 +128,8 @@ const RptAgeingOfPayablesPage: React.FC = () => {
       <DateFilter label="As On Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />
 
       <LabelSelectFilter
-        label="Ageing Mode"
-        id="lkpAgeingMode"
+        label="Ageing By"
+        id="lkpAgeingBy"
         options={ageingModeOptions}
         value={ageingMode}
         onChange={setAgeingMode}

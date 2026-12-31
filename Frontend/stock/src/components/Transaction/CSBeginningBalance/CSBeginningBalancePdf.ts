@@ -14,11 +14,12 @@ import {
 import { REPORT_STYLE } from "../../common/reportStyle";
 
 import {
-  REPORT_HEADING,
+  reportHeading,
   accountLine,
   formatAmount,
   formatDate,
   totalsOf,
+  balanceText,
   type PrintReport,
 } from "./RptCSBeginningBalance";
 
@@ -53,7 +54,7 @@ export const buildCSBeginningBalancePdf = async (report: PrintReport): Promise<B
   const right = { halign: "right" as const };
   const body: CellDef[][] = report.rows.map((r) => [
     { content: r.txtBranchName },
-    { content: r.txtDocTypeNo },
+    { content: r.txtDocNo },
     { content: formatDate(r.dtpDate) },
     { content: formatAmount(Number(r.txtDebit)), styles: right },
     { content: formatAmount(Number(r.txtCredit)), styles: right },
@@ -67,7 +68,7 @@ export const buildCSBeginningBalancePdf = async (report: PrintReport): Promise<B
     { content: "Total :", colSpan: 3, styles: totalStyles },
     { content: formatAmount(totals.debit), styles: totalStyles },
     { content: formatAmount(totals.credit), styles: totalStyles },
-    { content: "" },
+    { content: balanceText(totals), styles: { halign: "left" as const, fontStyle: "bold" as const } },
   ]);
 
   // company / heading / the customer - drawn on every page
@@ -78,7 +79,7 @@ export const buildCSBeginningBalancePdf = async (report: PrintReport): Promise<B
     doc.text(report.txtCoName, PAGE_W / 2, MARGIN.top + 8, { align: "center" });
 
     doc.setFontSize(look.size.heading);
-    doc.text(REPORT_HEADING, PAGE_W / 2, MARGIN.top + 15 + REPORT_STYLE.pdf.titleGap, { align: "center" });
+    doc.text(reportHeading(report), PAGE_W / 2, MARGIN.top + 15 + REPORT_STYLE.pdf.titleGap, { align: "center" });
 
     doc.setFontSize(STOCK_DOCUMENT_PDF.infoSize);
     doc.text(accountLine(report), MARGIN.left, MARGIN.top + 23 + SPACE_AFTER_HEADING + REPORT_STYLE.pdf.titleGap);
@@ -104,8 +105,8 @@ export const buildCSBeginningBalancePdf = async (report: PrintReport): Promise<B
         { content: "Branch", styles: { halign: "left" as const } },
         { content: "Document No.", styles: { halign: "left" as const } },
         { content: "Date", styles: { halign: "left" as const } },
-        { content: "Debit", styles: { halign: "right" as const } },
-        { content: "Credit", styles: { halign: "right" as const } },
+        { content: "Debit Amt.", styles: { halign: "right" as const } },
+        { content: "Credit Amt.", styles: { halign: "right" as const } },
         { content: "Description", styles: { halign: "left" as const } },
       ],
     ],

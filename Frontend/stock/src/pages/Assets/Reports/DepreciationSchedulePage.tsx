@@ -133,7 +133,7 @@ const CustomRadio: React.FC<RadioProps> = ({
       } bg-white`}
     >
       {checked && (
-        <span className="h-2.25 w-2.25 rounded-full bg-[#4ade80]" />
+        <span className="h-2.25 w-2.25 rounded-full bg-[#4ade80] " />
       )}
     </span>
 
@@ -301,13 +301,13 @@ const DepreciationSchedulePage: React.FC = () => {
 
   // Branch
 
-  const [branchMode, setBranchMode] = useState("All Branch");
+  const [branchMode, setBranchMode] = useState("All Branches");
   const [branch, setBranch] = useState<Option | null>(null);
 
   // Cost Center
 
   const [costCenterMode, setCostCenterMode] =
-    useState("All Cost Center");
+    useState("All Cost Centers");
 
   const [costCenterId, setCostCenterId] =
     useState<Option | null>(null);
@@ -317,7 +317,7 @@ const DepreciationSchedulePage: React.FC = () => {
 
   // Asset
 
-  const [assetMode, setAssetMode] = useState("All Asset");
+  const [assetMode, setAssetMode] = useState("All Assets");
 
   const [assetId, setAssetId] =
     useState<Option | null>(null);
@@ -377,9 +377,9 @@ const DepreciationSchedulePage: React.FC = () => {
   // ==================================================
 
   return (
-    <div className="pt-6 min-h-screen w-full bg-white px-1 pb-1 sm:px-2 sm:pb-2">
+    <div className="pt-6 min-h-screen w-full px-1 pb-1 sm:px-2 sm:pb-2">
 
-      <main className="mx-auto w-full max-w-170 overflow-hidden rounded-[3px] border border-gray-400 bg-white shadow-sm">
+      <main className="mx-auto w-full max-w-208 overflow-hidden rounded-[3px] border border-gray-400 bg-white shadow-sm">
 
         <Header Name="Depreciation Schedule" />
 
@@ -405,10 +405,10 @@ const DepreciationSchedulePage: React.FC = () => {
 
                 <CustomRadio
                   name="rgdBranch"
-                  value="All Branch"
-                  label="All Branch"
-                  checked={branchMode === "All Branch"}
-                  onChange={() => setBranchMode("All Branch")}
+                  value="All Branches"
+                  label="All Branches"
+                  checked={branchMode === "All Branches"}
+                  onChange={() => setBranchMode("All Branches")}
                 />
 
               </RadioPanel>
@@ -456,11 +456,11 @@ const DepreciationSchedulePage: React.FC = () => {
 
                 <CustomRadio
                   name="rgdCostCenter"
-                  value="All Cost Center"
-                  label="All Cost Center"
-                  checked={costCenterMode === "All Cost Center"}
+                  value="All Cost Centers"
+                  label="All Cost Centers"
+                  checked={costCenterMode === "All Cost Centers"}
                   onChange={() =>
-                    setCostCenterMode("All Cost Center")
+                    setCostCenterMode("All Cost Centers")
                   }
                 />
 
@@ -475,8 +475,8 @@ const DepreciationSchedulePage: React.FC = () => {
                     options={costCenterPairOptions}
                     firstValue={costCenterId?.value ?? null}
                     secondValue={costCenterName?.value ?? null}
-                    firstHeader="CC ID"
-                    secondHeader="CC Name"
+                    firstHeader="ID"
+                    secondHeader="Cost Center"
                   firstWidth={100}
         secondWidth={336}
                     gap={5}
@@ -531,10 +531,10 @@ const DepreciationSchedulePage: React.FC = () => {
 
                 <CustomRadio
                   name="rgdAsset"
-                  value="All Asset"
-                  label="All Asset"
-                  checked={assetMode === "All Asset"}
-                  onChange={() => setAssetMode("All Asset")}
+                  value="All Assets"
+                  label="All Assets"
+                  checked={assetMode === "All Assets"}
+                  onChange={() => setAssetMode("All Assets")}
                 />
 
               </RadioPanel>
@@ -550,9 +550,8 @@ const DepreciationSchedulePage: React.FC = () => {
                     secondValue={assetName?.value ?? null}
                     firstHeader="Asset ID"
                     secondHeader="Asset Name"
-                    firstWidth={142}
-                    // 290 px: the Name list (Name | ID) is 190 px wider than its box, and must end inside the window
-                    secondWidth={290}
+                    firstWidth={140}
+      secondWidth={493}
                     gap={5}
                     listLook="receipt"
                     // the ID column of the Name list starts where the Name box ends
@@ -595,7 +594,7 @@ const DepreciationSchedulePage: React.FC = () => {
 
               <div className="flex h-7.5 w-38 items-center border border-gray-300 bg-[#FAFBFC] px-1.75">
 
-                <span className="text-[12px] text-[#172b43]">
+                <span className="text-[14px] text-[#172b43]">
                   Period :
                 </span>
 

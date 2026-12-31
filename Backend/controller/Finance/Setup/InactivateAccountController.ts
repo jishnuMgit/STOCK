@@ -6,6 +6,12 @@ import {
   getAccounts as loadAccounts,
   modifyStatus as modifyStatusData,
 } from "../../../services/Finance/Setup/InactivateAccountService.js";
+import pool from "../../../DB/db.js";
+import { UserAudit } from "../../../utils/UserAudit.js";
+
+// User Audit screen name: the menu caption
+const SCREEN_NAME = "Inactivate Account";
+const statusText = (isActive: unknown) => (isActive === true ? "Active" : "Inactive");
 
 type Params = { coId: string; userId: string };
 
@@ -54,7 +60,37 @@ export const modifyStatus = async (req: AuthenticatedRequest, res: Response) => 
   if (!userId) return noSession(res, "User not found in session");
 
   try {
+    // the status before the change, for the audit note
+    const before = (
+      await pool.query(`SELECT faccountname, fstatus FROM dbo.tblaccount WHERE fcoid = $1 AND faccountid = $2`, [
+        coId,
+        String(accountId ?? "").trim(),
+      ])
+    ).rows[0];
+
     await modifyStatusData({ coId, userId, accountId, isActive, menuName });
+
+    // USER AUDIT: only when the status really changed. No document, so no type or number.
+    if (before && before.fstatus !== isActive) {
+      const year = String(req.body?.year ?? "");
+
+      try {
+        await UserAudit(
+          coId,
+          /^\d{4}$/.test(year) ? year : null,
+          null,
+          null,
+          null,
+          SCREEN_NAME,
+          "M",
+          userId,
+          `Account '${String(accountId).trim()}' (${before.faccountname ?? ""}) : ${statusText(before.fstatus)} -> ${statusText(isActive)}`.slice(0, 2000)
+        );
+      } catch (auditError: unknown) {
+        console.error("UserAudit error (inactivateAccount):", auditError);
+      }
+    }
+
     res.json({ success: true, message: "Modified" });
   } catch (err) {
     if (err instanceof ApiError) {

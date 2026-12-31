@@ -960,7 +960,7 @@ const UserPermission: React.FC = () => {
   if (!firstLoadDone || loadingUserIdOptions) {
     return (
       <>
-        <div className="min-h-full w-full bg-white" />
+        <div className="min-h-full w-full" />
         {messageDialog}
       </>
     );
@@ -974,7 +974,7 @@ const UserPermission: React.FC = () => {
       .app-shell-main::-webkit-scrollbar { display: none; }
     `}</style>
     <div
-      className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
+      className="pt-6 flex min-h-full w-full items-start justify-center"
       onKeyDown={handlePageKeyDown}
     >
       <main className="flex w-[calc(100%-32px)] max-w-[1000px] flex-col border border-slate-400 bg-white text-[12px] text-gray-700 shadow-sm">
@@ -989,11 +989,11 @@ const UserPermission: React.FC = () => {
             event.preventDefault();
             void loadPermissions(lkpUserID);
           }}
-          className="mb-[8px] flex shrink-0 flex-wrap items-center gap-[15px]"
+          className="mb-[8px] flex shrink-0 flex-wrap items-center gap-2"
         >
           <label
             htmlFor="lkpUserID"
-            className="shrink-0 pr-3 text-right text-[14px] text-gray-600"
+            className="shrink-0 text-right text-[14px] text-gray-600"
           >
             User ID :
           </label>

@@ -8,6 +8,7 @@ import pool from "../../../DB/db.js";
 
 import { LAYOUTS, type LayoutName } from "./zatcaPdfA3Layouts.js";
 import { buildDocumentHtml, pageLabelBox, type DataRow } from "./zatcaPdfA3Html.js";
+import { buildDebitNotePrintHtml, buildInvoicePrintHtml } from "./zatcaPdfA3InvoiceHtml.js";
 
 /* =========================================================
    ZATCA PDF/A3 EXPORT (port of Export_A3PDFWithXMLAttach of frmZATCAPDFA3Pending)
@@ -20,6 +21,7 @@ import { buildDocumentHtml, pageLabelBox, type DataRow } from "./zatcaPdfA3Html.
 
 export type ExportDocInput = {
   coId: string;
+  userId: string; // the Debit Note print checks the user's branch access
   year: string;
   branchId: string;
   docType: string;
@@ -40,17 +42,23 @@ export type ExportDocResult = {
 
 /* ---------- what each document type uses (the branches of the VB routine) ---------- */
 
-type Source = "sir" | "srr" | "cn" | "dn";
+// inv / invr / dn: the Invoice / Credit Note / Debit Note Print (HTML); the others: a report layout
+type Source = "sir" | "srr" | "cn" | "dn" | "inv" | "invr";
 
-type DocSpec = {
+type LayoutSpec = {
   layout: LayoutName;
-  source: Source;
+  source: Exclude<Source, "inv" | "invr" | "dn">;
   folder: string; // the folder name under the branch folder of the XML files
   heading: string;
   invoiceType?: string; // lblInvoiceType1 of the tax invoice layout
 };
 
+type DocSpec = LayoutSpec | { source: "inv" | "invr" | "dn"; folder: string };
+
 const SPECS: Record<string, DocSpec> = {
+  // the folder names are the ones their XML is saved in (zatcaGateway typeFolder)
+  INV: { source: "inv", folder: "INVOICE" },
+  INVR: { source: "invr", folder: "REFUND CREDIT NOTE" },
   SIC: {
     layout: "SIR",
     source: "sir",
@@ -83,12 +91,7 @@ const SPECS: Record<string, DocSpec> = {
     folder: "CREDIT NOTE",
     heading: "CREDIT NOTE  - اشعار دائن",
   },
-  DN: {
-    layout: "DN",
-    source: "dn",
-    folder: "DEBIT NOTE",
-    heading: "DEBIT NOTE  - إشعار مدين",
-  },
+  DN: { source: "dn", folder: "DEBIT NOTE" },
 };
 
 // the Arabic captions the VB code puts on the labels
@@ -206,7 +209,7 @@ const callCursor = async (sql: string, params: unknown[]): Promise<DataRow[]> =>
 
 const lit = (v: string): string => `'${v.replace(/'/g, "''")}'`;
 
-const fetchRows = async (spec: DocSpec, d: ExportDocInput): Promise<DataRow[]> => {
+const fetchRows = async (spec: LayoutSpec, d: ExportDocInput): Promise<DataRow[]> => {
   if (spec.source === "sir" || spec.source === "srr") {
     const proc = spec.source === "sir" ? "sp_rptsirtaxinvoiceprint" : "sp_rptsrrtaxinvoiceprint";
     return callCursor(
@@ -215,7 +218,7 @@ const fetchRows = async (spec: DocSpec, d: ExportDocInput): Promise<DataRow[]> =
     );
   }
 
-  // credit / debit notes: the procedure takes the filter text (values escaped here)
+  // credit notes: the procedure takes the filter text (values escaped here)
   const filter = [
     `fcoid = ${lit(d.coId)}`,
     `fyear = ${lit(d.year)}`,
@@ -224,10 +227,8 @@ const fetchRows = async (spec: DocSpec, d: ExportDocInput): Promise<DataRow[]> =
     `fdocno = ${lit(d.docNo)}`,
     `forigin = 'UI'`,
   ].join(" AND ");
-  const proc = spec.source === "cn" ? "sp_rpttaxcnprint" : "sp_rpttaxdnprint";
-
   return callCursor(
-    `CALL dbo.${proc}($1::varchar, $2::varchar, $3::refcursor)`,
+    `CALL dbo.sp_rpttaxcnprint($1::varchar, $2::varchar, $3::refcursor)`,
     [d.docType, filter]
   );
 };
@@ -350,29 +351,42 @@ export async function exportZatcaPdfA3Document(
       xml = found.hit;
     }
 
-    const rows = await fetchRows(spec, d);
-    if (rows.length === 0) return result(false, "Document data not found");
+    let html: string;
+    let box: ReturnType<typeof pageLabelBox> | null = null; // the invoice page numbers itself
 
-    const layout = LAYOUTS[spec.layout];
+    // INV prints as the Invoice Print (as in the VB), INVR / DN as the Credit / Debit Note Print
+    if (!("layout" in spec)) {
+      const invoiceHtml =
+        spec.source === "dn"
+          ? await buildDebitNotePrintHtml(d, xml.baseName)
+          : await buildInvoicePrintHtml(d, xml.baseName);
+      if (!invoiceHtml) return result(false, "Document data not found");
+      html = invoiceHtml;
+    } else {
+      const rows = await fetchRows(spec, d);
+      if (rows.length === 0) return result(false, "Document data not found");
 
-    const overrides: Record<string, string> = {
-      ...CAPTIONS,
-      ...(spec.source === "sir" || spec.source === "srr" ? INVOICE_CAPTIONS : {}),
-      lblHeading: spec.heading,
-      ...(spec.invoiceType ? { lblInvoiceType1: spec.invoiceType } : {}),
-    };
+      const layout = LAYOUTS[spec.layout];
 
-    const html = buildDocumentHtml(layout, rows, {
-      title: xml.baseName,
-      overrides,
-      qrSvg,
-      logoDataUri: await logoDataUri(),
-    });
+      const overrides: Record<string, string> = {
+        ...CAPTIONS,
+        ...(spec.source === "sir" || spec.source === "srr" ? INVOICE_CAPTIONS : {}),
+        lblHeading: spec.heading,
+        ...(spec.invoiceType ? { lblInvoiceType1: spec.invoiceType } : {}),
+      };
+
+      html = buildDocumentHtml(layout, rows, {
+        title: xml.baseName,
+        overrides,
+        qrSvg,
+        logoDataUri: await logoDataUri(),
+      });
+      box = pageLabelBox(layout);
+    }
 
     const pdf = await PDFDocument.load(await htmlToPdf(html));
 
     // "Page x of y" of the document (the page count is known only now)
-    const box = pageLabelBox(layout);
     if (box) {
       const font = await pdf.embedFont(StandardFonts.Helvetica);
       const pages = pdf.getPages();

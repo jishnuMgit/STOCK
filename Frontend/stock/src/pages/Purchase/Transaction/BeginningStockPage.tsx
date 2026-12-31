@@ -1602,7 +1602,7 @@ const BeginningStockPage: React.FC = () => {
     // the frame: up to 1200px wide, centred on the light-gray page, 20px from the
     // top. No minimum width (like the Purchase Invoice page): with the side menu
     // open it shrinks to the space it has instead of spilling out under the menu.
-    <div className="flex min-h-full w-full justify-center bg-gray-100 px-3 pb-3 pt-6">
+    <div className="flex min-h-full w-full justify-center px-3 pb-3 pt-6">
       {/* no outer scroll bar beside the screen (the open item list reaches below the window); the mouse wheel still scrolls */}
       <style>{`
         .app-shell-main { scrollbar-width: none; }

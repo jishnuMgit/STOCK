@@ -90,7 +90,15 @@ export const getCompanyName = async (coId: string): Promise<string> => {
 
 // the column ranges (VB GetAgeingPeriod), oldest last
 export const getAgeingPeriods = async (coId: string, mode: AgeingMode): Promise<AgeingPeriod[]> => {
-  const rows = await callCursor("sp_getageingperiod", [coId, "FIN", mode], ["varchar", "varchar", "varchar"]);
+  const { rows } = await pool.query(
+    `SELECT ffrom, fto
+       FROM dbo.tblageingperiod
+      WHERE fcoid = $1
+        AND fmoduleid = 'FIN'
+        AND fageingtype = $2
+      ORDER BY frptcolumnid`,
+    [coId, mode],
+  );
   return rows
     .map((r) => ({ from: money(r.ffrom), to: money(r.fto) }))
     .filter((p) => p.to > 0)

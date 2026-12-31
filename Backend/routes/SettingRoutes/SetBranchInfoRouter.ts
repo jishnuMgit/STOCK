@@ -1,4 +1,5 @@
 import express from "express";
+import { authenticate } from "../../middleware/authMiddleware.js";
 
 import {
   getBranchList,
@@ -12,6 +13,7 @@ const router = express.Router();
 router.get("/getBranchList", getBranchList);
 router.get("/getDefaultBranch", getDefaultBranch);
 router.get("/getBranchInfo", getBranchInfo);
-router.post("/saveBranchInfo", saveBranchInfo);
+// save needs a login: the user audit says who did it
+router.post("/saveBranchInfo", authenticate, saveBranchInfo);
 
 export default router;

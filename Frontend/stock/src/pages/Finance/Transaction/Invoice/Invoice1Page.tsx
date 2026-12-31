@@ -5,8 +5,10 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { X } from "lucide-react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import { getLoginYearDateLimits } from "../../../../utils/loginYearDate";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -17,9 +19,11 @@ import {
   type InvoiceHeader,
   type InvoiceRow,
   type CustomerLookup,
+  type DivisionLookup,
   type VatSlabLookup,
 } from "../../../../hooks/useInvoice1";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
+import { getVatSlabTotals } from "../../../../utils/vatSlabTotals";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
 import { sortCustomersByName } from "../../../../utils/customerSort";
 import CommonTableSelect, {
@@ -30,7 +34,10 @@ import AuditInfo from "../../../../components/common/AuditInfo";
 import Header from "../../../../components/common/Header";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
-import { useWindowActiveRef } from "../../../../components/Mdi/WindowContext";
+import { apiFetch } from "../../../../utils/session";
+import InvoicePrint from "../../../../components/Transaction/Invoice/InvoicePrint";
+import { buildInvoicePdf } from "../../../../components/Transaction/Invoice/InvoicePdf";
+import type { InvoicePrintData } from "../../../../types/invoicetypes";
 
 dayjs.extend(customParseFormat);
 
@@ -45,7 +52,7 @@ dayjs.extend(customParseFormat);
 
 const DATE_FORMAT = "DD-MM-YYYY";
 
-const ROW_COUNT = 8;
+const ROW_COUNT = 4; // 4 rows of 88 px = the 8 rows of 44 px the grid had
 const createRows = () => Array.from({ length: ROW_COUNT }, emptyRow);
 
 // login year (PstrYear is stored after /login)
@@ -96,10 +103,12 @@ const labelCls =
   "text-black md:pr-1 md:text-right text-[14px] whitespace-nowrap ";
 
 /* line grid: Line # | Description | VAT Slab | Excl. | VAT Amt | Incl. (VAT % column hidden) */
-const COLS = "grid-cols-[44px_minmax(0,1fr)_70px_130px_105px_130px]";
+const COLS = "grid-cols-[44px_minmax(0,1fr)_70px_130px_105px_130px_28px]";
 const cellCls = "border-r border-b border-[#B7ECD0]";
 const numInputCls =
-  "h-full w-full bg-transparent px-2 text-right text-[14px] outline-none focus:bg-[#d9f3e6]";
+  "block w-full bg-transparent px-2 py-1 text-right text-[14px] leading-4.5 outline-none";
+/* fills the cell, so a click anywhere in it still goes to the input */
+const numCellCls = "block h-full cursor-text focus-within:bg-[#d9f3e6]";
 
 const totalCellCls =
   "flex h-7.5 items-center justify-end rounded border border-gray-300 bg-white px-2 text-[14px] text-[#344054]";
@@ -179,6 +188,8 @@ const DateField: React.FC<DateFieldProps> = ({ id, value, onChange }) => (
   <LocalizationProvider dateAdapter={AdapterDayjs}>
     <DatePicker
       value={value ? dayjs(value, DATE_FORMAT) : null}
+      minDate={dayjs(getLoginYearDateLimits().minDate)}
+      maxDate={dayjs(getLoginYearDateLimits().maxDate)}
       onChange={(newValue) =>
         onChange(newValue?.isValid() ? newValue.format(DATE_FORMAT) : "")
       }
@@ -236,14 +247,31 @@ const VAT_SLAB_MENU_W = `calc(${VAT_SLAB_COL_W} + ${AMT_EX_VAT_COL_W} + ${VAT_AM
 
 
 const CUSTOMER_ID_COLUMNS = [
-  { key: "value", label: "Customer ID", width: "120px" },
+  { key: "value", label: "Customer ID", width: "146px" },
   { key: "name", label: "Customer Name" },
 ];
 
-const CUSTOMER_NAME_COLUMNS = [
-  { key: "name", label: "Customer Name" },
-  { key: "value", label: "Customer ID", width: "120px" },
+const CUSTOMER_ID_COL_W = 120;
+
+/* same columns as the Sales Invoice Division lookup */
+const DIVISION_COLUMNS = [
+  { key: "divName", label: "Div. Name", width: "260px" },
+  { key: "value", label: "Div. ID", width: "1fr" },
 ];
+
+const divisionFilter = (
+  option: { data: TableSelectOption },
+  input: string,
+) => {
+  const text = input.trim().toLowerCase();
+  if (!text) return true;
+  return (
+    String(option.data.value ?? "").toLowerCase().includes(text) ||
+    String(option.data.divName ?? option.data.label ?? "")
+      .toLowerCase()
+      .includes(text)
+  );
+};
 
 type DropdownProps = {
   inputId: string;
@@ -317,10 +345,12 @@ const Invoice1Page: React.FC = () => {
     fetchDefaultBranch,
     fetchNextDocNo,
     fetchCustomers,
+    fetchDivisions,
     fetchVatSlabs,
     fetchInvoice,
     saveInvoice,
     deleteInvoice,
+    deleteInvoiceLine,
     loading,
   } = useInvoice1();
 
@@ -329,16 +359,45 @@ const Invoice1Page: React.FC = () => {
   const [header, setHeader] = useState<InvoiceHeader>(emptyHeader);
   const [rows, setRows] = useState<InvoiceRow[]>(createRows);
   const [mode, setMode] = useState<"S" | "M">("S");
+  const [isPrint, setIsPrint] = useState(false);
+  const [printData, setPrintData] = useState<InvoicePrintData | null>(null);
+  const [printLoading, setPrintLoading] = useState(false);
   const [audit, setAudit] = useState({ savedBy: "", modifiedBy: "" });
   const [branches, setBranches] = useState<Option[]>([]);
   const [customers, setCustomers] = useState<CustomerLookup[]>([]);
   const [defaultsLoaded, setDefaultsLoaded] = useState(false);
+  /* the Customer Name box's rendered width: its list's Name column ends exactly where the box ends */
+  const custNameBoxRef = useRef<HTMLDivElement>(null);
+  const [custNameBoxW, setCustNameBoxW] = useState(0);
+  useEffect(() => {
+    const el = custNameBoxRef.current;
+    if (!el) return;
+    const update = () => setCustNameBoxW(Math.round(el.getBoundingClientRect().width));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  /* the list has a 1px border: 1 + (box width - 1) ends at the box's right edge, the ID column follows it */
+  const customerNameColumns = useMemo(
+    () => [
+      {
+        key: "name",
+        label: "Customer Name",
+        width: custNameBoxW ? `${custNameBoxW - 1}px` : "1fr",
+      },
+      { key: "value", label: "Customer ID", width: `${CUSTOMER_ID_COL_W}px` },
+    ],
+    [custNameBoxW],
+  );
+
   /* defined Invoice No. width (taken from the generated number); 0 = no limit */
   const [docNoLen, setDocNoLen] = useState(0);
 
   /* Enter moves to the next field (not in a textarea: Tab does that) */
   const handleEnterAsTab = useEnterAsTab();
   const [vatSlabs, setVatSlabs] = useState<VatSlabLookup[]>([]);
+  const [divisions, setDivisions] = useState<DivisionLookup[]>([]);
 
   const totals = useMemo(
     () => ({
@@ -346,6 +405,12 @@ const Invoice1Page: React.FC = () => {
       vatAmt: rows.reduce((t, r) => t + num(r.vatAmt), 0),
       amountInclVat: rows.reduce((t, r) => t + num(r.amountInclVat), 0),
     }),
+    [rows],
+  );
+
+  /* Amt. Ex. VAT per VAT Slab: follows every row added, removed or modified */
+  const { TotNtAmt, TotSAmt, TotZAmt } = useMemo(
+    () => getVatSlabTotals(rows),
     [rows],
   );
 
@@ -391,6 +456,44 @@ const Invoice1Page: React.FC = () => {
       cancelled = true;
     };
   }, [fetchVatSlabs]);
+
+  /* divisions of the selected customer (also when a saved invoice is loaded) */
+  useEffect(() => {
+    if (!header.customerId) {
+      setDivisions([]);
+      return;
+    }
+    let cancelled = false;
+    fetchDivisions(header.customerId)
+      .then((list) => {
+        if (!cancelled) setDivisions(list);
+      })
+      .catch(() => {
+        if (!cancelled) setDivisions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [header.customerId, fetchDivisions]);
+
+  const divisionOptions: TableSelectOption[] = useMemo(
+    () =>
+      divisions.map((d) => ({
+        value: d.id,
+        label: d.id,
+        divName: d.name || d.id,
+      })),
+    [divisions],
+  );
+
+  /* a saved Div. ID shows (by its id) even before its list has loaded */
+  const divisionValue: TableSelectOption | null = header.divId
+    ? (divisionOptions.find((o) => o.value === header.divId) ?? {
+        value: header.divId,
+        label: header.divId,
+        divName: header.divId,
+      })
+    : null;
 
   const vatSlabOptions: Option[] = useMemo(
     () =>
@@ -481,6 +584,15 @@ const Invoice1Page: React.FC = () => {
     [mode, fetchNextDocNo],
   );
 
+  /* a different customer has its own divisions: the chosen Div. ID is dropped */
+  const handleCustomerChange = useCallback((customerId: string) => {
+    setHeader((prev) =>
+      prev.customerId === customerId
+        ? prev
+        : { ...prev, customerId, divId: "" },
+    );
+  }, []);
+
   const handleRowChange = useCallback(
     (index: number, patch: Partial<InvoiceRow>) => {
       setRows((prev) =>
@@ -521,6 +633,47 @@ const Invoice1Page: React.FC = () => {
     [vatSlabs, handleRowChange],
   );
 
+  /* X button: after "Yes" the line is removed (totals follow rows).
+     A saved line (it has its database line no.) is deleted from the database first; the row leaves the grid only when that
+     succeeded. A line not saved yet is only removed from the grid. */
+  const handleDeleteRow = useCallback(
+    async (index: number) => {
+      const row = rows[index];
+      if (!row) return;
+
+      const ok = await confirm({
+        title: "Invoice",
+        message: `Do you want to delete Line ${index + 1}?`,
+        confirmLabel: "Yes",
+        cancelLabel: "No",
+      });
+      if (!ok) return;
+
+      const savedSlNo = mode === "M" ? row.slNo : undefined;
+      if (savedSlNo) {
+        try {
+          await deleteInvoiceLine(getYear(), header.brId, header.docNo, savedSlNo);
+        } catch (err) {
+          notify.error(
+            err instanceof Error ? err.message : "Line not deleted, try again",
+          );
+          return;
+        }
+      }
+
+      /* the later saved lines moved up one place in the database: keep their line nos in step */
+      setRows((prev) => {
+        const next = prev
+          .filter((_, i) => i !== index)
+          .map((r) =>
+            savedSlNo && r.slNo && r.slNo > savedSlNo ? { ...r, slNo: r.slNo - 1 } : r,
+          );
+        return [...next, emptyRow()];
+      });
+    },
+    [rows, mode, confirm, deleteInvoiceLine, header.brId, header.docNo, notify],
+  );
+
   /* keep a blank row at the bottom so the user can always keep typing */
   const handleAddRowIfLast = useCallback((index: number) => {
     setRows((prev) =>
@@ -531,6 +684,8 @@ const Invoice1Page: React.FC = () => {
   }, []);
 
   const handleClear = useCallback(async () => {
+    setIsPrint(false);
+    setPrintData(null);
     setHeader(emptyHeader());
     setRows(createRows());
     setMode("S");
@@ -539,6 +694,17 @@ const Invoice1Page: React.FC = () => {
     const d = await getDefaults();
     if (d) setHeader((prev) => ({ ...prev, brId: d.brId, docNo: d.docNo }));
   }, [getDefaults]);
+
+  /* Clear button: clear, then put the cursor at the end of the No. field (nothing selected) */
+  const handleClearClick = useCallback(async () => {
+    await handleClear();
+    // after the page has been drawn with the cleared form and the next no.
+    window.setTimeout(() => {
+      const el = document.getElementById("txtDocNo") as HTMLInputElement | null;
+      el?.focus();
+      el?.setSelectionRange(el.value.length, el.value.length);
+    }, 0);
+  }, [handleClear]);
 
   /* Load an existing invoice when the Invoice No. field is left */
   const handleDocNoBlur = useCallback(async () => {
@@ -647,6 +813,9 @@ const Invoice1Page: React.FC = () => {
         year: getYear(),
         header,
         rows: entered,
+        TotNtAmt,
+        TotSAmt,
+        TotZAmt,
       });
       if (saved.docNoChanged)
         notify.warning(`Invoice No. is changed to ${saved.docNo}`);
@@ -657,7 +826,7 @@ const Invoice1Page: React.FC = () => {
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Not saved, try again");
     }
-  }, [header, rows, mode, saveInvoice, handleClear]);
+  }, [header, rows, mode, TotNtAmt, TotSAmt, TotZAmt, saveInvoice, handleClear]);
 
   const handleDelete = useCallback(async () => {
     if (mode !== "M") {
@@ -680,7 +849,67 @@ const Invoice1Page: React.FC = () => {
     }
   }, [mode, confirm, deleteInvoice, header.brId, header.docNo, handleClear]);
 
-  const handlePrint = useCallback(() => window.print(), []);
+  const handlePrint = useCallback(async () => {
+    if (printLoading) return;
+
+    if (!header.brId.trim()) {
+      notify.warning("Please select a branch");
+      return;
+    }
+    if (!header.docNo.trim()) {
+      notify.warning("Please enter an invoice number");
+      document.getElementById("txtDocNo")?.focus();
+      return;
+    }
+
+    setPrintLoading(true);
+    try {
+      const PstrCoID = localStorage.getItem("PstrCoID") ?? "";
+      const params = new URLSearchParams({
+        brId: header.brId,
+        docType: "INV",
+        docNo: header.docNo.trim(),
+        fcoid: PstrCoID,
+      });
+      const response = await apiFetch(
+        `${import.meta.env.VITE_API_URL}/invoice/print?${params}`,
+      );
+      const result = (await response.json()) as {
+        success?: boolean;
+        data?: InvoicePrintData;
+        message?: string;
+      };
+
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(result.message || "Failed to fetch invoice print data.");
+      }
+
+      setPrintData(result.data);
+      setIsPrint(true);
+    } catch (error) {
+      console.error("Invoice print data fetch error:", error);
+      notify.error(
+        error instanceof Error
+          ? error.message
+          : "Cannot connect to the Invoice API.",
+      );
+    } finally {
+      setPrintLoading(false);
+    }
+  }, [header.brId, header.docNo, notify, printLoading]);
+
+  // Prevent this page's print action from falling back to Chrome's native
+  // whole-page print dialog. Print must be handled by the invoice preview.
+  useEffect(() => {
+    const originalPrint = window.print;
+    window.print = () => {
+      void handlePrint();
+    };
+
+    return () => {
+      window.print = originalPrint;
+    };
+  }, [handlePrint]);
 
   /* ---------- keyboard shortcuts: Ctrl+S / D / M / P ----------
      One window listener for the page's life. It reads the latest
@@ -751,11 +980,11 @@ const Invoice1Page: React.FC = () => {
   /* ---------- render ---------- */
 
   return (
-    <div className="h-full w-full bg-white">
+    <div className="h-full w-full">
       <div className="pt-5">
         <main
           onKeyDown={handleEnterAsTab}
-          className="mx-auto flex h-fit w-full max-w-350 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
+          className="mx-auto flex h-fit w-full max-w-300 flex-col border border-slate-400 bg-white text-[12px] text-slate-800 shadow-sm"
         >
           {messageDialog}
 
@@ -767,7 +996,7 @@ const Invoice1Page: React.FC = () => {
             column lines in all three rows.
               cols: label | left field | label | field | label | field
           */}
-          <section className="grid grid-cols-1 items-center gap-x-2 gap-y-2 bg-white px-5 py-3 md:grid-cols-[84px_574px_96px_minmax(160px,1fr)_80px_165px]">
+          <section className="grid grid-cols-1 items-center gap-x-2 gap-y-2 bg-white px-5 py-3 md:grid-cols-[84px_574px_96px_minmax(120px,1fr)_80px_165px]">
             {/* row 1 */}
             <label htmlFor="cmbBranch" className={labelCls}>
               Branch :
@@ -786,10 +1015,10 @@ const Invoice1Page: React.FC = () => {
               />
             </div>
 
-            <label htmlFor="txtDocNo" className={labelCls}>
+            <label htmlFor="txtDocNo" className={`${labelCls} md:-translate-x-40`}>
               Invoice No. :
             </label>
-            <div className="w-40">
+            <div className="w-40 md:-translate-x-40">
               <input
                 id="txtDocNo"
                 maxLength={docNoLen > 0 ? docNoLen : undefined}
@@ -817,55 +1046,87 @@ const Invoice1Page: React.FC = () => {
               Customer :
             </label>
             <div className="flex min-w-0 gap-1 md:col-start-2 md:row-start-2">
-              <div className="w-30 shrink-0">
+              <div className="w-[142px] shrink-0">
                 <Dropdown
                   inputId="lkpCustomerID"
                   value={header.customerId}
                   options={customerIdOptions}
-                  onChange={(v) => handleHeaderChange("customerId", v)}
+                  onChange={handleCustomerChange}
                   columns={CUSTOMER_ID_COLUMNS}
                   width="100%"
                   menuWidth="575px"
                   noOptionsText="No Customer Found"
                 />
               </div>
-              <div className="w-112.5">
+              <div ref={custNameBoxRef} className="w-[500px]">
                 <Dropdown
                   inputId="lkpCustomerName"
                   value={header.customerId}
                   options={customerNameOptions}
-                  onChange={(v) => handleHeaderChange("customerId", v)}
-                  columns={CUSTOMER_NAME_COLUMNS}
+                  onChange={handleCustomerChange}
+                  columns={customerNameColumns}
                   width="100%"
-                  menuWidth="575px"
+                  menuWidth={custNameBoxW ? `${custNameBoxW + CUSTOMER_ID_COL_W + 1}px` : "620px"}
                   noOptionsText="No Customer Found"
                 />
               </div>
             </div>
 
-            <label htmlFor="txtReference" className={`${labelCls} md:col-start-3 md:row-start-2`}>
-              Reference :
+            <label htmlFor="lkpDivID" className={`${labelCls} md:col-start-3 md:row-start-2 md:justify-self-end`}>
+              Div. ID :
             </label>
             <div className="min-w-0 md:col-span-3 md:col-start-4 md:row-start-2">
-              <input
-                maxLength={40}
-                id="txtReference"
-                className={inputCls}
-                value={header.refNo}
-                onChange={(e) => handleHeaderChange("refNo", e.target.value)}
+              {/* same lookup as the Sales Invoice Division (SalesInvoiceHeader) */}
+              <CommonTableSelect
+                inputId="lkpDivID"
+                options={divisionOptions}
+                value={divisionValue}
+                onChange={(o) => handleHeaderChange("divId", o?.value ?? "")}
+                columns={DIVISION_COLUMNS}
+                valueKey="divName"
+                width="100%"
+                menuWidth="360px"
+                headerFontSize="12px"
+                isClearable={false}
+                isSearchable
+                filterOption={divisionFilter}
+                isDisabled={!header.customerId || divisions.length === 0}
+                placeholder={
+                  !header.customerId ? "Select customer first" : "Select division"
+                }
+                noOptionsMessage={() => "No Division Found"}
+                menuPortalTarget={
+                  typeof document !== "undefined" ? document.body : undefined
+                }
               />
             </div>
 
-            <label htmlFor="txtPaymentTerms" className={`${labelCls} md:col-start-1 md:row-start-3`}>
-              Payment Terms :
-            </label>
-            <div className="ml-7 min-w-0 md:col-span-5 md:col-start-2 md:row-start-3">
-              <input
-                id="txtPaymentTerms"
-                className={inputCls}
-                value={header.paymentTerms}
-                onChange={(e) => handleHeaderChange("paymentTerms", e.target.value)}
-              />
+            {/* row 3: its own columns - "Payment Terms" starts where "Invoice No." starts in row 1 */}
+            <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 md:col-span-6 md:row-start-3 md:grid-cols-[508px_minmax(0,1fr)]">
+              <div className="grid min-w-0 grid-cols-[84px_minmax(0,1fr)] items-center gap-x-2">
+                <label htmlFor="txtReference" className={labelCls}>
+                  Reference :
+                </label>
+                <input
+                  maxLength={40}
+                  id="txtReference"
+                  className={inputCls}
+                  value={header.refNo}
+                  onChange={(e) => handleHeaderChange("refNo", e.target.value)}
+                />
+              </div>
+
+              <div className="grid min-w-0 grid-cols-[112px_minmax(0,1fr)] items-center gap-x-2 md:grid-cols-[max-content_minmax(0,1fr)]">
+                <label htmlFor="txtPaymentTerms" className={labelCls}>
+                  Payment Terms :
+                </label>
+                <input
+                  id="txtPaymentTerms"
+                  className={inputCls}
+                  value={header.paymentTerms}
+                  onChange={(e) => handleHeaderChange("paymentTerms", e.target.value)}
+                />
+              </div>
             </div>
           </section>
 
@@ -879,10 +1140,10 @@ const Invoice1Page: React.FC = () => {
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-center">
                     Line
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-2 py-2">
+                  <div className="border-r border-[#B7ECD0] py-2 pr-2 pl-[3px]">
                     Description
                   </div>
-                  <div className="border-r border-[#B7ECD0] px-2 py-2">
+                  <div className="border-r border-[#B7ECD0] py-2 pr-2 pl-[3px]">
                     VAT Slab
                   </div>
                   <div className="border-r border-[#B7ECD0]  py-2 px-1 text-right leading-tight">
@@ -896,39 +1157,40 @@ const Invoice1Page: React.FC = () => {
                   <div className="border-r border-[#B7ECD0] px-1 py-2 text-right">
                     VAT Amt.
                   </div>
-                  <div className="text-right px-1 py-2 leading-tight">
+                  <div className="border-r border-[#B7ECD0] text-right px-1 py-2 leading-tight">
                     Amt. In. VAT
                   </div>
+                  <div />
                 </div>
 
                 <div className="bg-white">
                   {rows.map((row, i) => (
                     <div
                       key={i}
-                      className={`group grid ${COLS} h-11 focus-within:bg-[#f1fbf6]   `}
+                      className={`group grid ${COLS} h-22 focus-within:bg-[#f1fbf6]   `}
                     >
                       {/* line # (turns into a remove button on hover) */}
                       <div
-                        className={`${cellCls} flex items-center justify-center  text-slate-500`}
+                        className={`${cellCls} flex items-start justify-center py-1 leading-4.5 text-slate-500`}
                       >
                         <span>{i + 1}</span>
                       </div>
 
-                      {/* description: 2 visible lines, no resize, scrolls for more */}
+                      {/* description: 4 visible lines, no resize, scrolls for more */}
                       <div className={cellCls}>
                         <textarea
                           id={`txtDescription-${i}`}
-                          rows={2}
+                          rows={4}
                           value={row.description}
                           onChange={(e) =>
                             handleRowChange(i, { description: e.target.value })
                           }
                           onBlur={() => handleAddRowIfLast(i)}
-                          className="block h-full w-full resize-none overflow-y-auto bg-transparent px-2 py-1 text-[14px] leading-4.5 outline-none focus:bg-[#d9f3e6]"
+                          className="block h-full w-full resize-none overflow-y-auto bg-transparent py-1 pr-2 pl-[3px] text-[14px] leading-4.5 outline-none focus:bg-[#d9f3e6]"
                         />
                       </div>
 
-                      <div className={`${cellCls} flex items-center [&>div]:w-full`}>
+                      <div className={`${cellCls} flex items-start [&>div]:-mt-0.5 [&>div]:w-full [&>div]:[clip-path:inset(2px_0_0_0)]`}>
                         <Dropdown
                           inputId={`lkpVatSlab-${i}`}
                           value={row.vatSlab}
@@ -946,29 +1208,31 @@ const Invoice1Page: React.FC = () => {
                       </div>
 
                       <div className={cellCls}>
-                        <input
-                          id={`txtAmount-${i}`}
-                          inputMode="decimal"
-                          className={numInputCls}
-                          value={row.amountExclVat}
-                          onChange={(e) =>
-                            handleRowChange(i, {
-                              amountExclVat: cleanNumber(e.target.value),
-                            })
-                          }
-                          onBlur={() => {
-                            /* format to 2 decimals on leaving the field (empty stays empty) */
-                            const v = row.amountExclVat;
-                            if (v !== "" && v !== ".") {
+                        <label className={numCellCls}>
+                          <input
+                            id={`txtAmount-${i}`}
+                            inputMode="decimal"
+                            className={numInputCls}
+                            value={row.amountExclVat}
+                            onChange={(e) =>
                               handleRowChange(i, {
-                                amountExclVat: num(v).toFixed(2),
-                              });
-                            } else if (v === ".") {
-                              handleRowChange(i, { amountExclVat: "" });
+                                amountExclVat: cleanNumber(e.target.value),
+                              })
                             }
-                            handleAddRowIfLast(i);
-                          }}
-                        />
+                            onBlur={() => {
+                              /* format to 2 decimals on leaving the field (empty stays empty) */
+                              const v = row.amountExclVat;
+                              if (v !== "" && v !== ".") {
+                                handleRowChange(i, {
+                                  amountExclVat: num(v).toFixed(2),
+                                });
+                              } else if (v === ".") {
+                                handleRowChange(i, { amountExclVat: "" });
+                              }
+                              handleAddRowIfLast(i);
+                            }}
+                          />
+                        </label>
                       </div>
                       {/* VAT % column hidden
                       <div className={cellCls}>
@@ -987,30 +1251,50 @@ const Invoice1Page: React.FC = () => {
                       */}
 
                       <div
-                        className={`${cellCls} flex items-center justify-end px-2 text-slate-700`}
+                        className={`${cellCls} flex items-start justify-end px-2 py-1 leading-4.5 text-slate-700`}
                       >
                         {moneyStr(row.vatAmt)}
                       </div>
 
-                      <div className={`${cellCls} border-r-0`}>
-                        <input
-                          id={`txtAmountInclVat-${i}`}
-                          inputMode="decimal"
-                          className={numInputCls}
-                          value={row.amountInclVat}
-                          onChange={(e) =>
-                            handleInclChange(i, cleanNumber(e.target.value))
-                          }
-                          onBlur={() => {
-                            const v = row.amountInclVat;
-                            if (v === ".") {
-                              handleInclChange(i, "");
-                            } else if (v !== "") {
-                              handleInclChange(i, num(v).toFixed(2));
+                      <div className={cellCls}>
+                        <label className={numCellCls}>
+                          <input
+                            id={`txtAmountInclVat-${i}`}
+                            inputMode="decimal"
+                            className={numInputCls}
+                            value={row.amountInclVat}
+                            onChange={(e) =>
+                              handleInclChange(i, cleanNumber(e.target.value))
                             }
-                            handleAddRowIfLast(i);
-                          }}
-                        />
+                            onBlur={() => {
+                              const v = row.amountInclVat;
+                              if (v === ".") {
+                                handleInclChange(i, "");
+                              } else if (v !== "") {
+                                handleInclChange(i, num(v).toFixed(2));
+                              }
+                              handleAddRowIfLast(i);
+                            }}
+                          />
+                        </label>
+                      </div>
+
+                      {/* separate right-end action column (28px, as in Receipt); X shows only on row hover/focus */}
+                      <div
+                        className={`${cellCls} flex items-center justify-center border-r-0`}
+                      >
+                        {isEntered(row) || num(row.amountInclVat) !== 0 ? (
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            aria-label={`Delete line ${i + 1}`}
+                            title="Delete line"
+                            onClick={() => void handleDeleteRow(i)}
+                            className="invisible inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-sm text-slate-500 hover:bg-red-100 hover:text-red-600 focus:visible group-focus-within:visible group-hover:visible"
+                          >
+                            <X size={14} />
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                   ))}
@@ -1067,6 +1351,7 @@ const Invoice1Page: React.FC = () => {
                     {money(totals.amountInclVat)}
                   </div>
                 </div>
+                <div />
               </div>
             </div>
           </div>
@@ -1096,18 +1381,34 @@ const Invoice1Page: React.FC = () => {
               />
               <ActionButton
                 id="btnPrint"
-                label="Print"
+                label={printLoading ? "Loading..." : "Print"}
                 underlineIndex={0}
+                disabled={printLoading}
                 onClick={handlePrint}
               />
               <ActionButton
                 id="btnClear"
                 label="Clear"
                 underlineIndex={0}
-                onClick={handleClear}
+                onClick={handleClearClick}
               />
             </div>
           </footer>
+
+          {isPrint && printData && (
+            <InvoicePrint
+              data={printData}
+              fileBase={`Invoice-${header.brId}-${printData.invoiceNo}`.replace(
+                /[^\w.-]+/g,
+                "_",
+              )}
+              buildPdf={buildInvoicePdf}
+              onClose={() => {
+                setIsPrint(false);
+                setPrintData(null);
+              }}
+            />
+          )}
 
           {dialog}
         </main>

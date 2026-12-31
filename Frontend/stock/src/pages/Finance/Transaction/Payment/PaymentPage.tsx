@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import type { SelectInstance } from "react-select";
 import type { TableSelectOption } from "../../../../components/common/CommonTableSelect";
+import { getLoginYearDate } from "../../../../utils/loginYearDate";
 
 import {
   PaymentActions,
@@ -45,6 +46,8 @@ import { apiFetch, getSession } from "../../../../utils/session";
 import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import type { NextDocNo } from "../../../../utils/copyDocNo";
+import type { CopyOutcome } from "../../../../hooks/useCopyFlow";
 
 /* =========================================================
    PAYMENT DOC TYPE
@@ -198,11 +201,7 @@ const formatPaymentDate = (value?: string) => {
 ========================================================= */
 
 const getTodayDate = () => {
-  const today = new Date();
-  const day = String(today.getDate()).padStart(2, "0");
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const year = today.getFullYear();
-  return `${day}/${month}/${year}`;
+  return getLoginYearDate("-");
 };
 
 const isPostedFlag = (value: unknown) =>
@@ -910,7 +909,9 @@ const PaymentPage: React.FC = () => {
 
       /* ACCOUNT ID REQUIRED */
 
-      if (field === "accountId" && !row?.accountId.trim()) {
+      // Checked when the row is completed (Enter on the amount), so an empty
+      // Account ID can be passed to pick the account by Account Name instead.
+      if (field === "txtDebitCredit" && !row?.accountId.trim()) {
         notify.warning("Account ID is required.");
         focusTableField(rowIndex, "accountId");
         return;
@@ -1093,6 +1094,23 @@ const PaymentPage: React.FC = () => {
      SAVE PAYMENT
   ======================================================= */
 
+  /* a row with an amount needs an account (Create and Edit):
+     without this check the row would be left out of the save silently */
+  const validateAccounts = useCallback((): boolean => {
+    const missing = rows.findIndex(
+      (row) => !row.accountId.trim() && (Number(row.txtDebitCredit) || 0) !== 0,
+    );
+
+    if (missing === -1) {
+      return true;
+    }
+
+    notify.warning(`Line : ${missing + 1} - Account ID is required.`);
+    focusTableField(missing, "accountId");
+
+    return false;
+  }, [focusTableField, rows]);
+
   /* every row with an account needs a Description (Create and Edit):
      the first row without one is shown in the Description box, highlighted */
   const validateDescriptions = useCallback((): boolean => {
@@ -1149,6 +1167,10 @@ const PaymentPage: React.FC = () => {
           "Branch, type, payment number, date, cash/bank, and one account row are required.",
         );
 
+        return;
+      }
+
+      if (!validateAccounts()) {
         return;
       }
 
@@ -1289,6 +1311,7 @@ const PaymentPage: React.FC = () => {
     total,
     note,
     resetTableAndLoadNextPaymentNumber,
+    validateAccounts,
     validateDescriptions,
   ]);
 
@@ -1353,6 +1376,10 @@ const PaymentPage: React.FC = () => {
 
       notify.warning(validationMessage);
 
+      return;
+    }
+
+    if (!validateAccounts()) {
       return;
     }
 
@@ -1494,6 +1521,7 @@ const PaymentPage: React.FC = () => {
     total,
     resetTableAndLoadNextPaymentNumber,
     isPosted,
+    validateAccounts,
     validateDescriptions,
   ]);
 
@@ -1625,7 +1653,7 @@ const PaymentPage: React.FC = () => {
 
   /* next Payment No. of the branch picked in the Copy dialog */
   const fetchCopyDocumentNo = useCallback(
-    async (branchId: string): Promise<string> => {
+    async (branchId: string): Promise<NextDocNo> => {
       const response = await apiFetch(
         `${import.meta.env.VITE_API_URL}/payment/getDocNo`,
         {
@@ -1641,15 +1669,17 @@ const PaymentPage: React.FC = () => {
       if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
 
       const result = await response.json();
-      return result.success && Array.isArray(result.data)
-        ? String(result.data[0]?.fdocno ?? "")
-        : "";
+      const row = result.success && Array.isArray(result.data) ? result.data[0] : null;
+      return {
+        docNo: String(row?.fdocno ?? ""),
+        docNoLen: Number(row?.fdocnolen) || 0,
+      };
     },
     [lkpType],
   );
 
   const handleCopyPayment = useCallback(
-    async (values: CopyReceiptValues) => {
+    async (values: CopyReceiptValues): Promise<CopyOutcome> => {
       const copiedType = lkpType;
 
       try {
@@ -1669,14 +1699,18 @@ const PaymentPage: React.FC = () => {
                 values.documentNo,
               ),
               dtpDate: values.date,
+              overwrite: values.overwrite === true,
             }),
           },
         );
 
         const result = (await response.json().catch(() => ({}))) as {
           success?: boolean;
+          exists?: boolean;
           message?: string;
         };
+
+        if (response.status === 409 && result.exists) return "exists";
 
         if (!response.ok || result.success === false) {
           throw new Error(
@@ -1690,7 +1724,7 @@ const PaymentPage: React.FC = () => {
             ? error.message
             : "Cannot connect to the Payment Copy API.",
         );
-        return;
+        return "failed";
       }
 
       setShowPaymentCopy(false);
@@ -1709,6 +1743,7 @@ const PaymentPage: React.FC = () => {
           documentNo: values.documentNo,
         });
       }, "Payment Copy");
+      return "copied";
     },
     [lkpBranch, lkpType, txtDocNo, notify, getPayment],
   );
@@ -1782,9 +1817,16 @@ const PaymentPage: React.FC = () => {
       return;
     }
 
-    if (!window.confirm("Do you want to post this payment?")) return;
-
+    // the Supplier Invoice confirmation; the request is blocked from here, so repeated clicks cannot post twice
     postRequestInFlight.current = true;
+    const confirmed = await confirm({
+      title: "Payment",
+      message: "Do you want to post ?",
+    });
+    if (!confirmed) {
+      postRequestInFlight.current = false;
+      return;
+    }
 
     try {
       const response = await apiFetch(
@@ -1846,6 +1888,7 @@ const PaymentPage: React.FC = () => {
       postRequestInFlight.current = false;
     }
   }, [
+    confirm,
     dtpDate,
     isPosted,
     isModifyMode,
@@ -1878,7 +1921,7 @@ const PaymentPage: React.FC = () => {
   ======================================================= */
 
   return (
-    <div className="pt-6 min-h-fit bg-slate-100 px-5 pb-2 flex flex-col justify-start items-center gap-2.5">
+    <div className="pt-6 min-h-fit px-5 pb-2 flex flex-col justify-start items-center gap-2.5">
       <div className="receipt-screen relative mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
         {/* HEADER */}
 

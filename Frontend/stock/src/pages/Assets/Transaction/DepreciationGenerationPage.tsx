@@ -128,9 +128,9 @@ const DepreciationGenerationPage: React.FC = () => {
 
  
   return (
-    <div className="pt-6 min-h-full w-full bg-white px-1 pb-1 sm:px-2 sm:pb-2">
+    <div className="pt-6 min-h-full w-full px-1 pb-1 sm:px-2 sm:pb-2">
       <div className="">
-<main className="mx-auto w-full max-w-130 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
+<main className="mx-auto w-full max-w-100 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
 
         <Header Name="Depreciation Generation" />
 
@@ -158,14 +158,6 @@ const DepreciationGenerationPage: React.FC = () => {
                 placeholder="Select Branch"
               />
             </FormField>
-
-            <FormField label="As on date">
-              <AppDatePicker
-                value={asOnDate}
-                onChange={setAsOnDate}
-              />
-            </FormField>
-
             <FormField label="Journal No.">
               <input
                 type="text"
@@ -175,6 +167,15 @@ const DepreciationGenerationPage: React.FC = () => {
               />
             </FormField>
 
+
+            <FormField label="As on date">
+              <AppDatePicker
+                value={asOnDate}
+                onChange={setAsOnDate}
+              />
+            </FormField>
+
+            
           </div>
 
           <div className="flex items-center gap-5 pt-2 ml-20">

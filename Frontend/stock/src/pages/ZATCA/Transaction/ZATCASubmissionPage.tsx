@@ -38,7 +38,8 @@ type DocumentRow = {
   selected: boolean;
   branchId: string;
   documentType: string;
-  documentNo: string;
+  documentNo: string; // fdocno: the key sent on submit
+  documentTypeNo: string; // fdoctypeno: shown in the Document No. column
   documentDate: string;
   issueTime: string;
   customerName: string;
@@ -59,6 +60,7 @@ type ApiRow = {
   fdoctype: string;
   forigdoctype: string | null;
   fdocno: string;
+  fdoctypeno: string | null;
   fdate: string;
   finvdatetime: string | null;
   fcustomerid: string;
@@ -150,6 +152,7 @@ const createRows = (): DocumentRow[] =>
     branchId: "",
     documentType: "",
     documentNo: "",
+    documentTypeNo: "",
     documentDate: "",
     issueTime: "",
     customerName: "",
@@ -342,7 +345,7 @@ const ZATCASubmission: React.FC = () => {
 
   // DOCUMENT FILTER
 
-  const [documentMode, setDocumentMode] = useState("One Document");
+  const [documentMode, setDocumentMode] = useState("All Documents");
 
   const [documentType, setDocumentType] =
     useState<TableSelectOption | null>(null);
@@ -539,6 +542,7 @@ const ZATCASubmission: React.FC = () => {
         branchId: r.fbrid,
         documentType: r.fdoctype,
         documentNo: r.fdocno,
+        documentTypeNo: r.fdoctypeno || r.fdocno,
         documentDate: r.fdate ? dayjs(r.fdate).format(DATE_FORMAT) : "",
         issueTime: r.finvdatetime ?? "",
         customerName: r.faccountname ?? "",
@@ -673,7 +677,7 @@ const ZATCASubmission: React.FC = () => {
   ).length;
 
   return (
-    <div className="pt-6 min-h-full w-full bg-gray-100 px-3 pb-5">
+    <div className="pt-6 min-h-full w-full px-3 pb-5">
       {messageDialog}
 
       <main className="mx-auto flex w-full max-w-292.5 min-w-292.5 flex-col overflow-hidden border border-gray-400 bg-white relative">
@@ -707,11 +711,11 @@ const ZATCASubmission: React.FC = () => {
 
               <CustomRadio
                 name="documentMode"
-                value="All Document"
+                value="s"
                 label="All Documents"
-                checked={documentMode === "All Document"}
+                checked={documentMode === "All Documents"}
                 onChange={() => {
-                  setDocumentMode("All Document");
+                  setDocumentMode("All Documents");
                   focusAfterRender(() => fromDateRef.current?.focus());
                 }}
               />
@@ -904,7 +908,7 @@ const ZATCASubmission: React.FC = () => {
                   setDocumentFilter("By Document No.");
                   focusAfterRender(() => documentNoRef.current?.focus());
                 }}
-                disabled={documentMode === "All Document"}
+                disabled={documentMode === "All Documents"}
               />
 
               <CustomRadio
@@ -916,7 +920,7 @@ const ZATCASubmission: React.FC = () => {
                   setDocumentFilter("By Document Date");
                   focusAfterRender(() => fromDateRef.current?.focus());
                 }}
-                disabled={documentMode === "All Document"}
+                disabled={documentMode === "All Documents"}
               />
 
             </RadioPanel>
@@ -1091,14 +1095,14 @@ const ZATCASubmission: React.FC = () => {
                         />
                       </td>
 
-                      <td className="px-1.5">{row.branchId}</td>
-                      <td className="px-1.5">{row.documentNo}</td>
-                      <td className="px-1.5">{row.documentDate}</td>
-                      <td className="px-1.5">{row.issueTime}</td>
-                      <td className="px-1.5">{row.customerName}</td>
-                      <td className="px-1.5 text-right">{row.invoiceAmountExclVat}</td>
-                      <td className="px-1.5 text-right">{row.vatAmount}</td>
-                      <td className="px-1.5 text-right">{row.invoiceAmountInclVat}</td>
+                      <td className="px-1.5!">{row.branchId}</td>
+                      <td className="px-1.5!">{row.documentTypeNo}</td>
+                      <td className="px-1.5!">{row.documentDate}</td>
+                      <td className="px-1.5!">{row.issueTime}</td>
+                      <td className="px-1.5!">{row.customerName}</td>
+                      <td className="px-1.5! text-right">{row.invoiceAmountExclVat}</td>
+                      <td className="px-1.5! text-right">{row.vatAmount}</td>
+                      <td className="px-1.5! text-right">{row.invoiceAmountInclVat}</td>
 
                     </tr>
 

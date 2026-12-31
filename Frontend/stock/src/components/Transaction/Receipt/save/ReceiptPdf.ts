@@ -13,6 +13,8 @@ const PIXELS_PER_MM = 96 / 25.4;
 
 export const buildReceiptPdf = async (
   previewRoot: HTMLElement,
+  // optional (Document Print): pages done so far, for its progress bar
+  onProgress?: (done: number, total: number) => void,
 ): Promise<Blob> => {
   const sheets = Array.from(
     previewRoot.querySelectorAll<HTMLElement>(
@@ -34,6 +36,12 @@ export const buildReceiptPdf = async (
   });
 
   for (const [index, sheet] of sheets.entries()) {
+    if (onProgress) {
+      onProgress(index, sheets.length);
+      // let the screen show it before the page is captured
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    }
+
     const page = sheet.querySelector<HTMLElement>(
       ".receipt-page"
     );
@@ -115,6 +123,8 @@ export const buildReceiptPdf = async (
     canvas.width = 0;
     canvas.height = 0;
   }
+
+  onProgress?.(sheets.length, sheets.length);
 
   return doc.output("blob");
 };

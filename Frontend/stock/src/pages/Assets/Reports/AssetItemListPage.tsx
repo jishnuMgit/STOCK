@@ -387,9 +387,9 @@ const AssetItemList: React.FC = () => {
   // ==================================================
 
   return (
-    <div className="pt-6 min-h-screen w-full bg-white px-1 pb-1">
+    <div className="pt-6 min-h-screen w-full px-1 pb-1">
 
-      <main className="mx-auto w-full max-w-170 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
+      <main className="mx-auto w-full max-w-208 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
 
         <Header Name="Asset Item List" />
 
@@ -442,7 +442,7 @@ const AssetItemList: React.FC = () => {
 
               </RadioPanel>
 
-              <div className="-mt-6">
+              <div className="-mt-7.5">
 
                 {branchMode === "One Branch" && (
                   <div className="w-62.5 max-w-full">
@@ -495,7 +495,7 @@ const AssetItemList: React.FC = () => {
 
               </RadioPanel>
 
-              <div className="min-w-0 -mt-6">
+              <div className="min-w-0 -mt-7.5">
 
                 {costCenterMode === "One Cost Center" && (
                   <CustomLinkedPairSelect
@@ -504,8 +504,8 @@ const AssetItemList: React.FC = () => {
                     options={costCenterPairOptions}
                     firstValue={costCenterId?.value ?? null}
                     secondValue={costCenterName?.value ?? null}
-                    firstHeader="CC ID"
-                    secondHeader="CC Name"
+                    firstHeader="ID"
+                    secondHeader="Cost Center"
                   firstWidth={100}
         secondWidth={336}
                     gap={5}
@@ -569,7 +569,7 @@ const AssetItemList: React.FC = () => {
 
               </RadioPanel>
 
-              <div className="min-w-0 -mt-6">
+              <div className="min-w-0 -mt-7.5">
 
                 {assetMode === "One Asset" && (
                   <CustomLinkedPairSelect
@@ -580,9 +580,8 @@ const AssetItemList: React.FC = () => {
                     secondValue={assetName?.value ?? null}
                     firstHeader="Asset ID"
                     secondHeader="Asset Name"
-                    firstWidth={142}
-                    // 290 px: the Name list (Name | ID) is 190 px wider than its box, and must end inside the window
-                    secondWidth={290}
+                    firstWidth={140}
+      secondWidth={493}
                     gap={5}
                     listLook="receipt"
                     // the ID column of the Name list starts where the Name box ends
@@ -644,7 +643,7 @@ const AssetItemList: React.FC = () => {
 
               </RadioPanel>
 
-              <div className="flex min-w-0 flex-wrap items-center gap-1.25">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.25 -mt-7.5">
 
                 {periodMode === "For a Period" && (
                   <>

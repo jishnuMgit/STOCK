@@ -61,7 +61,11 @@ export function useEnterAsTab() {
 
     const focusable = Array.from(
       container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-    ).filter((el) => el.offsetParent !== null && isRadioStop(el, container) && !isDatePickerExtra(el));
+    ).filter(
+      // :disabled is checked here too: a disabled dropdown input keeps its tabindex, so it matches the [tabindex] part of
+      // the selector, and focus() on it does nothing (the cursor would stay where it is)
+      (el) => !el.matches(":disabled") && el.offsetParent !== null && isRadioStop(el, container) && !isDatePickerExtra(el)
+    );
 
     let currentIndex = focusable.indexOf(target);
 

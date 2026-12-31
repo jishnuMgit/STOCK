@@ -22,7 +22,7 @@ import {
   ReportPrintRow,
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
-import { useWindowActiveRef } from "../../../../../components/Mdi/WindowContext";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 
 // Trial Balance - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every
 // other report page. The Print Preview, the lookups and the request sent to the server are as they were.
@@ -67,7 +67,7 @@ const yesNoOptions: Option[] = [
 const POST_STATUS: Record<string, number> = { ALL: 2, POSTED: 1, UNPOSTED: 0 };
 const TRANS_TYPE: Record<string, number> = { All: 2, Generated: 1, Manual: 0 };
 
-const today = () => dayjs().format(DATE_FORMAT);
+const today = () => getLoginYearDate("-");
 
 const toServerDate = (value: string) => value.replace(/-/g, "/"); // DD-MM-YYYY -> DD/MM/YYYY
 
@@ -367,7 +367,7 @@ const RptTBPage: React.FC = () => {
   return (
     // "Generated Entries" is longer than the usual 150 px label column: the whole form gets a 168 px one (every panel and
     // label ends at the same place), so all its boxes still line up
-    <div className="w-full min-h-full bg-white flex justify-center items-start">
+    <div className="w-full min-h-full flex justify-center items-start">
       <div className="w-164">
         <ReportForm
           title="Trial Balance"

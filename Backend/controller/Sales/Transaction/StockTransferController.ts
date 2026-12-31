@@ -861,7 +861,7 @@ export const deleteStockTransferLine = async (
         DOC_TYPE,
         docNo,
         SCREEN_NAME,
-        result.documentDeleted ? "D" : "M",
+        "D", // one line deleted, or the last line and with it the document
         PstrUserID,
         result.documentDeleted
           ? buildStockTransferDeleteAuditNote(

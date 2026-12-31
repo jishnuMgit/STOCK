@@ -118,6 +118,7 @@ export interface ReceiptPrintRow {
 }
 
 export interface ReceiptPrintData {
+  logoUrl: string;
   coId: string;
   lkpType: string;
   heading: string;

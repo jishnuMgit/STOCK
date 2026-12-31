@@ -10,7 +10,9 @@ import { useConfirmModal } from "../../hooks/useConfirmModal";
 import { useMessageModal } from "../../hooks/useMessageModal";
 import TransactionActions from "../../components/common/TransactionActions";
 import SearchPopup from "../../components/common/SearchPopup";
-
+import ImageUploadBox from "../../components/common/ImageUploadBox";
+import { apiFetch } from "../../utils/session";
+import { HiOutlineDotsHorizontal, HiOutlineFolder } from "react-icons/hi";
 type Option = {
   value: string;
   label: string;
@@ -26,9 +28,38 @@ type CompanyData = {
   fCoVATNo_AR?: string | null;
   fBG2ARAP?: string | null;
   fYCMethod?: string | null;
+  fCoLogo?: string | null;
+  fCoStamp?: string | null;
+  fCoSignature?: string | null;
+  fZATCAFilePath?: string | null;
 };
 
 const API = `${import.meta.env.VITE_API_URL}/companies`;
+const ZATCA_FILE_PATH_API = `${import.meta.env.VITE_API_URL}/zatca-file-path`;
+const DEFAULT_ZATCA_PATH = "C:\\";
+
+type FolderListing = {
+  current: string;
+  parent: string | null;
+  folders: { name: string; path: string }[];
+};
+
+const zatcaPathApi = async <T,>(path: string, init?: RequestInit): Promise<T> => {
+  const res = await fetch(`${ZATCA_FILE_PATH_API}${path}`, {
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    ...init,
+  });
+  const type = res.headers.get("content-type") ?? "";
+  if (!type.includes("application/json")) {
+    throw new Error(`Unexpected response from ${ZATCA_FILE_PATH_API}${path} (${res.status})`);
+  }
+  const json = await res.json();
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || `Request failed (${res.status})`);
+  }
+  return json as T;
+};
 
 // Enter key moves focus in this order
 const FIELD_ORDER = [
@@ -40,10 +71,13 @@ const FIELD_ORDER = [
   "txtCoVATNo",
   "txtCoVATNo_AR",
   "lkpYearClosingMethod",
+  "txtZATCADocumentPath",
   "btnSave",
 ];
 
 const CompanyPage: React.FC = () => {
+  const { notify, dialog: messageDialog } = useMessageModal("Company");
+
   // ============================================================
   // STATE
   // ============================================================
@@ -63,7 +97,14 @@ const CompanyPage: React.FC = () => {
 
   const [yearClosingMethodOptions, setYearClosingMethodOptions] =
     useState<Option[]>([]);
-
+const [logoImg, setLogoImg] = useState<string | null>(null);
+const [sealImg, setSealImg] = useState<string | null>(null);
+const [signImg, setSignImg] = useState<string | null>(null);
+  const [zatcaFilePath, setZatcaFilePath] = useState(DEFAULT_ZATCA_PATH);
+  const [zatcaPathLoading, setZatcaPathLoading] = useState(false);
+  const [folderPickerOpen, setFolderPickerOpen] = useState(false);
+  const [folderListing, setFolderListing] = useState<FolderListing | null>(null);
+  const [folderPickerLoading, setFolderPickerLoading] = useState(false);
   // empty = new record, filled = editing an existing record
   const [originalCoID, setOriginalCoID] = useState("");
   const [saving, setSaving] = useState(false);
@@ -203,7 +244,7 @@ const CompanyPage: React.FC = () => {
 
     const loadYearClosingMethods = async () => {
       try {
-        const res = await fetch(
+        const res = await apiFetch(
           `${API}/year-closing-methods?PstrCoID=${encodeURIComponent(PstrCoID)}`,
         );
         const data = await res.json();
@@ -274,6 +315,12 @@ const CompanyPage: React.FC = () => {
 
     setBG2ARAP(null);
     setYearClosingMethod(null);
+    setLogoImg(null);
+    setSealImg(null);
+    setSignImg(null);
+    setZatcaFilePath(DEFAULT_ZATCA_PATH);
+    setFolderPickerOpen(false);
+    setFolderListing(null);
 
     setOriginalCoID("");
   };
@@ -301,7 +348,7 @@ const CompanyPage: React.FC = () => {
 
     setSaving(true);
     try {
-      const res = await fetch(API, {
+      const res = await apiFetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -315,6 +362,10 @@ const CompanyPage: React.FC = () => {
           coVatNoAR: txtCoVATNo_AR,
           bg2ARAP: lkpBG2ARAP?.value ?? "",
           yearClosingMethod: lkpYearClosingMethod?.value ?? "",
+          coLogo: logoImg,
+          coStamp: sealImg,
+          coSignature: signImg,
+          zatcaFilePath: zatcaFilePath.trim(),
         }),
       });
       const data = await res.json();
@@ -322,11 +373,26 @@ const CompanyPage: React.FC = () => {
         notify.error(data.message || "Not saved, try again");
         return;
       }
-      // the form is cleared only when the user clicks OK on the message, not before
-      notify.success("Saved Successfully", () => {
-        handleClear();
-        document.getElementById("txtCoID")?.focus();
-      });
+      setOriginalCoID(txtCoID.trim());
+      try {
+        const { message } = await zatcaPathApi<{ message: string }>(
+          `/saveZATCAFilePath?PstrCoID=${encodeURIComponent(txtCoID.trim())}`,
+          {
+            method: "POST",
+            body: JSON.stringify({ filePath: zatcaFilePath.trim() }),
+          },
+        );
+        notify.success(message || "Saved Successfully", () => {
+          handleClear();
+          document.getElementById("txtCoID")?.focus();
+        });
+      } catch (error) {
+        notify.error(
+          `Company saved, but the ZATCA path setting could not be synchronized: ${
+            error instanceof Error ? error.message : "Not Saved, try again"
+          }`,
+        );
+      }
     } catch {
       notify.error("Not saved, try again");
     } finally {
@@ -352,6 +418,9 @@ const CompanyPage: React.FC = () => {
     setYearClosingMethod(
       yearClosingMethodOptions.find((o) => o.value === c.fYCMethod) ?? null,
     );
+    setLogoImg(c.fCoLogo ? `data:image/png;base64,${c.fCoLogo}` : null);
+    setSealImg(c.fCoStamp ? `data:image/png;base64,${c.fCoStamp}` : null);
+    setSignImg(c.fCoSignature ? `data:image/png;base64,${c.fCoSignature}` : null);
     setOriginalCoID(c.fCoID);
   };
 
@@ -361,7 +430,7 @@ const CompanyPage: React.FC = () => {
     showErrors: boolean,
   ): Promise<boolean> => {
     try {
-      const res = await fetch(`${API}/${encodeURIComponent(id)}`);
+      const res = await apiFetch(`${API}/${encodeURIComponent(id)}`);
 
       if (res.status === 404) return false;
 
@@ -372,6 +441,27 @@ const CompanyPage: React.FC = () => {
       }
 
       fillForm(data.company);
+      setZatcaFilePath(DEFAULT_ZATCA_PATH);
+      setZatcaPathLoading(true);
+      try {
+        const companyPath = String(data.company.fZATCAFilePath ?? "").trim();
+        if (companyPath) {
+          setZatcaFilePath(companyPath);
+        } else {
+          const { data: pathData } = await zatcaPathApi<{
+            data: { filePath: string; exists: boolean };
+          }>(`/getZATCAFilePath?PstrCoID=${encodeURIComponent(id)}`);
+          setZatcaFilePath(pathData.exists ? pathData.filePath : DEFAULT_ZATCA_PATH);
+        }
+      } catch (error) {
+        notify.error(
+          `Company loaded, but ZATCA document path could not be loaded: ${
+            error instanceof Error ? error.message : "Failed to load ZATCA file path"
+          }`,
+        );
+      } finally {
+        setZatcaPathLoading(false);
+      }
       return true;
     } catch {
       if (showErrors) notify.error("Search failed");
@@ -379,9 +469,33 @@ const CompanyPage: React.FC = () => {
     }
   };
 
+  const openFolder = async (folder: string) => {
+    setFolderPickerLoading(true);
+    try {
+      const { data } = await zatcaPathApi<{ data: FolderListing }>(
+        `/browseFolders?path=${encodeURIComponent(folder)}`,
+      );
+      setFolderListing(data);
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : "Cannot open this folder");
+    } finally {
+      setFolderPickerLoading(false);
+    }
+  };
+
+  const handleBrowseZatcaPath = async () => {
+    setFolderPickerOpen(true);
+    await openFolder(zatcaFilePath.trim());
+  };
+
+  const handleSelectZatcaFolder = () => {
+    if (!folderListing?.current) return;
+    setZatcaFilePath(folderListing.current);
+    setFolderPickerOpen(false);
+  };
+
   // the common themed question window, and the messages as the common message window (as on the Payment screen - not a toast)
   const { confirm, dialog } = useConfirmModal();
-  const { notify, dialog: messageDialog } = useMessageModal("Company");
 
   // Search button: the window "Company Search" with the companies (ID and name); the text typed in it filters the list,
   // the company picked is loaded into the form (as when its ID is typed in the Company ID box)
@@ -458,7 +572,7 @@ const CompanyPage: React.FC = () => {
     if (!shouldDelete) return;
 
     try {
-      const res = await fetch(`${API}/${encodeURIComponent(originalCoID)}`, {
+      const res = await apiFetch(`${API}/${encodeURIComponent(originalCoID)}`, {
         method: "DELETE",
       });
       const data = await res.json();
@@ -515,7 +629,7 @@ const CompanyPage: React.FC = () => {
   // ============================================================
 
   return (
-    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center">
       {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
       <style>{`
         .app-shell-main { scrollbar-width: none; }
@@ -551,8 +665,103 @@ const CompanyPage: React.FC = () => {
           }}
         />
       )}
-      <div className="w-[870px] overflow-hidden border border-slate-400 bg-white shadow-sm">
+      {folderPickerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-3">
+          <div className="w-full max-w-120 border border-gray-400 bg-white">
+            <header className="flex h-7.5 items-center bg-[#78d4a4]">
+              <h2 className="ml-4 text-[17px] font-semibold text-[#374151]">
+                Select Folder
+              </h2>
+            </header>
+            <div className="px-4 pb-4 pt-3">
+              <div
+                className="mb-2 truncate rounded-[4px] border border-[#cfd7df] bg-[#f3f5f7] px-2 py-1 text-[14px] text-[#24364d]"
+                title={folderListing?.current}
+              >
+                {folderListing?.current || "Drives"}
+              </div>
+              <ul className="h-64 overflow-y-auto rounded-[4px] border border-[#cfd7df] text-[14px] text-[#24364d]">
+                {folderListing && folderListing.parent !== null && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => void openFolder(folderListing.parent!)}
+                      className="flex w-full items-center gap-2 px-2 py-1 text-left hover:bg-[#f3f7f5]"
+                    >
+                      <HiOutlineFolder /> ..
+                    </button>
+                  </li>
+                )}
+                {folderListing?.folders.map((folder) => (
+                  <li key={folder.path}>
+                    <button
+                      type="button"
+                      onClick={() => void openFolder(folder.path)}
+                      className="flex w-full items-center gap-2 px-2 py-1 text-left hover:bg-[#f3f7f5]"
+                    >
+                      <HiOutlineFolder /> {folder.name}
+                    </button>
+                  </li>
+                ))}
+                {folderListing && !folderPickerLoading && folderListing.folders.length === 0 && (
+                  <li className="px-2 py-1 text-[#98a2b3]">No sub-folders</li>
+                )}
+              </ul>
+              <TransactionActions
+                className="mt-4 flex justify-center gap-3"
+                actions={[
+                  {
+                    id: "btnSelectZatcaFolder",
+                    label: "Select",
+                    onClick: handleSelectZatcaFolder,
+                    disabled: !folderListing?.current || folderPickerLoading,
+                  },
+                  {
+                    id: "btnCloseZatcaFolder",
+                    label: "Clear",
+                    onClick: () => setFolderPickerOpen(false),
+                  },
+                ]}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="w-[870px] overflow-hidden border border-slate-400 bg-white shadow-sm relative">
         <Header Name="Company" />
+                 <div className=" absolute">
+  {/* image upload boxes, placed in the free space on the right */}
+  <ImageUploadBox
+    id="boxLogo"
+    label="Logo"
+    value={logoImg}
+    onChange={setLogoImg}
+    width={125}
+    height={125}
+    className="absolute z-10 top-31.5 left-135 "
+
+  />
+  <ImageUploadBox
+    id="boxSeal"
+    label="Stamp"
+    value={sealImg}
+    onChange={setSealImg}
+    width={131}
+    height={131}
+     className="absolute z-10  left-170 "
+   
+  />
+  <ImageUploadBox
+    id="boxSign"
+    label="Sign"
+    value={signImg}
+    onChange={setSignImg}
+    width={145}
+    height={32}
+    className="absolute z-10 left-93 top-5"
+   
+  />
+</div>
 
         <div className="m-3">
           <div className="mb-[8px] grid grid-cols-[168px_1fr] items-center">
@@ -726,6 +935,39 @@ const CompanyPage: React.FC = () => {
             />
           </div>
 
+          <div className="mb-[8px] grid grid-cols-[168px_1fr] items-center">
+            <label
+              htmlFor="txtZATCADocumentPath"
+              className="whitespace-nowrap pr-3 text-right text-[14px] text-gray-600"
+            >
+              ZATCA Document Path:
+            </label>
+            <div className="relative min-w-0">
+              <input
+                id="txtZATCADocumentPath"
+                type="text"
+                maxLength={50}
+                value={zatcaFilePath}
+                onChange={(event) => setZatcaFilePath(event.target.value)}
+                onKeyDown={handleEnter}
+                disabled={zatcaPathLoading || saving}
+                placeholder="Select folder path..."
+                title={zatcaFilePath}
+                className="h-[30px] w-full rounded-[4px] border border-[#cfd7df] bg-white px-2 pr-[38px] text-[14px] text-[#24364d] outline-none focus:border-[#91a7b9] disabled:cursor-not-allowed disabled:bg-[#f3f5f7] disabled:text-[#98a2b3]"
+              />
+              <button
+                type="button"
+                onClick={() => void handleBrowseZatcaPath()}
+                disabled={zatcaPathLoading || saving}
+                aria-label="Browse ZATCA Document Path"
+                title="Browse folder"
+                className="absolute right-px top-px flex h-7 w-8.5 items-center justify-center rounded-r-[3px] bg-white text-[14px] text-[#657486] hover:bg-[#f3f7f5] disabled:cursor-not-allowed disabled:bg-[#f3f5f7]"
+              >
+                <HiOutlineDotsHorizontal />
+              </button>
+            </div>
+          </div>
+
           <TransactionActions
             className="mt-[14px] flex justify-center gap-3"
             actions={[
@@ -742,7 +984,9 @@ const CompanyPage: React.FC = () => {
               { id: "btnClear", label: "Clear", onClick: handleClear },
             ]}
           />
+          
         </div>
+    
       </div>
     </div>
   );

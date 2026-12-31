@@ -230,7 +230,7 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
       reportInfo: reportInfo(userId),
       ...data,
     },
-    fileBase: `GeneralLedger_${from.y}${pad(from.mo)}${pad(from.d)}_${to.y}${pad(to.mo)}${pad(to.d)}_${stamp}`,
+    fileBase: `GL_${from.y}${pad(from.mo)}${pad(from.d)}_${to.y}${pad(to.mo)}${pad(to.d)}_${stamp}`,
   };
 };
 

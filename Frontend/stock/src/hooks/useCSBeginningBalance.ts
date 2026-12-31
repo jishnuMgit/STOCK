@@ -6,10 +6,11 @@ import type { PrintReport } from "../components/Transaction/CSBeginningBalance/R
 // the doc type of this screen's rows in tblarap / tblcsbg
 const DOC_TYPE = "BG";
 
-export type Lookup = { id: string; name: string };
+export type Lookup = { id: string; name: string; saved?: boolean };
 
-// the same customers/suppliers twice: by ID (the ID box) and by name (the name box)
-export type PartyLists = { byId: Lookup[]; byName: Lookup[] };
+// the same customers/suppliers twice: by ID (the ID box) and by name (the name box); rdgCS: "C" customer, "S" supplier
+export type Party = Lookup & { rdgCS: string };
+export type PartyLists = { byId: Party[]; byName: Party[] };
 
 export type BalanceRow = {
   lkpBranch: string;
@@ -24,7 +25,10 @@ export type BalanceRow = {
   txtOriginalDocNo?: string;
 };
 
-export type Balance = { chkSaved: boolean; chkPosted: boolean; rows: BalanceRow[] };
+// audit: who saved / last modified the balance and when, shown as C.: / M.:
+export type Audit = { createdBy: string; modifiedBy: string };
+
+export type Balance = { chkSaved: boolean; chkPosted: boolean; audit: Audit; lkpDivID: string; rows: BalanceRow[] };
 
 export const emptyRow = (): BalanceRow => ({
   lkpBranch: "",
@@ -49,7 +53,7 @@ const api = import.meta.env.VITE_API_URL;
 
 // needs the login: the branches and the rights depend on WHO is logged in
 const request = async (path: string, init?: RequestInit) => {
-  const response = await fetch(`${api}/CustSuppBeginningBalance/${path}`, {
+  const response = await fetch(`${api}/CSBeginningBalance/${path}`, {
     credentials: "include",
     ...init,
   });
@@ -65,15 +69,17 @@ const post = (path: string, body: object) =>
     body: JSON.stringify(body),
   });
 
-const toParty = (row: { lkpCSAccountID: string; lkpCSAccountName: string | null }): Lookup => ({
+const toParty = (row: { lkpCSAccountID: string; lkpCSAccountName: string | null; rdgCS: string | null }): Party => ({
   id: row.lkpCSAccountID,
   name: row.lkpCSAccountName ?? "",
+  rdgCS: row.rdgCS ?? "",
 });
 
 // DD-MM-YYYY <-> YYYY-MM-DD
 const flipDate = (value: string) => value.split("-").reverse().join("-");
 
-const amount = (value: string) => (Number(value) ? String(value) : "");
+// a saved line has an amount: the other one shows 0.00
+const amount = (value: string) => (Number(value) ? String(value) : "0.00");
 
 const keys = () => ({
   PstrCoID: localStorage.getItem("PstrCoID") ?? "",
@@ -110,13 +116,31 @@ export function useCSBeginningBalance() {
     };
   }, []);
 
-  const fetchBalances = useCallback(async (coId: string, lkpCSAccountID: string): Promise<Balance> => {
+  // the divisions of a customer (a supplier has none)
+  const fetchDivisions = useCallback(async (coId: string, lkpCSAccountID: string): Promise<Lookup[]> => {
     const result = await request(
-      `getBeginningBalance?PstrCoID=${encodeURIComponent(coId)}&lkpCSAccountID=${encodeURIComponent(lkpCSAccountID)}`,
+      `getDivisionList?PstrCoID=${encodeURIComponent(coId)}&lkpCSAccountID=${encodeURIComponent(lkpCSAccountID)}`,
+    );
+    return result.data.map((row: { lkpDivID: string; txtDivName: string | null; chkSaved: boolean }) => ({
+      id: row.lkpDivID,
+      name: row.txtDivName ?? "",
+      saved: row.chkSaved, // the division has a balance
+    }));
+  }, []);
+
+  // the balance of one division ("" = the lines without a division)
+  const fetchBalances = useCallback(async (coId: string, lkpCSAccountID: string, lkpDivID: string): Promise<Balance> => {
+    const result = await request(
+      `getBeginningBalance?PstrCoID=${encodeURIComponent(coId)}&lkpCSAccountID=${encodeURIComponent(lkpCSAccountID)}&lkpDivID=${encodeURIComponent(lkpDivID)}`,
     );
     return {
       chkSaved: result.chkSaved,
       chkPosted: result.chkPosted,
+      lkpDivID: result.lkpDivID ?? "",
+      audit: {
+        createdBy: result.txtSavedBy ? `${result.txtSavedBy} ${result.txtSavedOn ?? ""}`.trim() : "",
+        modifiedBy: result.txtModifiedBy ? `${result.txtModifiedBy} ${result.txtModifiedOn ?? ""}`.trim() : "",
+      },
       rows: result.data.map((row: BalanceRow & { txtSlNo?: number }) => ({
         txtOriginalSlNo: row.txtSlNo,
         lkpOriginalBranch: row.lkpBranch,
@@ -133,18 +157,19 @@ export function useCSBeginningBalance() {
 
   // rows: the entered lines, each with its position in the grid
   const saveBalances = useCallback(
-    (lkpCSAccountID: string, rows: (BalanceRow & { txtGridRow: number })[]): Promise<string> =>
+    (lkpCSAccountID: string, lkpDivID: string, rows: (BalanceRow & { txtGridRow: number })[]): Promise<string> =>
       busy(async () => {
         // the time of the save: the database server's clock, written on every line
         const dtpServerDate = await tryGetServerDate();
         const result = await post("saveBeginningBalance", {
           ...keys(),
           lkpCSAccountID,
+          lkpDivID,
           dtpServerDate,
           rows: rows.map((row) => ({
             ...row,
-            // stored as fdoctypeno, as on Receipt
-            txtDocTypeNo: getDocTypeNo(DOC_TYPE, row.txtDocNo),
+            // stored as fdoctypeno: BG/<customer or supplier ID> (the typed Document No. stays in fdocno)
+            txtDocTypeNo: getDocTypeNo(DOC_TYPE, lkpCSAccountID),
             dtpDate: flipDate(row.dtpDate),
           })),
         });
@@ -154,18 +179,19 @@ export function useCSBeginningBalance() {
   );
 
   const deleteBalances = useCallback(
-    (lkpCSAccountID: string): Promise<string> =>
-      busy(async () => (await post("deleteBeginningBalance", { ...keys(), lkpCSAccountID })).message),
+    (lkpCSAccountID: string, lkpDivID: string): Promise<string> =>
+      busy(async () => (await post("deleteBeginningBalance", { ...keys(), lkpCSAccountID, lkpDivID })).message),
     [busy],
   );
 
   // one saved line leaves the database at once
   const deleteLine = useCallback(
-    (lkpCSAccountID: string, row: BalanceRow): Promise<{ message: string; chkBalanceDeleted: boolean }> =>
+    (lkpCSAccountID: string, lkpDivID: string, row: BalanceRow): Promise<{ message: string; chkBalanceDeleted: boolean }> =>
       busy(() =>
         post("deleteBeginningBalanceLine", {
           ...keys(),
           lkpCSAccountID,
+          lkpDivID,
           txtSlNo: row.txtOriginalSlNo,
           lkpBranch: row.lkpOriginalBranch,
           txtDocNo: row.txtOriginalDocNo,
@@ -175,28 +201,28 @@ export function useCSBeginningBalance() {
   );
 
   const postBalances = useCallback(
-    (lkpCSAccountID: string): Promise<string> =>
-      busy(async () => (await post("postBeginningBalance", { ...keys(), lkpCSAccountID })).message),
+    (lkpCSAccountID: string, lkpDivID: string): Promise<string> =>
+      busy(async () => (await post("postBeginningBalance", { ...keys(), lkpCSAccountID, lkpDivID })).message),
     [busy],
   );
 
   // the saved lines as the printed report
   const fetchPrint = useCallback(
-    (lkpCSAccountID: string): Promise<PrintReport> =>
+    (lkpCSAccountID: string, lkpDivID: string): Promise<PrintReport> =>
       busy(async () => {
-        const result = await post("printBeginningBalance", { ...keys(), lkpCSAccountID });
+        const result = await post("printBeginningBalance", { ...keys(), lkpCSAccountID, lkpDivID });
         return { ...result.header, rows: result.data } as PrintReport;
       }),
     [busy],
   );
 
   // the Excel file of the Print Preview, made by the server
-  const fetchExcelFile = useCallback(async (lkpCSAccountID: string): Promise<Blob> => {
-    const response = await fetch(`${api}/CustSuppBeginningBalance/downloadBeginningBalanceExcel`, {
+  const fetchExcelFile = useCallback(async (lkpCSAccountID: string, lkpDivID: string): Promise<Blob> => {
+    const response = await fetch(`${api}/CSBeginningBalance/downloadBeginningBalanceExcel`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...keys(), lkpCSAccountID }),
+      body: JSON.stringify({ ...keys(), lkpCSAccountID, lkpDivID }),
     });
 
     // an error comes back as JSON, the file as a blob
@@ -213,6 +239,7 @@ export function useCSBeginningBalance() {
     fetchPrint,
     fetchExcelFile,
     fetchParties,
+    fetchDivisions,
     fetchBalances,
     saveBalances,
     deleteBalances,

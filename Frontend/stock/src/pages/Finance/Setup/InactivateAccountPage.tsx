@@ -371,6 +371,7 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
     try {
       const res = await fetch(API, {
         method: "POST",
+        credentials: "include", // the server checks the session
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           coId,
@@ -451,11 +452,11 @@ const InactivateAccountPage: React.FC<InactivateAccountPageProps> = ({
   return (
     <div
       onKeyDown={handlePageKeyDown}
-      className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4"
+      className="pt-6 flex min-h-full w-full items-start justify-center px-4 pb-4"
     >
       {messageDialog}
       {/* 713px (it was 640px): the Account Name box takes the rest of the row, so it is 20% wider - about 366px, now about 439px */}
-      <div className="mx-auto min-h-full w-[713px] max-w-full bg-white p-0">
+      <div className="mx-auto min-h-full w-[713px] max-w-full p-0">
         <main className="w-full overflow-hidden border border-gray-400 bg-white">
           <Header Name="Inactivate Account" />
 

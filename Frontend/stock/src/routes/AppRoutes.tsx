@@ -5,8 +5,6 @@ import SetDocumentNo from "../pages/Settings/SetDocumentNoPage";
 import ProtectedRoute from "./ProtectedRoutes";
 import SetBranchInfo from "../pages/Settings/SetBranchInfoPage";
 import PublicRoute from "./PublicRoute";
-import GeneralDashboard from "../pages/Dashboard/General/index";
-import SalesDashboard from "../pages/Dashboard/Sales/index";
 import CustomerList from "../pages/Finance/Setup/CustomerListPage";
 import ChartOfAccountList from "../pages/Finance/Setup/COAListPage";
 import UserLogin from "../pages/Security/UserLogin/UserLoginPage";
@@ -19,9 +17,10 @@ import PurchaseInvoicePage from "../pages/Purchase/Transaction/PurchaseInvoicePa
 import PurchaseExpense from "../components/Transaction/PurchaseInvoice/PurchaseInvoiceExpense";
 import SalesInvoice from "../pages/Sales/Transaction/SalesInvoicePage";
 import StockTransfer from "../pages/Sales/Transaction/stock/StockTransferPage";
-import BeginningBalance from "../pages/Finance/Transaction/BeginningBalance/BeginningBalancePage";
+import GLBeginningBalance from "../pages/Finance/Transaction/GLBeginningBalance/GLBeginningBalancePage";
 import ItemGroupPage from "../pages/Purchase/Setup/ItemGroupPage";
 import CompanyPage from "../pages/Administration/CompanyPage";
+import SuperAdminRoute from "./SuperAdminRoute";
 import StockAdjustmentPage from "../pages/Sales/Transaction/stock/StockAdjustmentPage";
 import SetDefaultBranch from "../pages/Settings/SetDefaultBranchPage";
 import SetActivePeriod from "../pages/Settings/SetActivePeriodPage";
@@ -86,11 +85,11 @@ import SetDatabaseBackupPathPage from "../pages/Settings/SetDatabaseBackupPathPa
 import ChangeLoginYear from "../pages/Settings/ChangeLoginYearPage";
 import FinanceYearClose from "../pages/Utility/FinanceYearClose";
 import YearCloseStatusPage from "../pages/Utility/YearCloseStatusPage";
-import RptVerifyDocumentAccuracyPage from "../pages/Utility/RptVerifyDocumentAccuracyPage";
+import RptVerifyDocAccuracyPage from "../pages/Utility/RptVerifyDocAccuracyPage";
 import BranchPage from "../pages/Administration/BranchPage";
 import YearPage from "../pages/Administration/YearPage";
 import DocumentPage from "../pages/Administration/DocumentPage";
-import RptDocumentsAfterYearClosePage from "../pages/Utility/RptDocumentsAfterYearClosePage";
+import RptDocsAfterYearClosePage from "../pages/Utility/RptDocsAfterYearClosePage";
 import BackupPage from "../pages/Utility/BackupPage";
 import InvoicePage from "../pages/Sales/Transaction/Invoice/InvoicePage";
 import Deletepage from "../pages/Deletepage";
@@ -113,10 +112,16 @@ import SupplierList from "../pages/Finance/Setup/Supplier/SupplierList";
 import MiscCustomerSupplierList from "../pages/Finance/Setup/MiscCustomerSupplierListPage";
 import SupplierPage from "../pages/Finance/Setup/Supplier/SupplierPage";
 import Invoice1Page from "../pages/Finance/Transaction/Invoice/Invoice1Page";
+import CreditNotePage from "../pages/Finance/Transaction/CreditNote/CreditNotePage";
 import UnPostDocuments from "../pages/Finance/Transaction/UnPostDocuments/UnPostDocuments";
 import StockDocumentUnPost from "../pages/Sales/Transaction/stock/StockDocumentUnPost";
 import SupplierInvoicePage from "../pages/Finance/SupplierInvoicePage";
-import CSBeginningBalancePage from "../pages/Finance/CSBeginningBalancePage";
+import SupplierCreditNotePage from "../pages/Finance/SupplierCreditNotePage";
+import CSBeginningBalancePage from "../pages/Finance/Transaction/CSBeginningBalance/CSBeginningBalancePage";
+import RptCSBeginningBalanceListPage from "../pages/Finance/Report/A-R_and_A-P/CSBeginningBalanceList/RptCSBeginningBalanceListPage";
+import RptBalConfirmationPage from "../pages/Finance/Report/BalConfirmation/RptBalConfirmationPage";
+import RptAuditJournalPage from "../pages/Finance/Report/GeneralLedger/AuditJournal/RptAuditJournalPage";
+import DebitNotePage from "../pages/Finance/Transaction/DebitNote/DebitNotePage";
 
 const Login = lazy(() => import("../pages/Auth/LoginPage"));
 const ReceiptPage = lazy(
@@ -144,6 +149,9 @@ const ItemPage = lazy(() => import("../pages/Purchase/Setup/ItemPage"));
 // Settings
 const SetCompanyInfo = lazy(
   () => import("../pages/Settings/SetCompanyInfoPage"),
+);
+const SetAuditorInfo = lazy(
+  () => import("../pages/Settings/SetAuditorInfoPage"),
 );
 
 // Finance - Reports
@@ -188,315 +196,114 @@ const AppRoutes = ({ location, embedded = false }: AppRoutesProps) => {
         {/* Protected - everything below requires login */}
         <Route element={embedded ? <Outlet /> : <ProtectedRoute />}>
           {/* Home */}
-          {/* Home -> dashboard */}
-          <Route path="/" element={<Navigate to="/dashboard/general" replace />} />
+          <Route path="/" element={<div className="h-full w-full bg-slate-100" />} />
 
           <Route path="/dev/delete" element={<Deletepage />} />
 
-          {/* DASHBOARD */}
-          <Route path="/dashboard/general" element={<GeneralDashboard />} />
-          <Route path="/dashboard/sales" element={<SalesDashboard />} />
-
           {/* ================= FINANCE - TRANSACTION ================= */}
-          <Route
-            path="/Finance/Transaction/Receipt"
-            element={<ReceiptPage />}
-          />
-          <Route
-            path="/Finance/Transaction/Payment"
-            element={<PaymentPage />}
-          />
-          <Route
-            path="/Finance/Transaction/journal"
-            element={<Journalpage />}
-          />
-          <Route
-            path="/Finance/Transaction/Transaction-matching"
-            element={<Matching />}
-          />
-          <Route
-            path="/Finance/Transaction/Transaction-matching-reversal"
-            element={<MatchReversal />}
-          />
-          <Route
-            path="/Finance/Transaction/Transaction-match-enquiry"
-            element={<MatchEnquiryPage />}
-          />
+          <Route path="/Finance/Transaction/Receipt" element={<ReceiptPage />}  />
+          <Route path="/Finance/Transaction/Payment" element={<PaymentPage />}  />
+          <Route path="/Finance/Transaction/journal"  element={<Journalpage />}  />
+          <Route path="/Finance/Transaction/Transaction-matching" element={<Matching />} />
+          <Route path="/Finance/Transaction/Transaction-matching-reversal" element={<MatchReversal />} />
+          <Route path="/Finance/Transaction/Transaction-match-enquiry"  element={<MatchEnquiryPage />} />
 
-          <Route
-            path="/Finance/Transaction/BeginningBalance"
-            element={<BeginningBalance />}
-          />
-          <Route
-            path="/Finance/Transaction/FinDocPost"
-            element={<DocumentPostPage />}
-          />
-          <Route
-            path="/Finance/Transaction/FinDocPrint"
-            element={<RptDocumentPrintPage />}
-          />
-          <Route
-            path="/Finance/Transaction/UnPostDocuments"
-            element={<UnPostDocuments />}
-          />
-            <Route
-          path="/Finance/CustSuppBeginningBalance"
-          element={<CSBeginningBalancePage/>}/>
+          <Route path="/Finance/Transaction/GLBeginningBalance" element={<GLBeginningBalance />} />
+          <Route path="/Finance/Transaction/FinDocPost" element={<DocumentPostPage />} />
+          <Route path="/Finance/Transaction/FinDocPrint" element={<RptDocumentPrintPage />}  />
+          <Route path="/Finance/Transaction/UnPostDocuments" element={<UnPostDocuments />} />
+          <Route path="/Finance/CSBeginningBalance"  element={<CSBeginningBalancePage/>}/>
 
           {/* ================= FINANCE - SETUP ================= */}
 
-          <Route
-            path="/Finance/Setup/CustomerPage"
-            element={<CustomerList />}
-          />
-          <Route
-            path="/Finance/Setup/Add/Customer"
-            element={<CustomerPage />}
-          />
-          <Route
-            path="/Finance/Setup/CustomerDivision"
-            element={<CustomerDivisionPage />}
-          />
-          <Route
-            path="/Finance/Setup/SupplierPage"
-            element={<SupplierList />}
-          />
-          <Route
-            path="/Finance/Setup/Add/Supplier"
-            element={<SupplierPage />}
-          />
-          <Route
-            path="/Finance/Setup/MiscCustomerSupplier"
-            element={<MiscCustomerSupplierList />}
-          />
-          <Route
-            path="/Finance/Setup/ChartOfAccountList"
-            element={<ChartOfAccountList />}
-          />
-          <Route
-            path="/Finance/Setup/CostCenter"
-            element={<CostCenterPage />}
-          />
-          <Route
-            path="/Finance/Setup/CustomerSupplierCountry"
-            element={<CustomerSupplierCountryPage />}
-          />
-          <Route
-            path="/Finance/Setup/InactivateAccount"
-            element={<InactivateAccountPage />}
-          />
+          <Route path="/Finance/Setup/CustomerPage" element={<CustomerList />} />
+          <Route path="/Finance/Setup/Add/Customer"  element={<CustomerPage />}/>
+          <Route path="/Finance/Setup/CustomerDivision" element={<CustomerDivisionPage />} />
+          <Route path="/Finance/Setup/SupplierPage"  element={<SupplierList />}/>
+          <Route path="/Finance/Setup/Add/Supplier" element={<SupplierPage />}/>
+          <Route path="/Finance/Setup/MiscCustomerSupplier" element={<MiscCustomerSupplierList />} />
+          <Route path="/Finance/Setup/ChartOfAccountList"  element={<ChartOfAccountList />} />
+          <Route path="/Finance/Setup/CostCenter" element={<CostCenterPage />} />
+          <Route path="/Finance/Setup/CustomerSupplierCountry" element={<CustomerSupplierCountryPage />} />
+          <Route path="/Finance/Setup/InactivateAccount"  element={<InactivateAccountPage />} />
 
           {/* ================= FINANCE - REPORTS ================= */}
 
           <Route path="/Finance/Reports/rptSOA" element={<RptSOAPage />} />
           <Route path="/Finance/Reports/rptGL" element={<RptGLPage />} />
           <Route path="/Finance/Reports/rptTB" element={<RptTBPage />} />
-          <Route
-            path="/Finance/Reports/RptAgeingDr"
-            element={<RptAgeingReceivablesPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptReceivables"
-            element={<RptReceivablesPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptPayables"
-            element={<RptPayablesPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptAgeingCr"
-            element={<RptAgeingOfPayablesPage />}
-          />
+          <Route path="/Finance/Reports/RptAgeingDr" element={<RptAgeingReceivablesPage />} />
+          <Route path="/Finance/Reports/RptReceivables" element={<RptReceivablesPage />} />
+          <Route path="/Finance/Reports/RptPayables" element={<RptPayablesPage />}/>
+          <Route path="/Finance/Reports/RptAgeingCr" element={<RptAgeingOfPayablesPage />} />
           <Route path="/Finance/Reports/RptPL" element={<RptPLPage />} />
-          <Route
-            path="/Finance/Reports/RptBS"
-            element={<RptBalanceSheetPage />}
+          <Route path="/Finance/Reports/RptBS" element={<RptBalanceSheetPage />} />
+          <Route path="/Finance/Reports/RptChartOfAccount"  element={<RptChartOfAccountPage />} />
+          <Route path="/Finance/Reports/RptCustomerList" element={<RptCustomerListPage />} />
+          <Route path="/Finance/Reports/RptSupplierList" element={<RptSupplierListPage />}  />
+          <Route path="/Finance/Reports/RptGLGroup" element={<RptGeneralLedgerGroup />}  />
+          <Route path="/Finance/Reports/RptFinYearCloseBal" element={<RptFinYearCloseBalPage />}
           />
-          <Route
-            path="/Finance/Reports/RptChartOfAccount"
-            element={<RptChartOfAccountPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptCustomerList"
-            element={<RptCustomerListPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptSupplierList"
-            element={<RptSupplierListPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptGLGroup"
-            element={<RptGeneralLedgerGroup />}
-          />
-          <Route
-            path="/Finance/Reports/RptFinYearCloseBal"
-            element={<RptFinYearCloseBalPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptGLSum"
-            element={<RptGeneralLedgerSummaryPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptExpenseSum"
-            element={<RptExpenseSumPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptRVPVSum"
-            element={<RptRVPVSumPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptFinDocList"
-            element={<RptFinDocList />}
-          />
-          <Route
-            path="/Finance/Reports/RptIncomeSum"
-            element={<RptIncomeSumPage />}
-          />
-          <Route
-            path="/Finance/Reports/RptDocumentExport"
-            element={<RptDocumentExportPage />}
-          />
-
+          <Route path="/Finance/Reports/RptGLSum" element={<RptGeneralLedgerSummaryPage />}/>
+          <Route path="/Finance/Reports/RptExpenseSum" element={<RptExpenseSumPage />} />
+          <Route path="/Finance/Reports/RptRVPVSum" element={<RptRVPVSumPage />} />
+          <Route path="/Finance/Reports/RptFinDocList"  element={<RptFinDocList />}/>
+          <Route path="/Finance/Reports/RptIncomeSum" element={<RptIncomeSumPage />}  />
+          <Route path="/Finance/Reports/RptDocumentExport"  element={<RptDocumentExportPage />}    />
+          <Route path="/Finance/Reports/RptCSBeginningBalanceList" element={<RptCSBeginningBalanceListPage/>}/>
+          <Route path="/Finance/Reports/RptBalConfirmationPage" element={<RptBalConfirmationPage/>}/>
+          <Route path="/Finance/Reports/RptAuditJournalPage" element={<RptAuditJournalPage/>}/>
           {/* ================= SALES - TRANSACTION ================= */}
 
-          <Route
-            path="/Sales/Transaction/SalesInvoice"
-            element={<SalesInvoice />}
-          />
-
+          <Route path="/Sales/Transaction/SalesInvoice"  element={<SalesInvoice />}  />
           <Route path="/Sales/Transaction/Invoice" element={<InvoicePage />} />
-
-          <Route
-            path="/Sales/Transaction/StockAdjustment"
-            element={<StockAdjustmentPage />}
-          />
-          <Route
-            path="/Sales/Transaction/StockTransferPage"
-            element={<StockTransfer />}
-          />
-          <Route
-            path="/Sales/Transaction/StockDocumentPost"
-            element={<StockDocumentPostPage />}
-          />
-          <Route
-            path="/Sales/Transaction/StockDocumentRePost"
-            element={<StockDocumentRePost />}
-          />
-          <Route
-          path="/Sales/Transaction/StockDocumentUnPost"
-          element={<StockDocumentUnPost/>}
-          />
+          <Route path="/Sales/Transaction/StockAdjustment" element={<StockAdjustmentPage />}   />
+          <Route path="/Sales/Transaction/StockTransferPage" element={<StockTransfer />}/>
+          <Route path="/Sales/Transaction/StockDocumentPost" element={<StockDocumentPostPage />}  />
+          <Route path="/Sales/Transaction/StockDocumentRePost" element={<StockDocumentRePost />} />
+          <Route path="/Sales/Transaction/StockDocumentUnPost" element={<StockDocumentUnPost/>}/>
 
           {/* ================= SALES - SETUP ================= */}
 
-          <Route
-            path="/Sales/Setup/ItemEnquiry"
-            element={<ItemEnquiryPage />}
-          />
-          <Route
-            path="/Sales/Setup/SalesPriceList"
-            element={<SalesPriceListPage />}
-          />
+          <Route path="/Sales/Setup/ItemEnquiry" element={<ItemEnquiryPage />} />
+          <Route path="/Sales/Setup/SalesPriceList" element={<SalesPriceListPage />}/>
 
           {/* ================= SALES - REPORT ================= */}
 
-          <Route
-            path="/Sales/Reports/StockValue"
-            element={<RptStockValuePage />}
-          />
-          <Route
-            path="/Sales/Reports/RptCustomerSales"
-            element={<RptCustomerSalesPage />}
-          />
-          <Route
-            path="/Sales/Reports/RptItemSales"
-            element={<RptItemSalesPage />}
-          />
+          <Route path="/Sales/Reports/StockValue"  element={<RptStockValuePage />}  />
+          <Route path="/Sales/Reports/RptCustomerSales" element={<RptCustomerSalesPage />} />
+          <Route path="/Sales/Reports/RptItemSales" element={<RptItemSalesPage />} />
 
           {/* ================= PURCHASE - TRANSACTION ================= */}
 
-          <Route
-            path="/Purchase/Transaction/PurchaseInvoicePage"
-            element={<PurchaseInvoicePage />}
-          />
-          <Route
-            path="/Purchase/Transaction/BeginningStockPage"
-            element={<BeginningStockPage />}
-          />
+          <Route path="/Purchase/Transaction/PurchaseInvoicePage" element={<PurchaseInvoicePage />}  />
+          <Route path="/Purchase/Transaction/BeginningStockPage" element={<BeginningStockPage />} />
           <Route path="/Purchase/Setup/UnitPage" element={<UnitPage />} />
           <Route path="/Purchase/Setup/StaffPage" element={<StaffPage />} />
 
           {/* ================= PURCHASE - SETUP ================= */}
 
           <Route path="/Purchase/Setup/ItemPage" element={<ItemPage />} />
-          <Route
-            path="/Purchase/Setup/ItemGroupPage"
-            element={<ItemGroupPage />}
-          />
+          <Route path="/Purchase/Setup/ItemGroupPage"element={<ItemGroupPage />}  />
           <Route path="/Purchase/Setup/Currency" element={<CurrencyPage />} />
 
           {/* ================= PURCHASE - REPORT ================= */}
 
-          <Route
-            path="/Purchase/Report/RptSupplierPurchase"
-            element={<RptSupplierPurchasePage />}
-          />
-          <Route
-            path="/Purchase/Report/RptItemPurchase"
-            element={<RptItemPurchasePage />}
-          />
-          <Route
-            path="/Purchase/Report/RptPOSummary"
-            element={<RptPOSummaryPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptStaffSales"
-            element={<RptStaffSalesPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptSalesSummary"
-            element={<RptSalesSummaryPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptItemMovement"
-            element={<RptItemMovementPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptInvoicewiseProfit"
-            element={<RptInvoicewiseProfitPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptStockReport"
-            element={<RptStockReportPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptStockValuation"
-            element={<RptStockValuationPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptStockVerification"
-            element={<RptStockVerificationPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptStockAgeing"
-            element={<RptStockAgeingPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptDocumentList"
-            element={<RptDocumentListPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptSalesPriceList"
-            element={<RptSalesPriceListPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptItemList"
-            element={<RptItemListPage />}
-          />
-          <Route
-            path="/Purchase/Report/RptItemHistory"
-            element={<RptItemHistoryPage />}
-          />
+          <Route path="/Purchase/Report/RptSupplierPurchase" element={<RptSupplierPurchasePage />} />
+          <Route path="/Purchase/Report/RptItemPurchase" element={<RptItemPurchasePage />}/>
+          <Route path="/Purchase/Report/RptPOSummary" element={<RptPOSummaryPage />} />
+          <Route path="/Purchase/Report/RptStaffSales"  element={<RptStaffSalesPage />} />
+          <Route path="/Purchase/Report/RptSalesSummary" element={<RptSalesSummaryPage />}/>
+          <Route path="/Purchase/Report/RptItemMovement" element={<RptItemMovementPage />}  />
+          <Route path="/Purchase/Report/RptInvoicewiseProfit" element={<RptInvoicewiseProfitPage />} />
+          <Route path="/Purchase/Report/RptStockReport" element={<RptStockReportPage />} />
+          <Route path="/Purchase/Report/RptStockValuation" element={<RptStockValuationPage />} />
+          <Route path="/Purchase/Report/RptStockVerification"  element={<RptStockVerificationPage />}/>
+          <Route path="/Purchase/Report/RptStockAgeing"  element={<RptStockAgeingPage />} />
+          <Route path="/Purchase/Report/RptDocumentList"  element={<RptDocumentListPage />}    />
+          <Route path="/Purchase/Report/RptSalesPriceList"  element={<RptSalesPriceListPage />}  />
+          <Route path="/Purchase/Report/RptItemList"  element={<RptItemListPage />}    />
+          <Route path="/Purchase/Report/RptItemHistory" element={<RptItemHistoryPage />}  />
 
 
           {/* ================= ZATCA ================= */}
@@ -529,38 +336,18 @@ const AppRoutes = ({ location, embedded = false }: AppRoutesProps) => {
           {/* ================= SETTINGS ================= */}
 
           <Route path="/Settings/SetCompanyInfo" element={<SetCompanyInfo />} />
+          <Route path="/Settings/SetAuditorInfo" element={<SetAuditorInfo />} />
           <Route path="/Settings/SetBranchInfo" element={<SetBranchInfo />} />
-          <Route
-            path="/Settings/SetChartOfAccount"
-            element={<SetChartOfAccount />}
-          />
-          <Route
-            path="/Setting/SetDefaultBranch"
-            element={<SetDefaultBranch />}
-          />
-          <Route
-            path="/Setting/SetActivePeriod"
-            element={<SetActivePeriod />}
-          />
+          <Route  path="/Settings/SetChartOfAccount" element={<SetChartOfAccount />} />
+          <Route  path="/Setting/SetDefaultBranch" element={<SetDefaultBranch />} />
+          <Route path="/Setting/SetActivePeriod" element={<SetActivePeriod />} />
           {/* the screen's earlier address - kept so old bookmarks still open it */}
           {/* <Route path="/Settings/ChartOfAccountSettings" element={<Navigate to="/Settings/SetChartOfAccount" replace />}
           /> */}
-          <Route
-            path="/Settings/SetPostingAccount"
-            element={<SetPostingAccountPage />}
-          />
-          <Route
-            path="/Setting/SetDrAgeingPeriod"
-            element={<SetReceivableAgeingPeriod />}
-          />
-          <Route
-            path="/Setting/SetDatabaseBackupPath"
-            element={<SetDatabaseBackupPathPage />}
-          />
-          <Route
-            path="/Setting/ChangeLoginYear"
-            element={<ChangeLoginYear />}
-          />
+          <Route path="/Settings/SetPostingAccount" element={<SetPostingAccountPage />}/>
+          <Route  path="/Setting/SetDrAgeingPeriod"  element={<SetReceivableAgeingPeriod />} />
+          <Route path="/Setting/SetDatabaseBackupPath" element={<SetDatabaseBackupPathPage />} />
+          <Route path="/Setting/ChangeLoginYear" element={<ChangeLoginYear />} />
 
           {/* ================= DOCUMENT NUMBER ================= */}
 
@@ -569,60 +356,38 @@ const AppRoutes = ({ location, embedded = false }: AppRoutesProps) => {
           {/* ================= SECURITY ================= */}
 
           <Route path="/Security/UserLogin" element={<UserLogin />} />
-          <Route
-            path="/Security/UserPermissionMenu"
-            element={<UserPermission />}
-          />
-          <Route
-            path="/Security/UserPermissionBranch"
-            element={<UserPermissionBranchPage />}
-          />
+          <Route path="/Security/UserPermissionMenu"  element={<UserPermission />}  />
+          <Route path="/Security/UserPermissionBranch"  element={<UserPermissionBranchPage />} />
           <Route path="/Security/UserAudit" element={<UserAudit />} />
-          <Route
-            path="/Security/UserTransactionAudit"
-            element={<UserTransactionAudit />}
-          />
+          <Route path="/Security/UserTransactionAudit" element={<UserTransactionAudit />} />
           {/* ================= Utility ================= */}
 
           <Route path="/Utility/FinYearClose" element={<FinanceYearClose />} />
-          <Route
-            path="/Utility/YearCloseStatus"
-            element={<YearCloseStatusPage />}
-          />
-          <Route
-            path="/Utility/RptVerifyDocAccuracy"
-            element={<RptVerifyDocumentAccuracyPage />}
-          />
-          <Route
-            path="/Utility/RptDocsAfterYearClose"
-            element={<RptDocumentsAfterYearClosePage />}
-          />
+          <Route path="/Utility/YearCloseStatus" element={<YearCloseStatusPage />} />
+          <Route path="/Utility/RptVerifyDocAccuracy" element={<RptVerifyDocAccuracyPage />} />
+          <Route path="/Utility/RptDocsAfterYearClose" element={<RptDocsAfterYearClosePage />}  />
           <Route path="/Utility/DatabaseBackup" element={<BackupPage />} />
 
           {/* ================= ADMINISTRATION ================= */}
 
-          <Route path="/Administration/CompanyPage" element={<CompanyPage />} />
-          <Route path="/Administration/Branch" element={<BranchPage />} />
-          <Route path="/Administration/Year" element={<YearPage />} />
-          <Route path="/Administration/Document" element={<DocumentPage />} />
+          <Route element={<SuperAdminRoute />}>
+            <Route path="/Administration/CompanyPage" element={<CompanyPage />} />
+            <Route path="/Administration/Branch" element={<BranchPage />} />
+            <Route path="/Administration/Year" element={<YearPage />} />
+            <Route path="/Administration/Document" element={<DocumentPage />} />
+          </Route>
 
           {/* ================= DEV ================= */}
 
           <Route path="/dev/PurchaseExpense" element={<PurchaseExpense />} />
-          <Route
-            path="/dev/StockDocumentPostCancel"
-            element={<StockDocumentPostCancel />}
-          />
+          <Route path="/dev/StockDocumentPostCancel" element={<StockDocumentPostCancel />} />
           <Route path="/dev/matchpage" element={<MatchingPage />} />
           <Route path="/dev/unmatchpage" element={<UnMatchPage />} />
-          <Route
-            path="/Finance/Transaction/Invoice"
-            element={<Invoice1Page />}
-          />
-          <Route 
-          path="/Finance/Transaction/SupplierInvoice"
-          element={<SupplierInvoicePage/>}
-          />
+          <Route path="/Finance/Transaction/Invoice"  element={<Invoice1Page />}/>
+          <Route path="/Finance/Transaction/DebitNote" element={<DebitNotePage/>} />
+          <Route path="/Finance/Transaction/CreditNote" element={<CreditNotePage />} />
+          <Route path="/Finance/Transaction/SupplierInvoice" element={<SupplierInvoicePage/>}/>
+          <Route path="/Finance/Transaction/SupplierCreditNote" element={<SupplierCreditNotePage />} />
 
         
           

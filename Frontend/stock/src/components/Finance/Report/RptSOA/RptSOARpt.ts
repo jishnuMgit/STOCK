@@ -64,6 +64,15 @@ export type PrintReport = {
   accounts: PrintAccount[];
 };
 
+/* the Credit Limit prints as a whole number (900,000); the stored value is untouched */
+export const wholeMoney = (v: number | null) =>
+  v == null
+    ? ""
+    : v.toLocaleString("en-US", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      });
+
 export const money = (v: number | null) =>
   v == null
     ? ""
@@ -107,7 +116,7 @@ const accountHtml = (r: PrintReport, a: PrintAccount, index: number, total: numb
     <tr><td class="k">Customer ID</td><td class="c">:</td><td>${esc(a.accountId)}</td>
         <td class="k">Payment Terms</td><td class="c">:</td><td class="v">${esc(a.paymentDays)} DAYS</td></tr>
     <tr><td class="k">Customer Name</td><td class="c">:</td><td>${esc(a.accountName)}</td>
-        <td class="k">Credit Limit</td><td class="c">:</td><td class="v">${esc(money(a.creditLimit))}</td></tr>
+        <td class="k">Credit Limit</td><td class="c">:</td><td class="v">${esc(wholeMoney(a.creditLimit))}</td></tr>
     <tr><td class="k">Division</td><td class="c">:</td><td>${esc(a.division)}</td>
         <td class="k">Currency</td><td class="c">:</td><td class="v">${esc(r.currency)}</td></tr>
   </table>

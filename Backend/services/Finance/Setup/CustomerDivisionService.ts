@@ -46,6 +46,7 @@ export type CustomerDivisionChanges = {
 export type SaveCustomerDivisionPayload = {
   PstrCoID: string;
   PstrUserID: string;
+  PstrYear?: string; // the login year, for the user audit
   lkpCsAccountID: string;
   // the time the page got from /datetime/server-date (checked here; the server's own time when it is missing or wrong)
   dtpServerDate?: string;
@@ -206,7 +207,8 @@ const callCustomerDivisionProc = (
        p_txtoriginaldivisionname_ar   => $9::varchar,
        p_pstrscreenname              => $10::varchar,
        p_pstruserid                  => $11::varchar,
-       p_dtpserverdate               => $12::timestamp)`,
+       p_dtpserverdate               => $12::timestamp,
+       p_pstryear                    => $13::varchar)`,
     [
       strMode,
       payload.PstrCoID,
@@ -220,6 +222,7 @@ const callCustomerDivisionProc = (
       SCREEN_NAME,
       payload.PstrUserID || null,
       serverDate,
+      /^\d{4}$/.test(payload.PstrYear ?? "") ? payload.PstrYear : "",
     ],
   );
 

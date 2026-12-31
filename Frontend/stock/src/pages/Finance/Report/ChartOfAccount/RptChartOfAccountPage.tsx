@@ -416,7 +416,7 @@ const RptChartOfAccountPage: React.FC<RptChartOfAccountPageProps> = ({
       .replace(
         "</head>",
         // 40px left / 20px right margin for the preview only
-        `<style>body{padding-left:40px;padding-right:20px}${printed.css}</style></head>`,
+        `<style>html{padding-top:5px}body{padding-left:40px;padding-right:20px}${printed.css}</style></head>`,
       )
       .replace("</body>", `${printed.line}</body>`);
   }, [preview]);
@@ -529,7 +529,7 @@ const RptChartOfAccountPage: React.FC<RptChartOfAccountPageProps> = ({
   };
 
   return (
-    <div className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4">
+    <div className="pt-6 flex min-h-full w-full items-start justify-center px-4 pb-4">
       {messageDialog}
       <div className="min-h-fit w-150 max-w-full bg-white p-0">
         <main className="w-full overflow-hidden border border-[#d5dce2] bg-white">

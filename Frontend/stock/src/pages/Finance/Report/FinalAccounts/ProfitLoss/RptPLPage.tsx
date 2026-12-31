@@ -23,6 +23,7 @@ import {
   ReportPrintRow,
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
+import { getLoginYearDate, getLoginYearMonth } from "../../../../../utils/loginYearDate";
 import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
 import { useWindowActiveRef } from "../../../../../components/Mdi/WindowContext";
 
@@ -50,8 +51,8 @@ type PLRequest = {
 
 const DATE_FORMAT = "DD-MM-YYYY";
 const MONTH_FORMAT = "MM-YYYY";
-const TODAY = dayjs().format(DATE_FORMAT);
-const THIS_MONTH = dayjs().format(MONTH_FORMAT);
+const TODAY = getLoginYearDate("-");
+const THIS_MONTH = getLoginYearMonth("-");
 
 const API = `${import.meta.env.VITE_API_URL}/RptPL`;
 
@@ -219,14 +220,14 @@ const RptPLPage: React.FC = () => {
     };
   };
 
-  // the name of the downloaded file, without the extension: ProfitLoss_<date or month>_<time>
+  // the name of the downloaded file, without the extension: ProfitAnd(Loss)_<date or month>_<time>
   const makeFileBase = (request: PLRequest) => {
     const ymd = (request.monthly ? request.month : request.toDate).split("/").reverse().join("");
     const t = new Date();
     const hms = [t.getHours(), t.getMinutes(), t.getSeconds()]
       .map((n) => String(n).padStart(2, "0"))
       .join("");
-    return `ProfitLoss_${ymd}_${hms}`;
+    return `ProfitAnd(Loss)_${ymd}_${hms}`;
   };
 
   // gets the .xlsx made by the server (null after an error message)
@@ -310,10 +311,10 @@ const RptPLPage: React.FC = () => {
   });
 
   return (
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full h-full flex justify-center items-start">
       <div className="w-166">
         <ReportForm
-          title="Profit & Loss"
+          title="Profit & (Loss)"
           onKeyDown={handleEnterAsTab}
           cellFocus
           overlay={

@@ -1,10 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { apiFetch } from "../utils/session";
+import type { SupplierInvoicePrintData } from "../components/Transaction/SupplierInvoice/SupplierInvoicePrint";
 import { getDocTypeNo } from "../utils/docTypeNo";
+import { getLoginYearDate } from "../utils/loginYearDate";
 
 /* document type of the Supplier Invoice (same as the backend DOC_TYPE) */
-const SUPPLIER_INVOICE_DOC_TYPE = "SINV";
+export const SUPPLIER_INVOICE_DOC_TYPE = "SINV";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const BASE = "/supplier-invoice";
@@ -19,11 +21,12 @@ export type SupplierInvoiceHeader = {
   miscSupplierId: string;
   supInvNo: string;
   supInvDate: string; // "DD-MM-YYYY" or ""
-  glDescription: string;
   note: string;
 };
 
 export type SupplierInvoiceRow = {
+  /** line no. of a saved line (its database key); absent on a row that is not saved yet */
+  slNo?: number;
   accountId: string;
   accountName: string;
   ccId: string;
@@ -32,11 +35,14 @@ export type SupplierInvoiceRow = {
   amountExclVat: string;
   vatAmt: string;
   amountInclVat: string;
+  /** the line's own description */
+  description: string;
 };
 
 export type BranchLookup = { id: string; name: string };
 export type PartyLookup = { id: string; name: string };
-export type AccountLookup = { id: string; name: string };
+/* haveCc = the account takes a cost centre (fhavecc), as in Receipt / Payment */
+export type AccountLookup = { id: string; name: string; haveCc: boolean };
 export type CostCenterLookup = { id: string; name: string };
 export type VatSlabLookup = {
   id: string;
@@ -68,12 +74,11 @@ const API_DATE_FORMAT = "YYYY-MM-DD";
 export const emptyHeader = (): SupplierInvoiceHeader => ({
   brId: "",
   docNo: "",
-  date: dayjs().format(UI_DATE_FORMAT),
+  date: getLoginYearDate("-"),
   supplierId: "",
   miscSupplierId: "",
   supInvNo: "",
   supInvDate: "",
-  glDescription: "",
   note: "",
 });
 
@@ -86,6 +91,7 @@ export const emptyRow = (): SupplierInvoiceRow => ({
   amountExclVat: "",
   vatAmt: "",
   amountInclVat: "",
+  description: "",
 });
 
 /* ---------- API shapes ---------- */
@@ -101,10 +107,10 @@ type InvoiceApi = {
     miscSupplierId: string;
     supInvNo: string;
     supInvDate: string; // yyyy-mm-dd or ""
-    glDescription: string;
     note: string;
   };
   rows: {
+    slNo?: number | string;
     accountId: string;
     accountName: string;
     ccId: string;
@@ -113,6 +119,7 @@ type InvoiceApi = {
     amountExclVat: string;
     vatAmt: string;
     amountInclVat: string;
+    description: string;
   }[];
   savedBy: string;
   modifiedBy: string;
@@ -191,7 +198,10 @@ const fetchMiscSuppliers = async (_coId?: string): Promise<PartyLookup[]> =>
   (await getList<PartyLookup>(`${BASE}/misc-suppliers`)).map(toParty);
 
 const fetchAccounts = async (_coId?: string): Promise<AccountLookup[]> =>
-  (await getList<AccountLookup>(`${BASE}/accounts`)).map(toParty);
+  (await getList<AccountLookup>(`${BASE}/accounts`)).map((a) => ({
+    ...toParty(a),
+    haveCc: a.haveCc === true,
+  }));
 
 const fetchCostCenters = async (_coId?: string): Promise<CostCenterLookup[]> =>
   (await getList<CostCenterLookup>(`${BASE}/cost-centers`)).map(toParty);
@@ -226,10 +236,10 @@ const fetchInvoice = async (
       miscSupplierId: s(d.header.miscSupplierId),
       supInvNo: s(d.header.supInvNo),
       supInvDate: toUiDate(d.header.supInvDate),
-      glDescription: s(d.header.glDescription),
       note: s(d.header.note),
     },
     rows: d.rows.map((r) => ({
+      slNo: Number(r.slNo) || undefined,
       accountId: s(r.accountId),
       accountName: s(r.accountName),
       ccId: s(r.ccId),
@@ -238,6 +248,7 @@ const fetchInvoice = async (
       amountExclVat: s(r.amountExclVat),
       vatAmt: s(r.vatAmt),
       amountInclVat: s(r.amountInclVat),
+      description: s(r.description),
     })),
     savedBy: s(d.savedBy),
     modifiedBy: s(d.modifiedBy),
@@ -260,7 +271,6 @@ const saveInvoice = async (
     miscSupplierId: header.miscSupplierId,
     supInvNo: header.supInvNo,
     supInvDate: toApiDate(header.supInvDate),
-    glDescription: header.glDescription,
     note: header.note,
     rows: rows.map((r) => ({
       accountId: r.accountId,
@@ -268,6 +278,7 @@ const saveInvoice = async (
       vatSlab: r.vatSlab,
       vatPercent: r.vatPercent,
       amountExclVat: r.amountExclVat,
+      description: r.description,
     })),
   });
 
@@ -284,6 +295,45 @@ const deleteInvoice = async (
 ): Promise<void> => {
   const params = new URLSearchParams({ year, brId, docNo });
   await apiRequest("DELETE", `${BASE}?${params}`);
+};
+
+/* deletes ONE saved line (by its slno); the server renumbers the later lines, recalculates the totals and re-posts the entries */
+const deleteInvoiceLine = async (
+  year: string,
+  brId: string,
+  docNo: string,
+  slNo: number,
+): Promise<void> => {
+  const params = new URLSearchParams({ year, brId, docNo, slNo: String(slNo) });
+  await apiRequest("DELETE", `${BASE}/line?${params}`);
+};
+
+/* VB cmdPost_Click -> FinDocPost.Apply; returns the number of documents posted */
+const postInvoice = async (
+  year: string,
+  brId: string,
+  docNo: string,
+): Promise<number> => {
+  const result = await apiRequest<{ data?: { intDocPostCount?: number } }>(
+    "POST",
+    `${BASE}/post`,
+    { year, brId, docNo },
+  );
+  return Number(result.data?.intDocPostCount ?? 0);
+};
+
+/* a missing document comes back as an error message from the server */
+const fetchPrintData = async (
+  year: string,
+  brId: string,
+  docNo: string,
+): Promise<SupplierInvoicePrintData> => {
+  const params = new URLSearchParams({ year, brId, docNo });
+  const result = await apiRequest<{ data: SupplierInvoicePrintData }>(
+    "GET",
+    `${BASE}/print?${params}`,
+  );
+  return result.data;
 };
 
 /* ---------- hook ---------- */
@@ -317,6 +367,18 @@ export const useSupplierInvoice = () => {
     [wrap],
   );
 
+  const removeLine = useCallback(
+    (year: string, brId: string, docNo: string, slNo: number) =>
+      wrap(() => deleteInvoiceLine(year, brId, docNo, slNo)),
+    [wrap],
+  );
+
+  const post = useCallback(
+    (year: string, brId: string, docNo: string) =>
+      wrap(() => postInvoice(year, brId, docNo)),
+    [wrap],
+  );
+
   return useMemo(
     () => ({
       fetchBranches,
@@ -328,11 +390,14 @@ export const useSupplierInvoice = () => {
       fetchCostCenters,
       fetchVatSlabs,
       fetchInvoice,
+      fetchPrintData,
       saveInvoice: save,
       deleteInvoice: remove,
+      deleteInvoiceLine: removeLine,
+      postInvoice: post,
       loading,
       error,
     }),
-    [save, remove, loading, error],
+    [save, remove, removeLine, loading, error],
   );
 };

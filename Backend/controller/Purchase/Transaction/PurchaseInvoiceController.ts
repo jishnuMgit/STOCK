@@ -1,8 +1,11 @@
 import { Response } from "express";
 import pool from "../../../DB/db.js";
 import { AuthenticatedRequest } from "../../../middleware/authMiddleware.js";
+import { UserAudit } from "../../../utils/UserAudit.js";
 
 const DOC_TYPE = "PI";
+/* the caption of the menu (the audit trail names the screen) */
+const SCREEN_NAME = "Purchase Invoice";
 
 /* FC (foreign currency) fields removed - the new sp_pagepi does not have them */
 interface PILine {
@@ -599,6 +602,28 @@ export const savePurchaseInvoice = async (
 
     await client.query("COMMIT");
 
+    // =====================================================
+    // USER AUDIT (only after the save has actually succeeded)
+    // =====================================================
+
+    try {
+      await UserAudit(
+        coId,
+        String(year),
+        brId,
+        DOC_TYPE,
+        docNo,
+        SCREEN_NAME,
+        mode,
+        userId,
+        `Entry No. : ${docNo}; Date : ${date}; Supplier : ${resolvedSupplierId}; Lines : ${validLines.length}; Total Cost : ${totalCost.toFixed(2)}; Supplier Amt. : ${supplierAmt.toFixed(2)}`
+      );
+    } catch (auditError: unknown) {
+      // the invoice is already saved - don't fail the request over an
+      // audit-logging problem, just log it
+      console.error("UserAudit error (savePurchaseInvoice):", auditError);
+    }
+
     return res.status(200).json({
       success: true,
       message: mode === "S" ? "Saved successfully" : "Modified successfully",
@@ -646,6 +671,25 @@ export const deletePurchaseInvoice = async (
       pstruserid: userId,
       strmenuname: "pagePI",
     });
+
+    // USER AUDIT (only after the delete has actually succeeded)
+    try {
+      await UserAudit(
+        coId,
+        year,
+        brId,
+        DOC_TYPE,
+        docNo,
+        SCREEN_NAME,
+        "D",
+        userId,
+        `Entry No. : ${docNo}`
+      );
+    } catch (auditError: unknown) {
+      // the invoice is already deleted - don't fail the request over an
+      // audit-logging problem, just log it
+      console.error("UserAudit error (deletePurchaseInvoice):", auditError);
+    }
 
     return res.status(200).json({ success: true, message: "Deleted successfully" });
   } catch (error: unknown) {
@@ -1170,6 +1214,25 @@ export const postPurchaseInvoice = async (
     );
 
     await client.query("COMMIT");
+
+    // USER AUDIT (only after the post has actually succeeded)
+    try {
+      await UserAudit(
+        coId,
+        String(year),
+        brId,
+        DOC_TYPE,
+        docNo,
+        SCREEN_NAME,
+        "T",
+        userId,
+        `Entry No. : ${docNo} posted`
+      );
+    } catch (auditError: unknown) {
+      // the invoice is already posted - don't fail the request over an
+      // audit-logging problem, just log it
+      console.error("UserAudit error (postPurchaseInvoice):", auditError);
+    }
 
     return res.status(200).json({ success: true, message: "Posted" });
   } catch (error: unknown) {

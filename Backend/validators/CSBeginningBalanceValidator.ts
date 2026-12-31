@@ -6,7 +6,7 @@ import {
   getUserStatus,
   idleUserMessage,
 } from "./common.js";
-import { toAmount } from "./BeginningBalanceValidator.js";
+import { toAmount } from "./GLBeginningBalanceValidator.js";
 
 /* =========================================================
    CUSTOMER/SUPPLIER BEGINNING BALANCE - validations (the old form's ValidateMe + ValidateGrid)
@@ -16,9 +16,9 @@ import { toAmount } from "./BeginningBalanceValidator.js";
    txtGridRow is the line's position in the grid (0 = first row).
 ========================================================= */
 
-// tblarap: fdocno varchar(14) (tblcsbg takes 15), fdescription varchar(250), fdebit / fcredit numeric(18,2)
+// tblarap: fdocno varchar(14) fdescription varchar(250), fdebit / fcredit numeric(18,2)
 const MAX_DOCNO = 14;
-const MAX_DESCRIPTION = 250;
+const MAX_DESCRIPTION = 60;
 // numeric(18,2) holds 16 digits before the dot; a number is exact only up to 13
 const AMOUNT = /^-?\d{0,13}(\.\d{0,2})?$/;
 
@@ -75,17 +75,19 @@ export async function validateCSChange(data: {
   PstrCoID: string;
   PstrUserID: string;
   lkpCSAccountID: string;
+  // "" = the lines without a division: only the division being changed is looked at
+  lkpDivID: string;
 }): Promise<ValidationResult> {
   const result = await pool.query(
     `
     SELECT
-      EXISTS (SELECT 1 FROM dbo.tblarap WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2 AND fpost)
-      OR EXISTS (SELECT 1 FROM dbo.tblcsbg WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2 AND fpost) AS "posted",
-      (SELECT string_agg(DISTINCT fbrid, ', ') FROM dbo.tblcsbg
-        WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2
+      EXISTS (SELECT 1 FROM dbo.tblarap WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2
+                AND coalesce(trim(fdivid), '') = $4 AND fpost) AS "posted",
+      (SELECT string_agg(DISTINCT fbrid, ', ') FROM dbo.tblarap
+        WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2 AND coalesce(trim(fdivid), '') = $4
           AND NOT dbo.userbranches($1, $3, fbrid)) AS "otherBranches"
     `,
-    [data.PstrCoID, data.lkpCSAccountID, data.PstrUserID]
+    [data.PstrCoID, data.lkpCSAccountID, data.PstrUserID, data.lkpDivID]
   );
 
   if (result.rows[0]?.posted) {
@@ -99,6 +101,30 @@ export async function validateCSChange(data: {
       403
     );
   }
+
+  return passed;
+}
+
+// a chosen Division must be one of the customer's (or one that was removed and still has lines)
+export async function validateCSDivision(data: {
+  PstrCoID: string;
+  lkpCSAccountID: string;
+  lkpDivID: string;
+}): Promise<ValidationResult> {
+  if (data.lkpDivID === "") return passed;
+
+  const division = await pool.query(
+    `SELECT 1 FROM dbo.fillcustomerdivisions($1, $2) WHERE trim(fdivid) = $3
+     UNION ALL
+     SELECT 1 FROM dbo.tblarap WHERE fcoid = $1 AND fdoctype = 'BG' AND fcsaccountid = $2 AND trim(fdivid) = $3
+     LIMIT 1`,
+    [
+    data.PstrCoID,
+    data.lkpCSAccountID,
+    data.lkpDivID,
+  ]);
+
+  if (division.rowCount === 0) return failed(`Division '${data.lkpDivID}' not found`, "lkpDivID");
 
   return passed;
 }
@@ -168,7 +194,6 @@ export async function validateCSRows(data: {
     if (!(credit >= 0 && fits(row?.txtCredit))) {
       return fail("Please enter a valid 'Credit Amt.' (13 digits and 2 decimals)", "txtCredit");
     }
-    if (debit > 0 && credit > 0) return fail("Please input either 'Debit' or 'Credit'", "txtDebit");
     if (debit === 0 && credit === 0) return fail("Please enter 'Debit Amt.' or 'Credit Amt.'", "txtDebit");
 
     if (text(row?.txtDescription).length > MAX_DESCRIPTION) {

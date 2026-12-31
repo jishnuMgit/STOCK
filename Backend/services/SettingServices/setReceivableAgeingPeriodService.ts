@@ -4,7 +4,6 @@ import { resolveServerDate } from "../common/DateTimeService.js";
 
 /* =========================================================
    SET RECEIVABLE AGEING PERIOD
-   dbo.sp_pagesetreceivableageingperiod (G / S / M / D)
 ========================================================= */
 
 export interface AgeingPeriodRowPayload {
@@ -13,35 +12,22 @@ export interface AgeingPeriodRowPayload {
   txtTo: number;
 }
 
-const newCursorName = () =>
-  `cur_ageingperiod_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
-
-const CALL_SP = `
-  CALL dbo.sp_pagesetreceivableageingperiod(
-    $1::varchar, $2::varchar, $3::varchar, $4::varchar,
-    $5::smallint, $6::smallint, $7::smallint, $8::smallint,
-    $9::varchar, $10::timestamp, $11::refcursor
-  )
-`;
-
-// mode G, inside an open transaction (the cursor lives only there)
 const fetchRows = async (
   client: PoolClient,
   PstrCoID: string,
   lkpModule: string,
   lkpAgeingMode: string
 ): Promise<any[]> => {
-  const cursorName = newCursorName();
-
-  await client.query(CALL_SP, [
-    "G", PstrCoID, lkpModule, lkpAgeingMode,
-    0, 0, 0, 0,
-    null, null, cursorName,
-  ]);
-
-  const result = await client.query(`FETCH ALL FROM "${cursorName}"`);
-
-  return result.rows;
+  const { rows } = await client.query(
+    `SELECT frptcolumnid, ffrom, fto
+       FROM dbo.tblageingperiod
+      WHERE fcoid = $1
+        AND fmoduleid = $2
+        AND fageingtype = $3
+      ORDER BY frptcolumnid`,
+    [PstrCoID, lkpModule, lkpAgeingMode],
+  );
+  return rows;
 };
 
 export async function getAgeingPeriodListService(
@@ -100,11 +86,14 @@ export async function saveAgeingPeriodListService(
       const id = Number(row.frptcolumnid);
       if (wantedIds.has(id)) continue;
 
-      await client.query(CALL_SP, [
-        "D", PstrCoID, lkpModule, lkpAgeingMode,
-        0, 0, 0, id,
-        PstrUserID, serverDate, newCursorName(),
-      ]);
+      await client.query(
+        `DELETE FROM dbo.tblageingperiod
+          WHERE fcoid = $1
+            AND fmoduleid = $2
+            AND fageingtype = $3
+            AND frptcolumnid = $4`,
+        [PstrCoID, lkpModule, lkpAgeingMode, id],
+      );
     }
 
     for (const row of rows) {
@@ -118,11 +107,35 @@ export async function saveAgeingPeriodListService(
         continue;
       }
 
-      await client.query(CALL_SP, [
-        before ? "M" : "S", PstrCoID, lkpModule, lkpAgeingMode,
-        row.txtRptColumnID, row.txtFrom, row.txtTo, before ? row.txtRptColumnID : 0,
-        PstrUserID, serverDate, newCursorName(),
-      ]);
+      if (before) {
+        await client.query(
+          `UPDATE dbo.tblageingperiod
+              SET frptcolumnid = $4,
+                  ffrom = $5,
+                  fto = $6,
+                  fmuserid = $7,
+                  fmuserdate = $8
+            WHERE fcoid = $1
+              AND fmoduleid = $2
+              AND fageingtype = $3
+              AND frptcolumnid = $9`,
+          [
+            PstrCoID, lkpModule, lkpAgeingMode, row.txtRptColumnID, row.txtFrom,
+            row.txtTo, PstrUserID, serverDate, row.txtRptColumnID,
+          ],
+        );
+      } else {
+        await client.query(
+          `INSERT INTO dbo.tblageingperiod (
+              fcoid, fmoduleid, fageingtype, frptcolumnid, ffrom, fto, fcuserid, fcuserdate
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [
+            PstrCoID, lkpModule, lkpAgeingMode, row.txtRptColumnID, row.txtFrom,
+            row.txtTo, PstrUserID, serverDate,
+          ],
+        );
+      }
     }
 
     await client.query("COMMIT");

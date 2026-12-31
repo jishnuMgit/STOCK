@@ -13,7 +13,7 @@ import {
   registerReportPdfFont,
   stockDocumentTable,
 } from "../../../common/reportPdf";
-import { balanceWithDrCr, money, type PrintReport } from "./RptSOARpt";
+import { balanceWithDrCr, money, wholeMoney, type PrintReport } from "./RptSOARpt";
 
 type RGB = [number, number, number];
 const BLACK: RGB = [0, 0, 0];
@@ -201,7 +201,7 @@ export const buildSoaPdf = async (report: PrintReport): Promise<Blob> => {
       },
       body: [
         ["Customer ID", ":", a.accountId, "Payment Terms", ":", `${a.paymentDays} DAYS`],
-        ["Customer Name", ":", a.accountName, "Credit Limit", ":", money(a.creditLimit)],
+        ["Customer Name", ":", a.accountName, "Credit Limit", ":", wholeMoney(a.creditLimit)],
         ["Division", ":", a.division, "Currency", ":", report.currency],
       ],
     });

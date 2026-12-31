@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import logo from "./global-network.png";
 import { saveFile } from "../../../../pages/Finance/Report/ChartOfAccount/saveFile";
 
 import type {
@@ -174,7 +173,9 @@ const OptionalImage: React.FC<{
 
 const PageHeader: React.FC<{
   data: ReceiptPrintData;
-}> = ({ data }) => (
+  pageNumber: number;
+  totalPages: number;
+}> = ({ data, pageNumber, totalPages }) => (
   <>
     <div className="receipt-company-header " style={{marginTop:"20px"}}>
       <div className="receipt-company-left">
@@ -193,7 +194,7 @@ const PageHeader: React.FC<{
         <OptionalImage
           sources={[
             assetUrl(`Header_${data.coId}.jpg`),
-            logo,
+            data.logoUrl,
           ]}
           className="receipt-logo"
         />
@@ -216,6 +217,11 @@ const PageHeader: React.FC<{
      <span className="" style={{marginTop:'-20px'}}>
        {data.heading}
      </span>
+     {totalPages > 0 && (
+       <span className="receipt-page-label">
+         Page {pageNumber} of {totalPages}
+       </span>
+     )}
     </div>
   </>
 );
@@ -232,7 +238,7 @@ const InfoBox: React.FC<{
       <div className="receipt-info-left">
         <div className="receipt-info-row">
           <span className="receipt-label">
-            Received With thanks From
+            Received With thanks From 
           </span>
 
           <span className="receipt-colon">:</span>
@@ -342,22 +348,27 @@ const InfoBox: React.FC<{
 ========================================================= */
 
 interface ReceiptPrintProps {
-  data: ReceiptPrintData;
+  data: ReceiptPrintData | ReceiptPrintData[];
   fileBase: string;
   buildPdf: (previewRoot: HTMLElement) => Promise<Blob>;
-  fetchExcel: () => Promise<Blob | null>;
+  fetchExcel?: () => Promise<Blob | null>;
   onClose: () => void;
+  // Document Print (batches): its controls in the bottom bar, and the preview stays open after Download
+  toolbarExtra?: React.ReactNode;
+  onDownloaded?: () => void;
 }
 
 const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
-  data,
+  data: input,
   fileBase,
   buildPdf,
   onClose,
+  toolbarExtra,
+  onDownloaded,
 }) => {
   const { notify, dialog: messageDialog } = useMessageModal();
-  const pages = splitIntoPages(data.rows);
-  const isExpandedLayout = data.rows.length > 6;
+  // one document, or many (Document Print): every document starts on its own page
+  const documents = Array.isArray(input) ? input : [input];
 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const downloading = useRef(false);
@@ -449,8 +460,12 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
 
       const saved = await saveFile(blob, `${fileBase}.pdf`, "pdf");
       if (saved) {
-        notify.success("PDF file downloaded");
-        onClose();
+        if (onDownloaded) {
+          onDownloaded();
+        } else {
+          notify.success("PDF file downloaded");
+          onClose();
+        }
       }
     } catch (error) {
       console.error("Receipt download error:", error);
@@ -519,7 +534,11 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
           createPortal(
             <div className="receipt-preview-root">
               <div className="receipt-doc">
-        {pages.map(
+        {documents.flatMap((data, documentIndex) => {
+          const pages = splitIntoPages(data.rows);
+          const isExpandedLayout = data.rows.length > 6;
+
+          return pages.map(
           (pageRows, pageIndex) => {
             const isFirstPage =
               pageIndex === 0;
@@ -530,7 +549,7 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
             return (
               <div
                 className="receipt-preview-sheet"
-                key={pageIndex}
+                key={`${documentIndex}-${pageIndex}`}
               >
                 <section
                   className={
@@ -539,7 +558,11 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
                       : "receipt-page"
                   }
                 >
-                <PageHeader data={data} />
+                <PageHeader
+                  data={data}
+                  pageNumber={pageIndex + 1}
+                  totalPages={pages.length}
+                />
 
                 {isFirstPage && (
                   <InfoBox data={data} />
@@ -708,7 +731,8 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({
               </div>
             );
           }
-        )}
+        );
+        })}
       </div>
       
 
@@ -881,11 +905,22 @@ line-height: 2;
         ================================================= */
 
         .receipt-title {
+          position: relative;
           height: 17.8mm;
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 15pt;
+        }
+
+        .receipt-page-label {
+          position: absolute;
+          right: 2mm;
+          top: 1mm;
+          font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+          font-size: 9pt;
+          line-height: 1.2;
+          white-space: nowrap;
         }
 
         /* =================================================
@@ -1182,6 +1217,7 @@ line-height: 2;
       >
       
 
+        {toolbarExtra}
         <div className="receipt-preview-actions" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <button
             type="button"

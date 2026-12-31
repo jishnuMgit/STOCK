@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { getLoginYearDate } from "../../../../utils/loginYearDate";
 import type { SelectInstance } from "react-select";
 import type { TableSelectOption } from "../../../../components/common/CommonTableSelect";
 
@@ -47,6 +48,7 @@ import { GetStrDocType } from "../../../../utils/receiptHelpers";
 import { getDocTypeNo } from "../../../../utils/docTypeNo";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import type { CopyOutcome } from "../../../../hooks/useCopyFlow";
 
 /* =========================================================
    CREATE INITIAL ROWS
@@ -145,7 +147,7 @@ interface ModifyReceiptResponse {
 /* =========================================================
    DATE FORMAT
 
-   YYYY-MM-DD -> DD/MM/YYYY
+   YYYY-MM-DD -> DD-MM-YYYY (screen)
 ========================================================= */
 
 const formatReceiptDate = (value?: string) => {
@@ -158,11 +160,14 @@ const formatReceiptDate = (value?: string) => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
     const [year, month, day] = datePart.split("-");
 
-    return `${day}/${month}/${year}`;
+    return `${day}-${month}-${year}`;
   }
 
-  return value;
+  return value.replace(/\//g, "-");
 };
+
+/* the Receipt API reads DD/MM/YYYY */
+const toApiDate = (value: string) => value.replace(/-/g, "/");
 
 /* =========================================================
    TODAY DATE
@@ -173,11 +178,7 @@ const formatReceiptDate = (value?: string) => {
 ========================================================= */
 
 const getTodayDate = () => {
-  const today = new Date();
-  const day = String(today.getDate()).padStart(2, "0");
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const year = today.getFullYear();
-  return `${day}/${month}/${year}`;
+  return getLoginYearDate("-");
 };
 
 const isPostedFlag = (value: unknown) =>
@@ -213,6 +214,24 @@ const ReceiptPage: React.FC = () => {
 
   const [focusReceiptNoAfterClear, setFocusReceiptNoAfterClear] = useState(0);
   const [dtpDate, setDtpDate] = useState(getTodayDate);
+
+  useEffect(() => {
+    const applyLoginYearDate = () => {
+      setDtpDate(getTodayDate());
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === "PstrYear") applyLoginYearDate();
+    };
+
+    window.addEventListener("pstr-year-changed", applyLoginYearDate);
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener("pstr-year-changed", applyLoginYearDate);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
 
   /* =======================================================
      NOTE
@@ -967,7 +986,9 @@ const ReceiptPage: React.FC = () => {
            ACCOUNT ID REQUIRED
         =============================================== */
 
-      if (field === "accountId" && !row?.accountId.trim()) {
+      // Checked when the row is completed (Enter on the amount), so an empty
+      // Account ID can be passed to pick the account by Account Name instead.
+      if (field === "txtDebitCredit" && !row?.accountId.trim()) {
         notify.warning("Account ID is required.");
         focusTableField(rowIndex, "accountId");
         return;
@@ -1171,6 +1192,23 @@ const ReceiptPage: React.FC = () => {
    SAVE RECEIPT
 ======================================================= */
 
+  /* a row with an amount needs an account (Create and Edit):
+     without this check the row would be left out of the save silently */
+  const validateAccounts = useCallback((): boolean => {
+    const missing = rows.findIndex(
+      (row) => !row.accountId.trim() && (Number(row.txtDebitCredit) || 0) !== 0,
+    );
+
+    if (missing === -1) {
+      return true;
+    }
+
+    notify.warning(`Line : ${missing + 1} - Account ID is required.`);
+    focusTableField(missing, "accountId");
+
+    return false;
+  }, [focusTableField, rows]);
+
   /* every row with an account needs a Description (Create and Edit):
      the first row without one is shown in the Description box, highlighted */
   const validateDescriptions = useCallback((): boolean => {
@@ -1234,6 +1272,10 @@ const ReceiptPage: React.FC = () => {
         return;
       }
 
+      if (!validateAccounts()) {
+        return;
+      }
+
       /* a row with an account must have a credit amount above 0 */
       const zeroCreditIndex = rows.findIndex(
         (row) =>
@@ -1279,7 +1321,7 @@ const ReceiptPage: React.FC = () => {
         txtDocNo,
         txtDocTypeNo: getDocTypeNo(GetStrDocType(lkpType), txtDocNo.trim()),
 
-        dtpDate,
+        dtpDate: toApiDate(dtpDate),
         receivedFrom,
         reference,
         rows: validRows.map((row, index) => ({
@@ -1417,6 +1459,7 @@ const ReceiptPage: React.FC = () => {
     note,
     resetTableAndLoadNextReceiptNumber,
     focusTableField,
+    validateAccounts,
     validateDescriptions,
   ]);
   /* =======================================================
@@ -1495,6 +1538,10 @@ const ReceiptPage: React.FC = () => {
       return;
     }
 
+    if (!validateAccounts()) {
+      return;
+    }
+
     /* a row with an account must have a credit amount above 0 */
     const zeroCreditIndex = rows.findIndex(
       (row) =>
@@ -1555,7 +1602,7 @@ const ReceiptPage: React.FC = () => {
       txtDocNo: txtDocNo.trim(),
       txtDocTypeNo: getDocTypeNo(GetStrDocType(lkpType), txtDocNo.trim()),
 
-      dtpDate: dtpDate,
+      dtpDate: toApiDate(dtpDate),
       receivedFrom,
       reference,
       note,
@@ -1720,6 +1767,7 @@ const ReceiptPage: React.FC = () => {
     resetTableAndLoadNextReceiptNumber,
     isPosted,
     focusTableField,
+    validateAccounts,
     validateDescriptions,
   ]);
 
@@ -1862,7 +1910,7 @@ const ReceiptPage: React.FC = () => {
     setFocusReceiptNoAfterClear((current) => current + 1);
   }, [resetTableAndLoadNextReceiptNumber]);
 
-  const handleCopyReceipt = useCallback(async (values: CopyReceiptValues) => {
+  const handleCopyReceipt = useCallback(async (values: CopyReceiptValues): Promise<CopyOutcome> => {
     const { pstrCoID, pstrYear, pstrUserID } = getSession();
     const copiedType = lkpType;
 
@@ -1875,8 +1923,9 @@ const ReceiptPage: React.FC = () => {
       strDocType: GetStrDocType(lkpType),
       strDocTypeNo: getDocTypeNo(GetStrDocType(lkpType), values.documentNo),
       strSourceDocNo: txtDocNo,
-      dtpDate: values.date,
+      dtpDate: toApiDate(values.date),
       PstrUserID: pstrUserID,
+      overwrite: values.overwrite === true,
     };
 
     let copyResult: { success: boolean; message?: string };
@@ -1891,6 +1940,16 @@ const ReceiptPage: React.FC = () => {
         },
       );
 
+      if (response.status === 409) {
+        const conflict = (await response.json().catch(() => ({}))) as {
+          exists?: boolean;
+          message?: string;
+        };
+        if (conflict.exists) return "exists";
+        notify.error(conflict.message || "Receipt copy failed.");
+        return "failed";
+      }
+
       if (!response.ok) {
         throw new Error(`Receipt copy API failed with status ${response.status}`);
       }
@@ -1901,12 +1960,12 @@ const ReceiptPage: React.FC = () => {
 
       if (!copyResult.success) {
         notify.error(copyResult.message || "Receipt copy failed.");
-        return;
+        return "failed";
       }
     } catch (error) {
       console.error("Receipt copy API error:", error);
       notify.error("Cannot connect to the Receipt Copy API.");
-      return;
+      return "failed";
     }
 
     setShowReceiptCopy(false);
@@ -1928,6 +1987,7 @@ const ReceiptPage: React.FC = () => {
       },
       "Receipt Copy",
     );
+    return "copied";
   }, [lkpBranch, lkpType, txtDocNo, notify, getReceipt]);
 
   /* =======================================================
@@ -1978,7 +2038,7 @@ const ReceiptPage: React.FC = () => {
       return;
     }
 
-    const dateMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dtpDate.trim());
+    const dateMatch = /^(\d{2})-(\d{2})-(\d{4})$/.exec(dtpDate.trim());
     if (!dateMatch) {
       notify.warning("Please enter a valid receipt date.");
       document.getElementById("dtpDate")?.focus();
@@ -1999,9 +2059,16 @@ const ReceiptPage: React.FC = () => {
       return;
     }
 
-    if (!window.confirm("Do you want to post this receipt?")) return;
-
+    // the Supplier Invoice confirmation; the request is blocked from here, so repeated clicks cannot post twice
     postRequestInFlight.current = true;
+    const confirmed = await confirm({
+      title: "Receipt",
+      message: "Do you want to post ?",
+    });
+    if (!confirmed) {
+      postRequestInFlight.current = false;
+      return;
+    }
 
     try {
       const response = await apiFetch(
@@ -2063,6 +2130,7 @@ const ReceiptPage: React.FC = () => {
       postRequestInFlight.current = false;
     }
   }, [
+    confirm,
     dtpDate,
     isPosted,
     isModifyMode,
@@ -2168,7 +2236,7 @@ const ReceiptPage: React.FC = () => {
   ======================================================= */
 
   return (
-    <div className="pt-6 min-h-fit bg-slate-100 px-5 pb-2 flex flex-col justify-start items-center gap-2.5">
+    <div className="pt-6 min-h-fit px-5 pb-2 flex flex-col justify-start items-center gap-2.5">
       <div className="receipt-screen relative mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
         {/* =================================================
             HEADER

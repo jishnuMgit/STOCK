@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { getLoginYearDate, getLoginYearMonth } from "../../../../utils/loginYearDate";
 import type { PairSelectOption } from "../../../../components/common/CustomLinkedPairSelect";
 import { useInitialFocus } from "../../../../hooks/useInitialFocus";
 import { useEnterAsTab } from "../../../../hooks/useEnterAsTab";
@@ -132,13 +133,13 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
   useInitialFocus(lookupsLoaded, "lkpBranch");
 
   const [rdgDate, setRdgDate] = useState("For A Period"); // rdgDate
-  const [dtpMonth, setDtpMonth] = useState(dayjs().format(MONTH_FORMAT)); // dtpMonth
-  const [dtpFromDate, setDtpFromDate] = useState(dayjs().format(DATE_FORMAT)); // dtpFromDate
-  const [dtpToDate, setDtpToDate] = useState(dayjs().format(DATE_FORMAT)); // dtpToDate
+  const [dtpMonth, setDtpMonth] = useState(getLoginYearMonth("-")); // dtpMonth
+  const [dtpFromDate, setDtpFromDate] = useState(getLoginYearDate("-")); // dtpFromDate
+  const [dtpToDate, setDtpToDate] = useState(getLoginYearDate("-")); // dtpToDate
 
   const [txtAccountLevel, setTxtAccountLevel] = useState("4"); // txtAccountLevel
   const [lkpPostStatus, setLkpPostStatus] = useState<Option | null>(
-    postStatusOptions[1],
+    postStatusOptions[0],
   ); // lkpPostStatus
   const [lkpPrint0Balance, setLkpPrint0Balance] = useState<Option | null>(
     yesNoOptions[1],
@@ -302,11 +303,11 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
     setRdgCostCenter("One Cost Center");
     setLkpCostCenter(null);
     setRdgDate("For A Period");
-    setDtpMonth(dayjs().format(MONTH_FORMAT));
-    setDtpFromDate(dayjs().format(DATE_FORMAT));
-    setDtpToDate(dayjs().format(DATE_FORMAT));
+    setDtpMonth(getLoginYearMonth("-"));
+    setDtpFromDate(getLoginYearDate("-"));
+    setDtpToDate(getLoginYearDate("-"));
     setTxtAccountLevel("4");
-    setLkpPostStatus(postStatusOptions[1]);
+    setLkpPostStatus(postStatusOptions[0]);
     setLkpPrint0Balance(yesNoOptions[1]);
     setLkpPrintACGroup(yesNoOptions[0]);
     onClose?.();
@@ -324,8 +325,8 @@ const RptExpenseSumPage: React.FC<RptExpenseSumPageProps> = ({
   });
 
   return (
-     <div className="w-full min-h-full bg-white flex justify-center items-start">
-<div className="w-214">
+     <div className="w-full min-h-full flex justify-center items-start">
+<div className="w-170">
     <ReportForm
       title="Expense Summary"
       onKeyDown={handleEnterAsTab}

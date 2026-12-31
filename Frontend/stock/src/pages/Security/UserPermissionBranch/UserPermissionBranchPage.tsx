@@ -470,7 +470,7 @@ const UserPermissionBranchPage: React.FC = () => {
   if (!firstLoadDone || loadingUserIdOptions) {
     return (
       <>
-        <div className="min-h-full w-full bg-white" />
+        <div className="min-h-full w-full" />
         {messageDialog}
       </>
     );
@@ -484,7 +484,7 @@ const UserPermissionBranchPage: React.FC = () => {
       .app-shell-main::-webkit-scrollbar { display: none; }
     `}</style>
     <div
-      className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
+      className="pt-6 flex min-h-full w-full items-start justify-center"
       onKeyDown={handlePageKeyDown}
     >
       <div className="flex w-[calc(100%-32px)] max-w-[30%] min-w-100 flex-col border border-slate-400 bg-white text-[12px] text-gray-700 shadow-sm">
@@ -497,12 +497,12 @@ const UserPermissionBranchPage: React.FC = () => {
         <section className="mb-[8px] flex shrink-0 items-center gap-2">
           <label
             htmlFor="lkpUserID"
-            className="w-[84px] shrink-0 pr-3 text-right text-[14px] text-gray-600"
+            className="w-[72px] shrink-0 whitespace-nowrap text-right text-[14px] text-gray-600"
           >
             User ID :
           </label>
 
-          <div className="w-62.5 max-w-[calc(100%-92px)]">
+          <div className="w-62.5 max-w-[calc(100%-80px)]">
             <CommonTableSelect
               inputId="lkpUserID"
               options={userIdOptions}

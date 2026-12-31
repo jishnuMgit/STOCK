@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 import type { SelectInstance } from "react-select";
 import type { TableSelectOption } from "../../../../../components/common/CommonTableSelect";
 import type { PairSelectOption } from "../../../../../components/common/CustomLinkedPairSelect";
@@ -52,8 +53,8 @@ const RptGeneralLedgerSummaryPage: React.FC = () => {
 
   const [accountId, setAccountId] = useState(accountPairOptions[0].value); // lkpAccountID / lkpAccountName
   const [costCenter, setCostCenter] = useState(ALL_CC); // lkpCostCenter / lkpCostCenterName
-  const [fromDate, setFromDate] = useState(""); // dtpFromDate
-  const [toDate, setToDate] = useState(""); // dtpToDate
+  const [fromDate, setFromDate] = useState(getLoginYearDate("-")); // dtpFromDate
+  const [toDate, setToDate] = useState(getLoginYearDate("-")); // dtpToDate
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
 
   useEffect(() => {
@@ -79,7 +80,7 @@ const RptGeneralLedgerSummaryPage: React.FC = () => {
   return (
     // the label "Account Group/Head :" is longer than the usual 150 px label column: the whole form gets a 168 px one (every
     // panel and label ends at the same place), so all its boxes still line up
-     <div className="w-full h-full bg-white flex justify-center items-start">
+     <div className="w-full h-full flex justify-center items-start">
 <div className="w-219">
     <ReportForm title="General Ledger Summary" labelWidth={168}>
       <BranchFilter

@@ -4,7 +4,7 @@ import type { PoolClient } from "pg";
 import pool from "../../../DB/db.js";
 import { resolveServerDate } from "../../common/DateTimeService.js";
 
-const SCREEN_NAME = "pageCurrency";
+const SCREEN_NAME = "Currency";
 const MENU_NAME = "Currency";
 const MODULE_ID = "FIN";
 

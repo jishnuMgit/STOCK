@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { handleKeyboardAction } from "../../../hooks/useMatchKeyboard";
+// import { handleKeyboardAction } from "../../../hooks/useMatchKeyboard";
 import ActionButton from "../../common/ActionButton";
 import { useWindowActiveRef } from "../../Mdi/WindowContext";
 
@@ -24,8 +24,8 @@ interface MatchFooterProps {
 }
 
 const MatchFooter: React.FC<MatchFooterProps> = ({
-  noteRef,
-  focusSave,
+  // noteRef,
+  // focusSave,
   documentAmount,
   totalMatchAmount,
   balance,
@@ -61,7 +61,7 @@ const MatchFooter: React.FC<MatchFooterProps> = ({
       <div className="flex items-center px-6.75 pt-2.5 max-[900px]:flex-wrap max-[900px]:px-2">
         {/* NOTE */}
 
-        <div className="flex flex-1 items-center gap-3.5 min-w-0 max-[900px]:w-full max-[900px]:flex-none">
+        {/* <div className="flex flex-1 items-center gap-3.5 min-w-0 max-[900px]:w-full max-[900px]:flex-none">
           <label>Note :</label>
 
           <input
@@ -86,11 +86,11 @@ const MatchFooter: React.FC<MatchFooterProps> = ({
               })
             }
           />
-        </div>
+        </div> */}
 
         {/* TOTALS */}
 
-        <div className="flex items-center gap-1.75">
+        <div className="flex items-center ml-auto gap-1.75">
           <div className="flex items-center gap-2">
             {/* TOTAL LABEL */}
 

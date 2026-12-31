@@ -95,7 +95,7 @@ const SupplierList: React.FC = () => {
     // ---------------- RENDER ----------------
 
     return (
-        <div className="pt-6 mx-auto flex min-h-screen items-start justify-center bg-white px-4">
+        <div className="pt-6 mx-auto flex min-h-screen items-start justify-center px-4">
             <div className="w-fit border border-slate-300 bg-white shadow-sm">
                 {/* TITLE */}
                 <Header Name="Supplier List" />

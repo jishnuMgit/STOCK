@@ -4,6 +4,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
+import { getLoginYearDateLimits } from "../../utils/loginYearDate";
 
 import { useAdvanceAfterSelect } from "../../hooks/useAdvanceAfterSelect";
 import CommonTableSelect, { type TableSelectOption } from "./CommonTableSelect";
@@ -29,7 +30,7 @@ export const ReportForm: React.FC<{
   wide?: boolean;
   children: React.ReactNode;
 }> = ({ title, onKeyDown, overlay, labelWidth, cellFocus = false, wide = false, children }) => (
-  <div onKeyDown={onKeyDown} className="min-h-full w-full bg-white px-1 pb-1 pt-6 sm:px-2 sm:pb-2">
+  <div onKeyDown={onKeyDown} className="min-h-full w-full px-1 pb-1 pt-6 sm:px-2 sm:pb-2">
     <main className={`mx-auto w-full ${wide ? "max-w-240" : "max-w-220"} overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm`}>
       <Header Name={title} />
 
@@ -84,6 +85,7 @@ const filterLabelOrValue = (
 };
 
 export const BranchFilter: React.FC<{
+  width ?:string
   mode: string; // "One Branch" | "All Branch" (rdgBranch)
   onModeChange: (mode: string) => void;
   options: BranchOption[];
@@ -101,14 +103,14 @@ export const BranchFilter: React.FC<{
   // the words in the empty Branch box: "Select Branch" unless the page gives others ("" = none)
   placeholder?: string;
   selectRef?: React.Ref<SelectInstance<TableSelectOption, false>>;
-}> = ({ mode, onModeChange, options, value, onChange, withSelected = false, selectedIds = [], onTick, allDisabled = false, aside, placeholder = "Select Branch", selectRef }) => {
+}> = ({width, mode, onModeChange, options, value, onChange, withSelected = false, selectedIds = [], onTick, allDisabled = false, aside, placeholder = "Select Branch", selectRef }) => {
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const cellFocus = useReportCellFocus();
 
   const content = (
     <>
       {mode === "One Branch" && (
-        <div className={`w-62.5 max-w-full mt-1.5 ${cellFocus}`} onKeyDown={(event) => advanceOnEnter(event)}>
+        <div className={`w-62.5 max-w-full mt-1.5 ${width && 'ml-3'}  ${cellFocus}`} onKeyDown={(event) => advanceOnEnter(event)}>
           <CommonTableSelect
             selectRef={selectRef}
             inputId="lkpBranch"
@@ -132,8 +134,7 @@ export const BranchFilter: React.FC<{
         <div
           id="chkBranchList"
           // 5 branches show; more of them scroll inside the list, so the page below does not move
-          className="customer-table-scroll flex max-h-34 w-62.5 max-w-full flex-col gap-1 overflow-y-auto rounded-sm border border-gray-300 bg-white p-2"
-        >
+className={`customer-table-scroll flex max-h-34  "w-62.5" max-w-full flex-col gap-1 overflow-y-auto rounded-sm border border-gray-300 bg-white p-2`}        >
           {options.map((option) => (
             <label key={option.value} className="flex items-center gap-2 text-[14px] text-[#172b43]">
               <input
@@ -155,7 +156,7 @@ export const BranchFilter: React.FC<{
   return (
     <FilterRow
       panel={
-        <RadioPanel id="rdgBranch" className={`${withSelected ? "h-24.5" : "h-18.5"} gap-1 w-[var(--filter-panel,9.5rem)]`}>
+        <RadioPanel id="rdgBranch" className={`${withSelected ? "h-24.5" : "h-18.5"} gap-1 ${width ? "w-[var(--filter-panel,10.5rem)]" : "w-[var(--filter-panel,9.5rem)]"}`}>
           <CustomRadio
             name="rdgBranch"
             value="One Branch"
@@ -406,8 +407,8 @@ export const PairFilter: React.FC<{
             secondOptions={nameOptions}
             firstValue={value || null}
             secondValue={value || null}
-            firstHeader={`${headingName ==="Cost Center"?"CC":headingName } ID`}
-            secondHeader={`${headingName ==="Cost Center"?"CC":headingName } Name`}
+            firstHeader={headingName === "Cost Center" ? "ID" : `${headingName} ID`}
+            secondHeader={headingName === "Cost Center" ? "Cost Center" : `${headingName} Name`}
             firstWidth={firstWidth}
             secondWidth={secondWidth}
             gap={FILTER_GAP}
@@ -527,12 +528,14 @@ export const ReportDatePicker: React.FC<{
   monthOnly?: boolean;
 }> = ({ id, label, value, onChange, monthOnly = false }) => {
   const cellFocus = useReportCellFocus();
+  const { minDate, maxDate } = getLoginYearDateLimits();
 
   return (
   <div className={`rounded-[4px] ${cellFocus}`}>
   <LocalizationProvider dateAdapter={AdapterDayjs}>
     <DatePicker
       value={value ? dayjs(value, monthOnly ? "MM-YYYY" : DATE_FORMAT) : null}
+      {...(!monthOnly ? { minDate: dayjs(minDate), maxDate: dayjs(maxDate) } : {})}
       onChange={(newValue) =>
         onChange(newValue?.isValid() ? newValue.format(monthOnly ? "MM-YYYY" : DATE_FORMAT) : "")
       }

@@ -48,6 +48,9 @@
 --     columns); fcuserid / fcuserdate are used on the finance lines.
 --   * the original cursor and its dynamic filter are a plain FOR loop.
 --
+-- ADDED: fdoctypeno on the two finance rows: 'ADJ/<Entry No.>', copied from the document's rows in tblstocktrans (saved by
+--   sp_pagestockadjustment); it is not built here.
+--
 -- ADDED: p_dtpserverdate - the time written on the rows this post creates (fcuserdate of the stock and finance rows). The
 --   page gets it from the database server's clock (GET /datetime/server-date) and the backend checks it and passes it, so
 --   every row of one post carries the same time. NULL = the procedure's own now() (a caller that sends none works as before).
@@ -87,6 +90,7 @@ DECLARE
     v_strccid           varchar(8);
     v_strdescription    varchar(100);
     v_strpostingno varchar(9);          -- the posting transaction number
+    v_doctypeno         varchar(20);    -- the document's fdoctypeno, for the finance rows
     v_intlines          integer := 0;
     v_row               record;
 BEGIN
@@ -220,6 +224,15 @@ BEGIN
     -- the finance lines
     v_strdescription := 'Stock Adjustment ' || p_strdocno;
 
+    SELECT MAX(st.fdoctypeno)
+      INTO v_doctypeno
+      FROM dbo.tblstocktrans st
+     WHERE st.fcoid    = p_pstrcoid
+       AND st.fyear    = p_pstryear
+       AND st.fbrid    = p_strbrid
+       AND st.fdoctype = p_strdoctype
+       AND st.fdocno   = p_strdocno;
+
     -- line 1: the stock account
     IF dbo.isincomeorexpense(p_pstrcoid, v_strstockaccountid) THEN
         v_strccid := p_strbrid;
@@ -228,12 +241,12 @@ BEGIN
     END IF;
 
     INSERT INTO dbo.tblfintrans (
-        fcoid, fyear, fbrid, fdoctype, fdocno, fdate, fdescription, fslno,
+        fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, fdate, fdescription, fslno,
         faccountid,fgaccountid, fccid, fdebit, fcredit, fpost, forigin, fyearclose,   -- SYNC: fgaccountid
         fcuserid, fcuserdate
     )
     VALUES (
-        p_pstrcoid, v_stryear, p_strbrid, p_strdoctype, p_strdocno, v_dtpdate, v_strdescription, 1,
+        p_pstrcoid, v_stryear, p_strbrid, p_strdoctype, p_strdocno, v_doctypeno, v_dtpdate, v_strdescription, 1,
         v_strstockaccountid,dbo.getgaccountid(p_pstrcoid,v_strstockaccountid), v_strccid,
         CASE WHEN v_numcostofstock < 0 THEN COALESCE(ABS(v_numcostofstock), 0) ELSE 0 END,
         CASE WHEN v_numcostofstock < 0 THEN 0 ELSE COALESCE(v_numcostofstock, 0) END,
@@ -249,12 +262,12 @@ BEGIN
     END IF;
 
     INSERT INTO dbo.tblfintrans (
-        fcoid, fyear, fbrid, fdoctype, fdocno, fdate, fdescription, fslno,
+        fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, fdate, fdescription, fslno,
         faccountid,fgaccountid, fccid, fdebit, fcredit, fpost, forigin, fyearclose,   -- SYNC: fgaccountid
         fcuserid, fcuserdate
     )
     VALUES (
-        p_pstrcoid, v_stryear, p_strbrid, p_strdoctype, p_strdocno, v_dtpdate, v_strdescription, 2,
+        p_pstrcoid, v_stryear, p_strbrid, p_strdoctype, p_strdocno, v_doctypeno, v_dtpdate, v_strdescription, 2,
         v_stradjaccountid,dbo.getgaccountid(p_pstrcoid,v_stradjaccountid), v_strccid,
         CASE WHEN v_numcostofstock < 0 THEN 0 ELSE COALESCE(v_numcostofstock, 0) END,
         CASE WHEN v_numcostofstock < 0 THEN COALESCE(ABS(v_numcostofstock), 0) ELSE 0 END,

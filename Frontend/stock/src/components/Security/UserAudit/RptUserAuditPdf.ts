@@ -1,7 +1,7 @@
 // RptUserAuditPdf.ts
 // The User Audit report as a PDF (returned as a Blob; saveFile.ts saves it): the same layout as the printed report
 // (RptUserAuditRpt.ts) - A4 landscape, company name, the period heading, then by user "User ID : X" and that user's rows
-// (Line / Year / Br. ID / Doc. Type / Doc. No. / Screen / Action / Audit Note / Audit Date). Column labels repeat on every page;
+// (Line / Year / Document No. / Screen / Action / Date / Note). Column labels repeat on every page;
 // "Page x of y" on a line of its own under the heading; "Printed By : ..." at the bottom right (the stock look, common/reportPdf.ts).
 import { jsPDF } from "jspdf";
 import autoTable, { type CellDef } from "jspdf-autotable";
@@ -18,11 +18,14 @@ import {
 } from "../../common/reportPdf";
 import { REPORT_STYLE } from "../../common/reportStyle";
 
-import { groupByUser, periodHeading, type PrintReport } from "./RptUserAuditRpt";
+import { COLUMN_MM, PRINT_SCALE, TABLE_MM, groupByUser, periodHeading, type PrintReport } from "./RptUserAuditRpt";
 
 const PAGE_W = 297; // A4 landscape, mm
 
-export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
+// the PDF, and where its pages after the first one start: the index of that line, counting the "User ID" lines too
+const drawUserAudit = async (report: PrintReport): Promise<{ doc: jsPDF; pageStarts: number[] }> => {
+  const pageStarts: number[] = [];
+  let lastPage = 1;
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
 
@@ -31,9 +34,9 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
   // this report has no branch line: the table starts higher
   const tableTop = stockReportTableTop(margin) - 4;
 
-  // Line | Year | Br. ID | Doc. Type | Doc. No. | Screen | Action | Audit Note (the rest) | Audit Date
-  const widths = [10, 14, 14, 20, 30, 40, 16, 0, 38];
-  widths[7] = usable - widths.reduce((sum, width) => sum + width, 0);
+  // the table is wider than the paper (COLUMN_MM in RptUserAuditRpt.ts): its text and spaces are a little smaller, so it fits
+  const tableLook = { ...look, size: { ...look.size, pdfBody: look.size.pdfBody * PRINT_SCALE } };
+  const widths = COLUMN_MM.map((mm) => (mm / TABLE_MM) * usable);
 
   const columnStyles = Object.fromEntries(
     widths.map((width, index) => [index, { cellWidth: width, ...(index === 0 ? { halign: "center" as const } : {}) }])
@@ -53,8 +56,8 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
     body.push([
       {
         content: `User ID : ${group.txtUserID}`,
-        colSpan: 9,
-        styles: { ...pdfGroupStyles(look), fontSize: look.size.pdfBody, lineWidth: 0, minCellHeight: 9, valign: "bottom" as const },
+        colSpan: 7,
+        styles: { ...pdfGroupStyles(look), fontSize: tableLook.size.pdfBody, lineWidth: 0, minCellHeight: 9, valign: "bottom" as const, halign: "left" as const },
       },
     ]);
 
@@ -63,18 +66,22 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
       body.push([
         { content: String(index + 1), styles: { halign: "center" as const, ...top(true) } },
         { content: row.txtYear ?? "", styles: top(false) },
-        { content: row.txtBranchID ?? "", styles: top(false) },
-        { content: row.txtDocType ?? "", styles: top(false) },
         { content: row.txtDocNo ?? "", styles: top(false) },
         { content: row.txtScreenName ?? "", styles: top(false) },
         { content: row.txtAction ?? "", styles: top(false) },
-        { content: row.txtAuditNote ?? "", styles: top(false) },
         { content: row.txtAuditDate ?? "", styles: top(false) },
+        { content: row.txtAuditNote ?? "", styles: top(false) },
       ]);
     });
   }
 
-  const table = stockDocumentTable(look, STOCK_DOCUMENT_PDF.cellPaddingX, STOCK_DOCUMENT_PDF.cellPaddingX);
+  const padX = STOCK_DOCUMENT_PDF.cellPaddingX * PRINT_SCALE;
+  const table = stockDocumentTable(tableLook, padX, padX);
+
+  // space above and below the text of the rows: a one-line row has it in the middle of the row (as on the General Ledger),
+  // though its cells start at the top
+  const lineHeight = (tableLook.size.pdfBody * doc.getLineHeightFactor() * 25.4) / 72;
+  const padY = Math.max(REPORT_STYLE.pdf.cellPadding, (REPORT_STYLE.pdf.minCellHeight - lineHeight) / 2);
 
   autoTable(doc, {
     theme: "plain",
@@ -84,11 +91,31 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
     rowPageBreak: "avoid",
     showHead: "everyPage",
     ...table,
+    didParseCell: (hook) => {
+      table.didParseCell(hook);
+      if (hook.section === "head") hook.cell.styles.valign = "middle";
+      // not the "User ID : X" line (one cell across the table)
+      if (hook.section === "body" && hook.cell.colSpan === 1) {
+        hook.cell.styles.cellPadding = { top: padY, bottom: padY, left: padX, right: padX };
+      }
+      // the narrow Action (4) and Date (5) columns: one line each, with less space at the right. The left space and the
+      // text size are those of the other columns
+      const column = hook.column.index;
+      if (hook.cell.colSpan === 1 && (column === 4 || column === 5)) {
+        const top = hook.section === "body" ? padY : REPORT_STYLE.pdf.cellPadding;
+        hook.cell.styles.cellPadding = { top, bottom: top, left: padX, right: 0.5 };
+      }
+    },
     // a long audit note goes on to the next lines; the text starts at the top of a cell
     styles: { ...table.styles, overflow: "linebreak" as const, valign: "top" as const },
     columnStyles,
+    didDrawCell: (hook) => {
+      if (hook.section !== "body" || hook.pageNumber === lastPage) return;
+      lastPage = hook.pageNumber;
+      pageStarts.push(hook.row.index);
+    },
     head: [
-      ["Line", "Year", "Br. ID", "Doc. Type", "Doc. No.", "Screen", "Action", "Audit Note", "Audit Date"].map((content, index) => ({
+      ["Line", "Year", "Document No./Key ID", "Screen", "Action", "Date", "Note"].map((content, index) => ({
         content,
         styles: { halign: index === 0 ? ("center" as const) : ("left" as const) },
       })),
@@ -108,5 +135,10 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
     footer: `Printed By : ${report.txtReportInfo}`,
   });
 
-  return doc.output("blob");
+  return { doc, pageStarts };
 };
+
+export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => (await drawUserAudit(report)).doc.output("blob");
+
+// for the Print Preview: it shows the heading and "Page x of y" again where the printed pages start
+export const userAuditPageStarts = async (report: PrintReport): Promise<number[]> => (await drawUserAudit(report)).pageStarts;

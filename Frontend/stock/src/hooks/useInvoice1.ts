@@ -2,6 +2,8 @@ import { useCallback, useState } from "react";
 import dayjs from "dayjs";
 import { apiFetch } from "../utils/session";
 import { getDocTypeNo } from "../utils/docTypeNo";
+import type { VatSlabTotals } from "../utils/vatSlabTotals";
+import { getLoginYearDate } from "../utils/loginYearDate";
 
 /* document type of the Finance Invoice (same as the backend DOC_TYPE) */
 const INVOICE_DOC_TYPE = "INV";
@@ -19,6 +21,7 @@ export type InvoiceHeader = {
   docNo: string;
   date: string; // DD-MM-YYYY
   customerId: string;
+  divId: string;
   refNo: string;
   poNo: string;
   proformaNo: string;
@@ -27,6 +30,8 @@ export type InvoiceHeader = {
 };
 
 export type InvoiceRow = {
+  /** line no. of a saved line (its database key); absent on a row that is not saved yet */
+  slNo?: number;
   description: string;
   vatSlab: string;
   amountExclVat: string;
@@ -37,6 +42,7 @@ export type InvoiceRow = {
 
 export type VatSlabLookup = { id: string; vatPer: string; description: string };
 export type CustomerLookup = { id: string; name: string };
+export type DivisionLookup = { id: string; name: string };
 export type BranchLookup = { id: string; name: string };
 
 export type LoadedInvoice = {
@@ -46,7 +52,7 @@ export type LoadedInvoice = {
   modifiedBy?: string;
 };
 
-export type SaveInvoicePayload = {
+export type SaveInvoicePayload = VatSlabTotals & {
   mode: "S" | "M";
   year: string;
   header: InvoiceHeader;
@@ -66,8 +72,9 @@ const API_DATE_FORMAT = "YYYY-MM-DD";
 export const emptyHeader = (): InvoiceHeader => ({
   brId: "",
   docNo: "",
-  date: dayjs().format(UI_DATE_FORMAT),
+  date: getLoginYearDate("-"),
   customerId: "",
+  divId: "",
   refNo: "",
   poNo: "",
   proformaNo: "",
@@ -96,6 +103,7 @@ type InvoiceApi = {
     docNo: string;
     date: string; // yyyy-mm-dd
     customerId: string;
+    divId?: string;
     refNo: string;
     poNo: string;
     proformaNo: string;
@@ -103,6 +111,7 @@ type InvoiceApi = {
     note: string;
   };
   rows: {
+    slNo?: number | string;
     description: string;
     vatSlab: string;
     amountExclVat: string;
@@ -213,6 +222,20 @@ export const useInvoice1 = () => {
     [],
   );
 
+  /* divisions of one customer (dbo.fillcustomerdivisions); [] when it has none */
+  const fetchDivisions = useCallback(
+    async (customerId: string): Promise<DivisionLookup[]> => {
+      if (!customerId) return [];
+      const params = new URLSearchParams({ customerId });
+      const result = await apiRequest<{ data: DivisionLookup[] }>(
+        "GET",
+        `${BASE}/divisions?${params}`,
+      );
+      return (result.data ?? []).map((d) => ({ id: s(d.id), name: s(d.name) }));
+    },
+    [],
+  );
+
   /* returns null when the invoice does not exist (new entry) */
   const fetchInvoice = useCallback(
     async (
@@ -236,6 +259,7 @@ export const useInvoice1 = () => {
             ? dayjs(d.header.date, API_DATE_FORMAT).format(UI_DATE_FORMAT)
             : "",
           customerId: s(d.header.customerId),
+          divId: s(d.header.divId),
           refNo: s(d.header.refNo),
           poNo: s(d.header.poNo),
           proformaNo: s(d.header.proformaNo),
@@ -243,6 +267,7 @@ export const useInvoice1 = () => {
           note: s(d.header.note),
         },
         rows: d.rows.map((r) => ({
+          slNo: Number(r.slNo) || undefined,
           description: s(r.description),
           vatSlab: s(r.vatSlab),
           amountExclVat: s(r.amountExclVat),
@@ -274,11 +299,15 @@ export const useInvoice1 = () => {
             docTypeNo: getDocTypeNo(INVOICE_DOC_TYPE, header.docNo),
             date: date.isValid() ? date.format(API_DATE_FORMAT) : "",
             customerId: header.customerId,
+            divId: header.divId,
             refNo: header.refNo,
             poNo: header.poNo,
             proformaNo: header.proformaNo,
             paymentTerms: header.paymentTerms,
             note: header.note,
+            TotNtAmt: payload.TotNtAmt,
+            TotSAmt: payload.TotSAmt,
+            TotZAmt: payload.TotZAmt,
             rows: rows.map((r) => ({
               description: r.description,
               vatSlab: r.vatSlab,
@@ -301,15 +330,27 @@ export const useInvoice1 = () => {
     [wrap],
   );
 
+  /* deletes ONE saved line (by its slno) from the database; the server renumbers the later lines and re-posts the invoice */
+  const deleteInvoiceLine = useCallback(
+    (year: string, brId: string, docNo: string, slNo: number) =>
+      wrap(async () => {
+        const params = new URLSearchParams({ year, brId, docNo, slNo: String(slNo) });
+        await apiRequest("DELETE", `${BASE}/line?${params}`);
+      }),
+    [wrap],
+  );
+
   return {
     fetchBranches,
     fetchDefaultBranch,
     fetchNextDocNo,
     fetchCustomers,
+    fetchDivisions,
     fetchVatSlabs,
     fetchInvoice,
     saveInvoice,
     deleteInvoice,
+    deleteInvoiceLine,
     loading,
     error,
   };

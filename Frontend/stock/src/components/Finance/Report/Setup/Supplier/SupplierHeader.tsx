@@ -285,6 +285,7 @@ const SupplierHeader: React.FC<SupplierHeaderProps> = ({
                             columns={[{ key: "label", label: "Business Type" }]}
                             width="100%"
                             menuWidth="100%"
+                            showHeader={false}
                             onChange={(option) => setLkpBusinessType(option?.value ?? "")}
                         />
                     </div>

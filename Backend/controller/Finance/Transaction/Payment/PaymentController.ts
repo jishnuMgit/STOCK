@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 
 import pool from "../../../../DB/db.js";
+import { copyWithOverwrite, targetDocumentExists } from "../../../../utils/copyOverwrite.js";
 
 import {
     deletePaymentService,
@@ -23,6 +24,44 @@ import { getPaymentPrintData } from "../../../../services/Finance/Transaction/Pa
 /* Set by requireReceiptContext middleware (headers sent from localStorage). */
 const getCtx = (res: Response): ReceiptContext =>
     res.locals.ctx as ReceiptContext;
+
+/* the caption of the menu (the audit trail names the screen) */
+const SCREEN_NAME = "Payment";
+
+/* the audit note of a Payment: the same lines for Save, Modify and Delete */
+const buildPaymentAuditNote = (data: any): string =>
+    `Date : ${data?.header?.dtpDate ?? ""}\n` +
+    `Cash/Bank Account Name: ${data?.header?.cbAccountName ?? ""}\n` +
+    `Paid To : ${data?.header?.paidTo ?? ""}\n` +
+    `Amount : ${Number(data?.total ?? 0)}`;
+
+/* USER AUDIT: called only after the operation has actually succeeded. The payment is already saved / modified / deleted,
+   so an audit-logging problem is only logged - it never fails the request (as GL Beginning Balance).
+   (Posting goes through applyReceiptPost, which audits it under the Payment screen for BP / CP.) */
+const auditPayment = async (
+    ctx: ReceiptContext,
+    lkpBranch: string,
+    docType: string,
+    txtDocNo: string,
+    action: "S" | "M" | "D",
+    note: string,
+) => {
+    try {
+        await UserAudit(
+            ctx.pstrCoID,
+            ctx.pstrYear,
+            lkpBranch,
+            docType,
+            txtDocNo,
+            SCREEN_NAME,
+            action,
+            ctx.pstrUserID,
+            note,
+        );
+    } catch (auditError: unknown) {
+        console.error(`UserAudit error (payment ${action}):`, auditError);
+    }
+};
 
 /* =========================================================
    GET PAYMENT INITIAL DATA
@@ -248,6 +287,25 @@ export const savePayment = async (
 
         const result = await savePaymentService(payload, ctx);
 
+        // USER AUDIT (only after the save has actually succeeded)
+        const savedDocNo = String(result.data?.txtDocNo ?? txtDocNo);
+        await auditPayment(
+            ctx,
+            String(lkpBranch),
+            docType,
+            savedDocNo,
+            "S",
+            buildPaymentAuditNote(
+                await GetPaymentData({
+                    pstrCoID: ctx.pstrCoID,
+                    pstrYear: ctx.pstrYear,
+                    lkpBranch: String(lkpBranch),
+                    lkpType: docType,
+                    txtDocNo: savedDocNo,
+                }).catch(() => null),
+            ),
+        );
+
         return res.status(200).json({
             success: true,
             message: result.message,
@@ -294,6 +352,26 @@ export const modifyPayment = async (
         }
 
         const result = await updatePaymentService(payload, ctx);
+
+        // USER AUDIT (only after the modify has actually succeeded)
+        const modType = GetPaymentDocType(req.body.lkpType);
+        const modDocNo = String(req.body.txtDocNo ?? "");
+        await auditPayment(
+            ctx,
+            String(req.body.lkpBranch),
+            modType,
+            modDocNo,
+            "M",
+            buildPaymentAuditNote(
+                await GetPaymentData({
+                    pstrCoID: ctx.pstrCoID,
+                    pstrYear: ctx.pstrYear,
+                    lkpBranch: String(req.body.lkpBranch),
+                    lkpType: modType,
+                    txtDocNo: modDocNo,
+                }).catch(() => null),
+            ),
+        );
 
         return res.status(200).json({
             success: true,
@@ -425,39 +503,20 @@ export const DeletePayment = async (
             txtDocNo,
         });
 
-        const dtpDate = paymentData?.header?.dtpDate ?? "";
-        const cbAccountName = paymentData?.header?.cbAccountName ?? "";
-        const paidTo = paymentData?.header?.paidTo ?? "";
-        const totalDebit = Number(paymentData?.total ?? 0);
-
-        const gstrUserAuditNote =
-            `Date : ${dtpDate}\n` +
-            `Cash/Bank Account Name: ${cbAccountName}\n` +
-            `Paid To : ${paidTo}\n` +
-            `Amount : ${totalDebit}`;
-
-        const auditResult = await UserAudit(
-            ctx.pstrCoID,
-            ctx.pstrYear,
-            lkpBranch,
-            docType,
-            txtDocNo,
-            "Payment",
-            "D",
-            ctx.pstrUserID,
-            gstrUserAuditNote,
-        );
+        const gstrUserAuditNote = buildPaymentAuditNote(paymentData);
 
         const result = await deletePaymentService(
             { lkpBranch, lkpType: docType, txtDocNo },
             ctx,
         );
 
+        // USER AUDIT (only after the delete has actually succeeded)
+        await auditPayment(ctx, lkpBranch, docType, txtDocNo, "D", gstrUserAuditNote);
+
         return res.status(200).json({
             success: true,
             message: result.message,
             data: result.data,
-            audit: auditResult,
         });
     } catch (error: unknown) {
         console.error("DeletePayment error:", error);
@@ -492,6 +551,12 @@ export const getPaymentPrint = async (
       });
     }
 
+     const result = await pool.query(
+      `SELECT dbo.getcompanylogo($1) AS fcompanylogo`,
+      [pstrCoID]
+    );
+    const logoBuffer = result.rows[0]?.fcompanylogo as Buffer | null | undefined;
+
     const data = await getPaymentPrintData({
       coId: pstrCoID,
       year: pstrYear,
@@ -509,7 +574,12 @@ export const getPaymentPrint = async (
 
     return res.status(200).json({
       success: true,
-      data,
+      data:{
+        ...data,
+        logoUrl: logoBuffer?.length
+          ? `data:image/png;base64,${logoBuffer.toString("base64")}`
+          : undefined,
+      },
     });
   } catch (error: unknown) {
     console.error("getPaymentPrint error:", error);
@@ -551,6 +621,7 @@ export const copyPayment = async (
             strDocType,
             dtpDate,
             strDocTypeNo,
+            overwrite,
         } = req.body ?? {};
 
         if (
@@ -590,22 +661,24 @@ export const copyPayment = async (
         const targetNo = String(strDocNo).trim();
         const digits = targetNo.match(/(\d{1,9})$/);
 
-        const exists = await pool.query(
-            `SELECT 1 FROM dbo.tblfintrans
-              WHERE fcoid = $1 AND fyear = $2 AND fbrid = $3
-                AND fdoctype = $4 AND fdocno = $5
-              LIMIT 1`,
-            [pstrCoID, String(pstrYear), strBrID, docType, targetNo],
-        );
+        const target = {
+            coId: String(pstrCoID),
+            year: pstrYear,
+            brId: String(strBrID),
+            docType,
+            docNo: targetNo,
+        };
 
-        if (exists.rows.length > 0) {
+        if (!overwrite && (await targetDocumentExists(target))) {
             return res.status(409).json({
                 success: false,
+                exists: true,
                 message: "Payment No. already exists",
             });
         }
 
-        await pool.query(
+        const outcome = await copyWithOverwrite(target, Boolean(overwrite), true, async (client) => {
+        await client.query(
             `CALL dbo.sp_pagepvscopy($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
             [
                 pstrCoID,
@@ -623,6 +696,14 @@ export const copyPayment = async (
                 String(strDocTypeNo).trim(),
             ],
         );
+        });
+
+        if (outcome.posted) {
+            return res.status(409).json({
+                success: false,
+                message: "Payment No. is posted and cannot be overwritten",
+            });
+        }
 
         return res.status(200).json({
             success: true,

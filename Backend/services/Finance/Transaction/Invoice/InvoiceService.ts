@@ -1,6 +1,10 @@
 import type { PoolClient } from "pg";
 import pool from "../../../../DB/db.js";
 import { UserAudit } from "../../../../utils/UserAudit.js";
+import {
+  getVatSlabTotals,
+  sameVatSlabTotals,
+} from "../../../../utils/vatSlabTotals.js";
 
 /* =========================================================
    INVOICE  (old clsInvoice / frmInvoice)
@@ -16,7 +20,7 @@ const SCREEN_NAME = "Invoice";
 const SP_PAGE_INVOICE = "dbo.sp_pageinvoice";
 
 /* column sizes of dbo.tblinvoice */
-const LEN = { docNo: 14, ref: 40, terms: 100, note: 300, desc: 500 };
+const LEN = { docNo: 14, divId: 4, ref: 40, terms: 100, note: 300, desc: 500 };
 const DOC_NO_RE = /^[A-Za-z0-9/-]+$/;
 
 export interface Ctx {
@@ -42,7 +46,13 @@ export interface SaveInput extends DocKeyInput {
   /** fdoctypeno, built by the frontend (getDocTypeNo) and passed on unchanged */
   docTypeNo?: string;
   date: string; // yyyy-mm-dd
+  /* Amt. Ex. VAT per VAT Slab, as calculated by the screen */
+  TotNtAmt?: number;
+  TotSAmt?: number;
+  TotZAmt?: number;
   customerId: string;
+  /** fdivid of the customer's division (optional, varchar(4)) */
+  divId?: string;
   refNo?: string;
   poNo?: string;
   proformaNo?: string;
@@ -104,6 +114,20 @@ const callInvoice = (db: PoolClient, args: Record<string, unknown>) => {
   );
 };
 
+/* the customer's Business Type (B2B / B2C), saved in tblinvoice.fbussinesstype; null when the customer has none */
+export const customerBusinessType = async (
+  db: Pick<PoolClient, "query">,
+  coId: string,
+  customerId: string,
+): Promise<string | null> => {
+  const r = await db.query(
+    `SELECT fbussinesstype FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2`,
+    [coId, customerId],
+  );
+  const type = str(r.rows[0]?.fbussinesstype).trim().toUpperCase();
+  return type === "B2B" || type === "B2C" ? type : null;
+};
+
 /* timestamp (no tz) comes back as a local Date -> "yyyy-mm-dd" */
 const ymd = (d: unknown): string => {
   if (!(d instanceof Date)) return str(d).slice(0, 10);
@@ -128,20 +152,42 @@ const keyOf = (coId: string, i: DocKeyInput) => ({
    Lookups
 ========================================================= */
 
-/* customers = receivable account heads (same list the Sales Invoice uses) */
+/* customers = every account of tblaccountcs flagged as customer (fcsdet 1xx: 100 / 110, dbo.iscustomer), plus the
+   receivable account heads of tblaccount that have no tblaccountcs row (the list the Sales Invoice used). One row per account. */
 export const getCustomers = async (ctx: Ctx) => {
   const { coId } = requireAuth(ctx);
   const r = await pool.query(
-    `SELECT a.faccountid   AS "id",
-            a.faccountname AS "name"
-       FROM dbo.tblaccount a
-      WHERE a.fcoid = $1
-        AND dbo.isar($1::varchar, a.faccountid) = true
-        AND dbo.isaccounthead($1::varchar, a.faccountid) = true
-      ORDER BY a.faccountid`,
+    `SELECT x.id AS "id", x.name AS "name"
+       FROM (
+             SELECT cs.fcsaccountid AS id, cs.fcsaccountname AS name
+               FROM dbo.tblaccountcs cs
+              WHERE cs.fcoid = $1
+                AND dbo.iscustomer($1::varchar, cs.fcsaccountid) = true
+             UNION ALL
+             SELECT a.faccountid, a.faccountname
+               FROM dbo.tblaccount a
+              WHERE a.fcoid = $1
+                AND dbo.isar($1::varchar, a.faccountid) = true
+                AND dbo.isaccounthead($1::varchar, a.faccountid) = true
+                AND NOT EXISTS (SELECT 1 FROM dbo.tblaccountcs c
+                                 WHERE c.fcoid = a.fcoid AND c.fcsaccountid = a.faccountid)
+            ) x
+      ORDER BY x.id`,
     [coId],
   );
   return r.rows.map((x) => ({ id: str(x.id), name: str(x.name) }));
+};
+
+/* divisions of one customer (dbo.fillcustomerdivisions): none when the customer has no divisions */
+export const getDivisions = async (ctx: Ctx, q: { customerId?: unknown }) => {
+  const { coId } = requireAuth(ctx);
+  const customerId = str(q.customerId).trim();
+  if (!customerId) return [];
+  const r = await pool.query(
+    `SELECT fdivid, fdivname FROM dbo.fillcustomerdivisions($1::varchar, $2::varchar)`,
+    [coId, customerId],
+  );
+  return r.rows.map((x) => ({ id: str(x.fdivid).trim(), name: str(x.fdivname) }));
 };
 
 /* VAT slabs of the company (S / Z / NT ...) with their percentage */
@@ -252,6 +298,7 @@ export const getInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
         docNo,
         date: ymd(h.fdate),
         customerId: str(h.fcustomerid),
+        divId: str(h.fdivid).trim(),
         refNo: str(h.freference),
         poNo: "",
         proformaNo: "",
@@ -294,6 +341,7 @@ const validateAndTotal = (input: SaveInput) => {
     throw new ServiceError(400, "Please select 'Customer ID'");
 
   const checks: [string, string, number][] = [
+    ["Div. ID", str(input.divId), LEN.divId],
     ["Reference", str(input.refNo), LEN.ref],
     ["Payment Terms", str(input.paymentTerms), LEN.terms],
     ["Note", str(input.note), LEN.note],
@@ -371,6 +419,10 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
     brId,
   });
 
+  const slabTotals = getVatSlabTotals(lines);
+  if (!sameVatSlabTotals(input, slabTotals))
+    throw new ServiceError(400, "VAT Slab totals do not match the lines");
+
   /* the frontend built it from the Invoice No. it sent: it must end with that no. */
   const requestedDocTypeNo = str(input.docTypeNo).trim();
   if (!requestedDocTypeNo)
@@ -380,11 +432,25 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
 
   const customerId = input.customerId.trim();
   const customer = await pool.query(
-    `SELECT 1 FROM dbo.tblaccount WHERE fcoid = $1 AND faccountid = $2`,
+    `SELECT 1 FROM dbo.tblaccount WHERE fcoid = $1 AND faccountid = $2
+     UNION ALL
+     SELECT 1 FROM dbo.tblaccountcs WHERE fcoid = $1 AND fcsaccountid = $2
+        AND dbo.iscustomer($1::varchar, fcsaccountid) = true`,
     [coId, customerId],
   );
   if (customer.rows.length === 0)
     throw new ServiceError(400, "Customer not found");
+
+  /* the Div. ID (optional) must be a division of the selected customer */
+  const divId = str(input.divId).trim();
+  if (divId) {
+    const div = await pool.query(
+      `SELECT 1 FROM dbo.fillcustomerdivisions($1::varchar, $2::varchar) WHERE fdivid = $3`,
+      [coId, customerId, divId],
+    );
+    if (div.rows.length === 0)
+      throw new ServiceError(400, "Div. ID not found for the selected customer");
+  }
 
   for (const slab of new Set(lines.map((l) => l.vatSlab))) {
     const found = await pool.query(
@@ -439,6 +505,11 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
     if (input.mode === "M" && oldSlNos.length === 0)
       throw new ServiceError(404, "Invoice not found");
 
+    /* when the Invoice No. was renumbered above (auto numbering), the same no. goes into fdoctypeno */
+    const docTypeNo = docNoChanged
+      ? requestedDocTypeNo.slice(0, requestedDocTypeNo.length - requestedDocNo.length) + docNo
+      : requestedDocTypeNo;
+
     const prefixDigits = docNo.match(/(\d{1,9})$/);
     const base = {
       pstrcoid: coId,
@@ -453,12 +524,18 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
       intinvno: prefixDigits ? parseInt(prefixDigits[1], 10) : 0,
       dtpdate: input.date,
       strcustomerid: customerId,
+      strbusinesstype: await customerBusinessType(client, coId, customerId),
+      strdivid: divId,
       strrefno: str(input.refNo),
       strpaymentterms: str(input.paymentTerms),
       strnote: str(input.note),
       numnetdocamtwovat: totals.excl,
       numvatamt: totals.vat,
       numnetamt: totals.incl,
+      numtotntamt: slabTotals.TotNtAmt,
+      numtotsamt: slabTotals.TotSAmt,
+      numtotzamt: slabTotals.TotZAmt,
+      strdoctypeno: docTypeNo, // stored in tblinvoice ('S' / 'M') and tblfintrans / tblarap ('SF')
     };
 
     const insertLine = (l: (typeof lines)[number]) =>
@@ -506,17 +583,11 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
           });
     }
 
-    /* when the Invoice No. was renumbered above (auto numbering), the same no. goes into fdoctypeno */
-    const docTypeNo = docNoChanged
-      ? requestedDocTypeNo.slice(0, requestedDocTypeNo.length - requestedDocNo.length) + docNo
-      : requestedDocTypeNo;
-
     /* financial posting (customer / VAT / sales) */
     await callInvoice(client, {
       strmode: "SF",
       ...base,
       ...header,
-      strdoctypeno: docTypeNo,
     });
 
     return { docNo, docNoChanged };
@@ -532,7 +603,7 @@ export const saveInvoice = async (ctx: Ctx, input: SaveInput) => {
       SCREEN_NAME,
       input.mode,
       userId,
-      `Invoice No. : ${result.docNo}; Customer : ${customerId}; Lines : ${lines.length}; Excl. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
+      `Customer : ${customerId}; Line : ${lines.length}; Exc. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
     );
   } catch (e) {
     /* the invoice is already saved: do not fail the request over the audit */
@@ -594,4 +665,117 @@ export const deleteInvoice = async (ctx: Ctx, q: Partial<DocKeyInput>) => {
   }
 
   return { message: "Deleted successfully" };
+};
+
+/* =========================================================
+   Delete ONE line of a saved invoice (the X button of the grid)
+   The line is found by its real key (slno); the lines after it are renumbered (as a Modify does),
+   the totals of the header are recalculated and the financial posting is redone.
+========================================================= */
+export const deleteInvoiceLine = async (
+  ctx: Ctx,
+  q: Partial<DocKeyInput> & { slNo?: unknown },
+) => {
+  const { coId, userId } = requireAuth(ctx);
+  const year = str(q.year).trim();
+  const brId = str(q.brId).trim();
+  const docNo = normDocNo(q.docNo);
+  const slNo = Number(q.slNo);
+  if (!year || !brId || !docNo || !Number.isInteger(slNo) || slNo < 1)
+    throw new ServiceError(400, "year, brId, docNo and slNo are required");
+
+  const base = {
+    pstrcoid: coId,
+    pstryear: year,
+    strbrid: brId,
+    strdoctype: DOC_TYPE,
+    strinvno: docNo,
+    pstruserid: userId,
+    strmenuname: SCREEN_NAME,
+  };
+
+  const totals = await withTransaction(async (client) => {
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+      `INV-${coId}-${year}-${brId}`,
+    ]);
+
+    const found = await client.query(
+      `SELECT fslno, fdescription, fvatslab, fvatper, fvatamt, famtexvat, famtinvat,
+              fdate, fcustomerid, freference, fpaymentterms, fnote, fdoctypeno
+         FROM dbo.tblinvoice
+        WHERE fcoid=$1 AND fyear=$2 AND fbrid=$3 AND fdoctype=$4 AND fdocno=$5
+        ORDER BY fslno
+        FOR UPDATE`,
+      [coId, year, brId, DOC_TYPE, docNo],
+    );
+    const all = found.rows;
+    if (all.length === 0) throw new ServiceError(404, "Invoice not found");
+    if (!all.some((r) => Number(r.fslno) === slNo))
+      throw new ServiceError(404, `Line ${slNo} not found`);
+    if (all.length === 1)
+      throw new ServiceError(400, "An invoice must have at least one line; delete the invoice instead");
+
+    const rest = all.filter((r) => Number(r.fslno) !== slNo);
+    const sum = (k: string) => round2(rest.reduce((s, r) => s + num(r[k]), 0));
+    const totals = { excl: sum("famtexvat"), vat: sum("fvatamt"), incl: sum("famtinvat") };
+
+    /* the line itself, then the later lines move up one place (the freed slno is always the next one) */
+    await callInvoice(client, { strmode: "D1", ...base, original_fslno: slNo });
+    for (const r of rest) {
+      const old = Number(r.fslno);
+      if (old > slNo)
+        await callInvoice(client, {
+          strmode: "M1",
+          ...base,
+          intslno: old - 1,
+          original_fslno: old,
+          stritemdescription: str(r.fdescription),
+          strvatslab: str(r.fvatslab),
+          numitemvatper: num(r.fvatper),
+          numitemvatamt: num(r.fvatamt),
+          numinvamtexclvat: num(r.famtexvat),
+          numinvamtinclvat: num(r.famtinvat),
+        });
+    }
+
+    const h = rest[0];
+    const slabTotals = getVatSlabTotals(
+      rest.map((r) => ({ vatSlab: str(r.fvatslab).trim(), excl: num(r.famtexvat) })),
+    );
+    const prefixDigits = docNo.match(/(\d{1,9})$/);
+    const header = {
+      intinvno: prefixDigits ? parseInt(prefixDigits[1], 10) : 0,
+      dtpdate: h.fdate,
+      strcustomerid: str(h.fcustomerid),
+      strrefno: str(h.freference),
+      strpaymentterms: str(h.fpaymentterms),
+      strnote: str(h.fnote),
+      numnetdocamtwovat: totals.excl,
+      numvatamt: totals.vat,
+      numnetamt: totals.incl,
+      numtotntamt: slabTotals.TotNtAmt,
+      numtotsamt: slabTotals.TotSAmt,
+      numtotzamt: slabTotals.TotZAmt,
+    };
+    await callInvoice(client, { strmode: "M", ...base, ...header });
+    await callInvoice(client, {
+      strmode: "SF",
+      ...base,
+      ...header,
+      /* the stored value, else the standard "<doc type>/<doc no>" (the lines of an older invoice may have none) */
+      strdoctypeno: str(h.fdoctypeno).trim() || `${DOC_TYPE}/${docNo}`,
+    });
+    return totals;
+  });
+
+  try {
+    await UserAudit(
+      coId, year, brId, DOC_TYPE, docNo, SCREEN_NAME, "M", userId,
+      `Line ${slNo} deleted; Exc. VAT : ${totals.excl.toFixed(2)}; VAT : ${totals.vat.toFixed(2)}; Total : ${totals.incl.toFixed(2)}`,
+    );
+  } catch (e) {
+    console.error("Invoice audit error:", e);
+  }
+
+  return { message: "Line deleted", data: { totals } };
 };

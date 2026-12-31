@@ -438,7 +438,7 @@ export const savePostingAccount = async (
         "Set Stock Posting Account",
         mode,
         PstrUserID,
-        note
+        note.slice(0, 2000) // fnote holds 2000
       );
     } catch (auditError: unknown) {
       // the posting accounts are already saved - don't fail the

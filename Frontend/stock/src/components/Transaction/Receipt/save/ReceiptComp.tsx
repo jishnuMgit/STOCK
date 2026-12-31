@@ -257,6 +257,13 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
   const keepCbAccountFocus = useRef(false);
 
   const docNoAtFocusRef = useRef("");
+  const loginYear = localStorage.getItem("PstrYear")?.trim();
+  const dateLimits = /^\d{4}$/.test(loginYear ?? "")
+    ? {
+        minDate: dayjs(`${loginYear}-01-01`, "YYYY-MM-DD"),
+        maxDate: dayjs(`${loginYear}-12-31`, "YYYY-MM-DD"),
+      }
+    : {};
 
   const [accountsLoading, setAccountsLoading] = useState(false);
 
@@ -930,6 +937,7 @@ export const ReceiptForm: React.FC<ReceiptFormProps> = ({
           <LocalizationProvider dateAdapter={AdapterDayjs}>
             <DatePicker
               value={dtpDate ? dayjs(dtpDate, "DD-MM-YYYY") : null}
+              {...dateLimits}
               onChange={(newValue) => {
                 if (newValue?.isValid()) {
                   setDtpDate(newValue.format("DD-MM-YYYY"));
@@ -1271,7 +1279,7 @@ export const AccountDropdownSingleValue = ({
   );
 };
 
-const accountFilterOption = (
+export const accountFilterOption = (
   option: {
     label: string;
     value: string;
@@ -2458,7 +2466,11 @@ export const ReceiptTable = forwardRef<ReceiptTableRef, ReceiptTableProps>(
                 <th id="txtSlNo">Line</th>
 
                 <th id="lkpAccountID">
-                  <button type="button" onClick={() => handleSort("accountId")}>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => handleSort("accountId")}
+                  >
                     Account ID
                   </button>
                 </th>
@@ -2466,6 +2478,7 @@ export const ReceiptTable = forwardRef<ReceiptTableRef, ReceiptTableProps>(
                 <th id="lkpAccountName">
                   <button
                     type="button"
+                    tabIndex={-1}
                     onClick={() => handleSort("accountName")}
                   >
                     Account Name

@@ -48,11 +48,11 @@
 --   carries the same time. NULL = the procedure's own now() (a caller that sends none works as before).
 --   The signature changed (a new argument), so the earlier version is dropped first.
 --
--- ADDED: the Document No. as one text (tblstocktrans.fdoctypeno): the type + the Entry No. ('ADJ JD-2600001'), as in Stock
---   Transfer ('ST JD-2600001') and the Sales Invoice ('SI JD-2600001').
---   * mode S writes it on the row it inserts;
---   * mode M gives it to every row of the document that has none yet (COALESCE), so an adjustment saved before this is filled
---     when it is modified; M1 / D1 / D leave it alone.
+-- ADDED: the Document No. as one text (tblstocktrans.fdoctypeno), as on Receipt: 'ADJ/<Entry No.>' ('ADJ/JD-2600001'), built
+--   on the screen (utils/docTypeNo.ts getDocTypeNo), passed unchanged by the backend as p_strdoctypeno.
+--   * mode S writes it on the new line;
+--   * mode M puts it on every line, so a document saved in the old form ('ADJ <Entry No.>') changes when modified;
+--   * S and M refuse a call without it; M1 / D1 / D leave it alone.
 
 -- Examples (cursor calls run inside one transaction)
 --   BEGIN;
@@ -63,6 +63,9 @@
 
 -- the version before p_dtpserverdate was added
 DROP PROCEDURE IF EXISTS dbo.sp_pagestockadjustment(character varying, character varying, character varying, character varying, character varying, character varying, timestamp without time zone, character varying, smallint, character varying, character varying, numeric, numeric, numeric, numeric, smallint, character varying, refcursor);
+
+-- ... and the version before p_strdoctypeno was added
+DROP PROCEDURE IF EXISTS dbo.sp_pagestockadjustment(character varying, character varying, character varying, character varying, character varying, character varying, timestamp without time zone, character varying, smallint, character varying, character varying, numeric, numeric, numeric, numeric, smallint, character varying, timestamp without time zone, refcursor);
 
 CREATE OR REPLACE PROCEDURE dbo.sp_pagestockadjustment(
     IN    p_strmode          character varying,
@@ -83,7 +86,8 @@ CREATE OR REPLACE PROCEDURE dbo.sp_pagestockadjustment(
     IN    p_original_fslno   smallint          DEFAULT 0,
     IN    p_pstruserid       character varying DEFAULT NULL::character varying,
     IN    p_dtpserverdate    timestamp without time zone DEFAULT NULL::timestamp without time zone,
-    INOUT p_result_cursor    refcursor         DEFAULT 'cur_stockadjustment'::refcursor)
+    INOUT p_result_cursor    refcursor         DEFAULT 'cur_stockadjustment'::refcursor,
+    IN    p_strdoctypeno     character varying DEFAULT NULL::character varying)
  LANGUAGE plpgsql
 AS $procedure$
 DECLARE
@@ -92,7 +96,12 @@ DECLARE
     v_muserid          character varying;
     v_muserdate        timestamp without time zone;
     v_strsavingno character varying;   -- the document's saving transaction number
+    v_doctypeno        character varying := NULLIF(TRIM(p_strdoctypeno), '');
 BEGIN
+
+    IF p_strmode IN ('S', 'M') AND v_doctypeno IS NULL THEN
+        RAISE EXCEPTION 'p_strdoctypeno is required for mode %. Document: %', p_strmode, p_strdocno;
+    END IF;
 
     -- the document's saving transaction number (modes S and M): the one its rows already
     -- carry, or - for a new document - the next one from dbo.getnexttransno
@@ -165,7 +174,7 @@ BEGIN
             COALESCE(p_numunitcost, 0), COALESCE(p_numtotalcost, 0),
             'UI', false,
             p_pstruserid, COALESCE(p_dtpserverdate, now()), v_strsavingno, dbo.getitemgroupid(p_pstrcoid, p_stritemid),
-            p_strdoctype || ' ' || p_strdocno
+            v_doctypeno
         );
 
     ELSIF p_strmode = 'M' THEN
@@ -194,7 +203,7 @@ BEGIN
             fmuserdate = v_muserdate,
             fsavingno = COALESCE(fsavingno, v_strsavingno),
             fitemgroupid = COALESCE(fitemgroupid, dbo.getitemgroupid(fcoid, fitemid)),
-            fdoctypeno = COALESCE(NULLIF(fdoctypeno, ''), p_strdoctype || ' ' || p_strdocno)
+            fdoctypeno = v_doctypeno
         WHERE fcoid    = p_pstrcoid
           AND fyear    = p_pstryear
           AND fbrid    = p_strbrid

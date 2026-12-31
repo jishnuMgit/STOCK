@@ -65,6 +65,7 @@ type Row = {
   branchId: string;
   docType: string;
   docNo: string;
+  docTypeNo: string; // fdoctypeno, shown as "Document No."
   docDate: string;
   issueTime: string;
   customerName: string;
@@ -250,8 +251,7 @@ const AppDatePicker: React.FC<{
 const columns = [
   { key: "slNo", label: "Line", width: "38px" },
   { key: "branchId", label: "Br. ID", width: "50px" },
-  { key: "docType", label: "Doc. Type", width: "68px" },
-  { key: "docNo", label: "Doc. No.", width: "100px" },
+  { key: "docTypeNo", label: "Document No.", width: "150px" },
   { key: "docDate", label: "Doc. Date", width: "98px" },
   { key: "issueTime", label: "Document Issue Time", width: "140px" },
   { key: "customerName", label: "Customer Name", width: "255px" },
@@ -268,7 +268,7 @@ const money = (n: number): string =>
 const RptZatcaPdfA3Generation: React.FC = () => {
   // the messages (warnings, errors, exported ...) are the common message window, as on the Payment screen - not a toast
   const { notify, dialog: messageDialog } = useMessageModal("ZATCA PDF/A3 Generation");
-  const [documentMode, setDocumentMode] = useState("One Document");
+  const [documentMode, setDocumentMode] = useState("All Documents");
   const [branchMode, setBranchMode] = useState("All Branch");
   const [customerMode, setCustomerMode] = useState("All Customer");
 
@@ -525,7 +525,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
   const emptyCount = Math.max(0, MIN_ROWS - rows.length);
 
   return (
-    <div className="pt-6 min-h-full w-full bg-gray-100 px-3 pb-5">
+    <div className="pt-6 min-h-full w-full px-3 pb-5">
       {messageDialog}
       <main className="mx-auto w-full max-w-290 overflow-hidden border border-gray-400 bg-white relative">
 
@@ -828,7 +828,7 @@ const RptZatcaPdfA3Generation: React.FC = () => {
                             className={
                               column.key === "slNo"
                                 ? "serial-cell"
-                                : `px-1.5 truncate ${"right" in column ? "text-right" : ""}`
+                                : `px-1.5! truncate ${"right" in column ? "text-right" : ""}`
                             }
                           >
                             {typeof v === "number" && "right" in column ? money(v) : v}

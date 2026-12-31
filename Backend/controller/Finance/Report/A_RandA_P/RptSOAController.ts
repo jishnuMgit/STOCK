@@ -133,6 +133,8 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
     throw new ApiError(400, "No data found for the selected criteria");
   }
 
+  // console.log("data",data)
+
   // the session may not carry the name, so the database is the fallback
   const coName = sessionCoName || (await getCompanyName(coId));
 
@@ -143,7 +145,8 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<Prepared> => {
 
   return {
     report: { ...data, coName, reportInfo: reportInfo(userId), userId },
-    fileBase: `StatementOfAccount_${stamp}`,
+    // the saved Excel / PDF file: Outstanding SOA is OSOA_..., the full SOA is SOA_...
+    fileBase: `${(req.body as SoaRequest).soaType === "Outstanding" ? "OSOA" : "SOA"}_${stamp}`,
   };
 };
 

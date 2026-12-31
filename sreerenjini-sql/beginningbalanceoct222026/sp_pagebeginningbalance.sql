@@ -11,6 +11,14 @@ drop procedure if exists dbo.sp_pagebeginningbalance(
 --  it from the database server's clock (GET /datetime/server-date) and the backend checks it and passes it, so every line of
 --  one save carries the same time. NULL = the procedure's own now().)
 
+-- ADDED: fdoctypeno ("BG/BG" = doc type / doc no), as on Receipt: built on the screen (utils/docTypeNo.ts getDocTypeNo),
+-- passed unchanged by the backend as p_strdoctypeno. Mode S writes it on the line in tblfintrans and in tblarap, and
+-- refuses a call without it. Posting only marks those rows, so it stays on them.
+-- The earlier version had no p_strdoctypeno: it is dropped, or two procedures of this name would be there.
+drop procedure if exists dbo.sp_pagebeginningbalance(
+    varchar, varchar, varchar, varchar, varchar, varchar, smallint, timestamp,
+    varchar, varchar, numeric, numeric, varchar, varchar, timestamp, timestamp, refcursor);
+
 create or replace procedure dbo.sp_pagebeginningbalance(
     in p_strmode varchar(5),
     in p_pstrcoid varchar(3),
@@ -28,13 +36,15 @@ create or replace procedure dbo.sp_pagebeginningbalance(
     in p_strcuserid varchar(30) default null,
     in p_dtpcuserdate timestamp default null,
     in p_dtpserverdate timestamp default null,
-    inout p_result_cursor refcursor default 'cur_beginningbalance'
+    inout p_result_cursor refcursor default 'cur_beginningbalance',
+    in p_strdoctypeno varchar default null
 )
 language plpgsql
 as $body$
 declare
     v_bg2arap boolean;
     v_modify boolean;
+    v_doctypeno varchar := nullif(trim(p_strdoctypeno), '');
 begin
 
     if p_strmode = 'GHD' then
@@ -71,16 +81,20 @@ begin
 
     elsif p_strmode = 'S' then
 
+        if v_doctypeno is null then
+            raise exception 'p_strdoctypeno is required for mode S. Document: %', p_strdocno;
+        end if;
+
         -- a creator passed in = the balance is being modified
         v_modify := nullif(p_strcuserid, '') is not null;
 
         insert into dbo.tblfintrans
-            (fcoid, fyear, fbrid, fdoctype, fdocno, fslno, fdate,
+            (fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, fslno, fdate,
              faccountid, fccid, fdescription, fdebit, fcredit,
              forigin, fpost, fyearclose,
              fcuserid, fcuserdate, fmuserid, fmuserdate)
         values
-            (p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, p_intslno, p_dtpdate,
+            (p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, v_doctypeno, p_intslno, p_dtpdate,
              p_straccountid, coalesce(p_strccid, ''), 'Beginning Balance',
              coalesce(p_numdebit, 0), coalesce(p_numcredit, 0),
              'UI', false, false,
@@ -97,11 +111,11 @@ begin
         if coalesce(v_bg2arap, false) and dbo.isarap(p_pstrcoid, p_straccountid) then
 
             insert into dbo.tblarap
-                (fcoid, fyear, fbrid, fdoctype, fdocno, fslno, fslnosub, fdate,
+                (fcoid, fyear, fbrid, fdoctype, fdocno, fdoctypeno, fslno, fslnosub, fdate,
                  faccountid, fccid, fdescription, fdocamt, fdebit, fcredit, fpost,
                  fcuserid, fcuserdate, fmuserid, fmuserdate)
             values
-                (p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, p_intslno, 1, p_dtpdate,
+                (p_pstrcoid, p_pstryear, p_strbrid, p_strdoctype, p_strdocno, v_doctypeno, p_intslno, 1, p_dtpdate,
                  p_straccountid, coalesce(p_strccid, ''), 'Beginning Balance',
                  coalesce(p_numdebit, 0) - coalesce(p_numcredit, 0),
                  coalesce(p_numdebit, 0), coalesce(p_numcredit, 0), false,

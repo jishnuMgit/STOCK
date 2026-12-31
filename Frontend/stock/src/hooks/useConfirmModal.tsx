@@ -33,6 +33,7 @@ export const useConfirmModal = () => {
       message={state?.options.message}
       confirmLabel={state?.options.confirmLabel}
       cancelLabel={state?.options.cancelLabel}
+      zIndex={state?.options.zIndex}
       onConfirm={() => close(true)}
       onCancel={() => close(false)}
     />

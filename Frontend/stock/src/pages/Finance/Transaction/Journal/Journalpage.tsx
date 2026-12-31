@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { getLoginYearDate } from "../../../../utils/loginYearDate";
 
 import type { SelectInstance } from "react-select";
 
@@ -43,6 +44,7 @@ import {
 
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import type { CopyOutcome } from "../../../../hooks/useCopyFlow";
 import { apiFetch } from "../../../../utils/session";
 import { getDocTypeNo } from "../../../../utils/docTypeNo";
 
@@ -65,12 +67,7 @@ const createRows = (): JournalRow[] =>
   }));
 
 const todayDDMMYYYY = (): string => {
-  const today = new Date();
-
-  const day = String(today.getDate()).padStart(2, "0");
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-
-  return `${day}-${month}-${today.getFullYear()}`;
+  return getLoginYearDate("-");
 };
 
 /* DD-MM-YYYY -> YYYY-MM-DD (what useJournal / the API expects) */
@@ -112,6 +109,7 @@ const JournalPage: React.FC = () => {
     fetchDefaultBranch,
     fetchJournalTypes,
     fetchNextDocNo,
+    fetchNextDocNoInfo,
     fetchLookups,
     fetchDivisions: fetchDivisionsApi,
     fetchJournal,
@@ -746,7 +744,7 @@ const JournalPage: React.FC = () => {
   );
 
   const handleCopyJournal = useCallback(
-    async (values: CopyReceiptValues) => {
+    async (values: CopyReceiptValues): Promise<CopyOutcome> => {
       try {
         const response = await apiFetch(
           `${import.meta.env.VITE_API_URL}/journal/copy`,
@@ -760,14 +758,18 @@ const JournalPage: React.FC = () => {
               strSourceBrID: branch,
               strSourceDocNo: journalNo,
               dtpDate: values.date,
+              overwrite: values.overwrite === true,
             }),
           },
         );
 
         const result = (await response.json().catch(() => ({}))) as {
           success?: boolean;
+          exists?: boolean;
           message?: string;
         };
+
+        if (response.status === 409 && result.exists) return "exists";
 
         if (!response.ok || result.success === false) {
           throw new Error(
@@ -781,7 +783,7 @@ const JournalPage: React.FC = () => {
             ? error.message
             : "Cannot connect to the Journal Copy API.",
         );
-        return;
+        return "failed";
       }
 
       setShowJournalCopy(false);
@@ -797,6 +799,7 @@ const JournalPage: React.FC = () => {
         setIsPosted(false);
         await loadJournalDocument(values.branchId, values.documentNo);
       }, "Journal Copy");
+      return "copied";
     },
     [branch, journalNo, notify, loadJournalDocument],
   );
@@ -936,9 +939,18 @@ const JournalPage: React.FC = () => {
       return;
     }
 
-    try {
-      setSaving(true);
+    // the Supplier Invoice confirmation; saving is set first, so repeated clicks cannot post twice
+    setSaving(true);
+    const confirmed = await confirm({
+      title: "Journal",
+      message: "Do you want to post ?",
+    });
+    if (!confirmed) {
+      setSaving(false);
+      return;
+    }
 
+    try {
       await postJournal(branch, journalNo.trim());
 
       notify.success("Document posted", () => {
@@ -949,7 +961,7 @@ const JournalPage: React.FC = () => {
     } finally {
       setSaving(false);
     }
-  }, [saving, branch, journalNo, journalDate, postJournal, clearForm]);
+  }, [saving, branch, journalNo, journalDate, postJournal, clearForm, confirm, notify]);
 
   /* =======================================================
      DELETE JOURNAL (VB cmdDelete_Click)
@@ -1072,7 +1084,7 @@ const JournalPage: React.FC = () => {
   ======================================================= */
 
   return (
-    <div className="pt-6 min-h-full bg-slate-100 px-3 pb-2 flex flex-col justify-start items-center gap-2.5">
+    <div className="pt-6 min-h-full px-3 pb-2 flex flex-col justify-start items-center gap-2.5">
       <div className="relative mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
         <JournalHeader />
 
@@ -1157,7 +1169,7 @@ const JournalPage: React.FC = () => {
           defaultBranchId={branch}
           defaultDocumentNo={journalNo}
           defaultDate={journalDate}
-          fetchDocumentNo={fetchNextDocNo}
+          fetchDocumentNo={fetchNextDocNoInfo}
           onClose={() => setShowJournalCopy(false)}
           onCopy={handleCopyJournal}
         />

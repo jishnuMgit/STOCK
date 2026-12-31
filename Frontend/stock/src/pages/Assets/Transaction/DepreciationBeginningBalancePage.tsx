@@ -1,5 +1,4 @@
-
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 
@@ -244,7 +243,22 @@ const DepreciationBeginningBalancePage: React.FC = () => {
 
   // Current row
 
-  const [activeRow, setActiveRow] = useState(1);
+  const [activeRow, setActiveRow] = useState<number>(1);
+  // true while the current pointer press started in the table or one of its menus
+  const pointerInTableRef = useRef(false);
+
+  useEffect(() => {
+    const handleOutsideClick = () => {
+      if (pointerInTableRef.current) {
+        pointerInTableRef.current = false;
+        return;
+      }
+      setActiveRow(1);
+    };
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+    return () => document.removeEventListener("pointerdown", handleOutsideClick);
+  }, []);
 
   // Enter moves to the next field like the Tab key (the same on every screen)
   const enterAsTab = useEnterAsTab();
@@ -294,8 +308,13 @@ const DepreciationBeginningBalancePage: React.FC = () => {
   };
 
   // ==================================================
-  // TOTAL ACCUMULATED DEPRECIATION
+  // TOTALS
   // ==================================================
+
+  const totalPurchasePrice = rows.reduce(
+    (total, row) => total + (Number(row.purchasePrice) || 0),
+    0,
+  );
 
   const totalAccumulatedDepreciation = rows.reduce(
     (total, row) =>
@@ -343,6 +362,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
           row.purchasePrice ||
           row.accumulatedDepreciation,
       ),
+      totalPurchasePrice,
       totalAccumulatedDepreciation,
     };
 
@@ -379,8 +399,6 @@ const DepreciationBeginningBalancePage: React.FC = () => {
     setActiveRow(1);
   };
 
- 
-
   // The keys of the Payment / Receipt screens: Ctrl+S Save, Ctrl+P Print, Ctrl+O Post
   useCtrlShortcuts({ s: handleSave, p: handlePrint, o: handlePost });
 
@@ -392,9 +410,9 @@ const DepreciationBeginningBalancePage: React.FC = () => {
     // the frame of the Receipt screen: the grey page and the square window with the grey border
     <div
       onKeyDown={enterAsTab}
-      className="pt-6 min-h-fit bg-slate-100 px-5 pb-2 flex flex-col justify-start items-center gap-2.5"
+      className="pt-6 min-h-fit px-5 pb-2 flex flex-col justify-start items-center gap-2.5"
     >
-      <div className="receipt-screen mx-auto lg:w-275 md:w-[55%] max-w-362.5 min-w-212.5 border border-gray-400 bg-white">
+      <div className="receipt-screen mx-auto max-w-300 min-w-300 border border-gray-400 bg-white">
 
         <Header Name="Depreciation Beginning Balance" />
 
@@ -403,7 +421,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             an 8 px gap
         ===================================================== */}
 
-        <div className="px-5 pt-3  pb-2 -ml-3">
+        <div className="px-1 pt-3  pb-2 -ml-6 relative">
 
           {/* ASSET ACCOUNT */}
 
@@ -420,8 +438,8 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               secondValue={assetAccount?.value ?? null}
               firstHeader="Account ID"
               secondHeader="Account Name"
-              firstWidth={120}
-              secondWidth={430}
+              firstWidth={140}
+              secondWidth={510}
               gap={4}
               listLook="receipt"
               headerFontSize="12px"
@@ -436,32 +454,32 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             />
           </div>
 
+          <div className="flex items-center gap-2 ml-4 absolute right-3 top-3">
+            <label className="w-48 text-right text-[14px] whitespace-nowrap">
+              Branch :
+            </label>
+
+            <CommonTableSelect
+              inputId="branch"
+              options={branchOptions}
+              value={branch}
+              onChange={setBranch}
+              columns={branchColumns}
+              listLook="receipt"
+              width="250px"
+              menuWidth="320px"
+              controlFontSize="14px"
+              headerFontSize="12px"
+              borderColor="#d7dee7"
+              hoverBorderColor="#9fdfbc"
+              menuZIndex={99999}
+              placeholder=""
+            />
+          </div>
+
           {/* BRANCH and DATE (the date at the right end, as on Receipt) */}
 
-          <div className="mb-2 flex items-center justify-between gap-8">
-
-            <div className="flex items-center gap-2 ml-4">
-              <label className="w-48 text-right text-[14px] whitespace-nowrap">
-                Branch :
-              </label>
-
-              <CommonTableSelect
-                inputId="branch"
-                options={branchOptions}
-                value={branch}
-                onChange={setBranch}
-                columns={branchColumns}
-                listLook="receipt"
-                width="250px"
-                menuWidth="320px"
-                controlFontSize="14px"
-                headerFontSize="12px"
-                borderColor="#d7dee7"
-                hoverBorderColor="#9fdfbc"
-                menuZIndex={99999}
-                placeholder=""
-              />
-            </div>
+          <div className="mb-2 flex gap-8 absolute right-5">
 
             <div className="flex items-center gap-2 -mr-2">
               <label className="text-right text-[14px] whitespace-nowrap">
@@ -483,33 +501,33 @@ const DepreciationBeginningBalancePage: React.FC = () => {
 
           <div className="mb-2 flex items-center gap-2 ml-3.5">
             <label className="w-48 text-right text-[14px] whitespace-nowrap">
-              Accumulated Depr. Account :
+              Accum. Depr. Account :
             </label>
 
-           <div className="ml-0.5">
-             <CustomLinkedPairSelect
-              firstInputId="lkpAccumulatedAccountId"
-              secondInputId="lkpAccumulatedAccountName"
-              options={accountPairOptions}
-              firstValue={accumulatedAccount?.value ?? null}
-              secondValue={accumulatedAccount?.value ?? null}
-              firstHeader="Account ID"
-              secondHeader="Account Name"
-              firstWidth={120}
-              secondWidth={430}
-              gap={4}
-              listLook="receipt"
-              headerFontSize="12px"
-              menuZIndex={99999}
-              onChange={(option) => {
-                setAccumulatedAccount(
-                  option
-                    ? { value: option.value, label: option.firstLabel }
-                    : null,
-                );
-              }}
-            />
-           </div>
+            <div className="ml-0.5">
+              <CustomLinkedPairSelect
+                firstInputId="lkpAccumulatedAccountId"
+                secondInputId="lkpAccumulatedAccountName"
+                options={accountPairOptions}
+                firstValue={accumulatedAccount?.value ?? null}
+                secondValue={accumulatedAccount?.value ?? null}
+                firstHeader="Account ID"
+                secondHeader="Account Name"
+                firstWidth={140}
+                secondWidth={510}
+                gap={4}
+                listLook="receipt"
+                headerFontSize="12px"
+                menuZIndex={99999}
+                onChange={(option) => {
+                  setAccumulatedAccount(
+                    option
+                      ? { value: option.value, label: option.firstLabel }
+                      : null,
+                  );
+                }}
+              />
+            </div>
           </div>
 
           {/* DEPRECIATION EXPENSE ACCOUNT */}
@@ -527,8 +545,8 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               secondValue={expenseAccount?.value ?? null}
               firstHeader="Account ID"
               secondHeader="Account Name"
-              firstWidth={120}
-              secondWidth={430}
+              firstWidth={140}
+              secondWidth={510}
               gap={4}
               listLook="receipt"
               headerFontSize="12px"
@@ -551,16 +569,22 @@ const DepreciationBeginningBalancePage: React.FC = () => {
 
         <div className="depr-beginning-table px-3">
 
-          <div className="receipt-table-wrapper">
+          <div
+            className="receipt-table-wrapper"
+            onPointerDownCapture={() => {
+              // also fires for the portaled menus, because React events bubble through portals
+              pointerInTableRef.current = true;
+            }}
+          >
           <table className="receipt-table">
 
             <colgroup>
               <col style={{ width: "44px" }} />
-              <col style={{ width: "120px" }} />
+              <col style={{ width: "140px" }} />
               <col style={{ width: "auto" }} />
               <col style={{ width: "80px" }} />
-              <col style={{ width: "120px" }} />
-              <col style={{ width: "120px" }} />
+              <col style={{ width: "127px" }} />
+              <col style={{ width: "127px" }} />
             </colgroup>
 
             <thead>
@@ -570,7 +594,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                 <th>Asset Name</th>
                 <th className="text-left ">CC. ID</th>
                 <th className="text-right">Purchase Price</th>
-                <th className="text-right">Accu. Depr. Amt.</th>
+                <th className="text-right">Accum. Depr. Amt.</th>
               </tr>
             </thead>
 
@@ -601,14 +625,15 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                       }
                       onChange={(option) => handleItemChange(row.id, option)}
                       onMenuOpen={() => setActiveRow(row.id)}
+                      showArrow={activeRow === row.id}
                       columns={[
-                        { key: "value", label: "Asset ID", width: "119px" },
+                        { key: "value", label: "Asset ID", width: "138px" },
                         { key: "label", label: "Asset Name" },
                       ]}
                       placeholder=""
                       width="100%"
-                      menuWidth="725px"
-                      menuMaxHeight="260px"
+                      menuWidth="790px"
+                      menuMaxHeight="270px"
                       controlHeight={27}
                       controlFontSize="12px"
                       borderColor="transparent"
@@ -635,13 +660,14 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                       }
                       onChange={(option) => handleItemChange(row.id, option)}
                       onMenuOpen={() => setActiveRow(row.id)}
+                      showArrow={activeRow === row.id}
                       columns={[
                         { key: "label", label: "Asset Name" },
-                        { key: "value", label: "Asset ID", width: "120px" },
+                        { key: "value", label: "Asset ID", width: "138px" },
                       ]}
                       placeholder=""
                       width="100%"
-                      menuWidth="725px"
+                      menuWidth="790px"
                       menuMaxHeight="260px"
                       controlHeight={27}
                       controlFontSize="12px"
@@ -670,6 +696,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
                         handleRowChange(row.id, "ccId", option?.value ?? "")
                       }
                       onMenuOpen={() => setActiveRow(row.id)}
+                      showArrow={activeRow === row.id}
                       columns={[
                         { key: "value", label: "ID", width: "78px" },
                         { key: "name", label: "Cost Center" },
@@ -732,20 +759,20 @@ const DepreciationBeginningBalancePage: React.FC = () => {
             TOTAL - below the grid, at the right end, as on Receipt
         ===================================================== */}
 
-        <div className="mt-2 mr-20 ml-auto flex w-55 items-center  text-[13px]">
+        <div className="mt-2 mr-25   ml-auto flex w-55 items-center  text-[13px]">
           <label className="whitespace-nowrap text-[14px]">Total :</label>
 
           <input
-            id="txtTotAccumulatedDepreciation"
-            // value={totalAccumulatedDepreciation.toFixed(2)}
+            id="txtTotPurchasePrice"
+            value={totalPurchasePrice.toFixed(2)}
             readOnly
-            className="ml-1 h-7.5 w-29 rounded border border-gray-300 px-2 text-right outline-none text-[#344054] ml-3 "
+            className="ml-1 h-7.5 w-32 rounded border border-gray-300 px-2  text-right outline-none text-[#344054] ml-3 "
           />
-           <input
+          <input
             id="txtTotAccumulatedDepreciation"
             value={totalAccumulatedDepreciation.toFixed(2)}
             readOnly
-            className="ml-1 h-7.5 w-29 rounded border border-gray-300 px-2 text-right outline-none text-[#344054]"
+            className="ml-1 h-7.5 w-31 rounded border border-gray-300 px-2  text-right outline-none text-[#344054]"
           />
         </div>
 

@@ -640,9 +640,11 @@ const SetBranchInfo: React.FC = () => {
         `${import.meta.env.VITE_API_URL}/BranchInfo/saveBranchInfo`,
         {
           method: "POST",
+          credentials: "include", // the server checks the session
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             PstrCoID,
+            PstrYear: localStorage.getItem("PstrYear"), // for the user audit
             PstrUserID,
             dtpServerDate,
             lkpBranch,
@@ -783,7 +785,7 @@ const SetBranchInfo: React.FC = () => {
   onKeyDown={handleEnterAsTab}
   // overflow-x-auto makes this a scroller; Chrome lets a scroller take the keyboard focus and draws its blue focus ring
   // (the blue line along the left edge while the page loads) - no ring on the page itself, the boxes show their own
-  className="pt-6 flex min-h-screen w-full items-start justify-center overflow-x-auto bg-white outline-none focus:outline-none"
+  className="pt-6 flex min-h-screen w-full items-start justify-center overflow-x-auto outline-none focus:outline-none"
 >
       {messageDialog}
 

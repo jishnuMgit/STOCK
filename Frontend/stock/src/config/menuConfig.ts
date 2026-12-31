@@ -52,7 +52,13 @@ export const MENU_PLACED_AFTER: Record<string, string> = {
    (mnuRptStock) is left out of the menu.
 ========================================================= */
 
-export const HIDDEN_MENU_NAMES: readonly string[] = ["mnuRptStock"];
+export const HIDDEN_MENU_NAMES: readonly string[] = [
+  "mnuRptStock",
+  // Dashboard and its submenu are not shown in the navigation
+  "mnuDashboard",
+  "mnuGeneralDashboard",
+  "mnuSalesDashboard",
+];
 
 export const menuRouteMap: Record<string, string> = {
   /* =========================================================
@@ -128,14 +134,6 @@ Sales-REPORT
   mnuZATCADoxPath: "/ZATCA/Setup/SetZATCADocumentPath",
 
   /* =========================================================
-   DASHBOARD
-========================================================= */
-
-  mnuGeneralDashboard: "/dashboard/general",
-  mnuSalesDashboard: "/dashboard/sales",
-
-
-  /* =========================================================
      FINANCE 
   ========================================================= */
   /* =========================================================
@@ -145,10 +143,13 @@ Sales-REPORT
 
   mnuReceipt: "/Finance/Transaction/Receipt",
   mnuPayment: "/Finance/Transaction/Payment",
-  mnuBeginningBalance: "/Finance/Transaction/BeginningBalance",
+  mnuBeginningBalance: "/Finance/Transaction/GLBeginningBalance",
   mnuJournal: "/Finance/Transaction/journal",
   mnuInvoice: "/Finance/Transaction/Invoice",
   mnuSupplierInvoice: "/Finance/Transaction/SupplierInvoice",
+  mnuSupplierInvoiceCreditNote: "/Finance/Transaction/SupplierCreditNote",
+mnuDebitNote:"/Finance/Transaction/DebitNote",
+  mnuCreditNote: "/Finance/Transaction/CreditNote",
   mnuFinDocPost: "/Finance/Transaction/FinDocPost",
   mnuFinDocPrint: "/Finance/Transaction/FinDocPrint",
   mnuMatching: "/Finance/Transaction/Transaction-matching",
@@ -181,7 +182,10 @@ Sales-REPORT
   mnuRptFinDocList: "/Finance/Reports/RptFinDocList",
   mnuRptIncomeSum: "/Finance/Reports/RptIncomeSum",
   mnuRptDocumentExport: "/Finance/Reports/RptDocumentExport",
-  mnuCustSuppBeginningBalance:"/Finance/CustSuppBeginningBalance",
+  mnuCustSuppBeginningBalance:"/Finance/CSBeginningBalance",
+  mnuCSBeginningBalanceList: "/Finance/Reports/RptCSBeginningBalanceList",
+  mnuRptBalanceConfirmation:"/Finance/Reports/RptBalConfirmationPage",
+  mnuRptAuditJournal:"/Finance/Reports/RptAuditJournalPage",
   // FINANCE - REPORTS - A/R & A/P
 
   mnuRptSOA: "/Finance/Reports/rptSOA",
@@ -239,6 +243,7 @@ Sales-REPORT
   mnuSetDefaultBranch: "/Setting/SetDefaultBranch",
   mnuSetDrAgeingPeriod: "/Setting/SetDrAgeingPeriod",
   mnuSetDatabaseBackupPath: "/Setting/SetDatabaseBackupPath",
+  mnuSetAuditorInfo: "/Settings/SetAuditorInfo",
   mnuChangeLoginYear: "/Setting/ChangeLoginYear",
 
   /* =========================================================

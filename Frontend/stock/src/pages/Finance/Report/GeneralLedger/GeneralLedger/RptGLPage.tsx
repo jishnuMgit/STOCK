@@ -20,7 +20,7 @@ import {
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
 import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
-import { useWindowActiveRef } from "../../../../../components/Mdi/WindowContext";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 
 // General Ledger - laid out with the common template of the report forms (components/common/ReportFilters.tsx), like every
 // other report page. The Print Preview, the lookups and the request sent to the server are as they were.
@@ -30,7 +30,7 @@ dayjs.extend(customParseFormat);
 type Option = { value: string; label: string };
 
 const DATE_FORMAT = "DD-MM-YYYY";
-const TODAY = dayjs().format(DATE_FORMAT);
+const TODAY = getLoginYearDate("-");
 
 const API = `${import.meta.env.VITE_API_URL}/RptGL`;
 
@@ -367,7 +367,7 @@ const RptGLPage: React.FC<RptGLPageProps> = ({ onClose }) => {
   return (
     // "Generated Entries" is longer than the usual 150 px label column: the whole form gets a 168 px one (every panel and
     // label ends at the same place), so all its boxes still line up
-    <div className="w-full min-h-full bg-white flex justify-center items-start">
+    <div className="w-full min-h-full flex justify-center items-start">
 <div className="w-219">
     <ReportForm
       title="General Ledger"

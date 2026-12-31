@@ -379,13 +379,13 @@ const SetDefaultBranchPage: React.FC = () => {
 
   // nothing is drawn until the first load is complete, as on Set Document No. and Menu Permission (see firstLoadDone)
   if (!firstLoadDone) {
-    return <div className="min-h-full w-full bg-white" />;
+    return <div className="min-h-full w-full" />;
   }
 
   return (
     <div
       onKeyDown={handlePageKeyDown}
-      className="flex min-h-full w-full items-start justify-center bg-white pt-6"
+      className="flex min-h-full w-full items-start justify-center pt-6"
     >
       {/* the scroll bar of the page is not shown on this screen (the page still scrolls with the mouse wheel and the keys) */}
       <style>{`

@@ -171,7 +171,7 @@ const emptyFormData: CompanyFormData = {
 };
 
 // dbo.tblmenu fmenuid for the Set Company Info page.
-const MENU_ID = "9199";
+const MENU_ID = "9116";
 
 const SetCompanyInfo = () => {
   const handleEnterAsTab = useEnterAsTab();
@@ -375,9 +375,11 @@ const SetCompanyInfo = () => {
         `${import.meta.env.VITE_API_URL}/CompanyInfo/saveCompanyDetails`,
         {
           method: "POST",
+          credentials: "include", // the server checks the session
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             lkpCoName,
+            PstrYear: localStorage.getItem("PstrYear"), // for the user audit
             PstrUserID,
             dtpServerDate,
             ...formData,
@@ -432,7 +434,7 @@ const SetCompanyInfo = () => {
   return (
     <div
       onKeyDown={handleEnterAsTab}
-      className="pt-6 flex min-h-screen w-full items-start justify-center bg-white"
+      className="pt-6 flex min-h-screen w-full items-start justify-center"
     >
       {messageDialog}
       <div className="w-[870px] overflow-hidden border border-slate-400 bg-white shadow-sm">

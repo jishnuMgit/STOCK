@@ -109,7 +109,8 @@ const countSkipped = async (client: PoolClient, p: {
    all in ONE transaction, or nothing changes.
    rdgPost  "ID" By Document No.   "Date" By Document Date   "BG" Beginning Balance
    lkpDocument  "" = all the documents (By Document Date only); "BG" for the Beginning Balance
-   -> the number of documents posted, and how many of the range were posted already (skipped)
+   -> the number of documents posted, how many of the range were posted already (skipped), and the posted documents
+      as <type>/<Document No.> (for the user audit)
 --------------------------------------------------------- */
 
 export const postDocuments = async (p: {
@@ -122,7 +123,7 @@ export const postDocuments = async (p: {
   txtToDocNo: string;
   dtpFromDate: string | null;
   dtpToDate: string | null;
-}): Promise<{ posted: number; skipped: number }> => {
+}): Promise<{ posted: number; skipped: number; documents: string[] }> => {
   const client: PoolClient = await pool.connect();
 
   try {
@@ -167,6 +168,7 @@ export const postDocuments = async (p: {
 
     // 2. post them, one by one
     let txtPostedCount = 0;
+    const postedDocuments: string[] = [];
 
     for (const document of documents) {
       const { rows } = await client.query(
@@ -182,12 +184,14 @@ export const postDocuments = async (p: {
         [p.PstrCoID, p.PstrYear, p.lkpBranch, text(document.fdoctype), text(document.fdocno)]
       );
 
-      txtPostedCount += Number(rows[0]?.p_intpostedcount ?? 0);
+      const count = Number(rows[0]?.p_intpostedcount ?? 0);
+      txtPostedCount += count;
+      if (count > 0) postedDocuments.push(`${text(document.fdoctype).trim()}/${text(document.fdocno).trim()}`);
     }
 
     await client.query("COMMIT");
 
-    return { posted: txtPostedCount, skipped };
+    return { posted: txtPostedCount, skipped, documents: postedDocuments };
   } catch (error: unknown) {
     await client.query("ROLLBACK").catch(() => undefined);
     throw error;

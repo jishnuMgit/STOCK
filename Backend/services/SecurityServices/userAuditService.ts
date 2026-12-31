@@ -23,14 +23,20 @@ export type UserAuditRow = {
 
 /* =========================================================
    USER LIST (the User ID dropdown - every user, ADMIN included,
-   because the report shows ADMIN's rows too)
+   because the report shows ADMIN's rows too), with the name of each user's Status
 ========================================================= */
 
 export async function getUserAuditUserListService(
   PstrCoID: string
-): Promise<{ fuserid: string }[]> {
+): Promise<{ fuserid: string; fuserstatusname: string | null }[]> {
+  // the Status name as dbo.filluserid gives it (that one leaves ADMIN out)
   const result = await pool.query(
-    `SELECT fuserid FROM dbo.filluserlogin($1)`,
+    `SELECT u.fuserid, s.fpname AS fuserstatusname
+       FROM dbo.tbluserlogin u
+       LEFT JOIN dbo.tbluserparam s
+              ON s.fcoid = u.fcoid AND s.fptype = 'USERST' AND s.fpid = u.fuserstatus
+      WHERE u.fcoid = $1
+      ORDER BY u.fuserid`,
     [PstrCoID]
   );
 
@@ -51,6 +57,32 @@ export async function getUserAuditCompanyNameService(
 
   return String(result.rows[0]?.fconame ?? "").trim();
 }
+
+/* Labels are corrected for the report only; the stored audit rows are not touched.
+   Every note shows "Line :" (not "Lines :"). A C/S Beginning Balance note is shown without its leading "Code : <ID>;"
+   ("Customer/Supplier : <ID>;" on the oldest rows): the ID is already in Document No./Key ID. Its older rows also
+   show "Debit Amt:" / "Credit Amt:" and "Document No. :", as the new ones are saved. */
+export const relabelNote = (note: string | null, screen: string | null): string | null => {
+  if (!note) return note;
+  let text = note
+    .replace("; Lines : ", "; Line : ")
+    .replace(/^(?:Code|Customer\/Supplier) : [^;\n]*; (?=(?:Division : [^;\n]*; )?Line : )/, "");
+  if (screen === "C/S Beginning Balance") {
+    text = text
+      .replace("; Total Debit : ", "; Debit Amt: ")
+      .replace("; Total Credit : ", "; Credit Amt: ")
+      .replace(/\bDoc No : /g, "Document No. : ");
+  }
+  // notes are saved with "Exc. VAT" or "Excl. VAT"; the report shows "Ex. VAT"
+  return text.replace(/; Excl?\. VAT : /g, "; Ex. VAT : ");
+};
+
+export const relabelScreen = (screen: string | null): string | null =>
+  screen === "Set Document No" ? "Set Document No." : screen;
+
+// Finance Year Close: the year is its Document No./Key ID (rows saved earlier have none)
+export const keyIdOf = (row: UserAuditRow): string | null =>
+  row.fscreenname === "Finance Year Close" && !row.fdocno ? row.fyear : row.fdocno;
 
 /* =========================================================
    GET THE REPORT ROWS
@@ -107,7 +139,12 @@ export async function getUserAuditListService(p: {
 
     await client.query("COMMIT");
 
-    return result.rows;
+    return (result.rows as UserAuditRow[]).map((row) => ({
+      ...row,
+      fdocno: keyIdOf(row),
+      fscreenname: relabelScreen(row.fscreenname),
+      fnote: relabelNote(row.fnote, row.fscreenname),
+    }));
   } catch (error: unknown) {
     await client.query("ROLLBACK");
     console.error("getUserAuditListService error:", error);

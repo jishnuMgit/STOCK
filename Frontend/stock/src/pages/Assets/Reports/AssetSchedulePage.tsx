@@ -293,12 +293,12 @@ const ActionButton: React.FC<{
 
 const AssetSchedulePage: React.FC = () => {
   // Branch
-  const [branchMode, setBranchMode] = useState("All Branch");
+  const [branchMode, setBranchMode] = useState("All Branches");
   const [branch, setBranch] = useState<Option | null>(null);
 
   // Cost Center
   const [costCenterMode, setCostCenterMode] =
-    useState("All Cost Center");
+    useState("All Cost Centers");
 
   const [costCenterId, setCostCenterId] =
     useState<Option | null>(null);
@@ -307,7 +307,7 @@ const AssetSchedulePage: React.FC = () => {
     useState<Option | null>(null);
 
   // Asset
-  const [assetMode, setAssetMode] = useState("All Asset");
+  const [assetMode, setAssetMode] = useState("All Assets");
 
   const [assetId, setAssetId] =
     useState<Option | null>(null);
@@ -361,9 +361,9 @@ const AssetSchedulePage: React.FC = () => {
   // ==================================================
 
   return (
-    <div className="pt-6 min-h-screen w-full bg-white px-1 pb-1 sm:px-2 sm:pb-2">
+    <div className="pt-6 min-h-screen w-full px-1 pb-1 sm:px-2 sm:pb-2">
 
-      <main className="mx-auto w-full max-w-170 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
+      <main className="mx-auto w-full max-w-208 overflow-hidden rounded-[3px] border border-[#91a7bb] bg-white shadow-sm">
 
         <Header Name="Asset Schedule" />
 
@@ -389,15 +389,15 @@ const AssetSchedulePage: React.FC = () => {
 
                 <CustomRadio
                   name="rgdBranch"
-                  value="All Branch"
-                  label="All Branch"
-                  checked={branchMode === "All Branch"}
-                  onChange={() => setBranchMode("All Branch")}
+                  value="All Branches"
+                  label="All Branches"
+                  checked={branchMode === "All Branches"}
+                  onChange={() => setBranchMode("All Branches")}
                 />
 
               </RadioPanel>
 
-              <div className="-mt-6">
+              <div className="-mt-7.5">
 
                 {branchMode === "One Branch" && (
                   <div className="w-62.5 max-w-full">
@@ -442,17 +442,17 @@ const AssetSchedulePage: React.FC = () => {
 
                 <CustomRadio
                   name="rgdCostCenter"
-                  value="All Cost Center"
-                  label="All Cost Center"
-                  checked={costCenterMode === "All Cost Center"}
+                  value="All Cost Centers"
+                  label="All Cost Centers"
+                  checked={costCenterMode === "All Cost Centers"}
                   onChange={() =>
-                    setCostCenterMode("All Cost Center")
+                    setCostCenterMode("All Cost Centers")
                   }
                 />
 
               </RadioPanel>
 
-              <div className="min-w-0 -mt-6">
+              <div className="min-w-0 -mt-7.5">
 
                 {costCenterMode === "One Cost Center" && (
                   <CustomLinkedPairSelect
@@ -461,8 +461,8 @@ const AssetSchedulePage: React.FC = () => {
                     options={costCenterPairOptions}
                     firstValue={costCenterId?.value ?? null}
                     secondValue={costCenterName?.value ?? null}
-                    firstHeader="CC ID"
-                    secondHeader="CC Name"
+                    firstHeader="ID"
+                    secondHeader="Cost Center"
                     firstWidth={100}
         secondWidth={336}
                     gap={5}
@@ -517,15 +517,15 @@ const AssetSchedulePage: React.FC = () => {
 
                 <CustomRadio
                   name="rgdAsset"
-                  value="All Asset"
-                  label="All Asset"
-                  checked={assetMode === "All Asset"}
-                  onChange={() => setAssetMode("All Asset")}
+                  value="All Assets"
+                  label="All Assets"
+                  checked={assetMode === "All Assets"}
+                  onChange={() => setAssetMode("All Assets")}
                 />
 
               </RadioPanel>
 
-              <div className="min-w-0 -mt-6">
+              <div className="min-w-0 -mt-7.5">
 
                 {assetMode === "One Asset" && (
                   <CustomLinkedPairSelect
@@ -536,9 +536,8 @@ const AssetSchedulePage: React.FC = () => {
                     secondValue={assetName?.value ?? null}
                     firstHeader="Asset ID"
                     secondHeader="Asset Name"
-                    firstWidth={142}
-                    // 290 px: the Name list (Name | ID) is 190 px wider than its box, and must end inside the window
-                    secondWidth={290}
+                    firstWidth={140}
+      secondWidth={493}
                     gap={5}
                     listLook="receipt"
                     // the ID column of the Name list starts where the Name box ends

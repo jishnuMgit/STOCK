@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import Header from "../../../components/common/Header";
 
 import Select, {
+  components,
+  type MenuProps,
   type StylesConfig,
 } from "react-select";
 
@@ -17,7 +19,7 @@ import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
 import { useAdvanceAfterSelect } from "../../../hooks/useAdvanceAfterSelect";
 import { useInitialFocus } from "../../../hooks/useInitialFocus";
 import ReportPreview from "../../../components/common/ReportPreview";
-import { buildUserAuditPdf } from "../../../components/Security/UserAudit/RptUserAuditPdf";
+import { buildUserAuditPdf, userAuditPageStarts } from "../../../components/Security/UserAudit/RptUserAuditPdf";
 import {
   buildHtml,
   printUserAuditReport,
@@ -34,6 +36,8 @@ import selectComponents, {
 type Option = {
   value: string;
   label: string;
+  // the User ID list only ("All" has none)
+  txtUserStatusName?: string;
 };
 
 // ============================================================
@@ -154,6 +158,58 @@ const selectStyles: StylesConfig<Option, false> = {
 };
 
 // ============================================================
+// USER ID LIST: User ID | Status
+// As on the User Permission screens, Status starts where the box ends: the first
+// column is as wide as the box and the list is wider than the box. The heading sits
+// above the scrolling rows, and the line stays straight beside the scroll bar.
+// 100cqw = the width of the box, whatever it is (the list's holder is exactly that wide).
+// ============================================================
+
+const STATUS_WIDTH = 90;
+// 1px less: the line between the columns lies on the right border of the box
+const USER_COLUMNS = "calc(100cqw - 1px) minmax(0, 1fr)";
+
+const userCells = (userID: string, status: string) => (
+  <div className="grid h-[30px] w-full" style={{ gridTemplateColumns: USER_COLUMNS }}>
+    <span className="flex min-w-0 items-center overflow-hidden whitespace-nowrap px-[8px]">
+      {userID}
+    </span>
+    <span className="flex min-w-0 items-center overflow-hidden whitespace-nowrap border-l border-[#D5DDE5] px-[8px]">
+      {status}
+    </span>
+  </div>
+);
+
+const UserMenu = (props: MenuProps<Option, false>) => (
+  <components.Menu {...props}>
+    <div className="border-b border-[#D5DDE5] bg-[#F3F5F7] font-semibold text-[#334155]">
+      {userCells("User ID", "Status")}
+    </div>
+    {props.children}
+  </components.Menu>
+);
+
+const userSelectStyles: StylesConfig<Option, false> = {
+  ...selectStyles,
+  menu: (base, props) => ({
+    ...selectStyles.menu?.(base, props),
+    width: `calc(100% + ${STATUS_WIDTH}px)`,
+  }),
+  menuPortal: (base, props) => ({
+    ...selectStyles.menuPortal?.(base, props),
+    containerType: "inline-size",
+  }),
+  menuList: (base, props) => ({
+    ...selectStyles.menuList?.(base, props),
+    padding: 0,
+  }),
+  option: (base, state) => ({
+    ...selectStyles.option?.(base, state),
+    padding: 0,
+  }),
+};
+
+// ============================================================
 // COMPONENT
 // ============================================================
 
@@ -184,6 +240,8 @@ const UserAudit: React.FC = () => {
   // (the Excel file is made for the same choice)
   const [preview, setPreview] = useState<{
     report: PrintReport;
+    // where the printed pages start, for the Print Preview
+    pageStarts: number[];
     filters: { lkpUserID: string; lkpAction: string; dtpFromDate: string; dtpToDate: string };
     fileBase: string;
   } | null>(null);
@@ -191,11 +249,11 @@ const UserAudit: React.FC = () => {
 
   // ==========================================================
   // THE DIALOG: user, action, period
-  // both are chosen before Print (the "All" choice counts); empty = "Select..."
+  // both start as "All", when the page opens and after Clear
   // ==========================================================
 
-  const [lkpUserID, setLkpUserID] = useState<string>("");
-  const [lkpAction, setLkpAction] = useState<string>("");
+  const [lkpUserID, setLkpUserID] = useState<string>(ALL_CHOICE);
+  const [lkpAction, setLkpAction] = useState<string>(ALL_CHOICE);
 
   // yyyy-mm-dd (what the server takes); the pickers show dd-mm-yyyy
   const [dtpFromDate, setDtpFromDate] = useState<string>(
@@ -253,10 +311,13 @@ const UserAudit: React.FC = () => {
         }
 
         setUserOptions(
-          (userResult.data || []).map((user: { lkpUserID: string }) => ({
-            value: user.lkpUserID,
-            label: user.lkpUserID,
-          })),
+          (userResult.data || []).map(
+            (user: { lkpUserID: string; txtUserStatusName: string | null }) => ({
+              value: user.lkpUserID,
+              label: user.lkpUserID,
+              txtUserStatusName: user.txtUserStatusName ?? "",
+            }),
+          ),
         );
 
         setActionOptions(
@@ -392,14 +453,19 @@ const UserAudit: React.FC = () => {
       const pad = (value: number) => String(value).padStart(2, "0");
       const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 
+      const report: PrintReport = {
+        txtCompanyName: result.txtCompanyName ?? "",
+        txtReportInfo: result.txtReportInfo ?? "",
+        dtpFromDate,
+        dtpToDate,
+        rows: result.data,
+      };
+      // without them (the PDF could not be made) the preview is one page
+      const pageStarts = await userAuditPageStarts(report).catch(() => []);
+
       setPreview({
-        report: {
-          txtCompanyName: result.txtCompanyName ?? "",
-          txtReportInfo: result.txtReportInfo ?? "",
-          dtpFromDate,
-          dtpToDate,
-          rows: result.data,
-        },
+        report,
+        pageStarts,
         filters,
         fileBase: `UserAudit_${stamp}`,
       });
@@ -451,8 +517,8 @@ const UserAudit: React.FC = () => {
   // ==========================================================
 
   const handleClear = () => {
-    setLkpUserID("");
-    setLkpAction("");
+    setLkpUserID(ALL_CHOICE);
+    setLkpAction(ALL_CHOICE);
     setDtpFromDate(dayjs().startOf("month").format(SQL_DATE));
     setDtpToDate(dayjs().format(SQL_DATE));
 
@@ -486,22 +552,22 @@ const UserAudit: React.FC = () => {
     <>
     <div
       onKeyDown={handlePageKeyDown}
-      className="pt-6 flex min-h-full w-full items-start justify-center bg-white"
+      className="pt-6 flex min-h-full w-full items-start justify-center"
     >
-      <div className="w-[420px] border border-slate-400 bg-white shadow-sm">
+      <div className="w-[366px] border border-slate-400 bg-white shadow-sm">
         <Header Name="User Audit" />
 
         {/* ====================================================
             FORM
         ==================================================== */}
 
-        <div className="p-[12px] m-[12px]">
+        <div className="p-[12px]">
           {/* USER ID  (a user, or All) */}
 
           <section className="mb-[8px] flex items-center gap-2">
             <label
               htmlFor="lkpUserID"
-              className="w-[84px] shrink-0 pr-3 text-right text-[14px] text-gray-600"
+              className="w-[58px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
             >
               User ID :
             </label>
@@ -511,7 +577,12 @@ const UserAudit: React.FC = () => {
               onKeyDown={(event) => advanceOnEnter(event)}
             >
               <Select<Option, false>
-                components={selectComponents}
+                components={{ ...selectComponents, Menu: UserMenu }}
+                formatOptionLabel={(option, { context }) =>
+                  context === "value"
+                    ? option.label
+                    : userCells(option.label, option.txtUserStatusName ?? "")
+                }
                 inputId="lkpUserID"
                 instanceId="lkpUserID"
                 name="lkpUserID"
@@ -526,7 +597,7 @@ const UserAudit: React.FC = () => {
                   // a user chosen: on to Action
                   if (option) advanceAfterPick("lkpUserID");
                 }}
-                styles={selectStyles}
+                styles={userSelectStyles}
                 classNamePrefix="userIdSelect"
                 isClearable={false}
                 isSearchable
@@ -546,7 +617,7 @@ const UserAudit: React.FC = () => {
           <section className="mb-[8px] flex items-center gap-2">
             <label
               htmlFor="lkpAction"
-              className="w-[84px] shrink-0 pr-3 text-right text-[14px] text-gray-600"
+              className="w-[58px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
             >
               Action :
             </label>
@@ -589,7 +660,7 @@ const UserAudit: React.FC = () => {
           <section className="mb-[8px] flex items-center gap-2">
             <label
               htmlFor="dtpFromDate"
-              className="w-[84px] shrink-0 pr-3 text-right text-[14px] text-gray-600"
+              className="w-[58px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
             >
               Period :
             </label>
@@ -647,7 +718,8 @@ const UserAudit: React.FC = () => {
     {preview && (
       <ReportPreview
         showClose={false}
-        html={buildHtml(preview.report)}
+        width="1280" // the wide preview window, as the Audit Journal
+        html={buildHtml(preview.report, preview.pageStarts)}
         fileBase={preview.fileBase}
         onPrint={() => printUserAuditReport(preview.report)}
         buildPdf={() => buildUserAuditPdf(preview.report)}

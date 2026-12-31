@@ -87,7 +87,7 @@ const TD =
 
 // widths are in px; the table and the container size themselves from the sum
 const COLUMNS = [
-  { label: "Cust./Sup. ID", width: 130, align: "text-left" },
+  { label: "Cust./Sup. ID", width: 95, align: "text-left" },
   { label: "Cust./Sup. Name", width: 450, align: "text-left" },
   { label: "VAT Number", width: 130, align: "text-left" },
   { label: "Modify", width: 70, align: "text-center" },
@@ -186,7 +186,7 @@ const MiscCustomerSupplierList: React.FC = () => {
   // ---------------- RENDER ----------------
 
   return (
-    <div className="pt-6 mx-auto flex min-h-screen items-start justify-center bg-white px-4">
+    <div className="pt-6 mx-auto flex min-h-screen items-start justify-center px-4">
       {messageDialog}
       {confirmDialog}
 
@@ -204,7 +204,7 @@ const MiscCustomerSupplierList: React.FC = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by ID or Name"
+              placeholder="Search by ID, Name, or VAT Number"
               className="h-8.5 w-full rounded-[5px] border border-slate-400 bg-white pl-10 pr-4 text-[12px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#8daac5] focus:ring-0"
             />
           </div>

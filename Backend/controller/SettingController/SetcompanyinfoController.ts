@@ -7,6 +7,22 @@ import {
 } from "../../services/SettingServices/setcompanyInfoService.js";
 import { mapKeys, mapRows, companyListKeys, companyDetailKeys } from "../../utils/responseKeys.js";
 import { validateSetCompanyInfo } from "../../validators/SetCompanyInfoValidator.js";
+import type { AuthenticatedRequest } from "../../middleware/authMiddleware.js";
+import { UserAudit } from "../../utils/UserAudit.js";
+
+// User Audit screen name: the menu caption
+const SCREEN_NAME = "Set Company Info";
+
+// the boxes of the screen, as the audit note names them
+const FIELD_LABELS: Record<string, string> = {
+  txtCoName: "Name",
+  txtCoName_AR: "Name (Arabic)",
+  txtCoName_QR: "Name (QR)",
+  txtCoName_Short: "Short Name",
+  txtCoVATNo: "VAT No.",
+  txtCoVATNo_AR: "VAT No. (Arabic)",
+  txtCoStatus: "Status",
+};
 
 /* =========================================================
    GET COMPANY LIST (lkpCoName dropdown)
@@ -106,12 +122,13 @@ export const getCompanyDetails = async (
 ========================================================= */
 
 export const saveCompanyDetails = async (
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response
 ): Promise<Response> => {
   try {
     const {
       lkpCoName,
+      PstrYear,
       PstrUserID,
       txtCoName,
       txtCoName_AR,
@@ -151,6 +168,9 @@ export const saveCompanyDetails = async (
       });
     }
 
+    // what is saved now, for the audit note
+    const stored = await getCompanyInfoService(lkpCoName).catch(() => null);
+
     await updateCompanyInfoService({
       PstrCoID: lkpCoName,
       txtCoName: txtCoName || null,
@@ -163,6 +183,35 @@ export const saveCompanyDetails = async (
       PstrUserID,
       dtpServerDate,
     });
+
+    // USER AUDIT (only after the save has actually succeeded): one row with the boxes that changed, kept under the
+    // login company. There is no document, so no type or number; the user is the logged-in one.
+    try {
+      const before: Record<string, unknown> = stored ? mapKeys(stored, companyDetailKeys) : {};
+      const after: Record<string, unknown> = req.body;
+      const text = (value: unknown) => String(value ?? "").trim();
+
+      const changes = Object.entries(FIELD_LABELS)
+        .filter(([key]) => text(before[key]) !== text(after[key]))
+        .map(([key, label]) => `${label}: ${text(before[key]) || "(none)"} -> ${text(after[key]) || "(none)"}`);
+
+      if (changes.length > 0) {
+        await UserAudit(
+          req.user!.CoID,
+          /^\d{4}$/.test(String(PstrYear)) ? String(PstrYear) : null,
+          null,
+          null,
+          null,
+          SCREEN_NAME,
+          "M",
+          req.user!.userId,
+          `Company Info of company '${lkpCoName}': ${changes.join("; ")}`.slice(0, 2000)
+        );
+      }
+    } catch (auditError: unknown) {
+      // the company is already saved - don't fail the request over an audit-logging problem, just log it
+      console.error("UserAudit error (saveCompanyDetails):", auditError);
+    }
 
     return res.status(200).json({
       success: true,

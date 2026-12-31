@@ -150,6 +150,28 @@ html body .MuiPickersInputBase-root .MuiPickersInputBase-sectionsContainer {
 }
 
 /* =========================================================
+   DATE FIELDS: one left padding for every date box in the app
+   (the Debit Note's). The repeated class and !important win over
+   the different paddings in the pages' own sx styles.
+   ========================================================= */
+html body .MuiPickersInputBase-root.MuiPickersInputBase-root.MuiPickersInputBase-root {
+  padding-left: 4px !important;
+  /* a date box must never scroll: its hidden input is a few px wider than the box, so putting the
+     cursor in it slid the content left and the left border went out of sight ("clip" = no scrolling) */
+  overflow: clip !important;
+}
+
+html body .MuiPickersInputBase-root.MuiPickersInputBase-root .MuiPickersInputBase-sectionsContainer {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+/* the browser's own date inputs */
+html body input[type="date"] {
+  padding-left: 4px !important;
+}
+
+/* =========================================================
    DATE PICKERS: the typed/shown date value renders lighter
    than the text in the app's other inputs. One medium weight
    for every picker's value (size, family, colour untouched).

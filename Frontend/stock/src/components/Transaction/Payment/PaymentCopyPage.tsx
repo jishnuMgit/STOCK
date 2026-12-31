@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
+import { useCopyFlow, type CopyOutcome } from "../../../hooks/useCopyFlow";
+import { validateCopyDocNo, type NextDocNo } from "../../../utils/copyDocNo";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -17,6 +19,8 @@ export interface CopyReceiptValues {
   branchId: string;
   documentNo: string;
   date: string;
+  /* true = the user confirmed replacing an existing document */
+  overwrite?: boolean;
 }
 
 interface PaymentCopyPageProps {
@@ -25,9 +29,11 @@ interface PaymentCopyPageProps {
   defaultDocumentNo: string;
   defaultDate: string;
   /* next number of the selected (target) branch */
-  fetchDocumentNo: (branchId: string) => Promise<string>;
+  fetchDocumentNo: (branchId: string) => Promise<NextDocNo>;
   onClose: () => void;
-  onCopy: (values: CopyReceiptValues) => void | Promise<void>;
+  onCopy: (
+    values: CopyReceiptValues,
+  ) => CopyOutcome | void | Promise<CopyOutcome | void>;
 }
 
 const PaymentCopyPage: React.FC<PaymentCopyPageProps> = ({
@@ -44,6 +50,15 @@ const PaymentCopyPage: React.FC<PaymentCopyPageProps> = ({
   const [date, setDate] = useState(defaultDate);
   const [copying, setCopying] = useState(false);
   const [loadingDocumentNo, setLoadingDocumentNo] = useState(false);
+  const [docNoLen, setDocNoLen] = useState(0);
+  const [docNoDirty, setDocNoDirty] = useState(false);
+  const { run, dialog, confirmingRef } = useCopyFlow<CopyReceiptValues>(
+    onCopy,
+    "Payment Copy",
+  );
+  const docNoError = loadingDocumentNo
+    ? ""
+    : validateCopyDocNo(documentNo, docNoLen, "Payment No.");
   const documentNoRequestRef = useRef(0);
   const documentNoRef = useRef<HTMLInputElement>(null);
 
@@ -59,8 +74,12 @@ const PaymentCopyPage: React.FC<PaymentCopyPageProps> = ({
       setLoadingDocumentNo(true);
 
       try {
-        const next = await fetchDocumentNo(selectedBranchId);
-        if (requestId === documentNoRequestRef.current) setDocumentNo(next);
+        const { docNo: next, docNoLen: nextLen } = await fetchDocumentNo(selectedBranchId);
+        if (requestId === documentNoRequestRef.current) {
+          setDocumentNo(next);
+          setDocNoLen(nextLen);
+          setDocNoDirty(false);
+        }
       } catch (error) {
         if (requestId === documentNoRequestRef.current) {
           console.error("Copy document number API error:", error);
@@ -84,7 +103,7 @@ const PaymentCopyPage: React.FC<PaymentCopyPageProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !confirmingRef.current) onClose();
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -111,15 +130,14 @@ const PaymentCopyPage: React.FC<PaymentCopyPageProps> = ({
     : null;
 
   const handleCopy = async () => {
-    if (!branchId || !documentNo.trim() || !date) return;
+    if (!branchId || !documentNo.trim() || !date || docNoError) {
+      setDocNoDirty(true);
+      return;
+    }
 
     setCopying(true);
     try {
-      await onCopy({
-        branchId,
-        documentNo: documentNo.trim(),
-        date,
-      });
+      await run({ branchId, documentNo: documentNo.trim(), date }, documentNo.trim());
     } finally {
       setCopying(false);
     }
@@ -185,7 +203,11 @@ const PaymentCopyPage: React.FC<PaymentCopyPageProps> = ({
               id="txtCopyToDocNo"
               ref={documentNoRef}
               value={documentNo}
-              readOnly
+              maxLength={docNoLen > 0 ? docNoLen : undefined}
+              onChange={(event) => {
+                setDocNoDirty(true);
+                setDocumentNo(event.target.value);
+              }}
               disabled={copying || loadingDocumentNo}
               className="h-[30px] w-35 rounded border border-gray-300 px-[2px] text-[14px] outline-none focus:border-[#9fdfbc] focus:ring-1 focus:ring-[#9fdfbc]"
               onKeyDown={(event) => {
@@ -196,6 +218,12 @@ const PaymentCopyPage: React.FC<PaymentCopyPageProps> = ({
               }}
               autoFocus
             />
+            {docNoDirty && docNoError && (
+              <>
+                <span />
+                <p className="-mt-1 text-[12px] text-red-600">{docNoError}</p>
+              </>
+            )}
 
             <label className="text-right text-[14px]">Copy To Date :</label>
            <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -343,6 +371,7 @@ const PaymentCopyPage: React.FC<PaymentCopyPageProps> = ({
                 copying ||
                 !branchId ||
                 !documentNo.trim() ||
+                !!docNoError ||
                 !date
               }
               onClick={() => void handleCopy()}
@@ -353,6 +382,7 @@ const PaymentCopyPage: React.FC<PaymentCopyPageProps> = ({
           </div>
         </div>
       </div>
+      {dialog}
     </div>,
     document.body,
   );

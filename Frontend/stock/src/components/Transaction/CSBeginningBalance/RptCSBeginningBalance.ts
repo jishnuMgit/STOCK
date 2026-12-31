@@ -13,7 +13,7 @@ import { documentPrintCss } from "../../common/reportStyle";
 // one line of the report (names = the server's response keys)
 export type PrintRow = {
   txtBranchName: string;
-  txtDocTypeNo: string;
+  txtDocNo: string;
   dtpDate: string | null;
   txtDebit: string;
   txtCredit: string;
@@ -24,6 +24,10 @@ export type PrintReport = {
   txtCoName: string;
   lkpCSAccountID: string;
   lkpCSAccountName: string;
+  // "Customer" or "Supplier": the word before the ID ("Customer/Supplier" when the server sends none)
+  txtCSName?: string;
+  // "<Division ID>  <Division Name>": each division has its own balance ("" = without a division)
+  txtDivision?: string;
   // "<user>  dd/mm/yyyy hh:mm" - bottom right of every page
   txtReportInfo: string;
   // "<user>  dd/mm/yyyy hh:mm" of the save - bottom right of every page, after "Created By :" (the print's own user and time are used when empty)
@@ -31,7 +35,8 @@ export type PrintReport = {
   rows: PrintRow[];
 };
 
-export const REPORT_HEADING = "Beginning Balance";
+// "Customer Beginning Balance" or "Supplier Beginning Balance", by the account's type
+export const reportHeading = (r: { txtCSName?: string }) => `${r.txtCSName || "Customer/Supplier"} Beginning Balance`;
 
 // 1,234.50 (the old {0:#,#0.00})
 export const formatAmount = (value: number) =>
@@ -46,20 +51,26 @@ export const formatDate = (value: string | null | undefined) =>
 
 // spaced as the "Account" line of the General Ledger: two spaces each side of the colon, eight before the name
 export const accountLine = (r: PrintReport) =>
-  `Customer/Supplier  :  ${r.lkpCSAccountID}        ${r.lkpCSAccountName}`;
+  `${r.txtCSName || "Customer/Supplier"}  :  ${r.lkpCSAccountID}        ${r.lkpCSAccountName}${r.txtDivision ? `        Division  :  ${r.txtDivision}` : ""}`;
 
 // the same for the HTML page, where plain spaces would close up (the name can still go on to a second line)
 const accountLineHtml = (r: PrintReport) =>
-  `Customer/Supplier&nbsp; : &nbsp;${esc(r.lkpCSAccountID)}${"&nbsp;".repeat(8)}${esc(r.lkpCSAccountName)}`;
+  `${esc(r.txtCSName || "Customer/Supplier")}&nbsp; : &nbsp;${esc(r.lkpCSAccountID)}${"&nbsp;".repeat(8)}${esc(r.lkpCSAccountName)}${r.txtDivision ? `${"&nbsp;".repeat(8)}Division&nbsp; : &nbsp;${esc(r.txtDivision)}` : ""}`;
 
 export const totalsOf = (rows: PrintRow[]) => ({
   debit: rows.reduce((sum, row) => sum + Number(row.txtDebit), 0),
   credit: rows.reduce((sum, row) => sum + Number(row.txtCredit), 0),
 });
 
+// Balance : Credit minus Debit, no sign - Cr when it is positive, Dr when negative (the same as the screen)
+export const balanceText = (totals: { debit: number; credit: number }) => {
+  const balance = Math.round((totals.credit - totals.debit) * 100) / 100 || 0;
+  return `Balance : ${formatAmount(Math.abs(balance))}${balance > 0 ? " Cr" : balance < 0 ? " Dr" : ""}`;
+};
+
 const rowHtml = (row: PrintRow) => `<tr>
       <td>${esc(row.txtBranchName)}</td>
-      <td class="wrap">${esc(row.txtDocTypeNo)}</td>
+      <td class="wrap">${esc(row.txtDocNo)}</td>
       <td>${esc(formatDate(row.dtpDate))}</td>
       <td class="r">${formatAmount(Number(row.txtDebit))}</td>
       <td class="r">${formatAmount(Number(row.txtCredit))}</td>
@@ -73,7 +84,7 @@ export const buildHtml = (r: PrintReport) => {
 <html>
 <head>
 <meta charset="utf-8" />
-<title>${esc(REPORT_HEADING)}</title>
+<title>${esc(reportHeading(r))}</title>
 <style>${documentPrintCss({
   look: "inter",
   orientation: "portrait",
@@ -99,12 +110,12 @@ export const buildHtml = (r: PrintReport) => {
   </colgroup>
   <thead>
     <tr><td colspan="6" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
-    <tr><td colspan="6" class="head" style="border:0">${esc(REPORT_HEADING)}</td></tr>
+    <tr><td colspan="6" class="head" style="border:0">${esc(reportHeading(r))}</td></tr>
     <tr><td colspan="6" class="pagerow" style="border:0"></td></tr>
     <tr><td colspan="6" class="info" style="border:0">${accountLineHtml(r)}</td></tr>
     <tr>
       <th>Branch</th><th>Document No.</th><th>Date</th>
-      <th class="r">Debit</th><th class="r">Credit</th><th class="desc">Description</th>
+      <th class="r">Debit Amt.</th><th class="r">Credit Amt.</th><th class="desc">Description</th>
     </tr>
   </thead>
   <tbody>
@@ -113,7 +124,7 @@ export const buildHtml = (r: PrintReport) => {
       <td colspan="3" class="r"><b>Total :</b></td>
       <td class="r"><b>${formatAmount(totals.debit)}</b></td>
       <td class="r"><b>${formatAmount(totals.credit)}</b></td>
-      <td></td>
+      <td class="wrap"><b>${balanceText(totals)}</b></td>
     </tr>
   </tbody>
 </table>

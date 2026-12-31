@@ -16,7 +16,7 @@ import {
 } from "../../../common/reportPdf";
 import { REPORT_STYLE } from "../../../common/reportStyle";
 
-import { amount, COL_WIDTHS, type PrintReport } from "./RptPayablesRpt";
+import { amount, COL_WIDTHS, TABLE_SHARE, type PrintReport } from "./RptPayablesRpt";
 
 export const buildPayablesPdf = async (report: PrintReport): Promise<Blob> => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -25,6 +25,9 @@ export const buildPayablesPdf = async (report: PrintReport): Promise<Blob> => {
   const pageW = 210;
   const margin = pdfMargin(25.4);
   const usable = pageW - margin.left - margin.right;
+  // the table is narrower than the page and stands in the middle of it
+  const side = (usable * (1 - TABLE_SHARE)) / 2;
+  const tableMargin = { ...margin, left: margin.left + side, right: margin.right + side };
   const tableTop = stockReportTableTop(margin);
 
   const tot = { halign: "right" as const, fontStyle: "bold" as const };
@@ -49,8 +52,8 @@ export const buildPayablesPdf = async (report: PrintReport): Promise<Blob> => {
   autoTable(doc, {
     theme: "plain",
     startY: tableTop,
-    margin: { top: tableTop, right: margin.right, bottom: margin.bottom, left: margin.left },
-    tableWidth: usable,
+    margin: { top: tableTop, right: tableMargin.right, bottom: margin.bottom, left: tableMargin.left },
+    tableWidth: usable * TABLE_SHARE,
     rowPageBreak: "avoid",
     showHead: "everyPage",
     // the stock look (common/reportPdf.ts, STOCK_DOCUMENT_PDF): the cell space, the thin light lines drawn once
@@ -66,13 +69,13 @@ export const buildPayablesPdf = async (report: PrintReport): Promise<Blob> => {
     ],
     body,
     // company / heading / branch - drawn on every page
-    didDrawPage: () => drawStockReportTitle(doc, pageW, margin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false), // the branch name not bold
+    didDrawPage: () => drawStockReportTitle(doc, pageW, tableMargin, { txtCoName: report.coName, txtHeading: report.heading }, report.branch, look, false), // the branch name not bold
   });
 
   // "Page x of y" on a line of its own under the heading, and "Printed By : ..." at the bottom right of every page
   addStockDocumentPageNumbers(doc, look, {
     right: pageW - margin.right,
-    pageRight: pageW - margin.right - STOCK_DOCUMENT_PDF.shiftLeft,
+    pageRight: pageW - tableMargin.right - STOCK_DOCUMENT_PDF.shiftLeft,
     pageY: margin.top + 20 + REPORT_STYLE.pdf.titleGap,
     bottomY: margin.bottom - 6,
     footer: `Printed By : ${report.reportInfo}`,

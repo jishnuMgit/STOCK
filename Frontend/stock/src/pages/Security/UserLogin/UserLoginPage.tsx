@@ -760,7 +760,7 @@ const UserLogin: React.FC = () => {
               >
                 <th
                   className="
-                    w-[15%]
+                    w-[22%]
                     border-b
                     border-r
                     border-[#b7e8cf]
@@ -778,7 +778,7 @@ const UserLogin: React.FC = () => {
 
                 <th
                   className="
-                    w-[28%]
+                    w-[25%]
                     border-b
                     border-r
                     border-[#b7e8cf]
@@ -849,7 +849,7 @@ const UserLogin: React.FC = () => {
 
                 <th
                   className="
-                    w-[14%]
+                    w-[10%]
                     border-b
                     border-[#b7e8cf]
                     pl-[2px]
@@ -895,7 +895,7 @@ const UserLogin: React.FC = () => {
                             e.target.value.toUpperCase()
                           )
                         }
-                        maxLength={30}
+                        maxLength={25}
                         readOnly={user.txtOriginal_UserID !== ""}
                         autoComplete="off"
                         className={inputClass}

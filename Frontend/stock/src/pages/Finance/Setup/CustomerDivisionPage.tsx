@@ -612,14 +612,14 @@ const CustomerDivisionPage: React.FC = () => {
       `}</style>
       <div
         onKeyDown={handlePageKeyDown}
-        className="pt-6 flex min-h-full w-full items-start justify-center bg-white px-4 pb-4"
+        className="pt-6 flex min-h-full w-full items-start justify-center px-4 pb-4"
       >
         <div className="min-h-fit w-225 max-w-full bg-white p-0">
           <main className="w-full overflow-hidden border border-gray-400 bg-white">
             <Header Name="Customer Division" />
             <section className="p-3">
               {/* Customer */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 -ml-1">
                 <label
                   htmlFor="lkpCsAccountID"
                   className="w-17.5 shrink-0 text-right text-[12px] "
@@ -636,11 +636,9 @@ const CustomerDivisionPage: React.FC = () => {
                     secondValue={lkpCsAccountID}
                     firstHeader="Customer ID"
                     secondHeader="Customer Name"
-                    // the ID box is narrower than on the report pages (160 px, not 190), 5 px between as there; the Name
-                    // box takes the rest of the row, so it ends where the grid ends. Blank while empty
-                    firstWidth={160}
-                    nameListIdColumnWidth={190} // the Customer ID column of the Name list keeps the report width
-                    fluid
+                    // the same boxes as the Customer of Statement of Account: ID 142 px, Name 500 px
+                    firstWidth={142}
+                    secondWidth={500}
                     gap={FILTER_GAP}
                     nameDividerAtBoxEnd // the Name list's ID column starts exactly where the Name box ends
                     menuZIndex={999999}

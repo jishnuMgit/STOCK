@@ -33,7 +33,7 @@ import { filterLabelOrValue } from "../../../../components/BranchSelect/branchSe
 import { SELECT_FONT_FAMILY } from "../../../../components/sharecomponents/selectComponents";
 import Header from "../../../../components/common/Header";
 import { tryGetServerDate } from "../../../../utils/serverDate";
-import { useWindowActiveRef } from "../../../../components/Mdi/WindowContext";
+import { getDocTypeNo } from "../../../../utils/docTypeNo";
 
 // ============================================================
 // STOCK ADJUSTMENT (the old frmADJ)
@@ -94,6 +94,8 @@ const MENU_ID = "020104";
 
 // the title of the question windows
 const SCREEN_TITLE = "Stock Adjustment";
+// the doc type of this screen's rows, for fdoctypeno
+const DOC_TYPE = "ADJ";
 
 // today as yyyy-mm-dd, in the user's own time
 const todayLocal = () => new Date().toLocaleDateString("en-CA");
@@ -1222,6 +1224,8 @@ const StockAdjustmentPage: React.FC = () => {
           txtDocNo: txtDocNo.trim(),
           dtpDate,
           dtpServerDate,
+          // stored as fdoctypeno, as on Receipt
+          txtDocTypeNo: getDocTypeNo(DOC_TYPE, txtDocNo),
           txtNote,
           chkSaved,
           rows: filledRows.map(({ row, index }) => ({
@@ -1768,7 +1772,7 @@ const StockAdjustmentPage: React.FC = () => {
   // ==========================================================
 
   return (
-    <div className="pt-6 flex min-h-full w-full justify-center bg-gray-100 px-3 pb-5">
+    <div className="pt-6 flex min-h-full w-full justify-center px-3 pb-5">
       {/* the right (up / down) scroll bar stays; the bottom one is hidden, Shift + wheel and the touch pad still scroll sideways */}
       <style>{`
         /* the right bar: the grey rounded bar with the arrows (height 0 = no bottom bar) */

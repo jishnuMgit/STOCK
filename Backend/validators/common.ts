@@ -1,4 +1,5 @@
 import pool from "../DB/db.js";
+import { SUPER_USER_ID } from "../utils/superAdmin.js";
 
 /* =========================================================
    COMMON VALIDATION HELPERS
@@ -33,7 +34,7 @@ export const isNullOrEmpty = (value: unknown): boolean =>
 /* ---------------------------------------------------------
    GetUserStatus - is this user active?
 
-   The user ADMIN is always active. Anyone else needs
+   The user ADMIN and the super admin are always active. Anyone else needs
    tbluserlogin.fuserstatus = 'A' (A = active, I = idle); a missing
    row or an empty value counts as idle (same as the old code, and
    as the database's own dbo.getuserstatus).
@@ -47,7 +48,8 @@ export const isUserActive = (userId: string, status: unknown): boolean =>
   userId === "ADMIN" || status === "A";
 
 export const getUserStatus = async (userId: string): Promise<boolean> => {
-  if (userId === "ADMIN") {
+  // the super admin has no row in tbluserlogin
+  if (userId === "ADMIN" || userId === SUPER_USER_ID) {
     return true;
   }
 

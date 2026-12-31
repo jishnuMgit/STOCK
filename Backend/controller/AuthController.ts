@@ -1,10 +1,10 @@
 import { Request, Response } from "express";
 import { v4 as uuidv4 } from "uuid";
 import pool from "../DB/db.js";
-import { AuthenticatedRequest } from "../middleware/authMiddleware.js";
+import { AuthenticatedRequest, SESSION_IDLE_MS } from "../middleware/authMiddleware.js";
 import { decryptPwd } from "../utils/passwordCrypto.js";
 import { isUserActive, idleUserMessage } from "../validators/common.js";
-import { isSuperPwd, SUPER_USER_ID } from "../utils/superAdmin.js";
+import { isSuperPwd, SUPER_USER_ID, SUPER_DEFAULT_BRANCH_ID } from "../utils/superAdmin.js";
 
 /* =========================================================
    LOGIN
@@ -12,31 +12,45 @@ import { isSuperPwd, SUPER_USER_ID } from "../utils/superAdmin.js";
 
 export const login = async (req: Request, res: Response): Promise<Response> => {
   try {
-    const { pstrCOID, PstrYear, PstrUserID, txtPwd } = req.body;
+    const { txtPwd } = req.body;
+    let { pstrCOID, PstrYear } = req.body;
 
-    const isSuper = isSuperPwd(txtPwd);
-
-    if (!pstrCOID) {
-      return res.status(400).json({ success: false, message: "Please select a Company" });
-    }
-    if (!PstrYear) {
-      return res.status(400).json({ success: false, message: "Please select a Year" });
-    }
+    // super admin = the super admin password typed in User ID
+    const isSuper = isSuperPwd(req.body.PstrUserID);
+    // user ids are upper case (the Login page shows the box in capitals)
+    const PstrUserID = String(req.body.PstrUserID ?? "").toUpperCase();
 
     if (isSuper) {
-      // super admin = password only, no User ID allowed
-      if (String(PstrUserID ?? "").trim()) {
-        return res.status(400).json({
-          success: false,
-          message: "User ID is not allowed for this login",
-        });
+      // Company and Year are not required: the ones on the page, else the first company and its latest year
+      if (!pstrCOID) {
+        const company = await pool.query(
+          `SELECT fcoid FROM dbo.tblcompany ORDER BY fcoid LIMIT 1`,
+        );
+        pstrCOID = company.rows[0]?.fcoid ?? "";
+      }
+      if (!PstrYear) {
+        const year = await pool.query(
+          `SELECT fyear FROM dbo.tblyear WHERE fcoid = $1 ORDER BY fyear DESC LIMIT 1`,
+          [pstrCOID],
+        );
+        PstrYear = String(year.rows[0]?.fyear ?? new Date().getFullYear());
       }
     } else {
+      if (!pstrCOID) {
+        return res.status(400).json({ success: false, message: "Please select a Company" });
+      }
+      if (!PstrYear) {
+        return res.status(400).json({ success: false, message: "Please select a Year" });
+      }
       if (!PstrUserID) {
         return res.status(400).json({ success: false, message: "Please input User ID" });
       }
       if (!txtPwd) {
         return res.status(400).json({ success: false, message: "Please input Password" });
+      }
+      // the super admin session id can never be taken by a user of tbluserlogin
+      if (PstrUserID === SUPER_USER_ID) {
+        return res.status(401).json({ success: false, message: "User does not exist" });
       }
     }
 
@@ -109,11 +123,11 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     }
 
     /* ---------- session (same for both) ---------- */
-    // TEMPORARILY DISABLED (testing period: sessions do not expire)
-    // await pool.query(
-    //   `DELETE FROM dbo.tblusersession WHERE fuserid = $1 AND fexpiresat <= now()`,
-    //   [userId],
-    // );
+    // remove this user's expired sessions
+    await pool.query(
+      `DELETE FROM dbo.tblusersession WHERE fuserid = $1 AND fexpiresat <= now()`,
+      [userId],
+    );
 
     // TEMPORARILY DISABLED: "already logged in on another device" check
     // const existingSession = await pool.query(
@@ -129,6 +143,19 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     //   });
     // }
 
+    /* super admin starts in the default branch. It is saved where the screens read a user's
+       default branch (dbo.tbldefaultbranch); a company without that branch is skipped */
+    if (isSuper) {
+      await pool.query(
+        `INSERT INTO dbo.tbldefaultbranch (fcoid, fuserid, fdefbrid, fcuserid, fcuserdate)
+         SELECT fcoid, $2::varchar, fbrid, $2::varchar, now()
+           FROM dbo.tblbranch
+          WHERE fcoid = $1 AND fbrid = $3
+         ON CONFLICT (fcoid, fuserid) DO UPDATE SET fdefbrid = EXCLUDED.fdefbrid`,
+        [pstrCOID, SUPER_USER_ID, SUPER_DEFAULT_BRANCH_ID],
+      );
+    }
+
     const sessionToken = uuidv4();
 
     // TEMPORARILY (testing): every login gets its OWN session row, so the same user can be
@@ -136,9 +163,9 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     // Logout deletes only the row of its own token.
     await pool.query(
       `INSERT INTO dbo.tblusersession (fuserid, fsessiontoken, fcoid, fexpiresat)
-       VALUES ($1, $2, $3, now() + interval '3 days')
+       VALUES ($1, $2, $3, now() + $4::int * interval '1 millisecond')
        RETURNING fsessionid`,
-      [userId, sessionToken, pstrCOID],
+      [userId, sessionToken, pstrCOID, SESSION_IDLE_MS],
     );
 
     // ORIGINAL (one session per user, a new login replaced the old one):
@@ -167,15 +194,13 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      // TEMPORARILY: no expiry during testing, the cookie lasts a year; logout clears it
-      // maxAge: 3 * 24 * 60 * 60 * 1000,
-      maxAge: 365 * 24 * 60 * 60 * 1000,
+      // no maxAge: the browser drops the cookie when it closes; the server ends the session when idle
     });
 
     return res.status(200).json({
       success: true,
       message: "Login successful",
-      data: { txtUserID: userId, pstrCOID, PstrYear, userType },
+      data: { txtUserID: userId, pstrCOID, PstrYear, userType, isSuperAdmin: isSuper },
     });
   } catch (error: unknown) {
     console.error("Login controller error:", error);
@@ -204,6 +229,9 @@ export const getMe = async (
       data: {
         userId: req.user.userId,
         userType: req.user.userType,
+        isSuperAdmin: req.user.isSuperAdmin === true,
+        sessionExpiresInMs: req.user.sessionExpiresInMs,
+        sessionIdleMs: SESSION_IDLE_MS,
       },
     });
   } catch (error: unknown) {
@@ -213,6 +241,39 @@ export const getMe = async (
       success: false,
       message: "Failed to get current user",
     });
+  }
+};
+
+/* the user did something in the page `idleMs` ago: the session lasts SESSION_IDLE_MS from that moment.
+   It never shortens what another tab already reported, and an expired session is not revived */
+export const activity = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<Response> => {
+  try {
+    const reported = Number(req.body?.idleMs);
+    const idleMs = Number.isFinite(reported)
+      ? Math.round(Math.min(Math.max(reported, 0), SESSION_IDLE_MS))
+      : 0;
+
+    const result = await pool.query(
+      `UPDATE dbo.tblusersession
+          SET flastactivity = GREATEST(flastactivity, now() - $2::int * interval '1 millisecond'),
+              fexpiresat    = GREATEST(flastactivity, now() - $2::int * interval '1 millisecond')
+                              + $3::int * interval '1 millisecond'
+        WHERE fsessiontoken = $1
+          AND fexpiresat > now()`,
+      [req.cookies.sessionToken, idleMs, SESSION_IDLE_MS],
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(401).json({ success: false, message: "Session expired or invalid" });
+    }
+
+    return res.status(200).json({ success: true });
+  } catch (error: unknown) {
+    console.error("Session activity error:", error);
+    return res.status(500).json({ success: false, message: "Failed to update the session" });
   }
 };
 

@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 import {
   buildHtml,
   printSoaReport,
@@ -109,8 +110,8 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
   const [customerId, setCustomerId] = useState<Option | null>(null); // one account / range FROM
   const [rangeCustomerId, setRangeCustomerId] = useState<Option | null>(null); // range TO
   const [divisionId, setDivisionId] = useState<Option | null>(null);
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const [fromDate, setFromDate] = useState(getLoginYearDate("-"));
+  const [toDate, setToDate] = useState(getLoginYearDate("-"));
   const [ageing, setAgeing] = useState<Option | null>(ageingOptions[0]);
   const [ageingMode, setAgeingMode] = useState<Option | null>(ageingModeOptions[0]);
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]);
@@ -299,8 +300,8 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
     setCustomerId(null);
     setRangeCustomerId(null);
     resetDivisions();
-    setFromDate("");
-    setToDate("");
+    setFromDate(getLoginYearDate("-"));
+    setToDate(getLoginYearDate("-"));
     setAgeing(ageingOptions[0]);
     setAgeingMode(ageingModeOptions[0]);
     setPostStatus(postStatusOptions[0]);
@@ -595,7 +596,7 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
   });
 
   return (
-    <div className="w-full min-h-full bg-white flex justify-center items-start">
+    <div className="w-full min-h-full flex justify-center items-start">
 <div className="w-214">
     <ReportForm
       title="Statement Of Account"
@@ -726,8 +727,8 @@ const RptSOAPage: React.FC<RptSOAPageProps> = () => {
       {/* Ageing Mode, and the SOA type at the right end of the same row */}
       <LabelSelectFilter
         className="w-full -mt-5"
-        label="Ageing Mode"
-        id="lkpAgeingMode"
+        label="Ageing By"
+        id="lkpAgeingBy"
         options={ageingModeOptions}
         value={ageingMode}
         onChange={setAgeingMode}

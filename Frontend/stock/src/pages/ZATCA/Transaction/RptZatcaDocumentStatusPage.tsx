@@ -210,7 +210,7 @@ const RptZatcaDocumentStatus: React.FC = () => {
   });
 
   return (
-   <div className="w-full  h-full flex justify-center items-start bg-white">
+   <div className="w-full  h-full flex justify-center items-start">
     <div className="w-160 ">
      <ReportForm
       title="ZATCA Submission Status"
@@ -223,6 +223,7 @@ const RptZatcaDocumentStatus: React.FC = () => {
           {preview && (
             <ReportPreview
               showClose={false}
+              width="1280" // the wide preview window (12 columns), as the Audit Journal
               html={buildReportHtml(preview.data)}
               fileBase={preview.fileBase}
               onPrint={() => printZatcaDocumentStatusReport(preview.data)}

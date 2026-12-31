@@ -23,7 +23,7 @@ import {
 } from "../../../../../components/common/ReportFilters";
 import { useMessageModal } from "../../../../../hooks/useMessageModal";
 import { useEnterAsTab } from "../../../../../hooks/useEnterAsTab";
-import { useWindowActiveRef } from "../../../../../components/Mdi/WindowContext";
+import { getLoginYearDate } from "../../../../../utils/loginYearDate";
 
 // Ageing of Receivables, laid out with the common template of the report forms (components/common/ReportFilters.tsx),
 // like every other report page.
@@ -33,7 +33,7 @@ dayjs.extend(customParseFormat);
 type Option = { value: string; label: string };
 
 const DATE_FORMAT = "DD-MM-YYYY";
-const TODAY = dayjs().format(DATE_FORMAT);
+const TODAY = getLoginYearDate("-");
 
 const API = `${import.meta.env.VITE_API_URL}/RptAgeingReceivables`;
 
@@ -106,7 +106,7 @@ const RptAgeingReceivablesPage: React.FC<RptAgeingReceivablesPageProps> = ({ onC
   const [focusRequest, setFocusRequest] = useState(0);
 
   const [asOnDate, setAsOnDate] = useState(TODAY); // dtpAsOnDate
-  const [ageingMode, setAgeingMode] = useState<Option | null>(ageingModeOptions[0]); // lkpAgeingMode
+  const [ageingMode, setAgeingMode] = useState<Option | null>(ageingModeOptions[0]); // lkpAgeingBy
   const [postStatus, setPostStatus] = useState<Option | null>(postStatusOptions[0]); // lkpPostStatus
   const [printZeroBalance, setPrintZeroBalance] = useState<Option | null>(yesNoOptions[1]); // lkpPrint0Balance
   const [balanceType, setBalanceType] = useState("All"); // rdgBalanceType
@@ -299,7 +299,7 @@ const RptAgeingReceivablesPage: React.FC<RptAgeingReceivablesPageProps> = ({ onC
   return (
     // the radio texts ("One GL Account", "Credit Balance Only") are longer than the usual 150 px label column: the whole
     // form gets a 184 px one (every panel and label ends at the same place), so all its boxes still line up
-    <div className="w-full h-full bg-white flex justify-center items-start">
+    <div className="w-full h-full flex justify-center items-start">
 <div className="w-223">
     <ReportForm
       title="Ageing of Receivables"
@@ -360,8 +360,8 @@ const RptAgeingReceivablesPage: React.FC<RptAgeingReceivablesPageProps> = ({ onC
       <DateFilter label="As On Date" id="dtpAsOnDate" value={asOnDate} onChange={setAsOnDate} />
 
       <LabelSelectFilter
-        label="Ageing Mode"
-        id="lkpAgeingMode"
+        label="Ageing By"
+        id="lkpAgeingBy"
         options={ageingModeOptions}
         value={ageingMode}
         onChange={setAgeingMode}
