@@ -105,11 +105,13 @@ import RptVerifyDocAccuracyRouter from "./Tools/RptVerifyDocAccuracyRouter.js";
 import RptDocsAfterYearCloseRouter from "./Tools/RptDocsAfterYearCloseRouter.js";
 import RptAgeingReceivablesRouter from "./Finance/Report/RptAgeingReceivablesRouter.js";
 
+import { authenticate } from "../middleware/authMiddleware.js";
+
 const router = express.Router();
 
 router.use("/RptStockValuation", RptStockValuationRouter);
-router.use("/Receipt", ReceiptRouter);
-router.use("/payment", PaymentRouter);
+router.use("/Receipt", authenticate, ReceiptRouter);
+router.use("/payment", authenticate, PaymentRouter);
 router.use("/journal", JournalRouter);
 router.use("/Match", MatchRouter);
 router.use("/MatchReversal", MatchReversalRouter);
@@ -118,7 +120,7 @@ router.use("/auth", LoginRouter);
 router.use("/companies", CompanyRouter);
 router.use("/years", YearRouter);
 router.use("/CompanyInfo", CompanyInfoRouter);
-router.use("/AuditorInfo", SetAuditorInfoRouter);
+router.use("/AuditorInfo", authenticate, SetAuditorInfoRouter);
 router.use("/DocumentNo", SetDocumentNoRouter);
 router.use("/BranchInfo", SetBranchInfoRouter);
 router.use("/PostingAccount", SetPostingAccountRouter);
@@ -170,16 +172,16 @@ router.use("/CustomerSupplierCountry", CustomerSupplierCountryRouter);
 router.use("/Currency", CurrencyRouter);
 router.use("/supplier", SupplierRouter);
 router.use("/suppliers", SuppliersRouter);
-router.use("/RptChartOfAccount", RptCOARouter);
-router.use("/RptCustomerList", RptCustomerListRouter);
-router.use("/RptSupplierList", RptSupplierListRouter);
-router.use("/RptItemHistory", RptItemHistoryRouter);
+router.use("/RptChartOfAccount", authenticate, RptCOARouter);
+router.use("/RptCustomerList", authenticate, RptCustomerListRouter);
+router.use("/RptSupplierList", authenticate, RptSupplierListRouter);
+router.use("/RptItemHistory", authenticate, RptItemHistoryRouter);
 router.use("/RptItemList", RptItemListRouter);
 router.use("/RptTB", RptTBRouter); // Trial Balance report
-router.use("/RptBS", RptBSRouter); // Balance Sheet report
-router.use("/RptPL", RptPLRouter); // Profit & Loss report
-router.use("/RptSalesPriceList", RptSalesPriceListRouter);
-router.use("/RptSOA", RptSOARouter);
+router.use("/RptBS", authenticate, RptBSRouter); // Balance Sheet report
+router.use("/RptPL", authenticate, RptPLRouter); // Profit & Loss report
+router.use("/RptSalesPriceList", authenticate, RptSalesPriceListRouter);
+router.use("/RptSOA", authenticate, RptSOARouter);
 router.use("/RptStockReport", RptStockReportRouter);
 router.use("/RptStockVerification", RptStockVerificationRouter);
 router.use("/RptStockAgeing", RptStockAgeingRouter);
@@ -195,12 +197,12 @@ router.use("/RptFinYearCloseBal", RptFinYearCloseBalRouter); // Beginning / Year
 router.use("/RptAuditJournal", RptAuditJournalRouter); // Audit Journal report
 router.use("/CustomerDivision", CustomerDivisionRouter); // Customer Division (Finance > Setup)
 router.use("/RptReceivables", RptReceivablesRouter);
-router.use("/RptBalConfirmation", RptBalConfirmationRouter);
+router.use("/RptBalConfirmation", authenticate, RptBalConfirmationRouter);
 router.use("/RptCSBeginningBalanceList", RptCSBeginningBalanceListRouter);
 router.use("/transaction-delete", TransactionDeleteRouter);
 router.use("/RptPayables", RptPayablesRouter);
 router.use("/RptGL", RptGLRouter);
-router.use("/RptGLGroup", RptGLGroupRouter); // General Ledger - Group report
+router.use("/RptGLGroup", authenticate, RptGLGroupRouter); // General Ledger - Group report
 router.use("/zatca-submission", ZATCASubmissionRouter);
 router.use("/zatca-document-status", ZATCADocumentStatusRouter);
 router.use("/zatca-pdfa3-pending", ZATCAPDFA3PendingRouter);
@@ -210,6 +212,6 @@ router.use("/year-close", YearClosRouter);
 router.use("/year-close-status", YearCloseStatusRouter);
 router.use("/RptVerifyDocAccuracy", RptVerifyDocAccuracyRouter); // Utility > Verify Document Accuracy
 router.use("/RptDocsAfterYearClose", RptDocsAfterYearCloseRouter); // Utility > Documents After Year Close
-router.use("/RptAgeingReceivables", RptAgeingReceivablesRouter);
+router.use("/RptAgeingReceivables", authenticate, RptAgeingReceivablesRouter);
 
 export default router;

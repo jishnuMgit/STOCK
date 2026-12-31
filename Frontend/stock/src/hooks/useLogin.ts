@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { openTabSession } from "../utils/tabSession";
 
 interface LoginData {
   pstrCOID: string;
@@ -74,6 +75,8 @@ export const useLogin = () => {
       // if (data.data?.branchId) {
       //   localStorage.setItem("branchId", data.data.branchId);
       // }
+
+      openTabSession();
 
       return data;
     } catch (error: unknown) {
