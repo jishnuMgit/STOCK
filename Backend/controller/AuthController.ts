@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { v4 as uuidv4 } from "uuid";
 import pool from "../DB/db.js";
-import { AuthenticatedRequest, SESSION_MINUTES, SESSION_MS } from "../middleware/authMiddleware.js";
+import { AuthenticatedRequest, SESSION_IDLE_MS } from "../middleware/authMiddleware.js";
 import { decryptPwd } from "../utils/passwordCrypto.js";
 import { isUserActive, idleUserMessage } from "../validators/common.js";
 import { isSuperPwd, SUPER_USER_ID, SUPER_DEFAULT_BRANCH_ID } from "../utils/superAdmin.js";
@@ -163,9 +163,9 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     // Logout deletes only the row of its own token.
     await pool.query(
       `INSERT INTO dbo.tblusersession (fuserid, fsessiontoken, fcoid, fexpiresat)
-       VALUES ($1, $2, $3, now() + $4::int * interval '1 minute')
+       VALUES ($1, $2, $3, now() + $4::int * interval '1 millisecond')
        RETURNING fsessionid`,
-      [userId, sessionToken, pstrCOID, SESSION_MINUTES],
+      [userId, sessionToken, pstrCOID, SESSION_IDLE_MS],
     );
 
     // ORIGINAL (one session per user, a new login replaced the old one):
@@ -194,7 +194,7 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: SESSION_MS,
+      // no maxAge: the browser drops the cookie when it closes; the server ends the session when idle
     });
 
     return res.status(200).json({
@@ -231,6 +231,7 @@ export const getMe = async (
         userType: req.user.userType,
         isSuperAdmin: req.user.isSuperAdmin === true,
         sessionExpiresInMs: req.user.sessionExpiresInMs,
+        sessionIdleMs: SESSION_IDLE_MS,
       },
     });
   } catch (error: unknown) {
@@ -240,6 +241,39 @@ export const getMe = async (
       success: false,
       message: "Failed to get current user",
     });
+  }
+};
+
+/* the user did something in the page `idleMs` ago: the session lasts SESSION_IDLE_MS from that moment.
+   It never shortens what another tab already reported, and an expired session is not revived */
+export const activity = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<Response> => {
+  try {
+    const reported = Number(req.body?.idleMs);
+    const idleMs = Number.isFinite(reported)
+      ? Math.round(Math.min(Math.max(reported, 0), SESSION_IDLE_MS))
+      : 0;
+
+    const result = await pool.query(
+      `UPDATE dbo.tblusersession
+          SET flastactivity = GREATEST(flastactivity, now() - $2::int * interval '1 millisecond'),
+              fexpiresat    = GREATEST(flastactivity, now() - $2::int * interval '1 millisecond')
+                              + $3::int * interval '1 millisecond'
+        WHERE fsessiontoken = $1
+          AND fexpiresat > now()`,
+      [req.cookies.sessionToken, idleMs, SESSION_IDLE_MS],
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(401).json({ success: false, message: "Session expired or invalid" });
+    }
+
+    return res.status(200).json({ success: true });
+  } catch (error: unknown) {
+    console.error("Session activity error:", error);
+    return res.status(500).json({ success: false, message: "Failed to update the session" });
   }
 };
 
