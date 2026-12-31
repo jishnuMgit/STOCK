@@ -4,7 +4,7 @@ import { relabelNote, relabelScreen, type UserAuditRow } from "./userAuditServic
 
 /* =========================================================
    USER TRANSACTION AUDIT REPORT - calls dbo.sp_pageusertransactionaudit
-   Every audit row of one Document No./Key ID (dbo.tbluseraudit.fdoctypeno), shown as on User Audit.
+   Every audit row whose Document No./Key ID (dbo.tbluseraudit.fdoctypeno) has the typed text in it, shown as on User Audit.
    PstrUserID is the logged-in user: the procedure shows an Admin User every user's rows and
    anyone else only their own.
 ========================================================= */
