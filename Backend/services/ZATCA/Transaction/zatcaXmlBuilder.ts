@@ -276,11 +276,15 @@ export function buildInvoiceXml(kind: InvoiceKind, rows: Row[], opts: BuildOptio
   /* ----- additional document references: ICV, PIH, QR ----- */
   const pih = opts.pihEncodeAsBase64 === false ? opts.previousInvoiceHash : b64(opts.previousInvoiceHash);
 
+  // B2C (simplified, type name 02xxxxx): ZATCA checks the signature rules BR-KSA-28/29/30 on EVERY attachment of an
+  // AdditionalDocumentReference, so the empty one the VB put under ICV makes the report fail - it is left out
+  const simplified = str(g("fInvTypeCodeName")).startsWith("02");
+
   const icv = w(
     "cac:AdditionalDocumentReference",
     t("cbc:ID", "ICV") +
       t("cbc:UUID", String(opts.counterValue)) +
-      (spec.icvAttachment
+      (spec.icvAttachment && !simplified
         ? w("cac:Attachment", `<cbc:EmbeddedDocumentBinaryObject mimeCode="text/plain"/>`)
         : "")
   );

@@ -21,6 +21,7 @@
      ZATCA_FATOORA_CMD      optional, full path of the fatoora launcher
 ========================================================= */
 
+import { createHash } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
 import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -97,13 +98,52 @@ const certificateCandidates = (stored: string, pemFirst = false): string[] => {
 // ZATCA answers XSD_ZATCA_INVALID. That element sits in KeyInfo, outside both signed digests
 // (the invoice and xades:SignedProperties), so replacing its text with the plain base64 body
 // leaves the signature, the invoice hash and the QR valid.
+// The SDK also takes the certificate digest (xades:CertDigest) of the text it was given. With the
+// PEM form that includes the BEGIN/END lines, and ZATCA answers "certificate-hashing: Invalid
+// certificate hashing". Both digests are redone the way the SDK makes them from the plain body:
+// base64 of the hex SHA-256, for the certificate and for xades:SignedProperties (written with its
+// namespaces, LF line ends and "/>"). The signature value signs the invoice hash only, so it stays valid.
+const sdkDigest = (s: string): string =>
+  Buffer.from(createHash("sha256").update(s, "utf8").digest("hex"), "utf8").toString("base64");
+
+const signedPropertiesDigest = (element: string): string => {
+  const ds = ' xmlns:ds="http://www.w3.org/2000/09/xmldsig#"';
+  return sdkDigest(
+    element
+      .replace(/\r\n/g, "\n")
+      .replace("<xades:SignedProperties ", '<xades:SignedProperties xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" ')
+      .replace(/<ds:(DigestValue|X509IssuerName|X509SerialNumber)>/g, `<ds:$1${ds}>`)
+      .replace("<ds:DigestMethod ", `<ds:DigestMethod${ds} `)
+      .replace(/\s+\/>/g, "/>")
+  );
+};
+
+export const fixCertificateDigest = (xml: string): string => {
+  const body = /<ds:X509Certificate>([\s\S]*?)<\/ds:X509Certificate>/.exec(xml)?.[1];
+  if (!body) return xml;
+  const digest = sdkDigest(stripCertificate(body));
+  const certDigest = /(<xades:CertDigest>[\s\S]*?<ds:DigestValue>)([^<]*)(<\/ds:DigestValue>)/;
+  const current = certDigest.exec(xml)?.[2];
+  if (current === undefined || current === digest) return xml; // signed from the plain body already
+
+  const fixed = xml.replace(certDigest, (_m, open: string, _v, close: string) => open + digest + close);
+  const properties = /<xades:SignedProperties [\s\S]*?<\/xades:SignedProperties>/.exec(fixed)?.[0];
+  if (!properties) return xml;
+
+  return fixed.replace(
+    /(URI="#xadesSignedProperties">[\s\S]*?<ds:DigestValue>)[^<]*(<\/ds:DigestValue>)/,
+    (_m, open: string, close: string) => open + signedPropertiesDigest(properties) + close
+  );
+};
+
 const cleanEmbeddedCertificate = async (signedPath: string): Promise<void> => {
   const xml = await readFile(signedPath, "utf8");
   const fixed = xml.replace(
     /(<(?:\w+:)?X509Certificate\b[^>]*>)([\s\S]*?)(<\/(?:\w+:)?X509Certificate>)/g,
     (_m: string, open: string, body: string, close: string) => `${open}${stripCertificate(body)}${close}`
   );
-  if (fixed !== xml) await writeFile(signedPath, fixed, "utf8");
+  const result = fixCertificateDigest(fixed);
+  if (result !== xml) await writeFile(signedPath, result, "utf8");
 };
 
 // safe diagnostics: never logs the value itself
