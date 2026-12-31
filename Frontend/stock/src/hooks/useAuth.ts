@@ -6,6 +6,7 @@ interface AuthUser {
   userId: string;
   userType: string;
   isSuperAdmin: boolean;
+  sessionExpiresInMs?: number; // time left in the session when /auth/me answered
 }
 
 export const useAuth = () => {
