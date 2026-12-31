@@ -101,6 +101,7 @@ import DisposalSchedulePage from "../pages/Assets/Reports/DisposalSchedulePage";
 import AssetDisposalPage from "../pages/Assets/Transaction/AssetDisposalPage";
 import DepreciationGenerationPage from "../pages/Assets/Transaction/DepreciationGenerationPage";
 import AssetSettingPage from "../pages/Assets/Setting/AssetSettingPage";
+import SetAssetAccountsPage from "../pages/Assets/Setting/SetAssetAccountsPage";
 import DepreciationBeginningBalancePage from "../pages/Assets/Transaction/DepreciationBeginningBalancePage";
 import DepreciationJournalListPage from "../pages/Assets/Transaction/DepreciationJournalList";
 import ZATCASubmission from "../pages/ZATCA/Transaction/ZATCASubmissionPage";
@@ -310,6 +311,7 @@ const AppRoutes = () => {
 
           <Route path="Assets/Transaction/DepreciationGeneration" element={<DepreciationGenerationPage />} />
           <Route path="Assets/Setting/AssetSetting" element={<AssetSettingPage />} />
+          <Route path="Assets/Setting/SetAssetAccounts" element={<SetAssetAccountsPage />} />
           <Route path="Assets/Transaction/DepreciationBeginningBalance" element={<DepreciationBeginningBalancePage />} />
           <Route path="Assets/Transaction/DepreciationJournalList" element={<DepreciationJournalListPage />} />
 

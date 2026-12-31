@@ -228,6 +228,7 @@ mnuDebitNote:"/Finance/Transaction/DebitNote",
   mnuDisposalSchedule: "/Assets/Reports/DisposalSchedule",
 
   // ASSETS - SETTING
+  mnuSetAssetAccounts: "/Assets/Setting/SetAssetAccounts",
   mnu12Setting: "/Assets/Setting/AssetSetting",
 
   /* =========================================================
