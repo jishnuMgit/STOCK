@@ -173,7 +173,7 @@ const createSelectStyles = (
     ...base,
     height: "34px",
     minWidth: 0,
-    padding: "0 7px 0 2px",
+    padding: "0 7px",
     overflow: "hidden",
   }),
 
@@ -207,8 +207,10 @@ const createSelectStyles = (
     flexShrink: 0,
   }),
 
-  dropdownIndicator: (base) => ({
+  dropdownIndicator: (base, state) => ({
     ...base,
+    // no arrow in a cell that has no data (the cell still opens on a click or a key)
+    visibility: state.hasValue ? "visible" : "hidden",
     // centre the arrow in the 34px row (same line as the text and the X)
     display: "flex",
     alignItems: "center",
@@ -868,7 +870,7 @@ const SetChartOfAccount: React.FC = () => {
     "18px 34px 266px 120px minmax(180px, 1fr) 58px";
 
   const headerCellClass =
-    "flex h-[34px] min-w-0 items-center border-r border-[#bfe8d0] pl-[2px] pr-[7px] text-[14px] text-gray-600";
+    "flex h-[34px] min-w-0 items-center border-r border-[#bfe8d0] px-[7px] text-[14px] text-gray-600";
 
   const cellClass =
     `relative h-[34px] min-w-0 border-r border-[#bfe8d0] p-0 ${cellFocusClass}`;
@@ -929,7 +931,7 @@ const SetChartOfAccount: React.FC = () => {
                 Account Name
               </div>
 
-              <div className="flex h-[34px] min-w-0 items-center pl-[2px] pr-[5px] text-[14px] text-gray-600">
+              <div className="flex h-[34px] min-w-0 items-center pl-[7px] pr-[5px] text-[14px] text-gray-600">
                 G/P/H
               </div>
             </div>
@@ -1185,7 +1187,7 @@ const SetChartOfAccount: React.FC = () => {
                       className="
                         h-full min-w-0 flex-1
                         border-0 bg-transparent
-                        pl-[2px] pr-[7px] text-[13px] text-slate-700
+                        px-[7px] text-[13px] text-slate-700
                         outline-none
                         focus:bg-transparent
                       "

@@ -188,7 +188,7 @@ const UserTransactionAudit: React.FC = () => {
 
       <div
         className="
-          w-[465px]
+          w-[430px]
           border
           border-[#707070]
           bg-white
@@ -213,7 +213,6 @@ const UserTransactionAudit: React.FC = () => {
           <div
             className="
               relative
-              -left-[10px]
               flex
               h-[30px]
               items-center
