@@ -1,5 +1,5 @@
--- Security > User Transaction Audit: every audit row of one Document No./Key ID (dbo.tbluseraudit.fdoctypeno),
--- from all years. Same columns and order as the User Audit report (dbo.sp_pageuseraudit): by user, then by date.
+-- Security > User Transaction Audit: every audit row whose Document No./Key ID (dbo.tbluseraudit.fdoctypeno) has
+-- the typed text in it (JD, INV, 2600008 or the whole number), from all years. Same columns and order as the User Audit report (dbo.sp_pageuseraudit): by user, then by date.
 -- An Admin User sees every user's rows, anyone else only their own.
 CREATE OR REPLACE PROCEDURE dbo.sp_pageusertransactionaudit(
     IN    p_pstrcoid      varchar,
@@ -30,8 +30,8 @@ BEGIN
                ON b.fcoid = a.fcoid
               AND b.fbrid = a.fbrid
         WHERE a.fcoid = p_pstrcoid
-          -- the whole number, capital or small letters
-          AND upper(trim(a.fdoctypeno)) = upper(trim(p_strdocno))
+          -- the typed text anywhere in the number, capital or small letters (strpos: % and _ are ordinary characters)
+          AND strpos(upper(a.fdoctypeno), upper(trim(p_strdocno))) > 0
           AND (dbo.getusertype(p_pstrcoid, p_pstruserid) = 'AU'
                OR a.fcuserid = p_pstruserid)
         ORDER BY

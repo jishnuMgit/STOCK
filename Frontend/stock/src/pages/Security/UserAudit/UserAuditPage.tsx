@@ -495,20 +495,20 @@ const UserAudit: React.FC = () => {
       onKeyDown={handlePageKeyDown}
       className="pt-6 flex min-h-full w-full items-start justify-center"
     >
-      <div className="w-[420px] border border-slate-400 bg-white shadow-sm">
+      <div className="w-[366px] border border-slate-400 bg-white shadow-sm">
         <Header Name="User Audit" />
 
         {/* ====================================================
             FORM
         ==================================================== */}
 
-        <div className="p-[12px] m-[12px]">
+        <div className="p-[12px]">
           {/* USER ID  (a user, or All) */}
 
           <section className="mb-[8px] flex items-center gap-2">
             <label
               htmlFor="lkpUserID"
-              className="w-[72px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
+              className="w-[58px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
             >
               User ID :
             </label>
@@ -553,7 +553,7 @@ const UserAudit: React.FC = () => {
           <section className="mb-[8px] flex items-center gap-2">
             <label
               htmlFor="lkpAction"
-              className="w-[72px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
+              className="w-[58px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
             >
               Action :
             </label>
@@ -596,7 +596,7 @@ const UserAudit: React.FC = () => {
           <section className="mb-[8px] flex items-center gap-2">
             <label
               htmlFor="dtpFromDate"
-              className="w-[72px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
+              className="w-[58px] shrink-0 text-right text-[14px] text-gray-600 whitespace-nowrap"
             >
               Period :
             </label>
