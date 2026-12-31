@@ -156,6 +156,9 @@ html body .MuiPickersInputBase-root .MuiPickersInputBase-sectionsContainer {
    ========================================================= */
 html body .MuiPickersInputBase-root.MuiPickersInputBase-root.MuiPickersInputBase-root {
   padding-left: 4px !important;
+  /* a date box must never scroll: its hidden input is a few px wider than the box, so putting the
+     cursor in it slid the content left and the left border went out of sight ("clip" = no scrolling) */
+  overflow: clip !important;
 }
 
 html body .MuiPickersInputBase-root.MuiPickersInputBase-root .MuiPickersInputBase-sectionsContainer {
