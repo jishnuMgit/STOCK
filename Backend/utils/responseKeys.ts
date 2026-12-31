@@ -419,13 +419,13 @@ export const branchInfoKeys: KeyMap = {
 /* ---------- Settings / SetChartOfAccount ---------- */
 
 export const parameterListKeys: KeyMap = {
-  fname: "lkpParameterName",
-  ftype: "lkpParameterType",
+  fpname: "lkpParameterName",
+  fpid: "lkpParameterType",
 };
 
 export const chartOfAccountKeys: KeyMap = {
   fslno: "txtSlNo",
-  ftype: "lkpParameterType",
+  factypeid: "lkpParameterType",
   fgaccountid: "lkpAccountID",
   fgph: "txtGPH",
 };
