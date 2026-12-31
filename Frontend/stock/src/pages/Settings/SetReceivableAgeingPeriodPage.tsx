@@ -457,7 +457,7 @@ const SetReceivableAgeingPeriod: React.FC = () => {
         className="flex min-h-full w-full items-start justify-center px-4 pb-4 pt-6"
       >
         <div className="w-120 min-w-120 max-w-full border border-gray-400 bg-white">
-          <Header Name="Set Receivable Ageing Period" />
+          <Header Name="Set Ageing Period" />
 
           <div className="px-3.5 pb-3 pt-3">
             {/* Filters */}

@@ -94,7 +94,7 @@ export const getAgeingPeriods = async (coId: string, mode: AgeingMode): Promise<
     `SELECT ffrom, fto
        FROM dbo.tblageingperiod
       WHERE fcoid = $1
-        AND fmoduleid = 'FIN'
+        AND fmoduleid = 'A/R'
         AND fageingtype = $2
       ORDER BY frptcolumnid`,
     [coId, mode],
