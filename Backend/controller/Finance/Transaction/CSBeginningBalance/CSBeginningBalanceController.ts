@@ -52,10 +52,6 @@ const serverError = (res: Response, name: string, message: string, error: unknow
 const noRight = (res: Response, action: string): Response =>
   res.status(403).json({ success: false, message: `You do not have permission to ${action}.`, field: "lkpCSAccountID" });
 
-// the account as the audit note names it: each division has its own balance
-const auditAccount = (lkpCSAccountID: string, lkpDivID: string): string =>
-  lkpDivID ? `${lkpCSAccountID}; Division : ${lkpDivID}` : lkpCSAccountID;
-
 // a document's lines, to tell whether a save changed them
 const signature = (lines: CSBeginningBalanceLine[]) =>
   JSON.stringify(
@@ -77,8 +73,6 @@ const audit = async (
   before: CSBeginningBalanceLine[],
   after: CSBeginningBalanceLine[]
 ) => {
-  const account = auditAccount(lkpCSAccountID, lkpDivID);
-
   for (const docNo of new Set([...before, ...after].map((line) => line.fdocno))) {
     const was = before.filter((line) => line.fdocno === docNo);
     const now = after.filter((line) => line.fdocno === docNo);
@@ -103,7 +97,7 @@ const audit = async (
       done,
       req.user!.userId,
       // with lines still left, the note is the one that names the removed line(s)
-      buildCSBeginningBalanceAuditNote(account, done === "D" && now.length > 0 ? "M" : done, was, now)
+      buildCSBeginningBalanceAuditNote(lkpDivID, done === "D" && now.length > 0 ? "M" : done, was, now)
     );
   }
 };

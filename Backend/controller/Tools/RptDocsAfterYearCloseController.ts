@@ -109,7 +109,7 @@ const prepareReport = async (req: AuthenticatedRequest): Promise<DocsAfterYearCl
 
   const branches = await getDocsAfterYearClose({ PstrCoID, PstrUserID, lkpBranch, lkpYear });
 
-  if (branches.length === 0) throw new ApiError(404, "No documents found");
+  if (branches.length === 0) throw new ApiError(404, "Documents not found");
 
   return {
     txtCoName: await getCompanyName(PstrCoID),

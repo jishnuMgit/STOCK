@@ -126,7 +126,8 @@ export const apply = async (req: Request, res: Response) => {
         if (Number(year) !== loginYear)
             return res.status(400).json({ success: false, message: 'You can close only current year' });
 
-        const problem = methodProblem(await yearCloseService.getClosingSettings(coId), String(brId));
+        const settings = await yearCloseService.getClosingSettings(coId);
+        const problem = methodProblem(settings, String(brId));
         if (problem) return res.status(400).json({ success: false, message: problem });
 
         const isFinal = closingMethod === 'Final';
@@ -140,19 +141,22 @@ export const apply = async (req: Request, res: Response) => {
         if (!ok)
             return res.status(500).json({ success: false, message: 'Year not closed,try again' });
 
-        // User Audit: only after the year is closed. There is no document, so no type or number; the user is the
-        // logged-in one. The year is already closed - an audit problem is only logged.
+        // the Year Closing Method as the screen shows it, for the audit note
+        const methodName = settings.methods.find((m) => m.lkpYearClosingMethod === settings.lkpYearClosingMethod)?.txtYearClosingMethod ?? '';
+
+        // User Audit: only after the year is closed. There is no document, so no type; the year is the
+        // Document No./Key ID. The user is the logged-in one. The year is already closed - an audit problem is only logged.
         try {
             await UserAudit(
                 coId,
                 String(loginYear),
                 String(brId),
                 null,
-                null,
+                String(loginYear),
                 SCREEN_NAME,
                 'S',
                 (req as any).user.userId,
-                `Year ${loginYear} of branch '${brId}' : ${statusText}`
+                `Year ${loginYear} of branch '${brId}' : ${statusText}; Year Closing Method : ${methodName}`
             );
         } catch (auditError: unknown) {
             console.error('UserAudit error (year close):', auditError);

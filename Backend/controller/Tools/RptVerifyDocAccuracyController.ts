@@ -114,7 +114,7 @@ export const getPrintData = async (req: AuthenticatedRequest, res: Response): Pr
       rdgAccuracy,
     });
 
-    if (branches.length === 0) throw new ApiError(404, "No inaccurate documents found");
+    if (branches.length === 0) throw new ApiError(404, "Inaccurate documents not found");
 
     const what =
       rdgAccuracy === "Arithmetic" ? "Verify Document Accuracy In GL" : "Verify Document Posting Accuracy in A/R & A/P";

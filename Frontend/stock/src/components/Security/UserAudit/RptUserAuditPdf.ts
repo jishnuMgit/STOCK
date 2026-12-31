@@ -22,7 +22,10 @@ import { COLUMN_MM, PRINT_SCALE, TABLE_MM, groupByUser, periodHeading, type Prin
 
 const PAGE_W = 297; // A4 landscape, mm
 
-export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
+// the PDF, and where its pages after the first one start: the index of that line, counting the "User ID" lines too
+const drawUserAudit = async (report: PrintReport): Promise<{ doc: jsPDF; pageStarts: number[] }> => {
+  const pageStarts: number[] = [];
+  let lastPage = 1;
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const look = await registerReportPdfFont(doc, "inter"); // the font and the sizes of the look
 
@@ -106,6 +109,11 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
     // a long audit note goes on to the next lines; the text starts at the top of a cell
     styles: { ...table.styles, overflow: "linebreak" as const, valign: "top" as const },
     columnStyles,
+    didDrawCell: (hook) => {
+      if (hook.section !== "body" || hook.pageNumber === lastPage) return;
+      lastPage = hook.pageNumber;
+      pageStarts.push(hook.row.index);
+    },
     head: [
       ["Line", "Year", "Document No./Key ID", "Screen", "Action", "Date", "Note"].map((content, index) => ({
         content,
@@ -127,5 +135,10 @@ export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => {
     footer: `Printed By : ${report.txtReportInfo}`,
   });
 
-  return doc.output("blob");
+  return { doc, pageStarts };
 };
+
+export const buildUserAuditPdf = async (report: PrintReport): Promise<Blob> => (await drawUserAudit(report)).doc.output("blob");
+
+// for the Print Preview: it shows the heading and "Page x of y" again where the printed pages start
+export const userAuditPageStarts = async (report: PrintReport): Promise<number[]> => (await drawUserAudit(report)).pageStarts;

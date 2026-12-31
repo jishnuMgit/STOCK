@@ -13,7 +13,7 @@ import { documentPrintCss } from "../../common/reportStyle";
 // one line of the report (names = the server's response keys)
 export type PrintRow = {
   txtBranchName: string;
-  txtDocTypeNo: string;
+  txtDocNo: string;
   dtpDate: string | null;
   txtDebit: string;
   txtCredit: string;
@@ -35,7 +35,8 @@ export type PrintReport = {
   rows: PrintRow[];
 };
 
-export const REPORT_HEADING = "Customer/Supplier Beginning Balance";
+// "Customer Beginning Balance" or "Supplier Beginning Balance", by the account's type
+export const reportHeading = (r: { txtCSName?: string }) => `${r.txtCSName || "Customer/Supplier"} Beginning Balance`;
 
 // 1,234.50 (the old {0:#,#0.00})
 export const formatAmount = (value: number) =>
@@ -69,7 +70,7 @@ export const balanceText = (totals: { debit: number; credit: number }) => {
 
 const rowHtml = (row: PrintRow) => `<tr>
       <td>${esc(row.txtBranchName)}</td>
-      <td class="wrap">${esc(row.txtDocTypeNo)}</td>
+      <td class="wrap">${esc(row.txtDocNo)}</td>
       <td>${esc(formatDate(row.dtpDate))}</td>
       <td class="r">${formatAmount(Number(row.txtDebit))}</td>
       <td class="r">${formatAmount(Number(row.txtCredit))}</td>
@@ -83,7 +84,7 @@ export const buildHtml = (r: PrintReport) => {
 <html>
 <head>
 <meta charset="utf-8" />
-<title>${esc(REPORT_HEADING)}</title>
+<title>${esc(reportHeading(r))}</title>
 <style>${documentPrintCss({
   look: "inter",
   orientation: "portrait",
@@ -109,7 +110,7 @@ export const buildHtml = (r: PrintReport) => {
   </colgroup>
   <thead>
     <tr><td colspan="6" class="co"   style="border:0">${esc(r.txtCoName)}</td></tr>
-    <tr><td colspan="6" class="head" style="border:0">${esc(REPORT_HEADING)}</td></tr>
+    <tr><td colspan="6" class="head" style="border:0">${esc(reportHeading(r))}</td></tr>
     <tr><td colspan="6" class="pagerow" style="border:0"></td></tr>
     <tr><td colspan="6" class="info" style="border:0">${accountLineHtml(r)}</td></tr>
     <tr>
