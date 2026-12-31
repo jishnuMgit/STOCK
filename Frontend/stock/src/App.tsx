@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { BrowserRouter, useLocation } from "react-router-dom";
 
 import { ToastContainer } from "react-toastify";
@@ -6,6 +7,7 @@ import "react-toastify/dist/ReactToastify.css";
 import NavShell from "./components/NavShell/NavShell";
 import AppRoutes from "./routes/AppRoutes";
 import MessageModalHost from "./components/common/MessageModalHost";
+import { prepareTab } from "./utils/tabSession";
 import "./App.css";
 
 /* =========================================================
@@ -45,6 +47,15 @@ function AppLayout() {
 ========================================================= */
 
 function App() {
+  // a closed tab must not come back logged in: checked before any page or menu loads
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    void prepareTab().then(() => setReady(true));
+  }, []);
+
+  if (!ready) return null;
+
   return (
     <BrowserRouter>
       <AppLayout />

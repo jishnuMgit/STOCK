@@ -1531,7 +1531,7 @@ const SupplierInvoicePage: React.FC = () => {
                       key={i}
                       onFocus={() => setActiveRow(i)}
                       onClick={() => setActiveRow(i)}
-                      className={`group grid ${COLS} h-8 focus-within:bg-[#f1fbf6] ${i === activeRow ? "bg-[#f1fbf6]" : ""}`}
+                      className={`group grid ${COLS} h-8 focus-within:bg-[#f1fbf6] ${i === activeRow ? "bg-[#f1fbf6]" : ""} ${i > 0 ? "[&>div:nth-child(-n+5)_svg]:invisible" : ""}`}
                     >
                       {/* sl # */}
                       <div
@@ -1692,7 +1692,7 @@ const SupplierInvoicePage: React.FC = () => {
               htmlFor="txtDescription"
               className={`${labelCls} md:col-start-1 md:row-start-1 -mt-15 relative -top-px`}
             >
-              Description :
+              GL Description :
             </label>
             {/* spans the Description..Attach columns like Note; the width then stops at the right border of the C.C. ID column:
                 the line grid's right edge is 13px in from the page (mx-3 + border) and the columns right of C.C. ID take

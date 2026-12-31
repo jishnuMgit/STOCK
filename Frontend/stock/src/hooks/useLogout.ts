@@ -1,6 +1,5 @@
 import { useState } from "react";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { closeTabSession, revokeSession } from "../utils/tabSession";
 
 export const useLogout = () => {
   const [loading, setLoading] = useState(false);
@@ -9,10 +8,7 @@ export const useLogout = () => {
     try {
       setLoading(true);
 
-      const response = await fetch(`${API_URL}/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
+      const response = await revokeSession();
 
       const data = await response.json();
 
@@ -20,11 +16,8 @@ export const useLogout = () => {
         throw new Error(data.message || "Logout failed");
       }
 
-      // Remove frontend-only data
-      localStorage.removeItem("PstrUserID");
-      localStorage.removeItem("PstrCoID");
-      localStorage.removeItem("PstrYear");
-      localStorage.removeItem("userType");
+      // Remove frontend-only data and log out the other tabs
+      closeTabSession();
 
       return true;
     } catch (error) {

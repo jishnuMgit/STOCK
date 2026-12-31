@@ -6,6 +6,8 @@ interface AuthUser {
   userId: string;
   userType: string;
   isSuperAdmin: boolean;
+  sessionExpiresInMs?: number; // time left in the session when /auth/me answered
+  sessionIdleMs?: number; // time without activity after which the session ends
 }
 
 export const useAuth = () => {
