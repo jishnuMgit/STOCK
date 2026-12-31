@@ -262,6 +262,7 @@ export const stockAdjustmentFindKeys: KeyMap = {
 
 export const userAuditUserListKeys: KeyMap = {
   fuserid: "lkpUserID",
+  fuserstatusname: "txtUserStatusName",
 };
 
 export const userAuditActionListKeys: KeyMap = {
