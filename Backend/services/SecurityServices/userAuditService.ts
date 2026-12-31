@@ -23,14 +23,20 @@ export type UserAuditRow = {
 
 /* =========================================================
    USER LIST (the User ID dropdown - every user, ADMIN included,
-   because the report shows ADMIN's rows too)
+   because the report shows ADMIN's rows too), with the name of each user's Status
 ========================================================= */
 
 export async function getUserAuditUserListService(
   PstrCoID: string
-): Promise<{ fuserid: string }[]> {
+): Promise<{ fuserid: string; fuserstatusname: string | null }[]> {
+  // the Status name as dbo.filluserid gives it (that one leaves ADMIN out)
   const result = await pool.query(
-    `SELECT fuserid FROM dbo.filluserlogin($1)`,
+    `SELECT u.fuserid, s.fpname AS fuserstatusname
+       FROM dbo.tbluserlogin u
+       LEFT JOIN dbo.tbluserparam s
+              ON s.fcoid = u.fcoid AND s.fptype = 'USERST' AND s.fpid = u.fuserstatus
+      WHERE u.fcoid = $1
+      ORDER BY u.fuserid`,
     [PstrCoID]
   );
 

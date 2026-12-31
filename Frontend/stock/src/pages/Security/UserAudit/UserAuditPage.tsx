@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import Header from "../../../components/common/Header";
 
 import Select, {
+  components,
+  type MenuProps,
   type StylesConfig,
 } from "react-select";
 
@@ -34,6 +36,8 @@ import selectComponents, {
 type Option = {
   value: string;
   label: string;
+  // the User ID list only ("All" has none)
+  txtUserStatusName?: string;
 };
 
 // ============================================================
@@ -154,6 +158,58 @@ const selectStyles: StylesConfig<Option, false> = {
 };
 
 // ============================================================
+// USER ID LIST: User ID | Status
+// As on the User Permission screens, Status starts where the box ends: the first
+// column is as wide as the box and the list is wider than the box. The heading sits
+// above the scrolling rows, and the line stays straight beside the scroll bar.
+// 100cqw = the width of the box, whatever it is (the list's holder is exactly that wide).
+// ============================================================
+
+const STATUS_WIDTH = 90;
+// 1px less: the line between the columns lies on the right border of the box
+const USER_COLUMNS = "calc(100cqw - 1px) minmax(0, 1fr)";
+
+const userCells = (userID: string, status: string) => (
+  <div className="grid h-[30px] w-full" style={{ gridTemplateColumns: USER_COLUMNS }}>
+    <span className="flex min-w-0 items-center overflow-hidden whitespace-nowrap px-[8px]">
+      {userID}
+    </span>
+    <span className="flex min-w-0 items-center overflow-hidden whitespace-nowrap border-l border-[#D5DDE5] px-[8px]">
+      {status}
+    </span>
+  </div>
+);
+
+const UserMenu = (props: MenuProps<Option, false>) => (
+  <components.Menu {...props}>
+    <div className="border-b border-[#D5DDE5] bg-[#F3F5F7] font-semibold text-[#334155]">
+      {userCells("User ID", "Status")}
+    </div>
+    {props.children}
+  </components.Menu>
+);
+
+const userSelectStyles: StylesConfig<Option, false> = {
+  ...selectStyles,
+  menu: (base, props) => ({
+    ...selectStyles.menu?.(base, props),
+    width: `calc(100% + ${STATUS_WIDTH}px)`,
+  }),
+  menuPortal: (base, props) => ({
+    ...selectStyles.menuPortal?.(base, props),
+    containerType: "inline-size",
+  }),
+  menuList: (base, props) => ({
+    ...selectStyles.menuList?.(base, props),
+    padding: 0,
+  }),
+  option: (base, state) => ({
+    ...selectStyles.option?.(base, state),
+    padding: 0,
+  }),
+};
+
+// ============================================================
 // COMPONENT
 // ============================================================
 
@@ -255,10 +311,13 @@ const UserAudit: React.FC = () => {
         }
 
         setUserOptions(
-          (userResult.data || []).map((user: { lkpUserID: string }) => ({
-            value: user.lkpUserID,
-            label: user.lkpUserID,
-          })),
+          (userResult.data || []).map(
+            (user: { lkpUserID: string; txtUserStatusName: string | null }) => ({
+              value: user.lkpUserID,
+              label: user.lkpUserID,
+              txtUserStatusName: user.txtUserStatusName ?? "",
+            }),
+          ),
         );
 
         setActionOptions(
@@ -518,7 +577,12 @@ const UserAudit: React.FC = () => {
               onKeyDown={(event) => advanceOnEnter(event)}
             >
               <Select<Option, false>
-                components={selectComponents}
+                components={{ ...selectComponents, Menu: UserMenu }}
+                formatOptionLabel={(option, { context }) =>
+                  context === "value"
+                    ? option.label
+                    : userCells(option.label, option.txtUserStatusName ?? "")
+                }
                 inputId="lkpUserID"
                 instanceId="lkpUserID"
                 name="lkpUserID"
@@ -533,7 +597,7 @@ const UserAudit: React.FC = () => {
                   // a user chosen: on to Action
                   if (option) advanceAfterPick("lkpUserID");
                 }}
-                styles={selectStyles}
+                styles={userSelectStyles}
                 classNamePrefix="userIdSelect"
                 isClearable={false}
                 isSearchable
