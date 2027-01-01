@@ -233,3 +233,66 @@ export const getVATReturn = async (p: VATReturnParams): Promise<VATReturnResult>
     client.release();
   }
 };
+
+/* =========================================================
+   THE SUBMISSION: dbo.sp_rptvatreturnsubmission (Sales and Purchases on one page)
+========================================================= */
+
+export type VATSubmissionParams = Omit<VATReturnParams, "rdgSOrP" | "rdgDetOrSum">;
+
+// one line of the page; the empty line between Sales and Purchases has no amounts
+export type VATSubmissionRow = {
+  txtRowType: string; // ROW, TOTAL, DIFF, BLANK
+  txtDescription: string;
+  txtAmtExVat: number | null;
+  txtVatAmt: number | null;
+};
+
+export const getVATSubmission = async (p: VATSubmissionParams): Promise<VATSubmissionRow[]> => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const cursor = `cur_vatsubmission_${process.pid}_${++cursorSeq}`.toLowerCase();
+
+    await client.query(
+      `
+      CALL dbo.sp_rptvatreturnsubmission(
+        $1::varchar, $2::int, $3::varchar, $4::varchar[],
+        $5::date, $6::date, $7::refcursor
+      )
+      `,
+      [
+        p.PstrCoID, // p_pstrcoid
+        p.rdgBranch, // p_rdgbranch: 0 One Branch, 1 All Branch
+        p.rdgBranch === 0 ? p.lkpBranch : null, // p_lkpbranch
+        p.rdgBranch === 1 ? p.userBranches : null, // p_userbranches
+        p.dtpFromDate, // p_dtpfromdate
+        p.dtpToDate, // p_dtptodate
+        cursor, // p_cursor
+      ]
+    );
+
+    const { rows } = await client.query<DbRow>(`FETCH ALL FROM "${cursor}"`);
+
+    await client.query("COMMIT");
+
+    return rows.map((r) => ({
+      txtRowType: text(r.fstyle),
+      txtDescription: text(r.fdescription),
+      txtAmtExVat: r.famtexvat === null ? null : num(r.famtexvat),
+      txtVatAmt: r.fvatamt === null ? null : num(r.fvatamt),
+    }));
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      /* ignore */
+    }
+
+    throw error;
+  } finally {
+    client.release();
+  }
+};

@@ -3,7 +3,8 @@
 //
 // Print asks the server for the Sales or Purchase report, Detail or Summary (POST /RptVATReturn/print,
 // dbo.sp_rptvatreturnsales / dbo.sp_rptvatreturnpurchase), and opens the Print Preview (Print = the browser's print window, Download = Excel / PDF).
-// Submission is not built yet.
+// Submission (POST /RptVATReturn/submission, dbo.sp_rptvatreturnsubmission) opens the one-page VAT Submission in the same
+// Print Preview; it takes the branch and the period only.
 // The branches: GET /RptVATReturn/lookups.
 //
 //   rdgBranch      One Branch / All Branches (One Branch, with the cursor on the branch, as the other reports)
@@ -38,6 +39,12 @@ import {
   type PrintReport,
 } from "../../../../components/Finance/Report/RptVATReturn/RptVATReturnRpt";
 import { buildVATReturnPdf } from "../../../../components/Finance/Report/RptVATReturn/RptVATReturnPdf";
+import {
+  buildSubmissionHtml,
+  printVATSubmissionReport,
+  type SubmissionReport,
+} from "../../../../components/Finance/Report/RptVATReturn/RptVATSubmissionRpt";
+import { buildVATSubmissionPdf } from "../../../../components/Finance/Report/RptVATReturn/RptVATSubmissionPdf";
 import { CustomRadio, RadioPanel } from "../../../../components/common/ReportFormParts";
 
 dayjs.extend(customParseFormat);
@@ -140,6 +147,13 @@ const RptVATReturnPage: React.FC = () => {
     params: ReturnType<typeof buildVATReturnParams>;
   } | null>(null);
 
+  // the Print Preview of the Submission
+  const [submission, setSubmission] = useState<{
+    report: SubmissionReport;
+    fileBase: string;
+    params: ReturnType<typeof buildVATReturnParams>;
+  } | null>(null);
+
   // what the server takes: the element ids of the page, the radios as their codes
   const buildVATReturnParams = () => ({
     rdgBranch: rdgBranch === "One Branch" ? 0 : 1,
@@ -152,7 +166,7 @@ const RptVATReturnPage: React.FC = () => {
 
   // Print: the server sends the report and the Print Preview opens
   const handlePrint = async () => {
-    if (printing || preview || !validateMe()) return;
+    if (printing || preview || submission || !validateMe()) return;
 
     const params = buildVATReturnParams();
     setPrinting(true);
@@ -183,14 +197,15 @@ const RptVATReturnPage: React.FC = () => {
   };
 
   // the Excel file of the Print Preview, made by the server (null after an error)
-  const fetchExcel = async (): Promise<Blob | null> => {
-    if (!preview) return null;
-
-    const response = await fetch(`${api}/RptVATReturn/excel`, {
+  const fetchExcel = async (
+    path: "excel" | "submissionExcel",
+    params: ReturnType<typeof buildVATReturnParams>,
+  ): Promise<Blob | null> => {
+    const response = await fetch(`${api}/RptVATReturn/${path}`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(preview.params),
+      body: JSON.stringify(params),
     });
 
     // an error comes back as JSON, the file as a blob
@@ -212,10 +227,35 @@ const RptVATReturnPage: React.FC = () => {
   };
 
   // Submission: the one-page VAT Submission (it takes no notice of Sales / Purchase or Detail / Summary)
-  const handleSubmission = () => {
-    if (!validateMe()) return;
+  const handleSubmission = async () => {
+    if (printing || preview || submission || !validateMe()) return;
 
-    notify.info("The Submission report is not built yet.");
+    const params = buildVATReturnParams();
+    setPrinting(true);
+
+    try {
+      const response = await fetch(`${api}/RptVATReturn/submission`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(params),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        notify.warning(result.message || "The VAT Submission could not be printed.");
+        if (result.field) document.getElementById(result.field)?.focus();
+        return;
+      }
+
+      setSubmission({ report: result.report, fileBase: result.fileBase, params });
+    } catch (error: unknown) {
+      console.error("rptVATReturn submission error:", error);
+      notify.error("Cannot connect to the VAT Return API.");
+    } finally {
+      setPrinting(false);
+    }
   };
 
   // Alt+P -> Print
@@ -223,7 +263,11 @@ const RptVATReturnPage: React.FC = () => {
 
   // Ctrl+P -> Print. With the Print Preview open it prints the report that is shown.
   useCtrlShortcuts({
-    p: () => (preview ? printVATReturnReport(preview.report) : void handlePrint()),
+    p: () => {
+      if (preview) printVATReturnReport(preview.report);
+      else if (submission) printVATSubmissionReport(submission.report);
+      else void handlePrint();
+    },
   });
 
   return (
@@ -234,18 +278,28 @@ const RptVATReturnPage: React.FC = () => {
           onKeyDown={handleEnterAsTab}
           cellFocus
           overlay={
-            // the Print Preview (after Print)
-            preview && (
+            // the Print Preview (after Print or Submission)
+            preview ? (
               <ReportPreview
                 showClose={false}
                 html={buildHtml(preview.report)}
                 fileBase={preview.fileBase}
                 onPrint={() => printVATReturnReport(preview.report)}
                 buildPdf={() => buildVATReturnPdf(preview.report)}
-                fetchExcel={fetchExcel}
+                fetchExcel={() => fetchExcel("excel", preview.params)}
                 onClose={() => setPreview(null)}
               />
-            )
+            ) : submission ? (
+              <ReportPreview
+                showClose={false}
+                html={buildSubmissionHtml(submission.report)}
+                fileBase={submission.fileBase}
+                onPrint={() => printVATSubmissionReport(submission.report)}
+                buildPdf={() => buildVATSubmissionPdf(submission.report)}
+                fetchExcel={() => fetchExcel("submissionExcel", submission.params)}
+                onClose={() => setSubmission(null)}
+              />
+            ) : null
           }
         >
           {messageDialog}
@@ -310,7 +364,7 @@ const RptVATReturnPage: React.FC = () => {
           />
 
           <ReportPrintRow onPrint={() => void handlePrint()} disabled={printing}>
-            <button id="btnSubmission" type="button" onClick={handleSubmission} className="btn-style">
+            <button id="btnSubmission" type="button" onClick={() => void handleSubmission()} disabled={printing} className="btn-style">
               Submission
             </button>
           </ReportPrintRow>
