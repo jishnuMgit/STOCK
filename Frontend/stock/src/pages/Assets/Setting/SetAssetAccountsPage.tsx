@@ -1,6 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Header from "../../../components/common/Header";
 import { X } from "lucide-react";
+import { useConfirmModal } from "../../../hooks/useConfirmModal";
+import { useButtonPermissions } from "../../../hooks/useButtonPermissions";
+import { tryGetServerDate } from "../../../utils/serverDate";
 import { useCtrlShortcuts } from "../../../hooks/useCtrlShortcuts";
 import { useEnterAsTab } from "../../../hooks/useEnterAsTab";
 import { useGridCellFocus } from "../../../hooks/useGridCellFocus";
@@ -18,8 +21,6 @@ import selectComponents from "../../../components/sharecomponents/selectComponen
 // TYPES
 // ============================================================
 
-// UI only for now: the screen is not connected to the backend yet.
-
 // one grid row. The account NAME is not stored - both the ID and the
 // Name cells are looked up from lkpAccountID (names can repeat).
 interface AccountSetting {
@@ -27,6 +28,10 @@ interface AccountSetting {
   lkpParameterType: string;
   lkpAccountID: string;
   txtGPH: string;
+  // the type + slno this row had when it was LOADED (null for a new
+  // row) - the backend uses them to know which saved row to update
+  txtOriginalSlNo: number | null;
+  lkpOriginalParameterType: string | null;
 }
 
 interface DropdownOption {
@@ -47,10 +52,6 @@ interface AccountOption {
   lkpGPH: string;
 }
 
-// the dropdown lists stay empty until the backend is added
-const parameterList: ParameterOption[] = [];
-const accountList: AccountOption[] = [];
-
 // ============================================================
 // EMPTY ROW
 // ============================================================
@@ -60,6 +61,8 @@ const blankRow = (txtSlNo: number): AccountSetting => ({
   lkpParameterType: "",
   lkpAccountID: "",
   txtGPH: "",
+  txtOriginalSlNo: null,
+  lkpOriginalParameterType: null,
 });
 
 // ============================================================
@@ -279,14 +282,177 @@ const createSelectStyles = (
 // MAIN COMPONENT
 // ============================================================
 
+// tblmenu: 1203 = mnuSetAssetAccounts ("Set Asset Accounts")
+const MENU_ID = "1203";
+
 const SetAssetAccountsPage: React.FC = () => {
   const [rows, setRows] = useState<AccountSetting[]>([]);
+
+  // what each saved row looked like when the rows were loaded ("<slno>|<parameter>" -> "<parameter>|<account>"): Save says
+  // "There are no changes to save." when no row is new or different and no line number moved
+  const loadedRowsRef = useRef<Record<string, string>>({});
+
+  // bumped by Clear (and after a save) so the saved rows are loaded again
+  const [reloadKey, setReloadKey] = useState<number>(0);
+
+  const perms = useButtonPermissions(MENU_ID);
+  const { confirm, dialog } = useConfirmModal();
+  // the messages (warnings, errors, saved ...) are the common message window, as on the Payment screen - not a toast
   const { notify, dialog: messageDialog } = useMessageModal("Set Asset Accounts");
   const handleEnterAsTab = useEnterAsTab();
   // the cell the cursor is in is outlined
   const { cellFocusClass } = useGridCellFocus();
   // after a dropdown pick (or Enter on a closed one) the cursor goes on
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
+  const [saving, setSaving] = useState<boolean>(false);
+  // the row last clicked or focused - it shows its dropdown arrows
+  const [activeRow, setActiveRow] = useState<number | null>(null);
+
+  const [parameterList, setParameterList] = useState<ParameterOption[]>([]);
+  const [accountList, setAccountList] = useState<AccountOption[]>([]);
+
+  // ==========================================================
+  // LOAD SAVED ROWS (the grid) - tblascoasetting rows of the
+  // logged-in company, via dbo.sp_pagesetassetaccounts mode 'G'.
+  // Runs when the page opens and again after Clear.
+  // ==========================================================
+
+  useEffect(() => {
+    const loadAssetAccounts = async () => {
+      try {
+        const PstrCoID = localStorage.getItem("PstrCoID");
+
+        if (!PstrCoID) {
+          notify.error("getAssetAccounts: no PstrCoID in localStorage");
+          return;
+        }
+
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/SetAssetAccounts/getAssetAccounts?PstrCoID=${PstrCoID}`
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP Error: ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+          notify.error(result.message || "Failed to load asset account setting");
+          return;
+        }
+
+        const loaded = (result.data || []).map(
+          (row: {
+            txtSlNo: number;
+            lkpParameterType: string;
+            lkpAccountID: string | null;
+            txtGPH: string | null;
+          }) => ({
+            txtSlNo: row.txtSlNo,
+            lkpParameterType: row.lkpParameterType,
+            lkpAccountID: row.lkpAccountID ?? "",
+            txtGPH: row.txtGPH ?? "",
+            txtOriginalSlNo: row.txtSlNo,
+            lkpOriginalParameterType: row.lkpParameterType,
+          })
+        );
+
+        loadedRowsRef.current = Object.fromEntries(
+          loaded.map((row: AccountSetting) => [
+            `${row.txtOriginalSlNo}|${row.lkpOriginalParameterType}`,
+            `${row.lkpParameterType}|${row.lkpAccountID}`,
+          ])
+        );
+        setRows(loaded);
+      } catch (error) {
+        console.error("getAssetAccounts error:", error);
+        notify.error("Failed to load asset account setting");
+      }
+    };
+
+    loadAssetAccounts();
+  }, [reloadKey]);
+
+  // ==========================================================
+  // LOAD PARAMETER LIST (Parameter dropdown) - from
+  // dbo.tblasparam (fptype 'ASCOA') for the logged-in company
+  // ==========================================================
+
+  useEffect(() => {
+    const loadParameterList = async () => {
+      try {
+        const PstrCoID = localStorage.getItem("PstrCoID");
+
+        if (!PstrCoID) {
+          notify.error("getParameterList: no PstrCoID in localStorage");
+          return;
+        }
+
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/SetAssetAccounts/getParameterList?PstrCoID=${PstrCoID}`
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP Error: ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+          notify.error(result.message || "Failed to load parameter list");
+          return;
+        }
+
+        setParameterList(result.data || []);
+      } catch (error) {
+        console.error("getParameterList error:", error);
+        notify.error("Failed to load parameter list");
+      }
+    };
+
+    loadParameterList();
+  }, []);
+
+  // ==========================================================
+  // LOAD ACCOUNT LIST (Account ID + Account Name dropdowns) -
+  // from dbo.fillfinaccount for the logged-in company
+  // ==========================================================
+
+  useEffect(() => {
+    const loadAccountList = async () => {
+      try {
+        const PstrCoID = localStorage.getItem("PstrCoID");
+
+        if (!PstrCoID) {
+          notify.error("getAccountList: no PstrCoID in localStorage");
+          return;
+        }
+
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/SetAssetAccounts/getAccountList?PstrCoID=${PstrCoID}`
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP Error: ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+          notify.error(result.message || "Failed to load account list");
+          return;
+        }
+
+        setAccountList(result.data || []);
+      } catch (error) {
+        console.error("getAccountList error:", error);
+        notify.error("Failed to load account list");
+      }
+    };
+
+    loadAccountList();
+  }, []);
 
   // ==========================================================
   // OPTIONS FOR REACT SELECT
@@ -302,7 +468,7 @@ const SetAssetAccountsPage: React.FC = () => {
         label: option.lkpParameterName,
         secondary: option.lkpParameterType,
       })),
-    []
+    [parameterList]
   );
 
   // The parameter header and up to seven 30px rows.
@@ -320,7 +486,7 @@ const SetAssetAccountsPage: React.FC = () => {
         secondary: option.lkpAccountName,
         gph: option.lkpGPH,
       })),
-    []
+    [accountList]
   );
 
   // sorted by account name, like the old form's Account Name list
@@ -334,7 +500,7 @@ const SetAssetAccountsPage: React.FC = () => {
           secondary: option.lkpAccountID,
           gph: option.lkpGPH,
         })),
-    []
+    [accountList]
   );
 
   // ==========================================================
@@ -463,22 +629,221 @@ const SetAssetAccountsPage: React.FC = () => {
   };
 
   // ==========================================================
-  // DELETE ROW (the X button) / SAVE / CLEAR - on screen only
+  // DELETE ROW (the X button)
+  // A row that was never saved just leaves the grid. A saved row asks
+  // "Are you sure..." and is then deleted from the database right away
+  // (mode D1) - same as Set Document No. The other rows keep any
+  // unsaved edits.
   // ==========================================================
 
-  const handleDeleteRow = (row: AccountSetting) => {
-    setRows((previous) => previous.filter((item) => item !== row));
+  // lineNo = the number in the Line column (shown in the question)
+  const handleDeleteRow = async (row: AccountSetting, lineNo: number) => {
+    if (row.txtOriginalSlNo === null || row.lkpOriginalParameterType === null) {
+      setRows((previous) => previous.filter((item) => item !== row));
+      return;
+    }
+
+    const shouldDelete = await confirm({
+      title: "Set Asset Accounts",
+      message: `Do you want to Delete Line ${lineNo}?`,
+      confirmLabel: "Delete",
+      cancelLabel: "Cancel",
+    });
+
+    if (!shouldDelete) {
+      return;
+    }
+
+    const PstrCoID = localStorage.getItem("PstrCoID");
+    const PstrYear = localStorage.getItem("PstrYear");
+    const PstrUserID = localStorage.getItem("PstrUserID");
+
+    if (!PstrCoID || !PstrYear || !PstrUserID) {
+      notify.error("Company ID / Year / User ID not found. Please log in again.");
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/SetAssetAccounts/deleteAssetAccountRow`,
+        {
+          method: "DELETE",
+          credentials: "include", // the server checks the session and the rights
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            PstrCoID,
+            PstrYear,
+            PstrUserID,
+            txtOriginalSlNo: row.txtOriginalSlNo,
+            lkpOriginalParameterType: row.lkpOriginalParameterType,
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        notify.error(result.message || "Could not delete the account setting. Please try again.");
+        return;
+      }
+
+      // the common message of a delete (hooks/useDeleteToast.ts, the same on every screen), then the row leaves the grid
+      notify.success("Deleted Successfully");
+      setRows((previous) => previous.filter((item) => item !== row));
+    } catch (error) {
+      console.error("deleteAssetAccountRow error:", error);
+      notify.error("Cannot connect to Set Asset Accounts API.");
+    }
   };
 
-  const handleSave = () => {
-    notify.info("Saving is not available yet.");
+  // ==========================================================
+  // SAVE
+  // Sends the whole grid. The backend works out which rows are new,
+  // changed or removed (compared with what is saved) and writes them
+  // in one transaction.
+  // ==========================================================
+
+  // The one button, always "Save" (the old form switched its text to "Modify" once
+  // the company had saved rows; here it stays Save, and the right checked is still
+  // Save for a first save, Modify once rows are saved). A row that carries its
+  // original keys came from the database.
+  const hasSavedRows = rows.some((row) => row.txtOriginalSlNo !== null);
+  const actionWord = "Save";
+  const canSaveOrModify = hasSavedRows ? perms.modify : perms.save;
+
+  const handleSave = async () => {
+    if (saving) return;
+
+    if (!canSaveOrModify) {
+      notify.error(`You do not have permission to ${actionWord}.`);
+      return;
+    }
+
+    const PstrCoID = localStorage.getItem("PstrCoID");
+    const PstrYear = localStorage.getItem("PstrYear");
+    const PstrUserID = localStorage.getItem("PstrUserID");
+
+    if (!PstrCoID || !PstrYear || !PstrUserID) {
+      notify.error("Company ID / Year / User ID not found. Please log in again.");
+      return;
+    }
+
+    // rows with something in them, in grid order (blank rows are skipped)
+    const filledRows = rows
+      .map((row, index) => ({ row, rowNo: index + 1 }))
+      .filter(
+        ({ row }) => row.lkpParameterType.trim() || row.lkpAccountID.trim()
+      );
+
+    const seen = new Set<string>();
+
+    for (const { row, rowNo } of filledRows) {
+      if (!row.lkpParameterType.trim() || !row.lkpAccountID.trim()) {
+        notify.error(`Row ${rowNo}: select both a Parameter and an Account.`);
+        document
+          .getElementById(
+            row.lkpParameterType.trim()
+              ? `lkpAccountID-${rowNo - 1}`
+              : `lkpParameterType-${rowNo - 1}`
+          )
+          ?.focus();
+        return;
+      }
+
+      const pair = `${row.lkpParameterType}|${row.lkpAccountID}`.toUpperCase();
+
+      if (seen.has(pair)) {
+        notify.error(`Row ${rowNo}: Duplicate Entry !`);
+        document.getElementById(`lkpAccountID-${rowNo - 1}`)?.focus();
+        return;
+      }
+
+      seen.add(pair);
+    }
+
+    // nothing is new or different from what is saved, and no line moved: nothing to save
+    const somethingToSave = filledRows.some(({ row }, index) =>
+      row.txtOriginalSlNo === null ||
+      row.lkpOriginalParameterType === null ||
+      row.txtOriginalSlNo !== index + 1 ||
+      loadedRowsRef.current[`${row.txtOriginalSlNo}|${row.lkpOriginalParameterType}`] !==
+        `${row.lkpParameterType}|${row.lkpAccountID}`
+    );
+
+    if (!somethingToSave) {
+      notify.info("There are no changes to save.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      // the time of the save: the database server's clock (the common /datetime/server-date), written on every row
+      const dtpServerDate = await tryGetServerDate();
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/SetAssetAccounts/saveAssetAccounts`,
+        {
+          method: "POST",
+          credentials: "include", // the server checks the session and the rights
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            PstrCoID,
+            PstrYear,
+            PstrUserID,
+            dtpServerDate,
+            rows: filledRows.map(({ row, rowNo }, index) => ({
+              txtGridRow: rowNo - 1, // where the row sits in the grid (for the focus)
+              txtSlNo: index + 1,
+              lkpParameterType: row.lkpParameterType,
+              lkpAccountID: row.lkpAccountID,
+              txtGPH: row.txtGPH,
+              txtOriginalSlNo: row.txtOriginalSlNo,
+              lkpOriginalParameterType: row.lkpOriginalParameterType,
+            })),
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        notify.error(
+          result.message ||
+            "Not saved, try again."
+        );
+
+        // the backend validator names the field that failed - same name as
+        // the element id, so the cursor goes straight into it
+        if (result.field) {
+          document.getElementById(result.field)?.focus();
+        }
+
+        return;
+      }
+
+      notify.success("Saved Successfully");
+
+      // load the saved rows again - they now carry their new slno / keys
+      setReloadKey((key) => key + 1);
+    } catch (error) {
+      console.error("saveAssetAccounts error:", error);
+      notify.error("Cannot connect to Set Asset Accounts API.");
+    } finally {
+      setSaving(false);
+    }
   };
+
+  // ==========================================================
+  // CLEAR
+  // ==========================================================
 
   const handleClear = () => {
-    setRows([]);
+    setActiveRow(null);
+    setReloadKey((key) => key + 1);
   };
 
-  // Ctrl+S Save
+  // The key of the Payment screen: Ctrl+S Save
   useCtrlShortcuts({
     s: handleSave,
   });
@@ -597,9 +962,17 @@ const SetAssetAccountsPage: React.FC = () => {
                   (option) => option.value === row.lkpAccountID
                 ) ?? null;
 
+              // the arrows show in the top row, the active row and every row with data
+              const showArrows =
+                index === 0 ||
+                index === activeRow ||
+                Boolean(row.lkpParameterType || row.lkpAccountID);
+
               return (
                 <div
                   key={`asset-account-row-${index}`}
+                  onFocus={() => setActiveRow(index)}
+                  onClick={() => setActiveRow(index)}
                   className="grid border-b border-[#bfe8d0] bg-white text-[13px]"
                   style={{ gridTemplateColumns: columns }}
                 >
@@ -636,8 +1009,7 @@ const SetAssetAccountsPage: React.FC = () => {
                       components={{
                         ...selectComponents,
                         MenuList: ParameterMenuList,
-                        // the arrow shows in the top row only
-                        ...(index > 0 && { DropdownIndicator: () => null }),
+                        ...(!showArrows && { DropdownIndicator: () => null }),
                       }}
                       formatOptionLabel={(option, { context }) =>
                         context === "value" ? (
@@ -704,8 +1076,7 @@ const SetAssetAccountsPage: React.FC = () => {
                       components={{
                         ...selectComponents,
                         MenuList: AccountIdMenuList,
-                        // the arrow shows in the top row only
-                        ...(index > 0 && { DropdownIndicator: () => null }),
+                        ...(!showArrows && { DropdownIndicator: () => null }),
                       }}
                       formatOptionLabel={(option, { context }) =>
                         context === "value" ? (
@@ -768,8 +1139,7 @@ const SetAssetAccountsPage: React.FC = () => {
                       components={{
                         ...selectComponents,
                         MenuList: AccountNameMenuList,
-                        // the arrow shows in the top row only
-                        ...(index > 0 && { DropdownIndicator: () => null }),
+                        ...(!showArrows && { DropdownIndicator: () => null }),
                       }}
                       formatOptionLabel={(option, { context }) =>
                         context === "value" ? (
@@ -840,12 +1210,15 @@ const SetAssetAccountsPage: React.FC = () => {
                         name="btnDeleteRow"
                         type="button"
                         tabIndex={-1}
-                        onClick={() => handleDeleteRow(rows[index])}
+                        onClick={() => handleDeleteRow(rows[index], index + 1)}
+                        disabled={!perms.delete}
                         aria-label={`Delete row ${index + 1}`}
                         className="
                           relative inline-flex h-full w-5 shrink-0
                           items-center justify-center self-stretch rounded
                           text-slate-400 hover:text-red-500
+                          disabled:cursor-not-allowed disabled:opacity-30
+                          disabled:hover:text-slate-400
                         "
                       >
                         <X size={12} />
@@ -865,13 +1238,22 @@ const SetAssetAccountsPage: React.FC = () => {
         <TransactionActions
           className="sticky bottom-0 z-10 flex justify-center gap-3 bg-white pb-[12px] pt-[2px]"
           actions={[
-            { id: "btnSave", label: "Save", underlineIndex: 0, onClick: handleSave },
+            {
+              id: "btnSave",
+              label: actionWord,
+              underlineIndex: 0,
+              onClick: handleSave,
+              disabled: !canSaveOrModify || saving,
+            },
             { id: "btnClear", label: "Clear", onClick: handleClear },
           ]}
         />
       </div>
     </div>
 
+    {/* the "Do you want to delete ?" question - outside the root div so the page's
+        Enter handling does not take the Enter of the buttons */}
+    {dialog}
     {messageDialog}
     </>
   );

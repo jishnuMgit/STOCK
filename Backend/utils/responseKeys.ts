@@ -431,6 +431,13 @@ export const chartOfAccountKeys: KeyMap = {
   fgph: "txtGPH",
 };
 
+export const assetAccountKeys: KeyMap = {
+  fslno: "txtSlNo",
+  factypeid: "lkpParameterType",
+  faccountid: "lkpAccountID",
+  fgph: "txtGPH",
+};
+
 export const finAccountListKeys: KeyMap = {
   faccountid: "lkpAccountID",
   faccountname: "lkpAccountName",
