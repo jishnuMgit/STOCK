@@ -6,11 +6,15 @@ import {
   getBranches,
   getDefaultBranch,
   getVATReturn,
+  getVATSubmission,
   type VATReturnParams,
+  type VATSubmissionParams,
 } from "../../../../services/Finance/Report/VATReturn/rptVATReturnService.js";
 import {
   buildVATReturnWorkbook,
+  buildVATSubmissionWorkbook,
   type VATReturnReport,
+  type VATSubmissionReport,
 } from "../../../../services/Finance/Report/VATReturn/rptVATReturnExcel.js";
 
 // The VAT Return report screen (Finance > Reports > VAT Return), the old "VAT Submission". Sales and Purchase,
@@ -254,5 +258,105 @@ export const getExcel = async (
     return res.status(200).send(buffer);
   } catch (error: unknown) {
     return sendError(res, error, "getExcel");
+  }
+};
+
+/* =========================================================
+   THE SUBMISSION: the branch and the period only (the old one takes no notice of Sales / Purchase or Detail / Summary)
+   POST /RptVATReturn/submission        -> the preview, the printer and the PDF
+   POST /RptVATReturn/submissionExcel   -> the .xlsx file
+========================================================= */
+
+const prepareSubmission = async (
+  req: AuthenticatedRequest
+): Promise<{ report: VATSubmissionReport; fileBase: string }> => {
+  if (!req.user) throw new ApiError(401, "Authentication required");
+
+  const { CoID: PstrCoID, userId: PstrUserID } = req.user;
+  const body = req.body ?? {};
+
+  const rdgBranch = Number(body.rdgBranch);
+  const lkpBranch = String(body.lkpBranch ?? "").trim();
+  const dtpFromDate = String(body.dtpFromDate ?? "").trim();
+  const dtpToDate = String(body.dtpToDate ?? "").trim();
+
+  if (![0, 1].includes(rdgBranch)) throw new ApiError(400, "Please select 'Branch'", "rdgBranch");
+  if (rdgBranch === 0 && lkpBranch === "") throw new ApiError(400, "Please select a 'Branch'", "lkpBranch");
+
+  if (!isRealDate(dtpFromDate)) throw new ApiError(400, "Please select 'From Date'", "dtpFromDate");
+  if (!isRealDate(dtpToDate)) throw new ApiError(400, "Please select 'To Date'", "dtpToDate");
+
+  if (dtpFromDate > dtpToDate) {
+    throw new ApiError(400, "'To Date' should be greater than or equal to 'From Date'", "dtpToDate");
+  }
+
+  if (dtpFromDate.slice(0, 4) !== dtpToDate.slice(0, 4)) {
+    throw new ApiError(400, "'From Date' and 'To Date' should be in the same year", "dtpToDate");
+  }
+
+  const allowed = await getBranches(PstrCoID, PstrUserID);
+  const allowedIds = allowed.map((b) => b.brId);
+
+  if (rdgBranch === 0 && !allowedIds.includes(lkpBranch)) {
+    throw new ApiError(403, "This branch is not allowed", "lkpBranch");
+  }
+
+  const params: VATSubmissionParams = {
+    PstrCoID,
+    rdgBranch: rdgBranch as 0 | 1,
+    lkpBranch,
+    userBranches: allowedIds,
+    dtpFromDate,
+    dtpToDate,
+  };
+
+  const rows = await getVATSubmission(params);
+
+  // nothing but zeros: there is nothing to report
+  if (!rows.some((r) => r.txtAmtExVat || r.txtVatAmt)) throw new ApiError(404, "No records found");
+
+  const period = `${ddmmmyyyy(dtpFromDate)} To ${ddmmmyyyy(dtpToDate)}`;
+
+  return {
+    report: {
+      txtCoName: await getCompanyName(PstrCoID),
+      txtHeading: `VAT Submission For The Period ${period}`,
+      txtBranch:
+        rdgBranch === 0 ? `Branch : ${allowed.find((b) => b.brId === lkpBranch)?.brName || lkpBranch}` : "",
+      txtReportInfo: reportInfo(PstrUserID),
+      rows,
+    },
+    fileBase: `VAT Submission ${ddmmmyyyy(dtpFromDate)} to ${ddmmmyyyy(dtpToDate)}`,
+  };
+};
+
+export const getSubmissionData = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<Response> => {
+  try {
+    const { report, fileBase } = await prepareSubmission(req);
+
+    return res.status(200).json({ success: true, report, fileBase });
+  } catch (error: unknown) {
+    return sendError(res, error, "getSubmissionData");
+  }
+};
+
+export const getSubmissionExcel = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<Response> => {
+  try {
+    const { report, fileBase } = await prepareSubmission(req);
+    const buffer = await buildVATSubmissionWorkbook(report);
+
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename="${fileBase}.xlsx"`);
+    res.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
+
+    return res.status(200).send(buffer);
+  } catch (error: unknown) {
+    return sendError(res, error, "getSubmissionExcel");
   }
 };
