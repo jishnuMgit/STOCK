@@ -305,6 +305,8 @@ const SetAssetAccountsPage: React.FC = () => {
   // after a dropdown pick (or Enter on a closed one) the cursor goes on
   const { advanceAfterPick, advanceOnEnter } = useAdvanceAfterSelect();
   const [saving, setSaving] = useState<boolean>(false);
+  // the row last clicked or focused - it shows its dropdown arrows
+  const [activeRow, setActiveRow] = useState<number | null>(null);
 
   const [parameterList, setParameterList] = useState<ParameterOption[]>([]);
   const [accountList, setAccountList] = useState<AccountOption[]>([]);
@@ -837,6 +839,7 @@ const SetAssetAccountsPage: React.FC = () => {
   // ==========================================================
 
   const handleClear = () => {
+    setActiveRow(null);
     setReloadKey((key) => key + 1);
   };
 
@@ -959,9 +962,17 @@ const SetAssetAccountsPage: React.FC = () => {
                   (option) => option.value === row.lkpAccountID
                 ) ?? null;
 
+              // the arrows show in the top row, the active row and every row with data
+              const showArrows =
+                index === 0 ||
+                index === activeRow ||
+                Boolean(row.lkpParameterType || row.lkpAccountID);
+
               return (
                 <div
                   key={`asset-account-row-${index}`}
+                  onFocus={() => setActiveRow(index)}
+                  onClick={() => setActiveRow(index)}
                   className="grid border-b border-[#bfe8d0] bg-white text-[13px]"
                   style={{ gridTemplateColumns: columns }}
                 >
@@ -998,8 +1009,7 @@ const SetAssetAccountsPage: React.FC = () => {
                       components={{
                         ...selectComponents,
                         MenuList: ParameterMenuList,
-                        // the arrow shows in the top row only
-                        ...(index > 0 && { DropdownIndicator: () => null }),
+                        ...(!showArrows && { DropdownIndicator: () => null }),
                       }}
                       formatOptionLabel={(option, { context }) =>
                         context === "value" ? (
@@ -1066,8 +1076,7 @@ const SetAssetAccountsPage: React.FC = () => {
                       components={{
                         ...selectComponents,
                         MenuList: AccountIdMenuList,
-                        // the arrow shows in the top row only
-                        ...(index > 0 && { DropdownIndicator: () => null }),
+                        ...(!showArrows && { DropdownIndicator: () => null }),
                       }}
                       formatOptionLabel={(option, { context }) =>
                         context === "value" ? (
@@ -1130,8 +1139,7 @@ const SetAssetAccountsPage: React.FC = () => {
                       components={{
                         ...selectComponents,
                         MenuList: AccountNameMenuList,
-                        // the arrow shows in the top row only
-                        ...(index > 0 && { DropdownIndicator: () => null }),
+                        ...(!showArrows && { DropdownIndicator: () => null }),
                       }}
                       formatOptionLabel={(option, { context }) =>
                         context === "value" ? (
