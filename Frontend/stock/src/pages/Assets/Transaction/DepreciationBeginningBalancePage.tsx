@@ -440,7 +440,7 @@ const DepreciationBeginningBalancePage: React.FC = () => {
               secondHeader="Account Name"
               firstWidth={140}
               secondWidth={510}
-              gap={4}
+              gap={5}
               listLook="receipt"
               headerFontSize="12px"
               menuZIndex={99999}
