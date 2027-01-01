@@ -92,7 +92,7 @@ const createMenuList = (
         style={{ gridTemplateColumns: gridColumns }}
       >
         <div
-          className={`flex min-w-0 items-center px-[7px] ${
+          className={`flex min-w-0 items-center px-[4px] ${
             secondHeader ? "border-r border-slate-300" : ""
           }`}
         >
@@ -100,7 +100,7 @@ const createMenuList = (
         </div>
 
         {secondHeader && (
-          <div className="flex min-w-0 items-center px-[7px]">
+          <div className="flex min-w-0 items-center px-[4px]">
             {secondHeader}
           </div>
         )}
@@ -173,7 +173,7 @@ const createSelectStyles = (
     ...base,
     height: "34px",
     minWidth: 0,
-    padding: "0 7px",
+    padding: "0 4px",
     overflow: "hidden",
   }),
 
@@ -870,7 +870,7 @@ const SetChartOfAccount: React.FC = () => {
     "18px 34px 266px 120px minmax(180px, 1fr) 58px";
 
   const headerCellClass =
-    "flex h-[34px] min-w-0 items-center border-r border-[#bfe8d0] px-[7px] text-[14px] text-gray-600";
+    "flex h-[34px] min-w-0 items-center border-r border-[#bfe8d0] px-[4px] text-[14px] text-gray-600";
 
   const cellClass =
     `relative h-[34px] min-w-0 border-r border-[#bfe8d0] p-0 ${cellFocusClass}`;
@@ -931,7 +931,7 @@ const SetChartOfAccount: React.FC = () => {
                 Account Name
               </div>
 
-              <div className="flex h-[34px] min-w-0 items-center pl-[7px] pr-[5px] text-[14px] text-gray-600">
+              <div className="flex h-[34px] min-w-0 items-center pl-[4px] pr-[5px] text-[14px] text-gray-600">
                 G/P/H
               </div>
             </div>
@@ -1015,11 +1015,11 @@ const SetChartOfAccount: React.FC = () => {
                                 "266px minmax(120px, 1fr)",
                             }}
                           >
-                            <span className="flex h-full min-w-0 items-center overflow-hidden whitespace-nowrap border-r border-slate-200 px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden whitespace-nowrap border-r border-slate-200 px-[4px]">
                               {option.label}
                             </span>
 
-                            <span className="flex h-full min-w-0 items-center overflow-hidden text-ellipsis whitespace-nowrap px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden text-ellipsis whitespace-nowrap px-[4px]">
                               {option.secondary}
                             </span>
                           </div>
@@ -1082,11 +1082,11 @@ const SetChartOfAccount: React.FC = () => {
                                 "120px minmax(200px, 1fr)",
                             }}
                           >
-                            <span className="flex h-full min-w-0 items-center overflow-hidden whitespace-nowrap border-r border-slate-200 px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden whitespace-nowrap border-r border-slate-200 px-[4px]">
                               {option.label}
                             </span>
 
-                            <span className="flex h-full min-w-0 items-center overflow-hidden text-ellipsis whitespace-nowrap px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden text-ellipsis whitespace-nowrap px-[4px]">
                               {option.secondary}
                             </span>
                           </div>
@@ -1144,11 +1144,11 @@ const SetChartOfAccount: React.FC = () => {
                                 "minmax(0, 1fr) 120px",
                             }}
                           >
-                            <span className="flex h-full min-w-0 items-center overflow-hidden whitespace-nowrap border-r border-slate-200 px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden whitespace-nowrap border-r border-slate-200 px-[4px]">
                               {option.label}
                             </span>
 
-                            <span className="flex h-full min-w-0 items-center overflow-hidden text-ellipsis whitespace-nowrap px-[7px]">
+                            <span className="flex h-full min-w-0 items-center overflow-hidden text-ellipsis whitespace-nowrap px-[4px]">
                               {option.secondary}
                             </span>
                           </div>
@@ -1187,7 +1187,7 @@ const SetChartOfAccount: React.FC = () => {
                       className="
                         h-full min-w-0 flex-1
                         border-0 bg-transparent
-                        px-[7px] text-[13px] text-slate-700
+                        px-[4px] text-[13px] text-slate-700
                         outline-none
                         focus:bg-transparent
                       "
