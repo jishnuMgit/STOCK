@@ -277,7 +277,8 @@ export const getCustomer = async (req: AuthenticatedRequest, res: Response) => {
       `SELECT *
          FROM dbo.tblaccountcs
         WHERE fcoid = $1
-          AND fcsaccountid = $2`,
+          AND fcsaccountid = $2
+          AND fcs = 'C'`,
       [CoID, csAccountId],
     );
 
