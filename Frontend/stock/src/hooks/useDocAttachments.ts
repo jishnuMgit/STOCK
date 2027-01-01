@@ -25,6 +25,70 @@ const pick = (row: any, ...keys: string[]) => {
     return null;
 };
 
+/* the server takes at most 20 MB per request, and base64 adds a third */
+const MAX_PENDING_MB = 14;
+
+const mimeOf = (fileType: string | null) =>
+    MIME[String(fileType ?? "").toLowerCase()] ?? "application/octet-stream";
+
+/* Files picked before the document has a number. They live only in the page's memory and go to the
+   server with the document's first save, so clearing or leaving the page leaves nothing behind. */
+export const usePendingAttachments = () => {
+    const [pending, setPending] = useState<AttachmentRecord[]>([]);
+
+    /* the popup sends only its added / modified rows: merge them into the list */
+    const keep = (rows: AttachmentSaveRow[]) => {
+        const next = new Map(pending.map((a) => [a.slNo, a]));
+        for (const r of rows) {
+            const slNo = r.originalSlNo ?? r.slNo;
+            if (!r.fileName && !r.note) {
+                next.delete(slNo);
+                continue;
+            }
+            // the server's limits, checked now so that they do not stop the document's save
+            if ((r.note?.length ?? 0) > 100) throw new Error("Note cannot exceed 100 characters.");
+            if ((r.fileName?.length ?? 0) > 100) throw new Error(`File name is too long (max 100): ${r.fileName}`);
+            if ((r.fileType?.length ?? 0) > 5) throw new Error(`File type is too long (max 5): ${r.fileType}`);
+            next.set(slNo, {
+                slNo,
+                note: r.note,
+                fileName: r.fileName,
+                fileType: r.fileType,
+                mimeType: mimeOf(r.fileType),
+                dox: r.dox,
+            });
+        }
+        const list = [...next.values()];
+        const chars = list.reduce((total, a) => total + (a.dox?.length ?? 0), 0);
+        if (chars * 0.75 > MAX_PENDING_MB * 1024 * 1024)
+            throw new Error(
+                `Files attached before saving cannot exceed ${MAX_PENDING_MB} MB in total. Save the document first, then attach the rest.`,
+            );
+        setPending(list);
+    };
+
+    const loadFile = async (slNo: number) => {
+        const a = pending.find((x) => x.slNo === slNo);
+        if (!a?.dox) throw new Error("Unable to load the attachment.");
+        const res = await fetch(`data:${a.mimeType};base64,${a.dox}`);
+        return res.blob();
+    };
+
+    /* the rows of the document's save request */
+    const rows: AttachmentSaveRow[] = pending.map((a, i) => ({
+        slNo: i + 1,
+        note: a.note,
+        fileName: a.fileName,
+        fileType: a.fileType,
+        dox: a.dox,
+        rowState: "added",
+    }));
+
+    const clear = useCallback(() => setPending([]), []);
+
+    return { attachments: pending, rows, keep, loadFile, clear };
+};
+
 export const useDocAttachments = (basePath: string) => {
     const [attachments, setAttachments] = useState<AttachmentRecord[]>([]);
 
@@ -47,7 +111,7 @@ export const useDocAttachments = (basePath: string) => {
                     note: pick(r, "note", "fNote", "fnote"),
                     fileName,
                     fileType,
-                    mimeType: MIME[String(fileType ?? "").toLowerCase()] ?? "application/octet-stream",
+                    mimeType: mimeOf(fileType),
                     dox: null, // fetched on demand via loadFile
                 };
             });

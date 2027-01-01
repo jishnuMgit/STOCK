@@ -2,6 +2,10 @@ import type { PoolClient } from "pg";
 import pool from "../../../../DB/db.js";
 import { UserAudit } from "../../../../utils/UserAudit.js";
 import { ServiceError } from "../SupplierInvoice/SupplierInvoiceService.js";
+import {
+  applyAttachmentRows,
+  AttachmentError,
+} from "../../../../controller/common/AttachementController.js";
 
 /* =========================================================
    SUPPLIER CREDIT NOTE  (old clsSupplierInvoiceRefund / frmSupplierInvoiceRefund)
@@ -57,6 +61,8 @@ export interface SaveInput extends DocKeyInput {
   /** SI Entry No.: the Supplier Invoice being credited (optional) */
   siNo?: string;
   rows: SupplierCreditNoteRowInput[];
+  /** files picked before the first save (mode S only) */
+  attachments?: { note?: string | null; fileName?: string | null; fileType?: string | null; dox?: string | null }[];
 }
 
 /* ---------- helpers ---------- */
@@ -560,6 +566,27 @@ export const saveSupplierCreditNote = async (ctx: Ctx, input: SaveInput) => {
     for (const l of v.lines)
       await callSp(client, { p_str_mode: "SF", ...base, ...lineArgs(l) });
     await callSp(client, { p_str_mode: "SFG", ...base });
+
+    /* files attached before the first save: same transaction, under the final Entry No. */
+    if (input.mode === "S" && input.attachments?.length) {
+      try {
+        await applyAttachmentRows(
+          client,
+          [coId, Number(year), brId, DOC_TYPE, docNo],
+          userId,
+          input.attachments.map((a, i) => ({
+            slNo: i + 1,
+            note: a.note,
+            fileName: a.fileName,
+            fileType: a.fileType,
+            dox: a.dox,
+          })),
+        );
+      } catch (e) {
+        if (e instanceof AttachmentError) throw new ServiceError(400, e.message);
+        throw e;
+      }
+    }
 
     return { docNo, docNoChanged };
   });

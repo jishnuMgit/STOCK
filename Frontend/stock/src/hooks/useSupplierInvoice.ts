@@ -4,6 +4,7 @@ import { apiFetch } from "../utils/session";
 import type { SupplierInvoicePrintData } from "../components/Transaction/SupplierInvoice/SupplierInvoicePrint";
 import { getDocTypeNo } from "../utils/docTypeNo";
 import { getLoginYearDate } from "../utils/loginYearDate";
+import type { AttachmentSaveRow } from "../components/common/AttachPopup";
 
 /* document type of the Supplier Invoice (same as the backend DOC_TYPE) */
 export const SUPPLIER_INVOICE_DOC_TYPE = "SINV";
@@ -62,6 +63,8 @@ export type SaveInvoiceArgs = {
   year: string;
   header: SupplierInvoiceHeader;
   rows: SupplierInvoiceRow[];
+  /* files picked before the first save */
+  attachments?: AttachmentSaveRow[];
 };
 
 export type SaveInvoiceResult = { docNo: string; docNoChanged: boolean };
@@ -272,6 +275,7 @@ const saveInvoice = async (
     supInvNo: header.supInvNo,
     supInvDate: toApiDate(header.supInvDate),
     note: header.note,
+    attachments: args.attachments,
     rows: rows.map((r) => ({
       accountId: r.accountId,
       ccId: r.ccId,

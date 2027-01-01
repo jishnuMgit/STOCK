@@ -2,6 +2,10 @@ import type { PoolClient } from "pg";
 import pool from "../../../../DB/db.js";
 import { UserAudit } from "../../../../utils/UserAudit.js";
 import { applyDocumentPosting } from "../../../../utils/ApplyDocumentPosting.js";
+import {
+  applyAttachmentRows,
+  AttachmentError,
+} from "../../../../controller/common/AttachementController.js";
 
 /* =========================================================
    SUPPLIER INVOICE  (old clsSupplierInvoice / frmSupplierInvoice)
@@ -54,6 +58,8 @@ export interface SaveInput extends DocKeyInput {
   supInvDate: string; // yyyy-mm-dd
   note?: string;
   rows: SupplierInvoiceRowInput[];
+  /** files picked before the first save (mode S only) */
+  attachments?: { note?: string | null; fileName?: string | null; fileType?: string | null; dox?: string | null }[];
 }
 
 export class ServiceError extends Error {
@@ -423,9 +429,9 @@ const validateHeaderAndRows = (input: SaveInput) => {
 
     const description = str(r.description).trim();
     if (!description)
-      throw new ServiceError(400, `Sl.# : ${slNo} - Please input 'Description'`);
+      throw new ServiceError(400, `Sl.# : ${slNo} - Please input 'GL Description'`);
     if (description.length > LEN.glDesc)
-      throw new ServiceError(400, `Sl.# : ${slNo} - 'Description' cannot exceed ${LEN.glDesc} characters`);
+      throw new ServiceError(400, `Sl.# : ${slNo} - 'GL Description' cannot exceed ${LEN.glDesc} characters`);
 
     const excl = round2(Number(exclStr));
     const vatAmt = round2((excl * vatPer) / 100);
@@ -631,6 +637,27 @@ export const saveSupplierInvoice = async (ctx: Ctx, input: SaveInput) => {
     for (const l of v.lines)
       await callSp(client, { pstrmode: "SF", ...base, ...lineArgs(l) });
     await callSp(client, { pstrmode: "SFG", ...base });
+
+    /* files attached before the first save: same transaction, under the final Entry No. */
+    if (input.mode === "S" && input.attachments?.length) {
+      try {
+        await applyAttachmentRows(
+          client,
+          [coId, Number(year), brId, DOC_TYPE, docNo],
+          userId,
+          input.attachments.map((a, i) => ({
+            slNo: i + 1,
+            note: a.note,
+            fileName: a.fileName,
+            fileType: a.fileType,
+            dox: a.dox,
+          })),
+        );
+      } catch (e) {
+        if (e instanceof AttachmentError) throw new ServiceError(400, e.message);
+        throw e;
+      }
+    }
 
     return { docNo, docNoChanged };
   });
