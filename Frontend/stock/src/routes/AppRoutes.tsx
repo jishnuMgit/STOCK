@@ -75,6 +75,7 @@ import DocumentPostPage from "../pages/Finance/Transaction/DocumentPost/Document
 import RptDocumentPrintPage from "../pages/Finance/Transaction/DocumentPrint/RptDocumentPrintPage";
 import RptExpenseSumPage from "../pages/Finance/Report/ExpenseSummary/RptExpenseSumPage";
 import RptRVPVSumPage from "../pages/Finance/Report/RVPVSum/RptRVPVSumPage";
+import RptVATReturnPage from "../pages/Finance/Report/VATReturn/RptVATReturnPage";
 import RptFinDocList from "../pages/Finance/Report/DocumentsList/RptFinDocList";
 import SalesPriceListPage from "../pages/Sales/Setup/SalesPriceListPage";
 import RptIncomeSumPage from "../pages/Finance/Report/IncomeSummary/RptIncomeSumPage";
@@ -230,6 +231,7 @@ const AppRoutes = () => {
           <Route path="/Finance/Reports/RptGLSum" element={<RptGeneralLedgerSummaryPage />}/>
           <Route path="/Finance/Reports/RptExpenseSum" element={<RptExpenseSumPage />} />
           <Route path="/Finance/Reports/RptRVPVSum" element={<RptRVPVSumPage />} />
+          <Route path="/Finance/Reports/RptVATReturn" element={<RptVATReturnPage />} />
           <Route path="/Finance/Reports/RptFinDocList"  element={<RptFinDocList />}/>
           <Route path="/Finance/Reports/RptIncomeSum" element={<RptIncomeSumPage />}  />
           <Route path="/Finance/Reports/RptDocumentExport"  element={<RptDocumentExportPage />}    />

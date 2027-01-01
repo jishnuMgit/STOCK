@@ -26,6 +26,8 @@ interface SupplierFooterProps {
     saveDisabled?: boolean;
     deleteDisabled?: boolean;
     clearDisabled?: boolean;
+    copyDisabled?: boolean;
+    onCopy: () => void;
 
     onSave: () => void;
     onDelete: () => void;
@@ -61,6 +63,8 @@ const SupplierFooter: React.FC<SupplierFooterProps> = ({
     saveDisabled = false,
     deleteDisabled = false,
     clearDisabled = false,
+    copyDisabled = true,
+    onCopy,
 
     onSave,
     onDelete,
@@ -145,7 +149,7 @@ const SupplierFooter: React.FC<SupplierFooterProps> = ({
 
             {/* BUTTON SECTION */}
 
-            <div className="flex flex-wrap justify-center gap-2 border-t border-slate-200 px-3 py-3 sm:gap-3">
+            <div className="relative flex flex-wrap justify-center gap-2 border-t border-slate-200 px-3 py-3 sm:gap-3">
                 <ActionButton
                     id="Save"
                     label={saveLabel}
@@ -169,6 +173,16 @@ const SupplierFooter: React.FC<SupplierFooterProps> = ({
                     onClick={onClear}
                     disabled={clearDisabled}
                 />
+
+                {/* on the left, under the first checkbox */}
+                <div className="md:absolute md:left-28 md:top-3">
+                    <ActionButton
+                        id="Copy"
+                        label="Copy"
+                        onClick={onCopy}
+                        disabled={copyDisabled}
+                    />
+                </div>
             </div>
         </div>
     );

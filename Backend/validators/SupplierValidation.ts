@@ -170,6 +170,7 @@ export const validateSupplierCreate = async (
         return fail("'Supplier ID' already exists!", 409);
 
     if (
+        body.allowDuplicateName !== true &&
         !isBlank(body.accountName) &&
         (await supplierNameExists(companyId, body.accountName))
     )
@@ -196,12 +197,26 @@ export const validateSupplierUpdate = async (
         if (!can.ok) return fail(can.message, 409);
     }
 
+    // Records made by Copy can share a name or VAT No. with their source, so on
+    // modify only a value that is being changed is checked
+    const stored = (
+        await pool.query(
+            `SELECT fcsaccountname, fvatno FROM dbo.tblaccountcs
+              WHERE fcoid = $1 AND fcsaccountid = $2`,
+            [companyId, oldCsAccountId],
+        )
+    ).rows[0];
+    const unchanged = (value: unknown, before: unknown) =>
+        String(value ?? "").trim() === String(before ?? "").trim();
+
     if (
         !isBlank(body.accountName) &&
+        !unchanged(body.accountName, stored?.fcsaccountname) &&
         (await supplierNameExists(companyId, body.accountName, oldCsAccountId))
     )
         return fail("'Supplier Name' already exists!", 409);
 
+    if (unchanged(body.vatNo, stored?.fvatno)) return { ok: true };
     return checkVatNoUsage(companyId, body, newId);
 };
 

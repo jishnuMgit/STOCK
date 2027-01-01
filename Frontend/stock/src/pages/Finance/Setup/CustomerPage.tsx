@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import CustomerHeader from "../../../components/Setup/CustomerPage/CustomerHeader";
 import CustomerMiddle from "../../../components/Setup/CustomerPage/CustomerMiddle";
@@ -6,6 +7,9 @@ import CustomerFooter from "../../../components/Setup/CustomerPage/CustomerFoote
 import { useCustomer, type CustomerDetail } from "../../../hooks/useCustomer";
 import { useConfirmModal } from "../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../hooks/useMessageModal";
+import MasterCopyPopup, {
+  type MasterCopyValues,
+} from "../../../components/common/MasterCopyPopup";
 interface CustomerPageProps {
   /** When set, the page opens for this existing customer. */
   customerId?: string;
@@ -51,13 +55,18 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   miscOnly = false,
 }) => {
   const { notify, dialog: messageDialog } = useMessageModal("Customer");
-  const isEdit = !!customerId;
-  const isDelete = isEdit && mode === "delete";
+  // set when an existing record is opened by typing its ID (Manual + Enter)
+  const [foundId, setFoundId] = useState("");
+  const recordId = foundId || customerId || "";
+  const isEdit = !!recordId;
+  const isDelete = !!customerId && mode === "delete";
+  const pendingId = useRef(""); // ID being looked up
   const { confirm, dialog } = useConfirmModal();
 
   const formRef = useRef<HTMLDivElement>(null);
 
   const [saving, setSaving] = useState(false);
+  const [showCopy, setShowCopy] = useState(false);
   const [loadingRecord, setLoadingRecord] = useState(false);
   const [preserved, setPreserved] = useState<CustomerDetail>({});
 
@@ -272,9 +281,67 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   ]);
 
   useEffect(() => {
-    if (isEdit) loadRecord();
+    if (customerId) loadRecord();
     else loadDefaults();
-  }, [isEdit, loadRecord, loadDefaults]);
+  }, [customerId, loadRecord, loadDefaults]);
+
+  // nothing with this ID: a record opened by an earlier ID must not stay on
+  // screen under the new one (Modify would rename it). A form still being
+  // typed in is left as it is.
+  const dropFoundRecord = () => {
+    if (!foundId) return;
+    setFoundId("");
+    setPreserved({});
+    resetFields();
+    setLkpGAccountID(parentAccounts[0]?.accountId ?? "");
+    setLkpGAccountName(parentAccounts[0]?.accountName ?? "");
+    const country =
+      countries.find((c) => c.countryId === "UAE") ?? countries[0];
+    if (country) {
+      setLkpCountry(country.countryId);
+      setLkpCountry_AR(country.countryId);
+    }
+  };
+
+  // new form + Manual ID: Enter opens the existing record for Modify, any number of times
+  const lookupRecord = async (id: string) => {
+    if (pendingId.current === id) return;
+    pendingId.current = id;
+
+    const idField = () =>
+      formRef.current?.querySelector<HTMLInputElement>("#txtCustomerID");
+    const notFound = () => {
+      dropFoundRecord();
+      notify.warning("Record not found", () => idField()?.focus());
+    };
+    // another ID was entered, or the field changed, while this one loaded
+    const outdated = () =>
+      pendingId.current !== id || idField()?.value.trim() !== id;
+
+    try {
+      const detail = await fetchCustomer(id);
+      if (outdated()) return;
+      if (!detail?.csAccountId) {
+        notFound();
+        return;
+      }
+
+      populate(detail);
+      const match = parentAccounts.find((a) => a.accountId === detail.gAccountId);
+      setLkpGAccountName(match?.accountName ?? "");
+      setFoundId(detail.csAccountId);
+    } catch (err) {
+      if (outdated()) return;
+      const message = errMsg(err, "Failed to load customer");
+      if (message === "Customer not found") notFound();
+      else {
+        dropFoundRecord();
+        notify.error(message);
+      }
+    } finally {
+      if (pendingId.current === id) pendingId.current = "";
+    }
+  };
 
   // ============================================================
   // SAVE (POST for new, PUT for existing)
@@ -305,7 +372,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
 
     // EDIT: Auto = back to the current ID, Manual = edit the current ID
     if (isEdit) {
-      if (value === "Auto") setTxtCustomerID(customerId!);
+      if (value === "Auto") setTxtCustomerID(recordId);
       else focusIdField(true);
       return;
     }
@@ -326,7 +393,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   };
 
   const handleSave = async () => {
-    if (saving || isDelete) return;
+    if (saving || isDelete || showCopy) return;
 
     if (!txtCustomerID.trim()) {
       notify.warning("Customer ID is required");
@@ -454,8 +521,11 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     try {
       setSaving(true);
 
-      if (isEdit) await updateCustomer(customerId!, payload);
+      if (isEdit) await updateCustomer(recordId, payload);
       else await saveCustomer(payload);
+
+      // the ID may have been renamed
+      if (foundId) setFoundId(payload.csAccountId!);
 
       // the form closes only after the user clicks OK
       notify.success(
@@ -481,7 +551,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   const handleDelete = async () => {
     if (saving) return;
 
-    if (!isEdit) {
+    if (!customerId) {
       notify.warning("Open an existing customer to delete it");
       return;
     }
@@ -509,19 +579,67 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   };
 
   // ============================================================
-  // CLEAR (edit mode: revert to the saved record)
+  // COPY: saves the loaded record under a new ID and name, then opens the copy.
+  // Copies what is saved in the database, not unsaved changes on screen.
   // ============================================================
 
-  const handleClear = () => {
-    if (isEdit) {
-      setOptNewCustomerID("Auto");
-      loadRecord();
+  const handleCopy = async ({
+    branchId,
+    id,
+    name,
+  }: MasterCopyValues): Promise<"exists" | void> => {
+    try {
+      const source = await fetchCustomer(recordId);
+      const payload = {
+        ...source,
+        csAccountId: id,
+        accountName: name,
+        brId: branchId,
+        creditLimit: parseInt(String(source.creditLimit ?? ""), 10) || 0,
+        creditDays: parseInt(String(source.creditDays ?? ""), 10) || 0,
+        allowDuplicateName: true,
+      };
+
+      try {
+        await saveCustomer(payload);
+      } catch (err) {
+        // the copy has the same VAT No. as its source: the server asks first
+        const message = errMsg(err, "");
+        if (!message.startsWith("VAT No. already exists")) throw err;
+        if (!(await confirm({ title: "Customer Copy", message, zIndex: 10010 })))
+          return;
+        const confirmed = { ...payload, confirmDuplicateVat: true };
+        await saveCustomer(confirmed);
+      }
+    } catch (err) {
+      const message = errMsg(err, "Failed to copy customer");
+      // the popup shows its own warning under the ID
+      if (/Customer (ID' |account )already exists/.test(message)) return "exists";
+      notify.error(message);
       return;
     }
 
-    loadDefaults();
-    setOptNewCustomerID("Auto");
+    setShowCopy(false);
+    onSaved?.();
 
+    try {
+      const copy = await fetchCustomer(id);
+      populate(copy);
+      const match = parentAccounts.find((a) => a.accountId === copy.gAccountId);
+      setLkpGAccountName(match?.accountName ?? "");
+      setFoundId(id);
+      notify.success(`Customer copied to ${id}`);
+    } catch {
+      notify.error(`Customer copied to ${id}, but it could not be loaded`);
+    }
+  };
+
+  // ============================================================
+  // CLEAR (edit mode: revert to the saved record)
+  // ============================================================
+
+  // every field except the ID, ID mode and GL account
+  const resetFields = () => {
     setLkpHaveDivision("No");
     setLkpBusinessType("B2B");
 
@@ -566,6 +684,22 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     setChkExcludeFromAgeing(false);
   };
 
+  const handleClear = () => {
+    if (customerId) {
+      setOptNewCustomerID("Auto");
+      setFoundId("");
+      loadRecord();
+      return;
+    }
+
+    // also leaves a record that was opened by its ID
+    setFoundId("");
+    setPreserved({});
+    loadDefaults();
+    setOptNewCustomerID("Auto");
+    resetFields();
+  };
+
   // ============================================================
   // KEYBOARD: focus Customer ID on open, Enter = Tab
   // ============================================================
@@ -594,6 +728,20 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
 
     const target = e.target as HTMLElement;
     if (target.tagName !== "INPUT") return; // leave buttons / textareas alone
+
+    if (
+      target.id === "txtCustomerID" &&
+      optNewCustomerID === "Manual" &&
+      !customerId &&
+      !e.shiftKey
+    ) {
+      const id = (target as HTMLInputElement).value.trim();
+      if (id && id !== foundId) {
+        e.preventDefault();
+        if (!e.repeat) lookupRecord(id);
+        return;
+      }
+    }
 
     const root = formRef.current;
     if (!root) return;
@@ -743,12 +891,28 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
           saveDisabled={isDelete}
           deleteDisabled={!isDelete}
           clearDisabled={isDelete}
+          copyDisabled={!isEdit || isDelete}
+          onCopy={() => setShowCopy(true)}
           onSave={handleSave}
           onDelete={handleDelete}
           onClear={handleClear}
         />
       </div>
-      {dialog}
+      {showCopy && (
+        <MasterCopyPopup
+          entity="Customer"
+          branchOptions={branchOptions}
+          defaultBranchId={lkpBranch}
+          sourceName={txtCustomerName}
+          fetchNextId={() =>
+            fetchNextCustomerId(CUSTOMER_ACCOUNT_TYPE_ID, PARENT_ACCOUNT_LEVEL)
+          }
+          onClose={() => setShowCopy(false)}
+          onCopy={handleCopy}
+        />
+      )}
+      {/* on <body>: inside the list popup it would open behind the Copy dialog */}
+      {createPortal(dialog, document.body)}
     </>
   );
 };

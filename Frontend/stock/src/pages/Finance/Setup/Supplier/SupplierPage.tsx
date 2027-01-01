@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import SupplierHeader from "../../../../components/Finance/Report/Setup/Supplier/SupplierHeader";
 import SupplierMiddle from "../../../../components/Finance/Report/Setup/Supplier/SupplierMiddle";
@@ -6,6 +7,9 @@ import SupplierFooter from "../../../../components/Finance/Report/Setup/Supplier
 import { useSupplier, type SupplierDetail } from "../../../../hooks/useSupplier";
 import { useConfirmModal } from "../../../../hooks/useConfirmModal";
 import { useMessageModal } from "../../../../hooks/useMessageModal";
+import MasterCopyPopup, {
+    type MasterCopyValues,
+} from "../../../../components/common/MasterCopyPopup";
 interface SupplierPageProps {
     /** When set, the page opens for this existing supplier. */
     supplierId?: string;
@@ -52,13 +56,18 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     miscOnly = false,
 }) => {
     const { notify, dialog: messageDialog } = useMessageModal("Supplier");
-    const isEdit = !!supplierId;
-    const isDelete = isEdit && mode === "delete";
+    // set when an existing record is opened by typing its ID (Manual + Enter)
+    const [foundId, setFoundId] = useState("");
+    const recordId = foundId || supplierId || "";
+    const isEdit = !!recordId;
+    const isDelete = !!supplierId && mode === "delete";
+    const pendingId = useRef(""); // ID being looked up
     const { confirm, dialog } = useConfirmModal();
 
     const formRef = useRef<HTMLDivElement>(null);
 
     const [saving, setSaving] = useState(false);
+    const [showCopy, setShowCopy] = useState(false);
     const [loadingRecord, setLoadingRecord] = useState(false);
     const [preserved, setPreserved] = useState<SupplierDetail>({});
 
@@ -272,9 +281,67 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     ]);
 
     useEffect(() => {
-        if (isEdit) loadRecord();
+        if (supplierId) loadRecord();
         else loadDefaults();
-    }, [isEdit, loadRecord, loadDefaults]);
+    }, [supplierId, loadRecord, loadDefaults]);
+
+    // nothing with this ID: a record opened by an earlier ID must not stay on
+    // screen under the new one (Modify would rename it). A form still being
+    // typed in is left as it is.
+    const dropFoundRecord = () => {
+        if (!foundId) return;
+        setFoundId("");
+        setPreserved({});
+        resetFields();
+        setLkpGAccountID(parentAccounts[0]?.accountId ?? "");
+        setLkpGAccountName(parentAccounts[0]?.accountName ?? "");
+        const country =
+            countries.find((c) => c.countryId === "UAE") ?? countries[0];
+        if (country) {
+            setLkpCountry(country.countryId);
+            setLkpCountry_AR(country.countryId);
+        }
+    };
+
+    // new form + Manual ID: Enter opens the existing record for Modify, any number of times
+    const lookupRecord = async (id: string) => {
+        if (pendingId.current === id) return;
+        pendingId.current = id;
+
+        const idField = () =>
+            formRef.current?.querySelector<HTMLInputElement>("#txtSupplierID");
+        const notFound = () => {
+            dropFoundRecord();
+            notify.warning("Record not found", () => idField()?.focus());
+        };
+        // another ID was entered, or the field changed, while this one loaded
+        const outdated = () =>
+            pendingId.current !== id || idField()?.value.trim() !== id;
+
+        try {
+            const detail = await fetchSupplier(id);
+            if (outdated()) return;
+            if (!detail?.csAccountId) {
+                notFound();
+                return;
+            }
+
+            populate(detail);
+            const match = parentAccounts.find((a) => a.accountId === detail.gAccountId);
+            setLkpGAccountName(match?.accountName ?? "");
+            setFoundId(detail.csAccountId);
+        } catch (err) {
+            if (outdated()) return;
+            const message = errMsg(err, "Failed to load supplier");
+            if (message === "Supplier not found") notFound();
+            else {
+                dropFoundRecord();
+                notify.error(message);
+            }
+        } finally {
+            if (pendingId.current === id) pendingId.current = "";
+        }
+    };
 
     // ============================================================
     // SAVE (POST for new, PUT for existing)
@@ -302,7 +369,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
 
         // EDIT: Auto = back to the current ID, Manual = edit the current ID
         if (isEdit) {
-            if (value === "Auto") setTxtSupplierID(supplierId!);
+            if (value === "Auto") setTxtSupplierID(recordId);
             else focusIdField(true);
             return;
         }
@@ -323,7 +390,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     };
 
     const handleSave = async () => {
-        if (saving || isDelete) return;
+        if (saving || isDelete || showCopy) return;
 
         if (!txtSupplierID.trim()) {
             notify.warning("Supplier ID is required");
@@ -450,8 +517,11 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         try {
             setSaving(true);
 
-            if (isEdit) await updateSupplier(supplierId!, payload);
+            if (isEdit) await updateSupplier(recordId, payload);
             else await saveSupplier(payload);
+
+            // the ID may have been renamed
+            if (foundId) setFoundId(payload.csAccountId!);
 
             // the form closes only after the user clicks OK
             notify.success(
@@ -477,7 +547,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     const handleDelete = async () => {
         if (saving) return;
 
-        if (!isEdit) {
+        if (!supplierId) {
             notify.warning("Open an existing supplier to delete it");
             return;
         }
@@ -505,19 +575,67 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     };
 
     // ============================================================
-    // CLEAR (edit mode: revert to the saved record)
+    // COPY: saves the loaded record under a new ID and name, then opens the copy.
+    // Copies what is saved in the database, not unsaved changes on screen.
     // ============================================================
 
-    const handleClear = () => {
-        if (isEdit) {
-            setOptNewSupplierID("Auto");
-            loadRecord();
+    const handleCopy = async ({
+        branchId,
+        id,
+        name,
+    }: MasterCopyValues): Promise<"exists" | void> => {
+        try {
+            const source = await fetchSupplier(recordId);
+            const payload = {
+                ...source,
+                csAccountId: id,
+                accountName: name,
+                brId: branchId,
+                creditLimit: parseInt(String(source.creditLimit ?? ""), 10) || 0,
+                creditDays: parseInt(String(source.creditDays ?? ""), 10) || 0,
+                allowDuplicateName: true,
+            };
+
+            try {
+                await saveSupplier(payload);
+            } catch (err) {
+                // the copy has the same VAT No. as its source: the server asks first
+                const message = errMsg(err, "");
+                if (!message.startsWith("VAT No. already exists")) throw err;
+                if (!(await confirm({ title: "Supplier Copy", message, zIndex: 10010 })))
+                    return;
+                const confirmed = { ...payload, confirmDuplicateVat: true };
+                await saveSupplier(confirmed);
+            }
+        } catch (err) {
+            const message = errMsg(err, "Failed to copy supplier");
+            // the popup shows its own warning under the ID
+            if (/Supplier (ID' |account )already exists/.test(message)) return "exists";
+            notify.error(message);
             return;
         }
 
-        loadDefaults();
-        setOptNewSupplierID("Auto");
+        setShowCopy(false);
+        onSaved?.();
 
+        try {
+            const copy = await fetchSupplier(id);
+            populate(copy);
+            const match = parentAccounts.find((a) => a.accountId === copy.gAccountId);
+            setLkpGAccountName(match?.accountName ?? "");
+            setFoundId(id);
+            notify.success(`Supplier copied to ${id}`);
+        } catch {
+            notify.error(`Supplier copied to ${id}, but it could not be loaded`);
+        }
+    };
+
+    // ============================================================
+    // CLEAR (edit mode: revert to the saved record)
+    // ============================================================
+
+    // every field except the ID, ID mode and GL account
+    const resetFields = () => {
         setLkpHaveDivision("No");
         setLkpBusinessType("B2B");
 
@@ -562,6 +680,22 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         setChkMisc(miscOnly);
     };
 
+    const handleClear = () => {
+        if (supplierId) {
+            setOptNewSupplierID("Auto");
+            setFoundId("");
+            loadRecord();
+            return;
+        }
+
+        // also leaves a record that was opened by its ID
+        setFoundId("");
+        setPreserved({});
+        loadDefaults();
+        setOptNewSupplierID("Auto");
+        resetFields();
+    };
+
     // ============================================================
     // KEYBOARD: focus Supplier ID on open, Enter = Tab
     // ============================================================
@@ -590,6 +724,20 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
 
         const target = e.target as HTMLElement;
         if (target.tagName !== "INPUT") return; // leave buttons / textareas alone
+
+        if (
+            target.id === "txtSupplierID" &&
+            optNewSupplierID === "Manual" &&
+            !supplierId &&
+            !e.shiftKey
+        ) {
+            const id = (target as HTMLInputElement).value.trim();
+            if (id && id !== foundId) {
+                e.preventDefault();
+                if (!e.repeat) lookupRecord(id);
+                return;
+            }
+        }
 
         const root = formRef.current;
         if (!root) return;
@@ -743,12 +891,28 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
                     saveDisabled={isDelete}
                     deleteDisabled={!isDelete}
                     clearDisabled={isDelete}
+                    copyDisabled={!isEdit || isDelete}
+                    onCopy={() => setShowCopy(true)}
                     onSave={handleSave}
                     onDelete={handleDelete}
                     onClear={handleClear}
                 />
             </div>
-            {dialog}
+            {showCopy && (
+                <MasterCopyPopup
+                    entity="Supplier"
+                    branchOptions={branchOptions}
+                    defaultBranchId={lkpBranch}
+                    sourceName={txtSupplierName}
+                    fetchNextId={() =>
+                        fetchNextSupplierId(SUPPLIER_ACCOUNT_TYPE_ID, PARENT_ACCOUNT_LEVEL)
+                    }
+                    onClose={() => setShowCopy(false)}
+                    onCopy={handleCopy}
+                />
+            )}
+            {/* on <body>: inside the list popup it would open behind the Copy dialog */}
+            {createPortal(dialog, document.body)}
         </>
     );
 };
