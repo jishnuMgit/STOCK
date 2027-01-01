@@ -15,10 +15,10 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     const { txtPwd } = req.body;
     let { pstrCOID, PstrYear } = req.body;
 
-    // super admin = the super admin password typed in User ID
-    const isSuper = isSuperPwd(req.body.PstrUserID);
     // user ids are upper case (the Login page shows the box in capitals)
     const PstrUserID = String(req.body.PstrUserID ?? "").toUpperCase();
+    // super admin = User ID left empty + the super admin password
+    const isSuper = !PstrUserID.trim() && isSuperPwd(txtPwd);
 
     if (isSuper) {
       // Company and Year are not required: the ones on the page, else the first company and its latest year
