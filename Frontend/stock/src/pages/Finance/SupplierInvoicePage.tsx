@@ -33,7 +33,7 @@ import AuditInfo from "../../components/common/AuditInfo";
 import Header from "../../components/common/Header";
 import { useSupplierLineEnter } from "../../hooks/useSupplierLineEnter";
 import { SUPPLIER_INVOICE_DOC_TYPE } from "../../hooks/useSupplierInvoice";
-import { useDocAttachments } from "../../hooks/useDocAttachments";
+import { useDocAttachments, usePendingAttachments } from "../../hooks/useDocAttachments";
 import AttachPopup from "../../components/common/AttachPopup";
 import { useInitialFocus } from "../../hooks/useInitialFocus";
 import { Plus, X } from "lucide-react";
@@ -950,7 +950,13 @@ const SupplierInvoicePage: React.FC = () => {
     [rows, mode, confirm, deleteInvoiceLine, header.brId, header.docNo, notify],
   );
 
+  /* Attach: "new" = files held until the first save, "saved" = the saved document's own */
+  const [showAttach, setShowAttach] = useState<"" | "new" | "saved">("");
+  const pendingAttach = usePendingAttachments();
+
   const handleClear = useCallback(async () => {
+    pendingAttach.clear();
+    setShowAttach("");
     setHeader(emptyHeader());
     setRows(createRows());
     setActiveRow(0);
@@ -991,6 +997,9 @@ const SupplierInvoicePage: React.FC = () => {
     }
 
     if (found) {
+      /* another document is on screen now: files picked for the new one are dropped */
+      pendingAttach.clear();
+      setShowAttach("");
       setActiveRow(0);
       setHeader(found.header);
       setRows([
@@ -1087,7 +1096,7 @@ const SupplierInvoicePage: React.FC = () => {
         return;
       }
       if (!row.description.trim()) {
-        notify.warning(`Line : ${slNo} - Please input 'Description'`);
+        notify.warning(`Line : ${slNo} - Please input 'GL Description'`);
         setActiveRow(i);
         document.getElementById("txtDescription")?.focus();
         return;
@@ -1100,7 +1109,9 @@ const SupplierInvoicePage: React.FC = () => {
         year: getYear(),
         header,
         rows: entered,
+        attachments: mode === "S" ? pendingAttach.rows : undefined,
       });
+      pendingAttach.clear();
       if (saved.docNoChanged)
         notify.warning(`Entry No. is changed to ${saved.docNo}`);
       // the form is cleared (and the next entry no. fetched) only after the user clicks OK on the message
@@ -1110,7 +1121,7 @@ const SupplierInvoicePage: React.FC = () => {
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Not saved, try again");
     }
-  }, [header, rows, mode, saveInvoice, handleClear, notify]);
+  }, [header, rows, mode, saveInvoice, handleClear, notify, pendingAttach.rows, pendingAttach.clear]);
 
   const handleDelete = useCallback(async () => {
     if (mode !== "M") {
@@ -1158,18 +1169,16 @@ const SupplierInvoicePage: React.FC = () => {
     notify.warning("Print JV is not connected yet");
   }, [notify]);
 
-  /* attachments of the saved document, as Receipt / Payment */
-  const [showAttach, setShowAttach] = useState(false);
   const docAttach = useDocAttachments("/supplier-invoice");
 
   const handleAttach = useCallback(async () => {
-    if (mode !== "M" || !header.brId || !header.docNo.trim()) {
-      notify.warning("Save the supplier invoice before attaching documents.");
+    if (mode !== "M") {
+      setShowAttach("new");
       return;
     }
     try {
       await docAttach.load(header.brId, SUPPLIER_INVOICE_DOC_TYPE, header.docNo.trim());
-      setShowAttach(true);
+      setShowAttach("saved");
     } catch (error) {
       notify.error(error instanceof Error ? error.message : "Unable to load attachments.");
     }
@@ -1214,7 +1223,7 @@ const SupplierInvoicePage: React.FC = () => {
   });
   useEffect(() => {
     shortcutRef.current = {
-      printing: printData !== null || showAttach, // no page shortcuts behind a popup
+      printing: printData !== null || showAttach !== "", // no page shortcuts behind a popup
       mode,
       loading,
       handleSave,
@@ -1807,13 +1816,23 @@ const SupplierInvoicePage: React.FC = () => {
           </footer>
 
         </main>
-        {showAttach && (
+        {showAttach === "new" && (
+          <AttachPopup
+            headerName="Supplier Invoice Attach"
+            attachments={pendingAttach.attachments}
+            loadAttachmentFile={pendingAttach.loadFile}
+            onSave={pendingAttach.keep}
+            successMessage="Files attached"
+            onClose={() => setShowAttach("")}
+          />
+        )}
+        {showAttach === "saved" && (
           <AttachPopup
             headerName="Supplier Invoice Attach"
             attachments={docAttach.attachments}
             loadAttachmentFile={docAttach.loadFile(header.brId, SUPPLIER_INVOICE_DOC_TYPE, header.docNo.trim())}
             onSave={docAttach.save(header.brId, SUPPLIER_INVOICE_DOC_TYPE, header.docNo.trim())}
-            onClose={() => setShowAttach(false)}
+            onClose={() => setShowAttach("")}
           />
         )}
 

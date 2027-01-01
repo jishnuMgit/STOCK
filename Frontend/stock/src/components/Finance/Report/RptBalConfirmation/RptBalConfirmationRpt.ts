@@ -58,7 +58,8 @@ export const ADDRESS_TOP = 125; // the Date / Messrs / Address table, in the hea
 export const ROW = 25;
 export const SECOND_RULE = 455.375; // the lower of the two lines for exceptions (the upper one is at 420.375)
 export const SIGN_GAP = 40; // from the Signature row down to the Name of client row
-export const SIGN_INSET = 40; // Signature / Name of client end this far left of the right edge
+export const SIGN_W = 420; // the Signature / Name of client block (label + underline), ending at the right edge as the lines above
+export const SIGN_LABEL_W = 110; // its label column: the colons and the underlines line up
 
 const u = (n: number) => `${(n / 100).toFixed(3)}in`;
 
@@ -82,6 +83,8 @@ const headerHtml = (r: PrintReport) => {
 // a paragraph that wraps over the whole width / a full-width rule (the printed letter's own lines)
 const para = (top: number, html: string) => `<div class="pp" style="top:${u(top)}">${html}</div>`;
 const rule = (top: number) => `<div class="hl" style="top:${u(top)}"></div>`;
+// a Signature / Name of client field: the label, then an underline filling the rest of the block
+const signField = (label: string) => `<span class="sg"><span class="sl">${label} :</span><span class="su"></span></span>`;
 
 const letterHtml = (r: PrintReport, l: BalConfirmationLetter, last: boolean) => {
   const aud = auditorOf(r);
@@ -115,8 +118,8 @@ const letterHtml = (r: PrintReport, l: BalConfirmationLetter, last: boolean) => 
   ${rule(b + 420.375)}
   ${rule(b + SECOND_RULE)}
 
-  ${row(b + 470.375 + SIGN_SHIFT, `<span>Date :_______________</span><span style="margin-right:${u(SIGN_INSET)}"><span>Signature : </span><span>__________________</span></span>`, "display:flex;justify-content:space-between", "full")}
-  ${row(b + 470.375 + SIGN_SHIFT + SIGN_GAP, `<span></span><span style="margin-right:${u(SIGN_INSET)}"><span>Name of client : </span><span>__________________</span></span>`, "display:flex;justify-content:space-between", "full")}
+  ${row(b + 470.375 + SIGN_SHIFT, `<span>Date :_______________</span>${signField("Signature")}`, "display:flex;justify-content:space-between", "full")}
+  ${row(b + 470.375 + SIGN_SHIFT + SIGN_GAP, `<span></span>${signField("Name of client")}`, "display:flex;justify-content:space-between", "full")}
 </section>`;
 };
 
@@ -156,6 +159,9 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
   .ar .c { width: ${u(17.7)}; }
   .ar .v { flex: 1; overflow: hidden; }
   .amt { display: inline-block; min-width: ${u(120)}; text-align: right; border-bottom: 1px solid #000; line-height: 1.2; vertical-align: baseline; padding: 0 2px; }
+  .sg { display: flex; align-items: baseline; width: ${u(SIGN_W)}; }
+  .sg .sl { width: ${u(SIGN_LABEL_W)}; padding-right: ${u(5)}; text-align: right; }
+  .sg .su { flex: 1; border-bottom: 1px solid #000; }
 </style>
 </head>
 <body>

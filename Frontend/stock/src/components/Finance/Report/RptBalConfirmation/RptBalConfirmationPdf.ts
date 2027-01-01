@@ -14,7 +14,8 @@ import {
   ROW,
   SECOND_RULE,
   SIGN_GAP,
-  SIGN_INSET,
+  SIGN_LABEL_W,
+  SIGN_W,
   SIGN_SHIFT,
   WIDTH,
   balanceText,
@@ -226,15 +227,15 @@ export const buildBalConfirmationPdf = async (report: PrintReport): Promise<Blob
     rule(b + 420.375);
     rule(b + SECOND_RULE);
 
-    // Date at the left edge; Signature / Name of client end SIGN_INSET before the right edge (as the printed page)
-    font("normal", 12);
-    const lineW = doc.getTextWidth("__________________");
-    const lx = x(WIDTH - SIGN_INSET) - lineW; // where the underline starts
+    // Date at the left edge; the Signature / Name of client underlines end at the right edge, as the lines above
     run(b + 470.375 + SIGN_SHIFT, [{ t: "Date :_______________" }]);
-    doc.text("Signature : ", lx, baseline(b + 470.375 + SIGN_SHIFT, 12), { align: "right" });
-    doc.text("__________________", lx, baseline(b + 470.375 + SIGN_SHIFT, 12));
-    doc.text("Name of client : ", lx, baseline(b + 470.375 + SIGN_SHIFT + SIGN_GAP, 12), { align: "right" });
-    doc.text("__________________", lx, baseline(b + 470.375 + SIGN_SHIFT + SIGN_GAP, 12));
+    const lx = x(WIDTH - SIGN_W + SIGN_LABEL_W); // where the underlines start
+    ["Signature", "Name of client"].forEach((label, n) => {
+      const by = baseline(b + 470.375 + SIGN_SHIFT + n * SIGN_GAP, 12);
+      doc.text(`${label} :`, lx - 5 * MM, by, { align: "right" });
+      doc.setLineWidth(0.2);
+      doc.line(lx, by + 0.5, x(WIDTH), by + 0.5);
+    });
   });
 
   return doc.output("blob");

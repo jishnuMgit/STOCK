@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import type { PoolClient } from "pg";
 import pool from "../../DB/db.js";
 import type { ReceiptContext } from "../../middleware/receiptContext.js"; 
 
@@ -114,6 +115,72 @@ export const getAttachmentFile = async (
     }
 };
 
+/* a row the user has to correct (the message is safe to show) */
+export class AttachmentError extends Error {}
+
+/* Insert / update / delete attachment rows on the caller's transaction.
+   key = [coId, year, branch, docType, docNo] */
+export const applyAttachmentRows = async (
+    client: PoolClient,
+    key: unknown[],
+    pstrUserID: string,
+    rows: any[],
+): Promise<void> => {
+    for (const r of rows) {
+        const note = r.note ? String(r.note).trim() : null;
+        const fileName = r.fileName ? String(r.fileName).trim() : null;
+        const fileType = r.fileType ? String(r.fileType).trim() : null;
+
+        if (note && note.length > 100)
+            throw new AttachmentError("Note cannot exceed 100 characters.");
+        if (fileName && fileName.length > 100)
+            throw new AttachmentError(`File name is too long (max 100): ${fileName}`);
+        if (fileType && fileType.length > 5)
+            throw new AttachmentError(`File type is too long (max 5): ${fileType}`);
+
+        // no file and no note -> delete the line
+        if (!fileName && !note) {
+            if (r.originalSlNo) {
+                await client.query(
+                    `DELETE FROM dbo.tblfindocumentattach
+          WHERE "fCoID"=$1 AND "fYear"=$2 AND "fBrID"=$3
+            AND "fDocType"=$4 AND "fDocNo"=$5 AND "fSlNo"=$6`,
+                    [...key, r.originalSlNo],
+                );
+            }
+            continue;
+        }
+
+        const bytes = r.dox ? Buffer.from(r.dox, "base64") : null;
+
+        if (r.originalSlNo) {
+            // existing line: keep old bytes unless a new file was sent
+            await client.query(
+                `UPDATE dbo.tblfindocumentattach
+          SET "fNote"      = $7::varchar,
+              "fDoxName"   = $8::varchar,
+              "fDoxType"   = $9::varchar,
+              "fDox"       = CASE WHEN $8::varchar IS NULL THEN NULL
+                                  ELSE COALESCE($10::bytea, "fDox") END,
+              "fMUserID"   = $11,
+              "fMUserDate" = now()
+        WHERE "fCoID"=$1 AND "fYear"=$2 AND "fBrID"=$3
+          AND "fDocType"=$4 AND "fDocNo"=$5 AND "fSlNo"=$6`,
+                [...key, r.originalSlNo, note, fileName, fileType, bytes, pstrUserID],
+            );
+        } else {
+            // new line
+            await client.query(
+                `INSERT INTO dbo.tblfindocumentattach
+         ("fCoID","fYear","fBrID","fDocType","fDocNo","fSlNo",
+          "fNote","fDoxName","fDox","fDoxType","fcUserID","fcUserDate")
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now())`,
+                [...key, r.slNo, note, fileName, bytes, fileType, pstrUserID],
+            );
+        }
+    }
+};
+
 /* SAVE (added / modified rows only) */
 export const saveAttachments = async (
     req: Request,
@@ -140,59 +207,7 @@ export const saveAttachments = async (
 
         await client.query("BEGIN");
 
-        for (const r of rows) {
-            const note = r.note ? String(r.note).trim() : null;
-            const fileName = r.fileName ? String(r.fileName).trim() : null;
-            const fileType = r.fileType ? String(r.fileType).trim() : null;
-
-            if (note && note.length > 100)
-                throw new Error("Note cannot exceed 100 characters.");
-            if (fileName && fileName.length > 100)
-                throw new Error(`File name is too long (max 100): ${fileName}`);
-            if (fileType && fileType.length > 5)
-                throw new Error(`File type is too long (max 5): ${fileType}`);
-
-            // no file and no note -> delete the line
-            if (!fileName && !note) {
-                if (r.originalSlNo) {
-                    await client.query(
-                        `DELETE FROM dbo.tblfindocumentattach
-              WHERE "fCoID"=$1 AND "fYear"=$2 AND "fBrID"=$3
-                AND "fDocType"=$4 AND "fDocNo"=$5 AND "fSlNo"=$6`,
-                        [...key, r.originalSlNo],
-                    );
-                }
-                continue;
-            }
-
-            const bytes = r.dox ? Buffer.from(r.dox, "base64") : null;
-
-            if (r.originalSlNo) {
-                // existing line: keep old bytes unless a new file was sent
-                await client.query(
-                    `UPDATE dbo.tblfindocumentattach
-              SET "fNote"      = $7::varchar,
-                  "fDoxName"   = $8::varchar,
-                  "fDoxType"   = $9::varchar,
-                  "fDox"       = CASE WHEN $8::varchar IS NULL THEN NULL
-                                      ELSE COALESCE($10::bytea, "fDox") END,
-                  "fMUserID"   = $11,
-                  "fMUserDate" = now()
-            WHERE "fCoID"=$1 AND "fYear"=$2 AND "fBrID"=$3
-              AND "fDocType"=$4 AND "fDocNo"=$5 AND "fSlNo"=$6`,
-                    [...key, r.originalSlNo, note, fileName, fileType, bytes, pstrUserID],
-                );
-            } else {
-                // new line
-                await client.query(
-                    `INSERT INTO dbo.tblfindocumentattach
-             ("fCoID","fYear","fBrID","fDocType","fDocNo","fSlNo",
-              "fNote","fDoxName","fDox","fDoxType","fcUserID","fcUserDate")
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now())`,
-                    [...key, r.slNo, note, fileName, bytes, fileType, pstrUserID],
-                );
-            }
-        }
+        await applyAttachmentRows(client, key, pstrUserID, rows);
 
         await client.query("COMMIT");
 

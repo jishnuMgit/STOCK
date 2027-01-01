@@ -47,6 +47,8 @@ export interface AttachPopupProps {
     loadAttachmentFile?: (slNo: number) => Promise<Blob>;
     /** Called with added / modified rows. Throw to show an error and keep the popup open. */
     onSave?: (rows: AttachmentSaveRow[]) => void | Promise<void>;
+    /** Message shown after onSave succeeds */
+    successMessage?: string;
     /** Optional .xlsx/.xlsm preview. If omitted, Excel files show a download option only. */
     parseExcelPreview?: (data: ArrayBuffer) => Promise<ExcelPreviewResult>;
     /** Minimum number of visible rows (default 6) */
@@ -188,6 +190,7 @@ const AttachPopup: React.FC<AttachPopupProps> = ({
     attachments = [],
     loadAttachmentFile,
     onSave,
+    successMessage = "Saved successfully",
     parseExcelPreview,
     minRows = 6,
     maxSaveMB = 250,
@@ -430,7 +433,7 @@ const AttachPopup: React.FC<AttachPopupProps> = ({
                 })),
             );
             await onSave?.(payload);
-            notify.success("Saved successfully");
+            notify.success(successMessage);
             saved = true;
         } catch (err) {
             notify.error(err instanceof Error ? err.message : "Unable to save documents.");
