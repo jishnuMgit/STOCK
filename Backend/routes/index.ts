@@ -84,6 +84,7 @@ import RptItemPurchaseRouter from "./Purchase/Report/RptItemPurchaseRouter.js";
 import RptIncomeSumRouter from "./Finance/Report/IncomeSummary/RptIncomeSumRouter.js";
 import RptExpenseSumRouter from "./Finance/Report/ExpenseSummary/RptExpenseSumRouter.js";
 import RptRVPVSumRouter from "./Finance/Report/RVPVSum/RptRVPVSumRouter.js";
+import RptVATReturnRouter from "./Finance/Report/VATReturn/RptVATReturnRouter.js";
 import RptFinDocListRouter from "./Finance/Report/DocumentList/RptFinDocListRouter.js";
 import RptFinYearCloseBalRouter from "./Finance/Report/YearCloseBalance/RptFinYearCloseBalRouter.js";
 import RptAuditJournalRouter from "./Finance/Report/GeneralLedger/RptAuditJournalRouter.js";
@@ -194,6 +195,7 @@ router.use("/RptItemPurchase", RptItemPurchaseRouter);
 router.use("/RptIncomeSum", RptIncomeSumRouter); // Income Summary report
 router.use("/RptExpenseSum", RptExpenseSumRouter); // Expense Summary report
 router.use("/RptRVPVSum", RptRVPVSumRouter); // Receipt / Payment Summary report
+router.use("/RptVATReturn", RptVATReturnRouter); // VAT Return report
 router.use("/RptFinDocList", RptFinDocListRouter); // Document List report
 router.use("/RptFinYearCloseBal", RptFinYearCloseBalRouter); // Beginning / Year Close Balance report
 router.use("/RptAuditJournal", RptAuditJournalRouter); // Audit Journal report
