@@ -118,7 +118,7 @@ const LoginPage: React.FC = () => {
                       passwordRef.current?.focus();
                     }
                   }}
-                  className="w-full bg-transparent pl-0.5 pr-4 text-[14px] text-slate-800 outline-none uppercase"
+                  className="w-full bg-transparent pl-[5px] pr-4 text-[14px] text-slate-800 outline-none uppercase"
                   autoFocus
                 />
               </div>
@@ -148,7 +148,7 @@ const LoginPage: React.FC = () => {
                       companyRef.current?.focus();
                     }
                   }}
-                  className="w-full bg-transparent pl-0.5 pr-4 text-[14px] text-slate-800 outline-none"
+                  className="w-full bg-transparent pl-[5px] pr-4 text-[14px] text-slate-800 outline-none"
                 />
                 <button
                   type="button"
@@ -178,7 +178,7 @@ const LoginPage: React.FC = () => {
                     value={selectedCompanyId}
                     name="company"
                     onChange={(e) => setCompanyId(e.target.value)}
-                    className="h-full w-full cursor-pointer appearance-none bg-white pl-0.5 pr-10 text-[14px] text-slate-800 outline-none"
+                    className="h-full w-full cursor-pointer appearance-none bg-white pl-[5px] pr-10 text-[14px] text-slate-800 outline-none"
                     disabled={companiesLoading}
                   >
                     {companiesLoading ? (
@@ -214,7 +214,7 @@ const LoginPage: React.FC = () => {
                     value={selectedYear}
                     name="year"
                     onChange={(e) => setYear(e.target.value)}
-                    className="h-full w-full cursor-pointer appearance-none bg-white pl-0.5 pr-10 text-[14px] text-slate-800 outline-none"
+                    className="h-full w-full cursor-pointer appearance-none bg-white pl-[5px] pr-10 text-[14px] text-slate-800 outline-none"
                     disabled={
                       yearsLoading || (!companyId && !companies[0]?.fCoID)
                     }
