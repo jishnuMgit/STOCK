@@ -67,7 +67,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
 
   const [saving, setSaving] = useState(false);
   const [showCopy, setShowCopy] = useState(false);
-  const [loadingRecord, setLoadingRecord] = useState(false);
+  const [loadingRecord, setLoadingRecord] = useState(!!customerId);
   const [preserved, setPreserved] = useState<CustomerDetail>({});
 
   // ============================================================
@@ -162,29 +162,30 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   // LOAD (add mode: defaults / edit mode: existing record)
   // ============================================================
 
-  const loadDefaults = useCallback(async () => {
-    const [nextId, accounts, countryList] = await Promise.all([
+  const loadDefaults = useCallback(() => {
+    Promise.all([
       fetchNextCustomerId(CUSTOMER_ACCOUNT_TYPE_ID, PARENT_ACCOUNT_LEVEL),
       fetchParentAccounts(),
       fetchCountries(),
       fetchStaffs(),
       fetchBranches(),
-    ]);
+    ]).then(([nextId, accounts, countryList]) => {
 
-    if (nextId) setTxtCustomerID(nextId);
+      if (nextId) setTxtCustomerID(nextId);
 
-    if (accounts && accounts.length > 0) {
-      setLkpGAccountID(accounts[0].accountId);
-      setLkpGAccountName(accounts[0].accountName);
-    }
+      if (accounts && accounts.length > 0) {
+        setLkpGAccountID(accounts[0].accountId);
+        setLkpGAccountName(accounts[0].accountName);
+      }
 
-    // default country: UAE if it exists in the list, otherwise the first one
-    const defaultCountry =
-      countryList?.find((c) => c.countryId === "UAE") ?? countryList?.[0];
-    if (defaultCountry) {
-      setLkpCountry(defaultCountry.countryId);
-      setLkpCountry_AR(defaultCountry.countryId);
-    }
+      // default country: UAE if it exists in the list, otherwise the first one
+      const defaultCountry =
+        countryList?.find((c) => c.countryId === "UAE") ?? countryList?.[0];
+      if (defaultCountry) {
+        setLkpCountry(defaultCountry.countryId);
+        setLkpCountry_AR(defaultCountry.countryId);
+      }
+    });
   }, [
     fetchNextCustomerId,
     fetchParentAccounts,
@@ -249,26 +250,26 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     setPreserved(keep as CustomerDetail);
   }, []);
 
-  const loadRecord = useCallback(async () => {
+  const loadRecord = useCallback(() => {
     if (!customerId) return;
-    try {
-      setLoadingRecord(true);
-      const [detail, accounts] = await Promise.all([
-        fetchCustomer(customerId),
-        fetchParentAccounts(),
-        fetchCountries(),
-        fetchStaffs(),
-        fetchBranches(),
-      ]);
-      populate(detail);
-      const match = accounts?.find((a) => a.accountId === detail.gAccountId);
-      setLkpGAccountName(match?.accountName ?? "");
-    } catch (err) {
-      notify.error(errMsg(err, "Failed to load customer"));
-      onClose?.();
-    } finally {
-      setLoadingRecord(false);
-    }
+    // state is set in the callbacks only, so the effect below stays synchronous-free
+    Promise.all([
+      fetchCustomer(customerId),
+      fetchParentAccounts(),
+      fetchCountries(),
+      fetchStaffs(),
+      fetchBranches(),
+    ])
+      .then(([detail, accounts]) => {
+        populate(detail);
+        const match = accounts?.find((a) => a.accountId === detail.gAccountId);
+        setLkpGAccountName(match?.accountName ?? "");
+      })
+      .catch((err) => {
+        notify.error(errMsg(err, "Failed to load customer"));
+        onClose?.();
+      })
+      .finally(() => setLoadingRecord(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     customerId,
@@ -289,6 +290,11 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   // screen under the new one (Modify would rename it). A form still being
   // typed in is left as it is.
   const dropFoundRecord = () => {
+    // Edit popup: keep the record on screen and put its ID back
+    if (customerId) {
+      setTxtCustomerID(recordId);
+      return;
+    }
     if (!foundId) return;
     setFoundId("");
     setPreserved({});
@@ -303,7 +309,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     }
   };
 
-  // new form + Manual ID: Enter opens the existing record for Modify, any number of times
+  // Add / Edit popup + Manual ID: Enter opens the existing record for Modify, any number of times
   const lookupRecord = async (id: string) => {
     if (pendingId.current === id) return;
     pendingId.current = id;
@@ -312,7 +318,10 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
       formRef.current?.querySelector<HTMLInputElement>("#txtCustomerID");
     const notFound = () => {
       dropFoundRecord();
-      notify.warning("Record not found", () => idField()?.focus());
+      notify.warning("Record not found", () => {
+        idField()?.focus();
+        if (customerId) idField()?.select();
+      });
     };
     // another ID was entered, or the field changed, while this one loaded
     const outdated = () =>
@@ -362,12 +371,12 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
   const handleIdModeChange = async (value: string) => {
     setOptNewCustomerID(value);
 
-    const focusIdField = (select = false) =>
+    const focusIdField = (caretAtEnd = false) =>
       setTimeout(() => {
         const el =
           formRef.current?.querySelector<HTMLInputElement>("#txtCustomerID");
         el?.focus();
-        if (select) el?.select();
+        if (caretAtEnd) el?.setSelectionRange(el.value.length, el.value.length);
       }, 0);
 
     // EDIT: Auto = back to the current ID, Manual = edit the current ID
@@ -688,6 +697,7 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     if (customerId) {
       setOptNewCustomerID("Auto");
       setFoundId("");
+      setLoadingRecord(true);
       loadRecord();
       return;
     }
@@ -720,8 +730,10 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     const el =
       formRef.current?.querySelector<HTMLInputElement>("#txtCustomerID");
     el?.focus();
-    el?.select();
-  }, [loadingRecord, isDelete]);
+    // Edit popup: cursor after the ID, nothing highlighted
+    if (customerId) el?.setSelectionRange(el.value.length, el.value.length);
+    else el?.select();
+  }, [loadingRecord, isDelete, customerId]);
 
   const handleEnterAsTab = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Enter" || e.defaultPrevented) return; // react-select handles Enter itself when its menu is open
@@ -732,11 +744,11 @@ const CustomerPage: React.FC<CustomerPageProps> = ({
     if (
       target.id === "txtCustomerID" &&
       optNewCustomerID === "Manual" &&
-      !customerId &&
+      !isDelete &&
       !e.shiftKey
     ) {
       const id = (target as HTMLInputElement).value.trim();
-      if (id && id !== foundId) {
+      if (id && id !== recordId) {
         e.preventDefault();
         if (!e.repeat) lookupRecord(id);
         return;
