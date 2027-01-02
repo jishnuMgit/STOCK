@@ -1,8 +1,8 @@
-// Document Export: every document of the list in ONE PDF. Each document is the PDF that its own screen makes: the same
-// print data (its /print route), the same print component and the same PDF builder. Nothing of the print design is here.
+// Document Export: every document of the list as its OWN PDF ("Invoice_JD-2700001.pdf"). Each one is the PDF that its own
+// screen makes: the same print data (its /print route), the same print component and the same PDF builder. Nothing of the
+// print design is here.
 import { createElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
-import { PDFDocument } from "pdf-lib";
 
 import InvoicePrint from "../../../../components/Transaction/Invoice/InvoicePrint";
 import CreditNotePrint from "../../../../components/Transaction/CreditNote/CreditNotePrint";
@@ -131,24 +131,26 @@ const findFooter = () =>
     image.src = url;
   });
 
-// pdf: null when nothing could be printed, or when it was stopped; skipped: documents with nothing to print
-export const buildExportPdf = async (p: {
+// each PDF is handed to save() as soon as it is made; skipped: documents with nothing to print
+export const buildExportPdfs = async (p: {
   documents: ExportDocument[];
   PstrCoID: string;
   PstrYear: string;
+  save: (fileName: string, pdf: Blob) => Promise<void>;
   onProgress: (done: number) => void;
   isStopped: () => boolean;
-}): Promise<{ pdf: Blob | null; exported: number; skipped: string[] }> => {
-  const merged = await PDFDocument.create();
+}): Promise<{ exported: number; skipped: string[] }> => {
   const footerUrl = await findFooter();
   const skipped: string[] = [];
+  const used = new Set<string>();
   let exported = 0;
 
   for (const [index, document] of p.documents.entries()) {
-    if (p.isStopped()) return { pdf: null, exported, skipped };
+    if (p.isStopped()) break;
     p.onProgress(index);
 
     const label = `${DOCUMENTS[document.lkpDocument].name} ${document.txtDocNo}`;
+    let blob: Blob;
 
     try {
       const data = await fetchPrintData(document, p.PstrCoID, p.PstrYear);
@@ -157,19 +159,20 @@ export const buildExportPdf = async (p: {
         continue;
       }
 
-      const blob = await pdfOfDocument(document.lkpDocument, data, footerUrl);
-      const source = await PDFDocument.load(await blob.arrayBuffer());
-      const pages = await merged.copyPages(source, source.getPageIndices());
-      pages.forEach((page) => merged.addPage(page));
-      exported += 1;
+      blob = await pdfOfDocument(document.lkpDocument, data, footerUrl);
     } catch (error) {
-      // one document that cannot be made stops the export: a file with a document missing would look complete
+      // one document that cannot be made stops the export: a folder with a document missing would look complete
       throw new Error(`${label}: ${error instanceof Error ? error.message : "could not be printed"}`, { cause: error });
     }
+
+    // "Invoice_JD-2700001.pdf"; the branch is added only if two branches have the same number
+    const name = `${DOCUMENTS[document.lkpDocument].name}_${document.txtDocNo}`.replace(/[\\/:*?"<>|]/g, "-");
+    const fileName = `${used.has(name) ? `${name}_${document.lkpBranch}` : name}.pdf`;
+    used.add(name);
+
+    await p.save(fileName, blob);
+    exported += 1;
   }
 
-  if (!exported) return { pdf: null, exported, skipped };
-
-  const bytes = await merged.save();
-  return { pdf: new Blob([bytes as BlobPart], { type: "application/pdf" }), exported, skipped };
+  return { exported, skipped };
 };
