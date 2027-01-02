@@ -41,10 +41,10 @@ type Def = [key: string, label: string, kind: Kind, width: number];
 // Format 1 = mode "S" (the keys are the aliases used in the procedure)
 const FORMAT1: Def[] = [
   ["CustomerID", "Customer ID", "text", 14],
-  ["Customer Name", "Customer Name", "text", 40],
-  ["Legal Name", "Legal Name", "text", 40],
+  ["Customer Name", "Customer Name", "text", 38],
+  ["Legal Name", "Legal Name", "text", 38],
   ["GL AccountID", "GL Account ID", "text", 14],
-  ["VATNo", "VAT No.", "text", 18],
+  ["VATNo", "VAT No.", "text", 22],
   ["Credit Limit", "Credit Limit", "whole", 14],
   ["Credit Days", "Credit Days", "whole", 12],
 ];
@@ -65,7 +65,7 @@ const FORMAT2: Def[] = [
   ["fpostalcode", "Postal Code", "text", 12],
   ["fadditionalno", "Additional No.", "text", 12],
   ["fcrno", "CR No.", "text", 18],
-  ["fvatno", "VAT No.", "text", 18],
+  ["fvatno", "VAT No.", "text", 22],
   ["faccountname_ar", "Customer Name (Ar)", "text", 36],
   ["fleagalaccountname_ar", "Legal Name (Ar)", "text", 36],
   ["fbuildingno_ar", "Building No. (Ar)", "text", 12],
@@ -76,7 +76,7 @@ const FORMAT2: Def[] = [
   ["fpostalcode_ar", "Postal Code (Ar)", "text", 12],
   ["fadditionalno_ar", "Additional No. (Ar)", "text", 12],
   ["fcrno_ar", "CR No. (Ar)", "text", 18],
-  ["fvatno_ar", "VAT No. (Ar)", "text", 18],
+  ["fvatno_ar", "VAT No. (Ar)", "text", 22],
   ["fcontact", "Contact", "text", 24],
   ["fphone", "Phone", "text", 18],
   ["femail", "Email", "text", 30],

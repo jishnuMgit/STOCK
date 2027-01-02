@@ -68,7 +68,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
 
     const [saving, setSaving] = useState(false);
     const [showCopy, setShowCopy] = useState(false);
-    const [loadingRecord, setLoadingRecord] = useState(false);
+    const [loadingRecord, setLoadingRecord] = useState(!!supplierId);
     const [preserved, setPreserved] = useState<SupplierDetail>({});
 
     // ============================================================
@@ -163,30 +163,31 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     // LOAD (add mode: defaults / edit mode: existing record)
     // ============================================================
 
-    const loadDefaults = useCallback(async () => {
-        const [nextId, accounts, countryList] = await Promise.all([
+    const loadDefaults = useCallback(() => {
+        Promise.all([
             fetchNextSupplierId(SUPPLIER_ACCOUNT_TYPE_ID, PARENT_ACCOUNT_LEVEL),
             fetchParentAccounts(),
             fetchCountries(),
             fetchStaffs(),
             fetchBranches(),
-        ]);
+        ]).then(([nextId, accounts, countryList]) => {
 
-        if (nextId) setTxtSupplierID(nextId);
+            if (nextId) setTxtSupplierID(nextId);
 
-        if (accounts && accounts.length > 0) {
-            setLkpGAccountID(accounts[0].accountId);
-            setLkpGAccountName(accounts[0].accountName);
-        }
+            if (accounts && accounts.length > 0) {
+                setLkpGAccountID(accounts[0].accountId);
+                setLkpGAccountName(accounts[0].accountName);
+            }
 
-        // default country: UAE if it exists in the list, otherwise the first one
-        const defaultCountry =
-            countryList?.find((c) => c.countryId === "UAE") ?? countryList?.[0];
-        if (defaultCountry) {
-            setLkpCountry(defaultCountry.countryId);
-            setLkpCountry_AR(defaultCountry.countryId);
-        }
-    }, [
+            // default country: UAE if it exists in the list, otherwise the first one
+            const defaultCountry =
+                countryList?.find((c) => c.countryId === "UAE") ?? countryList?.[0];
+            if (defaultCountry) {
+                setLkpCountry(defaultCountry.countryId);
+                setLkpCountry_AR(defaultCountry.countryId);
+            }
+        });
+  }, [
         fetchNextSupplierId,
         fetchParentAccounts,
         fetchCountries,
@@ -249,26 +250,26 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         setPreserved(keep as SupplierDetail);
     }, []);
 
-    const loadRecord = useCallback(async () => {
+    const loadRecord = useCallback(() => {
         if (!supplierId) return;
-        try {
-            setLoadingRecord(true);
-            const [detail, accounts] = await Promise.all([
-                fetchSupplier(supplierId),
-                fetchParentAccounts(),
-                fetchCountries(),
-                fetchStaffs(),
-                fetchBranches(),
-            ]);
-            populate(detail);
-            const match = accounts?.find((a) => a.accountId === detail.gAccountId);
-            setLkpGAccountName(match?.accountName ?? "");
-        } catch (err) {
-            notify.error(errMsg(err, "Failed to load supplier"));
-            onClose?.();
-        } finally {
-            setLoadingRecord(false);
-        }
+        // state is set in the callbacks only, so the effect below stays synchronous-free
+        Promise.all([
+            fetchSupplier(supplierId),
+            fetchParentAccounts(),
+            fetchCountries(),
+            fetchStaffs(),
+            fetchBranches(),
+        ])
+            .then(([detail, accounts]) => {
+                populate(detail);
+                const match = accounts?.find((a) => a.accountId === detail.gAccountId);
+                setLkpGAccountName(match?.accountName ?? "");
+            })
+            .catch((err) => {
+                notify.error(errMsg(err, "Failed to load supplier"));
+                onClose?.();
+            })
+            .finally(() => setLoadingRecord(false));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
         supplierId,
@@ -289,6 +290,11 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     // screen under the new one (Modify would rename it). A form still being
     // typed in is left as it is.
     const dropFoundRecord = () => {
+        // Edit popup: keep the record on screen and put its ID back
+        if (supplierId) {
+            setTxtSupplierID(recordId);
+            return;
+        }
         if (!foundId) return;
         setFoundId("");
         setPreserved({});
@@ -303,7 +309,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         }
     };
 
-    // new form + Manual ID: Enter opens the existing record for Modify, any number of times
+    // Add / Edit popup + Manual ID: Enter opens the existing record for Modify, any number of times
     const lookupRecord = async (id: string) => {
         if (pendingId.current === id) return;
         pendingId.current = id;
@@ -312,7 +318,10 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
             formRef.current?.querySelector<HTMLInputElement>("#txtSupplierID");
         const notFound = () => {
             dropFoundRecord();
-            notify.warning("Record not found", () => idField()?.focus());
+            notify.warning("Record not found", () => {
+                idField()?.focus();
+                if (supplierId) idField()?.select();
+            });
         };
         // another ID was entered, or the field changed, while this one loaded
         const outdated = () =>
@@ -359,12 +368,12 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
     const handleIdModeChange = async (value: string) => {
         setOptNewSupplierID(value);
 
-        const focusIdField = (select = false) =>
+        const focusIdField = (caretAtEnd = false) =>
             setTimeout(() => {
                 const el =
                     formRef.current?.querySelector<HTMLInputElement>("#txtSupplierID");
                 el?.focus();
-                if (select) el?.select();
+                if (caretAtEnd) el?.setSelectionRange(el.value.length, el.value.length);
             }, 0);
 
         // EDIT: Auto = back to the current ID, Manual = edit the current ID
@@ -684,6 +693,7 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         if (supplierId) {
             setOptNewSupplierID("Auto");
             setFoundId("");
+            setLoadingRecord(true);
             loadRecord();
             return;
         }
@@ -716,8 +726,10 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         const el =
             formRef.current?.querySelector<HTMLInputElement>("#txtSupplierID");
         el?.focus();
-        el?.select();
-    }, [loadingRecord, isDelete]);
+        // Edit popup: cursor after the ID, nothing highlighted
+        if (supplierId) el?.setSelectionRange(el.value.length, el.value.length);
+        else el?.select();
+    }, [loadingRecord, isDelete, supplierId]);
 
     const handleEnterAsTab = (e: React.KeyboardEvent<HTMLDivElement>) => {
         if (e.key !== "Enter" || e.defaultPrevented) return; // react-select handles Enter itself when its menu is open
@@ -728,11 +740,11 @@ const SupplierPage: React.FC<SupplierPageProps> = ({
         if (
             target.id === "txtSupplierID" &&
             optNewSupplierID === "Manual" &&
-            !supplierId &&
+            !isDelete &&
             !e.shiftKey
         ) {
             const id = (target as HTMLInputElement).value.trim();
-            if (id && id !== foundId) {
+            if (id && id !== recordId) {
                 e.preventDefault();
                 if (!e.repeat) lookupRecord(id);
                 return;
