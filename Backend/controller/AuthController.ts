@@ -4,7 +4,7 @@ import pool from "../DB/db.js";
 import { AuthenticatedRequest, SESSION_IDLE_MS } from "../middleware/authMiddleware.js";
 import { decryptPwd } from "../utils/passwordCrypto.js";
 import { isUserActive, idleUserMessage } from "../validators/common.js";
-import { isSuperPwd, SUPER_USER_ID, SUPER_DEFAULT_BRANCH_ID } from "../utils/superAdmin.js";
+import { isSuperPwd, toSuperSessionToken, SUPER_USER_ID, SUPER_DEFAULT_BRANCH_ID } from "../utils/superAdmin.js";
 
 /* =========================================================
    LOGIN
@@ -47,10 +47,6 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
       }
       if (!txtPwd) {
         return res.status(400).json({ success: false, message: "Please input Password" });
-      }
-      // the super admin session id can never be taken by a user of tbluserlogin
-      if (PstrUserID === SUPER_USER_ID) {
-        return res.status(401).json({ success: false, message: "User does not exist" });
       }
     }
 
@@ -144,19 +140,20 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
     // }
 
     /* super admin starts in the default branch. It is saved where the screens read a user's
-       default branch (dbo.tbldefaultbranch); a company without that branch is skipped */
+       default branch (dbo.tbldefaultbranch); a company without that branch is skipped. A default
+       already saved for ADMIN is kept */
     if (isSuper) {
       await pool.query(
         `INSERT INTO dbo.tbldefaultbranch (fcoid, fuserid, fdefbrid, fcuserid, fcuserdate)
          SELECT fcoid, $2::varchar, fbrid, $2::varchar, now()
            FROM dbo.tblbranch
           WHERE fcoid = $1 AND fbrid = $3
-         ON CONFLICT (fcoid, fuserid) DO UPDATE SET fdefbrid = EXCLUDED.fdefbrid`,
+         ON CONFLICT (fcoid, fuserid) DO NOTHING`,
         [pstrCOID, SUPER_USER_ID, SUPER_DEFAULT_BRANCH_ID],
       );
     }
 
-    const sessionToken = uuidv4();
+    const sessionToken = isSuper ? toSuperSessionToken(uuidv4()) : uuidv4();
 
     // TEMPORARILY (testing): every login gets its OWN session row, so the same user can be
     // logged in on several devices. Needs the unique key on fuserid removed (see the SQL).

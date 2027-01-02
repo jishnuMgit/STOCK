@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import pool from "../DB/db.js";
 import { isUserActive, idleUserMessage } from "../validators/common.js";
-import { SUPER_USER_ID } from "../utils/superAdmin.js";
+import { isSuperSessionToken } from "../utils/superAdmin.js";
 
 export interface AuthenticatedRequest extends Request {
   user?: { userId: string; userType: string; CoID: string, Year?: string; isSuperAdmin?: boolean; sessionExpiresInMs?: number }; // Add the year property as optional
@@ -46,7 +46,7 @@ export const authenticate = async (
 
     const sessionResult = await pool.query(
       `
-      SELECT fuserid, fcoid,
+      SELECT fuserid, fcoid, fsessiontoken::text AS token,
              EXTRACT(EPOCH FROM (fexpiresat - now())) * 1000 AS expiresinms
         FROM dbo.tblusersession
        WHERE fsessiontoken = $1
@@ -66,8 +66,8 @@ export const authenticate = async (
     const { fuserid: userId, fcoid: CoID } = sessionResult.rows[0];
     const sessionExpiresInMs = Number(sessionResult.rows[0].expiresinms);
 
-    // super admin has no row in tbluserlogin
-    if (userId === SUPER_USER_ID) {
+    // super admin: no tbluserlogin checks, whatever the ADMIN user's row says
+    if (isSuperSessionToken(sessionResult.rows[0].token)) {
       req.user = { userId, userType: "AU", CoID, isSuperAdmin: true, sessionExpiresInMs };
       next();
       return;
