@@ -21,7 +21,7 @@ import {
   writeToFolder,
   type ExportFolder,
 } from "./exportFolder";
-import { buildExportPdf, type ExportDocument } from "./buildExportPdf";
+import { buildExportPdfs, type ExportDocument } from "./buildExportPdf";
 dayjs.extend(customParseFormat);
 
 const DATE_FORMAT = "DD-MM-YYYY";
@@ -30,7 +30,7 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 // shown in Export Path where a folder cannot be chosen: the file is downloaded
 const DOWNLOADS = "Downloads";
-const NO_FOLDER = "A folder cannot be chosen on this address. The file will be saved by your browser's download.";
+const NO_FOLDER = "A folder cannot be chosen on this address. The files will be saved by your browser's download.";
 
 const toIsoDate = (value: string) => dayjs(value, DATE_FORMAT, true).format("YYYY-MM-DD");
 
@@ -348,7 +348,7 @@ const RptDocumentExportPage: React.FC = () => {
     }
 
     // the saved name is shown, but this browser does not have the folder yet: it is chosen now
-    // no folder to choose on this address: null, and the file is downloaded
+    // no folder to choose on this address: null, and the files are downloaded
     const folder = canPickFolder() ? (exportFolder ?? (await handleBrowseFolder())) : null;
     if (canPickFolder() && !folder) return;
 
@@ -380,33 +380,37 @@ const RptDocumentExportPage: React.FC = () => {
         return;
       }
 
-      const { pdf, exported, skipped } = await buildExportPdf({
+      // each document is saved as its own PDF
+      const save = async (fileName: string, pdf: Blob) => {
+        try {
+          if (folder) await writeToFolder(folder, fileName, pdf);
+          else downloadFile(fileName, pdf);
+        } catch (error) {
+          console.error("Document export save error:", error);
+          throw new Error(`Could not save ${fileName}. Close it if it is open, or select the folder again.`, {
+            cause: error,
+          });
+        }
+      };
+
+      const { exported, skipped } = await buildExportPdfs({
         documents,
         PstrCoID,
         PstrYear,
+        save,
         onProgress: (done) => setProgress({ done, total: documents.length }),
         isStopped: () => stopped.current,
       });
       if (stopped.current) return;
 
-      if (!pdf) {
+      if (!exported) {
         notify.warning("No 'Documents' Found");
         return;
       }
 
-      const fileName = `Documents_${dtpFromDate}_to_${dtpToDate}.pdf`;
-      try {
-        if (folder) await writeToFolder(folder, fileName, pdf);
-        else downloadFile(fileName, pdf);
-      } catch (error) {
-        console.error("Document export save error:", error);
-        notify.error(`Could not save ${fileName}. Close it if it is open, or select the folder again.`);
-        return;
-      }
-
       const message = folder
-        ? `${exported} document(s) exported to ${folder.name}\\${fileName}`
-        : `${exported} document(s) downloaded as ${fileName}`;
+        ? `${exported} document(s) exported to ${folder.name}`
+        : `${exported} document(s) downloaded`;
       if (skipped.length) notify.warning(`${message}. Nothing to print for: ${skipped.join(", ")}`);
       else notify.success(message);
     } catch (error) {
