@@ -36,6 +36,11 @@ export const formatCell = (col: PrintColumn, v: string | number | null): string 
 
 const PX_PER_CHAR = 7; // Format 2: column width in px = characters x this
 
+// a VAT number is never split over two lines
+const NO_WRAP_KEYS = ["VATNo", "fvatno", "fvatno_ar"];
+const cellClass = (c: PrintColumn) =>
+  c.type !== "text" ? " class=\"r\"" : NO_WRAP_KEYS.includes(c.key) ? " class=\"nw\"" : "";
+
 const tableHtml = (r: PrintReport) => {
   const cols = r.columns;
   const wide = r.format === 2;
@@ -56,7 +61,7 @@ const tableHtml = (r: PrintReport) => {
       .map(
         (row) =>
           `<tr>${cols
-            .map((c, i) => `<td${c.type === "text" ? "" : ' class="r"'}>${esc(formatCell(c, row[i]))}</td>`)
+            .map((c, i) => `<td${cellClass(c)}>${esc(formatCell(c, row[i]))}</td>`)
             .join("")}</tr>`,
       )
       .join("\n")}
@@ -73,6 +78,7 @@ export const buildHtml = (r: PrintReport) => `<!doctype html>
   extra: `
   .head { height: 32px; vertical-align: top; }
   table.chunk { table-layout: fixed; }
+  td.nw { white-space: nowrap; }
   /* Format 2: the one wide row is scaled down to the width of the paper when printed */
   ${r.format === 2 ? `@media print { table.chunk { zoom: ${Math.min(1, 1000 / (r.columns.reduce((s, c) => s + c.width, 0) * PX_PER_CHAR)).toFixed(3)}; } }` : ""}
   ${r.format === 2 ? ".co, .head { text-align: left !important; }" : ""}` })}

@@ -272,7 +272,7 @@ const RptVATReturnPage: React.FC = () => {
 
   return (
     <div className="w-full min-h-full flex justify-center items-start">
-      <div className="w-214">
+      <div className="w-150 max-w-full">
         <ReportForm
           title="VAT Return"
           onKeyDown={handleEnterAsTab}
@@ -316,7 +316,7 @@ const RptVATReturnPage: React.FC = () => {
             />
 
             <div className="absolute right-0 top-0">
-              <RadioPanel id="rdgSOrP" className="h-18.5 w-[var(--filter-panel,9.5rem)] gap-1">
+              <RadioPanel id="rdgSOrP" className="h-18.5 w-30 gap-1">
                 <CustomRadio
                   name="rdgSOrP"
                   value="Sales"
